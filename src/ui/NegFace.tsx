@@ -38,7 +38,7 @@ const WOOD = '#a0622d'
 const WOOD_D = '#5e3514'
 const WOOD_L = '#d9995a'
 
-const LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: 'F', 9: 'C', 10: 'R' }
+const LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10' }
 
 /* ---------------- Semi illustrati (centrati in 0,0, alti ~28) ---------------- */
 
@@ -254,10 +254,10 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat', art, full
       </g>
 
       {/* indici agli angoli */}
-      <text x="13" y="22" textAnchor="middle" fontSize="15" fontFamily={font} fontWeight="700" fill={ink}>{LABEL[rank]}</text>
+      <text x="13" y="22" textAnchor="middle" fontSize="15" fontFamily={font} fontWeight="700" fill={ink} {...(rank === 10 ? { textLength: 15, lengthAdjust: 'spacingAndGlyphs' } : {})}>{LABEL[rank]}</text>
       <g transform="translate(13 31) scale(0.32)"><SuitArt suit={suit} /></g>
       <g transform="rotate(180 50 80)">
-        <text x="13" y="22" textAnchor="middle" fontSize="15" fontFamily={font} fontWeight="700" fill={ink}>{LABEL[rank]}</text>
+        <text x="13" y="22" textAnchor="middle" fontSize="15" fontFamily={font} fontWeight="700" fill={ink} {...(rank === 10 ? { textLength: 15, lengthAdjust: 'spacingAndGlyphs' } : {})}>{LABEL[rank]}</text>
         <g transform="translate(13 31) scale(0.32)"><SuitArt suit={suit} /></g>
       </g>
 
@@ -359,7 +359,7 @@ function FullArtFace({ card, art, variant, p }: { card: CardId; art: string; var
   const Index = () => (
     <g>
       <rect x="5.5" y="5.5" width="15" height="29" rx="4" fill={paper} fillOpacity="0.92" stroke={p.main} strokeWidth="0.8" />
-      <text x="13" y="19.5" textAnchor="middle" fontSize="12.5" fontFamily={font} fontWeight="700" fill={p.ink}>{LABEL[rank]}</text>
+      <text x="13" y="19.5" textAnchor="middle" fontSize="12.5" fontFamily={font} fontWeight="700" fill={p.ink} {...(rank === 10 ? { textLength: 12, lengthAdjust: 'spacingAndGlyphs' } : {})}>{LABEL[rank]}</text>
       <g transform="translate(13 27.5) scale(0.27)"><SuitArt suit={suit} /></g>
     </g>
   )

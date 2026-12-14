@@ -7,7 +7,7 @@ import { useSettings, type CardBack } from '../core/settings'
 import { NegFace } from './NegFace'
 
 export const SUIT_COLOR: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#9b30ff' }
-const RANK_LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: 'F', 9: 'C', 10: 'R' }
+const RANK_LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10' }
 
 interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   card?: CardId
@@ -195,8 +195,8 @@ const NeonFace = memo(function NeonFace({ card }: { card: CardId }) {
       <rect x="6" y="6" width="88" height="148" rx="6" fill="none" stroke={c} strokeOpacity="0.25" />
       {/* angoli */}
       <g filter={`url(#${id}-glow)`} fill={c} fontFamily="Russo One, Orbitron, sans-serif" textAnchor="middle">
-        <text x="15" y="24" fontSize="17">{RANK_LABEL[rank]}</text>
-        <text x="85" y="148" fontSize="17" transform="rotate(180 85 142)">{RANK_LABEL[rank]}</text>
+        <text x="15" y="24" fontSize={rank === 10 ? 14 : 17}>{RANK_LABEL[rank]}</text>
+        <text x="85" y="148" fontSize={rank === 10 ? 14 : 17} transform="rotate(180 85 142)">{RANK_LABEL[rank]}</text>
       </g>
       <g transform="translate(15 34) scale(0.45)"><SuitPath suit={suit} color={c} /></g>
       <g transform="translate(85 126) scale(0.45) rotate(180)"><SuitPath suit={suit} color={c} /></g>
