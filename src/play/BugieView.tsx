@@ -12,6 +12,7 @@ import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, 
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useMatch } from './useMatch'
+import { useCardSize } from './useCardSize'
 
 const RANK: Record<Exclude<Kind, 'J'>, number> = { F: 8, C: 9, R: 10 }
 const TABLE_CARD: Record<Exclude<Kind, 'J'>, CardId> = { F: 'B8', C: 'S9', R: 'D10' }
@@ -162,7 +163,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
   const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const table = shown ? shown.table : s.table
-  const W = n > 4 ? 56 : 62
+  const cardSize = useCardSize()
+  const W = Math.round(cardSize * (n > 4 ? 0.88 : 0.98))
   const hand = shown ? [] : s.hands[viewer]
   const meOut = s.lives[viewer] === 0 && !shown
   // durante la sfida la pila resta com'era prima della nuova distribuzione
@@ -199,7 +201,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         <div className="absolute inset-x-0 top-[42%] flex -translate-y-1/2 items-center justify-center gap-8">
           <div className="flex flex-col items-center gap-1">
             <motion.div key={`${s.round}-${table}`} initial={{ rotateY: 90, scale: 0.6 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
-              <CardView card={TABLE_CARD[table as Exclude<Kind, 'J'>]} width={54} style={{ rotate: -6 }} highlight="gold" />
+              <CardView card={TABLE_CARD[table as Exclude<Kind, 'J'>]} width={Math.round(W * 0.85)} style={{ rotate: -6 }} highlight="gold" />
             </motion.div>
             <span className="whitespace-nowrap font-tech text-[10px] uppercase tracking-widest text-neon-gold">Si gioca il {KIND_NAME[table]}</span>
           </div>

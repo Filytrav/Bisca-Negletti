@@ -2,6 +2,7 @@ import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useId } from 'react'
 import { useSettings } from '../core/settings'
+import { useUiScale } from './uiScale'
 
 /** colori dei posti (bicchieri, puntate) */
 export const SEAT_COLORS = ['#3ff0ff', '#ff2bd6', '#ffd166', '#9b30ff', '#4dff88', '#ff8a3d']
@@ -18,8 +19,9 @@ const PIPS: Record<number, [number, number][]> = {
 /** di sera dadi neon e bicchieri luminosi; al bar dadi d'avorio e bicchieri di cuoio */
 export const useBarLook = () => useSettings((s) => s.theme) === 'bar'
 
-export function Die({ v, size = 44, color = '#3ff0ff', hit, dim, className }: { v: number; size?: number; color?: string; hit?: boolean; dim?: boolean; className?: string }) {
+export function Die({ v, size: baseSize = 44, color = '#3ff0ff', hit, dim, className }: { v: number; size?: number; color?: string; hit?: boolean; dim?: boolean; className?: string }) {
   const bar = useBarLook()
+  const size = Math.round(baseSize * useUiScale())
   const gid = useId().replace(/:/g, '')
   const stroke = hit ? '#ffd166' : bar ? '#7a5236' : color
   const pip = bar ? (hit ? '#b5651d' : '#2b1f19') : hit ? '#ffd166' : color
@@ -49,8 +51,9 @@ export function Die({ v, size = 44, color = '#3ff0ff', hit, dim, className }: { 
 }
 
 /** bicchiere dei dadi: coperto (col numero di dadi) o alzato */
-export function Cup({ color, lifted, n, size = 64, shaking }: { color: string; lifted?: boolean; n?: number; size?: number; shaking?: boolean }) {
+export function Cup({ color, lifted, n, size: baseSize = 64, shaking }: { color: string; lifted?: boolean; n?: number; size?: number; shaking?: boolean }) {
   const bar = useBarLook()
+  const size = Math.round(baseSize * useUiScale())
   const gid = useId().replace(/:/g, '')
   return (
     <div className="relative" style={{ width: size, height: size }}>

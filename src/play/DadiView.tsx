@@ -11,6 +11,7 @@ import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, 
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useMatch } from './useMatch'
+import { useUiScale } from '../ui/uiScale'
 
 export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<DadiState, DadiMove>(cfg as MatchConfig, remoteMoves)
@@ -22,6 +23,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   lastViewer.current = viewer
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const f = speedFactor()
+  // su PC dadi e bicchieri un po' più grandi del resto
+  const big = useUiScale() > 1.1 ? 1.35 : 1
 
   // si scoprono i bicchieri: la sfida resta a schermo qualche secondo
   const calls = s.round + (s.over && s.last ? 1 : 0)
@@ -150,7 +153,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">
-                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={n > 4 ? 46 : 54} />}
+                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={(n > 4 ? 46 : 54) * big} />}
                   {lb && (
                     <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-6 top-0 flex items-center gap-0.5 rounded-full border bg-night-950/90 px-1.5 py-0.5 font-display text-xs" style={{ borderColor: color }}>
                       {lb.q}×<Die v={lb.v} size={14} color={color} />
@@ -161,7 +164,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                   <motion.div className="-mt-7 flex max-w-[6.5rem] flex-wrap justify-center gap-0.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
                     {dice.map((d, k) => {
                       const ok = d === shown.bid.v || d === 1
-                      return <Die key={k} v={d} size={n > 4 ? 18 : 22} color={color} hit={ok} dim={!ok} />
+                      return <Die key={k} v={d} size={(n > 4 ? 18 : 22) * big} color={color} hit={ok} dim={!ok} />
                     })}
                   </motion.div>
                 )}
@@ -185,7 +188,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               >
                 <span className="font-display text-5xl text-text">{bid.q}</span>
                 <span className="font-display text-3xl text-muted">×</span>
-                <Die v={bid.v} size={52} />
+                <Die v={bid.v} size={52 * big} />
               </motion.div>
               {shown ? (
                 <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
@@ -224,7 +227,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                       exit={{ y: 60, opacity: 0, rotate: 90 }}
                       transition={{ delay: rolling ? 0.6 + i * 0.07 : 0, type: 'spring', stiffness: 260, damping: 15 }}
                     >
-                      <Die v={d} size={44} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} />
+                      <Die v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} />
                     </motion.div>
                   )
                 })}

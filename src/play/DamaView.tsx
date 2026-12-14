@@ -257,7 +257,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} offline={offline?.includes(top)} />
 
-        <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[640px]">
+        <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[900px]">
           {/* cornice */}
           <div className="absolute -inset-2 rounded-2xl border-2 border-neon-purple shadow-[0_0_30px_rgb(155_48_255/0.45)]" />
           <div className="relative h-full w-full overflow-hidden rounded-xl">
@@ -332,7 +332,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
 function SeatRow({ seat, active, color, hint, offline, clock }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean; clock?: { ms: number; total: number } }) {
   return (
-    <div className="flex w-full max-w-[640px] items-center gap-3">
+    <div className="flex w-full max-w-[900px] items-center gap-3">
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
       <span className={clsx('h-4 w-4 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
       {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}

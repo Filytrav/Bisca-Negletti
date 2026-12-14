@@ -85,7 +85,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
         <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} />
 
-        <div className="relative w-[min(94vw,calc((100dvh-15rem)*7/6))] max-w-[640px]">
+        <div className="relative w-[min(94vw,calc((100dvh-15rem)*7/6))] max-w-[900px]">
           {/* freccia sulla colonna scelta */}
           <div className="relative mb-1 h-8">
             {canPlay && (
@@ -187,7 +187,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
 
 function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: number; hint?: string; offline?: boolean }) {
   return (
-    <div className="flex w-full max-w-[640px] items-center gap-3">
+    <div className="flex w-full max-w-[900px] items-center gap-3">
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
       <img src={IMG[color]} alt="" className="h-6 w-6 object-contain" style={{ filter: `drop-shadow(0 0 6px ${COLOR[color]})` }} />
       {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}

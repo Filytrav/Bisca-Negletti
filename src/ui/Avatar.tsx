@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { useUiScale } from './uiScale'
 import { motion } from 'motion/react'
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -46,7 +47,8 @@ interface AvatarProps {
   avatar?: string
 }
 
-export function Avatar({ name, size = 56, active, bot, offline, className, avatar }: AvatarProps) {
+export function Avatar({ name, size: baseSize = 56, active, bot, offline, className, avatar }: AvatarProps) {
+  const size = Math.round(baseSize * useUiScale())
   const images = useAvatarImages()
   const img = avatar && images.has(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
   const initials = name

@@ -407,3 +407,15 @@ html[data-theme="light"] .f4-back { background: #e8ecff; }
 html[data-theme="light"] .f4-g1 { stop-color: #3b4fe0; }
 html[data-theme="light"] .f4-g2 { stop-color: #2a36a8; }
 html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }
+
+/* ---- PC: in partita tutto cresce con lo schermo (il telefono resta com'è) ---- */
+@media (min-width: 1024px) and (min-height: 700px) {
+  html.in-game {
+    font-size: clamp(16px, min(100vh / 52, 100vw / 84), 24px);
+  }
+  html.in-game .neon-table {
+    width: min(100% - 2rem, 165vh);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

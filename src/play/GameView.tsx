@@ -3,6 +3,7 @@ import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameResult } from '../core/engine'
 import type { SeriesInfo } from './common'
 import type { MatchConfig } from './useMatch'
+import { useInGameScale } from '../ui/uiScale'
 
 export interface GameViewProps {
   cfg: MatchConfig
@@ -31,6 +32,7 @@ const VIEWS = {
 }
 
 export function GameView(props: GameViewProps) {
+  useInGameScale()
   const View = VIEWS[props.cfg.game]
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)

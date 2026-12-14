@@ -5,7 +5,10 @@ export function useCardSize(base = 6.2, min = 54, max = 104) {
   const calc = () => {
     const w = window.innerWidth
     const h = window.innerHeight
-    return Math.round(Math.max(min, Math.min(max, w / base, h / 8.4)))
+    // su PC (schermo largo e alto) le carte crescono con l'altezza dello schermo
+    const desktop = w >= 1024 && h >= 700
+    const top = desktop ? max * Math.min(1.7, h / 720) : max
+    return Math.round(Math.max(min, Math.min(top, w / base, h / (desktop ? (h < 900 ? 7.6 : 6.6) : 8.4))))
   }
   const [size, setSize] = useState(calc)
   useEffect(() => {
