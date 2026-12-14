@@ -7,7 +7,7 @@ import { speedFactor } from '../core/settings'
 import { cardValue, fmt, scoreOf, settemezzo, type SHandResult, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -39,6 +39,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     const lh = s.lastHand
     setReveal(lh)
     if (lh.reale[viewer] && !lh.bust[viewer]) gotReale.current = true
+    lh.delta.forEach((x, p) => (x > 0 ? cheer(cfg.seats[p]) : lh.bust[p] ? cheer(cfg.seats[p], 'bad') : null))
     const d = lh.delta[viewer]
     if (d > 0) {
       sfx('take')
@@ -126,7 +127,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
             const visible = shown ? cards : cards.slice(1)
             const visibleScore = visible.reduce((t, c) => t + (shown ? 0 : cardValue(c)), 0)
             return (
-              <div key={p} className={clsx('absolute flex flex-col items-center gap-1.5', POS_CLASS[pos])}>
+              <div key={p} data-seat={p} className={clsx('absolute flex flex-col items-center gap-1.5', POS_CLASS[pos])}>
                 <div className="flex items-center gap-2">
                   <PlayerTag seat={seat} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
                 </div>
@@ -164,14 +165,14 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
 
         {/* le mie carte e i comandi */}
         <div className="relative z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2" data-seat={viewer}>
             <SeatBadges banco={banco === viewer} bet={shown ? 0 : s.bets[viewer]} status={statusOf(viewer)} />
             {myCards.length > 0 && <ScorePill value={shown ? shown.totals[viewer] : myScore} bust={statusOf(viewer) === 'bust'} delta={shown?.delta[viewer]} big />}
           </div>
           <div className="flex items-end justify-center" style={{ height: W * 1.6 + 8 }}>
             {myCards.map((c, i) => (
               <DealIn key={c} dealing={deal.dealing} i={viewer} from="bottom" className="relative" style={{ marginLeft: i ? (myCards.length > 4 ? -W * 0.45 : -W * 0.15) : 0 }}>
-                <CardView layoutId={c} card={c} width={W} transition={spring} style={{ rotate: (i - (myCards.length - 1) / 2) * 5 }} />
+                <CardView layoutId={c} card={c} flipIn width={W} transition={spring} style={{ rotate: (i - (myCards.length - 1) / 2) * 5 }} />
                 {i === 0 && !shown && (
                   <span className="absolute -top-2 left-1 z-10 flex items-center gap-1 rounded-full bg-night-950/90 px-1.5 py-0.5 text-[9px] text-muted">
                     <EyeOff size={10} /> coperta
@@ -203,7 +204,46 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
+      {reveal && <ChipFlow key={s.hand} r={reveal} />}
       <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, reale: gotReale.current }, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+    </div>
+  )
+}
+
+/** fiches che volano dal banco ai vincitori (o dai perdenti al banco) */
+function ChipFlow({ r }: { r: SHandResult }) {
+  const [flights, setFlights] = useState<{ id: string; from: DOMRect; to: DOMRect; delay: number }[]>([])
+  useEffect(() => {
+    const rect = (p: number) => document.querySelector(`[data-seat="${p}"]`)?.getBoundingClientRect()
+    const out: typeof flights = []
+    r.delta.forEach((d, p) => {
+      if (p === r.banco || !d) return
+      const a = rect(d > 0 ? r.banco : p)
+      const b = rect(d > 0 ? p : r.banco)
+      if (!a || !b) return
+      const n = Math.min(8, Math.max(2, Math.round(Math.abs(d) / 5)))
+      for (let i = 0; i < n; i++) out.push({ id: `${p}-${i}`, from: a, to: b, delay: 0.5 + i * 0.07 + p * 0.05 })
+    })
+    setFlights(out)
+    if (out.length) setTimeout(() => sfx('take'), 900)
+  }, [r])
+  return (
+    <div className="pointer-events-none fixed inset-0 z-40">
+      {flights.map((f) => {
+        const fx = f.from.left + f.from.width / 2 - 10
+        const fy = f.from.top + f.from.height / 2 - 10
+        const tx = f.to.left + f.to.width / 2 - 10
+        const ty = f.to.top + f.to.height / 2 - 10
+        return (
+          <motion.span
+            key={f.id}
+            className="absolute flex h-5 w-5 items-center justify-center rounded-full border-2 border-dashed border-white/80 bg-neon-gold shadow-[0_0_10px_#ffd166]"
+            initial={{ left: fx, top: fy, opacity: 0, scale: 0.4 }}
+            animate={{ left: [fx, (fx + tx) / 2, tx], top: [fy, Math.min(fy, ty) - 60, ty], opacity: [0, 1, 1, 0], scale: [0.4, 1.1, 1, 0.6] }}
+            transition={{ duration: 0.9, delay: f.delay * speedFactor(), ease: 'easeInOut' }}
+          />
+        )
+      })}
     </div>
   )
 }

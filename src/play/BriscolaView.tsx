@@ -6,7 +6,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { cardPoints, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff } from './common'
+import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -38,10 +38,12 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (histLen) sfx('card')
   }, [histLen])
   const trickKey = s.tricksPlayed
+  const freshTrick = useFlash(trickKey)
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
     if (!trickKey || !s.lastTrick) return
     sfx('take')
+    if (s.lastTrick.points >= 10) cheer(cfg.seats[s.lastTrick.winner])
     if (s.lastTrick.points >= 20) {
       setStamp(`+${s.lastTrick.points}`)
       burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 40)
@@ -152,7 +154,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               <div key={team} className={clsx('absolute', mineTeam ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
                 {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mineTeam ? 8 : -8 }} />}
                 {cards.map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mineTeam ? 8 : -8) + i * 3 }} />
+                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mineTeam ? 8 : -8) + i * 3 }} highlight={freshTrick ? (mineTeam ? 'blue' : 'pink') : null} />
                 ))}
                 {count > 0 && (
                   <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px]', mineTeam ? 'bg-neon-blue text-white' : 'bg-neon-pink text-white')}>{count}</span>
@@ -187,6 +189,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                     whileHover={canPlay ? { y: -16, scale: 1.04 } : undefined}
                     whileTap={canPlay ? { scale: 0.97 } : undefined}
                     highlight={canPlay ? 'blue' : null}
+                    flipIn
                     onClick={() => canPlay && m.submit(c)}
                   />
                   </DealIn>

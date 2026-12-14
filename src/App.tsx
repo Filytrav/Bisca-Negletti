@@ -21,6 +21,10 @@ const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ 
 export default function App() {
   const location = useLocation()
   const theme = useSettings((s) => s.theme)
+  const lite = useSettings((s) => s.lite)
+  useEffect(() => {
+    document.documentElement.classList.toggle('lite', lite)
+  }, [lite])
   useEffect(() => {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f2f8' : theme === 'bar' ? '#1d1411' : '#0a0a1f')

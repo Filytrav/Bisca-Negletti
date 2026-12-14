@@ -6,7 +6,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
 import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, useFlash } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { useMatch } from './useMatch'
@@ -46,6 +46,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
   // effetti
   const hist = m.history.length
+  const freshTake = useFlash(s.taken[0].length + s.taken[1].length)
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
     if (!hist || !s.lastMove) return
@@ -54,10 +55,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       sfx('scopa')
       vibrate([40, 30, 80])
       setStamp('SCOPA!')
+      cheer(cfg.seats[lm.player])
       burst(0.5, teamOf(lm.player, n) === myTeam ? 0.65 : 0.35, 90)
     } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
       sfx('take')
       setStamp('SETTEBELLO')
+      cheer(cfg.seats[lm.player])
       burst(0.5, 0.5, 40)
     } else sfx(lm.take.length ? 'take' : 'card')
     const t = setTimeout(() => setStamp(null), 1300)
@@ -185,7 +188,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
               <div key={team} className={clsx('absolute', mine ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
                 {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 8 : -8 }} />}
                 {cards.map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 8 : -8) + i * 2 }} />
+                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 8 : -8) + i * 2 }} highlight={freshTake ? (mine ? 'blue' : 'pink') : null} />
                 ))}
                 {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{count}</span>}
                 {s.scope[team] > 0 && (
@@ -240,6 +243,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
                   whileHover={canPlay ? { y: -16 } : undefined}
                   highlight={sel ? 'pink' : canPlay ? 'blue' : null}
+                  flipIn
                   onClick={() => play(c)}
                 />
                 </DealIn>

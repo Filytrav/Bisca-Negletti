@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
-import { memo, useId } from 'react'
+import { memo, useId, useRef } from 'react'
 import { cardName, rankOf, suitOf, type CardId, type Rank, type Suit } from '../core/cards'
 import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
@@ -16,12 +16,19 @@ interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   back?: CardBack
   highlight?: 'blue' | 'pink' | 'gold' | null
   dim?: boolean
+  /** la carta arriva coperta e si gira (es. carta appena pescata in mano) */
+  flipIn?: boolean
 }
 
 /** Carta da gioco: fronte dal deck pack attivo (o neon disegnato), retro dalle impostazioni. */
-export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, className, style, ...rest }: CardViewProps) {
+export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, className, style, ...rest }: CardViewProps) {
   const height = Math.round(width * 1.6)
-  const showFace = faceUp && card
+  const showFace = !!(faceUp && card)
+  // si disegnano entrambi i lati solo se la carta ha cambiato lato almeno una volta (o deve girarsi arrivando)
+  const sides = useRef({ face: showFace, back: !showFace || !!flipIn })
+  if (showFace) sides.current.face = true
+  else sides.current.back = true
+  const both = sides.current.face && sides.current.back && !!card
   return (
     <motion.div
       className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none rounded-[10%/6.25%]', className)}
@@ -38,7 +45,26 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
             : undefined
         }
       >
-        {showFace ? <Face card={card} /> : <Back kind={back} />}
+        {both ? (
+          <motion.div
+            className="relative h-full w-full rounded-[inherit]"
+            style={{ transformStyle: 'preserve-3d', transformPerspective: 700 }}
+            initial={flipIn && showFace ? { rotateY: 180 } : false}
+            animate={{ rotateY: showFace ? 0 : 180 }}
+            transition={{ duration: 0.55, ease: [0.3, 1.4, 0.5, 1] }}
+          >
+            <div className="absolute inset-0 rounded-[inherit]" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}>
+              <Face card={card!} />
+            </div>
+            <div className="absolute inset-0 rounded-[inherit]" style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', transform: 'rotateY(180deg)' }}>
+              <Back kind={back} />
+            </div>
+          </motion.div>
+        ) : showFace ? (
+          <Face card={card!} />
+        ) : (
+          <Back kind={back} />
+        )}
       </div>
     </motion.div>
   )

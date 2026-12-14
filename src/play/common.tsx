@@ -15,10 +15,62 @@ import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import type { Seat } from './useMatch'
 
+/* ---------------- Reazioni degli avatar ---------------- */
+
+type CheerKind = 'good' | 'bad'
+const cheerListeners = new Set<(seat: Seat, kind: CheerKind) => void>()
+/** fa "reagire" l'avatar di un giocatore (salto se gli va bene, scossa se gli va male) */
+export function cheer(seat: Seat | undefined, kind: CheerKind = 'good') {
+  if (seat) cheerListeners.forEach((l) => l(seat, kind))
+}
+
+function useCheer(seat: Seat) {
+  const [state, setState] = useState<{ n: number; kind: CheerKind }>({ n: 0, kind: 'good' })
+  useEffect(() => {
+    const l = (s: Seat, kind: CheerKind) => {
+      if (s === seat || (s.uid && s.uid === seat.uid) || (s.name === seat.name && s.kind === seat.kind)) setState((x) => ({ n: x.n + 1, kind }))
+    }
+    cheerListeners.add(l)
+    return () => void cheerListeners.delete(l)
+  }, [seat])
+  return state
+}
+
+/** vero per `ms` dopo ogni cambio di `key` (per effetti brevi, es. scia della presa) */
+export function useFlash(key: unknown, ms = 900) {
+  const [on, setOn] = useState(false)
+  const first = useRef(true)
+  useEffect(() => {
+    if (first.current) {
+      first.current = false
+      return
+    }
+    setOn(true)
+    const t = setTimeout(() => setOn(false), ms * speedFactor())
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return on
+}
+
 export function PlayerTag({ seat, active, info, align = 'center', offline }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean }) {
+  const ch = useCheer(seat)
   return (
     <div className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
-      <Avatar name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+      <motion.div
+        key={ch.n}
+        className="relative"
+        initial={false}
+        animate={ch.n ? (ch.kind === 'good' ? { y: [0, -14, 0, -6, 0], scale: [1, 1.15, 1, 1.05, 1] } : { x: [0, -6, 6, -4, 4, 0], rotate: [0, -6, 6, -3, 0] }) : {}}
+        transition={{ duration: 0.7 }}
+      >
+        <Avatar name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+        {ch.n > 0 && ch.kind === 'good' && (
+          <motion.span className="pointer-events-none absolute -right-1 -top-2 text-lg" initial={{ opacity: 1, y: 0, scale: 0.5 }} animate={{ opacity: 0, y: -26, scale: 1.3 }} transition={{ duration: 1 }} aria-hidden>
+            ✨
+          </motion.span>
+        )}
+      </motion.div>
       <div className="leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-[11px] text-muted">{info}</p>}

@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { Check, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -10,7 +10,7 @@ import { matchPoints, standings, type TourMatch, type TourResult } from '../core
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { endUrl } from '../core/art'
+import { coverUrl, endUrl } from '../core/art'
 import { CountUp, Medal } from './common'
 
 export interface TourPlayer {
@@ -47,7 +47,7 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
   const order = [viewer, 1 - viewer]
 
   return (
-    <main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]">
+    <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
       <div className="mb-5 flex items-center justify-between">
         <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-neon-blue/40 bg-night-900/60 p-2.5 text-neon-cyan">
           <Home size={18} />
@@ -144,7 +144,7 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
           </>
         )}
       </div>
-    </main>
+    </motion.main>
   )
 }
 
@@ -198,5 +198,50 @@ function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType
         </motion.div>
       ))}
     </div>
+  )
+}
+
+/** Schermata di passaggio dal tabellone alla partita: copertina del gioco e numero della sfida. */
+export function MatchSplash({ index, total, game }: { index: number; total: number; game: TourMatch['game'] }) {
+  const [show, setShow] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setShow(false), 1500)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-night-950"
+          initial={{ opacity: 1 }}
+          exit={{ opacity: 0, scale: 1.08, filter: 'blur(6px)' }}
+          transition={{ duration: 0.45 }}
+        >
+          <motion.img
+            src={coverUrl(game)}
+            alt=""
+            className="absolute inset-0 h-full w-full object-cover opacity-50"
+            initial={{ scale: 1.25 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: 1.6, ease: 'easeOut' }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/40 to-night-950/70" />
+          <div className="relative text-center">
+            <motion.p className="font-tech text-xs uppercase tracking-[0.4em] text-neon-gold" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
+              Partita {index + 1} di {total}
+            </motion.p>
+            <motion.h2
+              className="mt-2 font-display text-5xl neon-text sm:text-7xl"
+              initial={{ scale: 2.4, opacity: 0, rotate: -6 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 16, delay: 0.2 }}
+            >
+              {GAME_NAMES[game].classic}
+            </motion.h2>
+            <motion.div className="mx-auto mt-4 h-0.5 w-40 bg-gradient-to-r from-transparent via-neon-pink to-transparent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.45, duration: 0.5 }} />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

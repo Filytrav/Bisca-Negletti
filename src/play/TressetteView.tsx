@@ -7,7 +7,7 @@ import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -66,10 +66,12 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (histLen) sfx('card')
   }, [histLen])
   const [stamp, setStamp] = useState<string | null>(null)
+  const freshTrick = useFlash(s.tricksPlayed)
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
     sfx('take')
     const t3 = thirdsOf(s.lastTrick.cards.map((c) => c.card))
+    if (t3 >= 3) cheer(cfg.seats[s.lastTrick.winner])
     if (t3 >= 4) {
       setStamp(`+${fmtThirds(t3)}`)
       burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 30)
@@ -181,7 +183,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
               <div key={team} className={clsx('absolute', mineTeam ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
                 {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mineTeam ? 8 : -8 }} />}
                 {cards.map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mineTeam ? 8 : -8) + i * 3 }} />
+                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mineTeam ? 8 : -8) + i * 3 }} highlight={freshTrick ? (mineTeam ? 'blue' : 'pink') : null} />
                 ))}
                 {count > 0 && <span className={clsx('absolute -left-3 -top-2 z-10 whitespace-nowrap rounded-full px-1.5 font-tech text-[10px] text-white', mineTeam ? 'bg-neon-blue' : 'bg-neon-pink')}>{fmtThirds(thirdsOf(s.taken[team]))}</span>}
               </div>
@@ -228,6 +230,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                     whileHover={ok ? { y: -16, scale: 1.04 } : undefined}
                     whileTap={ok ? { scale: 0.97 } : undefined}
                     highlight={ok ? 'blue' : null}
+                    flipIn
                     onClick={() => ok && m.submit(c)}
                   />
                 </DealIn>

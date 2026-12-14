@@ -10,7 +10,7 @@ import { useSettings } from '../core/settings'
 import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, type TourCounts, type TourMatch, type TourResult } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
-import { TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
+import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -217,6 +217,8 @@ export function TournamentPlay() {
   const match = tour.seq[idx]
   const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts: match.opts, mode: tour.mode, mySeat: 0 }
   return (
+    <>
+    <MatchSplash key={`s-${tour.seed}-${idx}`} index={idx} total={tour.seq.length} game={match.game} />
     <GameView
       key={`${tour.seed}-${idx}`}
       cfg={cfg}
@@ -224,5 +226,6 @@ export function TournamentPlay() {
       nextLabel="Tabellone"
       onRematch={() => setPlaying(null)}
     />
+    </>
   )
 }

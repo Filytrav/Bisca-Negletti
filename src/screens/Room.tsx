@@ -13,7 +13,7 @@ import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom,
 import { toResult, type TourResult } from '../core/tournament'
 import { STICKERS, stickerUrl } from '../core/art'
 import { GameView } from '../play/GameView'
-import { TournamentBoard } from '../play/TournamentBoard'
+import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -301,12 +301,14 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       <GameView
         cfg={cfg}
         nextLabel={tour ? 'Tabellone' : undefined}
+        key={tour ? `t-${tour.idx}-${room.seed}` : undefined}
         remoteMoves={remoteMoves}
         elo={elo}
         onOver={onOver}
         offline={offline}
         onRematch={isHost ? () => (tour ? showTourBoard(room.code) : rematchRoom(room.code)) : undefined}
       />
+      {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} />}
       <Reactions code={room.code} room={room} />
     </>
   )

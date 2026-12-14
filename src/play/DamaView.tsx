@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { isDark, rc, type DamaMove, type DamaState } from '../games/dama/engine'
-import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import { useMatch } from './useMatch'
 
@@ -33,6 +33,60 @@ function usePieces(s: DamaState) {
     setPieces((ps) => ps.filter((p) => !m.captures.includes(p.sq)).map((p) => (p.sq === from ? { ...p, sq: to, v: s.board[to] } : p)))
   }, [s.moveCount, s.lastMove, s.board])
   return pieces
+}
+
+/** percorso ad arco: tra una casa e l'altra la pedina si alza (più in alto se mangia) */
+function arcFrames(path: (readonly [number, number])[], capture: boolean) {
+  const left: string[] = []
+  const top: string[] = []
+  const scale: number[] = []
+  const lift = capture ? 1.4 : 1.18
+  path.forEach(([r, c], i) => {
+    if (i > 0) {
+      const [pr, pc] = path[i - 1]
+      left.push(`${((pc + c) / 2) * 12.5}%`)
+      top.push(`${((pr + r) / 2) * 12.5 - (capture ? 6 : 3)}%`)
+      scale.push(lift)
+    }
+    left.push(`${c * 12.5}%`)
+    top.push(`${r * 12.5}%`)
+    scale.push(1)
+  })
+  return { left, top, scale }
+}
+
+/** scintille dove viene mangiato un pezzo */
+function Sparks({ left, top, color }: { left: string; top: string; color: string }) {
+  return (
+    <div className="pointer-events-none absolute z-30" style={{ left, top, width: '12.5%', height: '12.5%' }}>
+      {Array.from({ length: 10 }, (_, i) => {
+        const a = (i / 10) * Math.PI * 2
+        return (
+          <motion.span
+            key={i}
+            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
+            style={{ background: i % 3 ? color : '#ffd166', boxShadow: `0 0 8px ${color}` }}
+            initial={{ x: 0, y: 0, opacity: 1, scale: 1.2 }}
+            animate={{ x: Math.cos(a) * 34, y: Math.sin(a) * 34, opacity: 0, scale: 0.3 }}
+            transition={{ duration: 0.6, ease: 'easeOut' }}
+          />
+        )
+      })}
+      <motion.span className="absolute inset-[15%] rounded-full" style={{ border: `3px solid ${color}` }} initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.5 }} />
+    </div>
+  )
+}
+
+/** la corona cade dall'alto sulla pedina appena promossa */
+function CrownDrop({ left, top }: { left: string; top: string }) {
+  return (
+    <div className="pointer-events-none absolute z-30 flex items-center justify-center" style={{ left, top, width: '12.5%', height: '12.5%' }}>
+      <motion.div initial={{ y: -120, opacity: 0, rotate: -25, scale: 1.6 }} animate={{ y: [-120, -14, -22, -14], opacity: [0, 1, 1, 0], rotate: 0, scale: 1 }} transition={{ duration: 1.2, times: [0, 0.45, 0.6, 1] }}>
+        <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: '#ffd166', fill: '#ffd16688', filter: 'drop-shadow(0 0 8px #ffd166)' }} />
+      </motion.div>
+      <motion.span className="absolute inset-0 rounded-full border-4 border-neon-gold" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.5], opacity: [0, 1, 0] }} transition={{ delay: 0.5, duration: 0.6 }} />
+    </div>
+  )
 }
 
 const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
@@ -100,6 +154,8 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
   // effetti
   const [stamp, setStamp] = useState<string | null>(null)
+  const [sparks, setSparks] = useState<{ key: number; sq: number; color: string }[]>([])
+  const [crownDrop, setCrownDrop] = useState<{ key: number; sq: number } | null>(null)
   const kingsMade = useRef(0)
   const bestCapture = useRef(0)
   useEffect(() => {
@@ -110,6 +166,17 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
     mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'capture' : 'move'), i * 300 * f + 200 * f)))
     const moverWhite = s.turn === 1 // il turno è già passato
     const moverSeat = moverWhite ? 0 : 1
+    // ogni pezzo mangiato esplode quando la pedina ci passa sopra
+    mv.captures.forEach((sq, i) =>
+      timers.push(
+        window.setTimeout(() => {
+          const key = Math.random()
+          setSparks((x) => [...x, { key, sq, color: moverWhite ? '#ff2bd6' : '#3ff0ff' }])
+          timers.push(window.setTimeout(() => setSparks((x) => x.filter((y) => y.key !== key)), 700))
+        }, (i + 0.5) * 300 * f),
+      ),
+    )
+    if (mv.captures.length >= 2) cheer(cfg.seats[moverSeat])
     if (mv.captures.length >= 2) {
       timers.push(window.setTimeout(() => {
         setStamp(`COMBO ×${mv.captures.length}`)
@@ -122,7 +189,12 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
     const promoted = Math.abs(s.board[end]) === 2 && rc(end)[0] === (moverWhite ? 0 : 7) && !wasKing.current.has(end)
     if (promoted) {
       if (moverSeat === viewer) kingsMade.current++
-      timers.push(window.setTimeout(() => sfx('king'), (mv.path.length - 1) * 300 * f + 100))
+      timers.push(window.setTimeout(() => {
+        sfx('king')
+        setCrownDrop({ key: Math.random(), sq: end })
+        cheer(cfg.seats[moverSeat])
+      }, (mv.path.length - 1) * 300 * f + 100))
+      timers.push(window.setTimeout(() => setCrownDrop(null), (mv.path.length - 1) * 300 * f + 1400))
     }
     timers.push(window.setTimeout(() => setStamp(null), (mv.path.length * 300 + 1200) * f))
     return () => timers.forEach(clearTimeout)
@@ -218,7 +290,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
             <AnimatePresence>
               {pieces.map((p) => {
                 const moved = s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
-                const frames = moved ? lastPath.map(pct) : null
+                const frames = moved ? arcFrames(lastPath.map((q) => rc(view(q))), s.lastMove!.captures.length > 0) : null
                 const selectable = movable.has(p.sq)
                 return (
                   <motion.div
@@ -228,10 +300,10 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
                     initial={false}
                     animate={
                       frames
-                        ? { left: frames.map((x) => x.left), top: frames.map((x) => x.top), scale: 1 }
-                        : { ...pct(p.sq), scale: 1 }
+                        ? { left: frames.left, top: frames.top, scale: frames.scale, zIndex: 20 }
+                        : { ...pct(p.sq), scale: 1, zIndex: 1 }
                     }
-                    transition={{ duration: frames ? (frames.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
+                    transition={{ duration: frames ? (lastPath.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
                     exit={{ scale: 0, opacity: 0, rotate: 90, transition: { delay: (lastPath.length - 1) * 0.3 * f * 0.6, duration: 0.3 } }}
                   >
                     <PieceView v={p.v} selected={sel === p.sq} hint={selectable && mustCapture} />
@@ -240,6 +312,12 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
               })}
             </AnimatePresence>
           </div>
+          <AnimatePresence>
+            {sparks.map((sp) => (
+              <Sparks key={sp.key} {...pct(sp.sq)} color={sp.color} />
+            ))}
+            {crownDrop && <CrownDrop key={crownDrop.key} {...pct(crownDrop.sq)} />}
+          </AnimatePresence>
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>
 

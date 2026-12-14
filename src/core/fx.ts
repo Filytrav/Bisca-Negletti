@@ -100,13 +100,19 @@ export function vibrate(pattern: number | number[]) {
 const NEON = ['#ff2bd6', '#2f7bff', '#3ff0ff', '#9b30ff', '#ffd166']
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
+const lite = () => useSettings.getState().lite
+
 export function burst(x = 0.5, y = 0.5, count = 60) {
   if (reduced()) return
-  confetti({ particleCount: count, spread: 70, startVelocity: 35, origin: { x, y }, colors: NEON, scalar: 0.9, ticks: 120 })
+  confetti({ particleCount: lite() ? Math.ceil(count * 0.35) : count, spread: 70, startVelocity: 35, origin: { x, y }, colors: NEON, scalar: 0.9, ticks: 120 })
 }
 
 export function victoryConfetti() {
   if (reduced()) return
+  if (lite()) {
+    burst(0.5, 0.7, 90)
+    return
+  }
   const end = Date.now() + 1800
   const frame = () => {
     confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: NEON })

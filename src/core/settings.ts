@@ -28,11 +28,20 @@ interface SettingsState {
   musicVolume: number
   sfxVolume: number
   vibrationOn: boolean
+  /** effetti leggeri: meno coriandoli e bagliori (telefoni lenti) */
+  lite: boolean
   cardBack: CardBack
   deckId: string
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
   updatedAt: number
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
+}
+
+/** stima grezza: pochi core o poca memoria = telefono lento */
+function slowDevice() {
+  if (typeof navigator === 'undefined') return false
+  const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
+  return (navigator.hardwareConcurrency ?? 8) <= 4 || (mem !== undefined && mem <= 3)
 }
 
 export const useSettings = create<SettingsState>()(
@@ -49,6 +58,7 @@ export const useSettings = create<SettingsState>()(
       musicVolume: 0.5,
       sfxVolume: 0.8,
       vibrationOn: true,
+      lite: slowDevice(),
       cardBack: 'negletti',
       deckId: 'negletti',
       updatedAt: 0,
