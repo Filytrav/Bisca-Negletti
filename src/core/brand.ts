@@ -14,6 +14,7 @@ export const GAME_NAMES = {
   tressette: { name: 'Tressette dei Negletti', classic: 'Tressette', tagline: 'Tre, due, asso e l’ultima' },
   settemezzo: { name: 'Sette e mezzo dei Negletti', classic: 'Sette e mezzo', tagline: 'Matta, banco e sballati' },
   dama: { name: 'Dama dei Negletti', classic: 'Dama italiana', tagline: 'Presa obbligatoria, niente pietà' },
+  forza4: { name: 'Forza 4 dei Negletti', classic: 'Forza 4', tagline: 'Quattro in fila e sei leggenda' },
 } as const
 
 export type BotLevel = 'facile' | 'medio' | 'difficile'

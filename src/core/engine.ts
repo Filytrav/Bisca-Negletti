@@ -1,6 +1,6 @@
-export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama'
+export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4'
 
-export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama']
+export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4']
 
 /** Sette e mezzo si gioca ognuno per sé; gli altri giochi di carte in 4 sono a coppie. */
 export const teamOfIn = (game: GameId, player: number, numPlayers: number) => (game === 'settemezzo' ? player : teamOf(player, numPlayers))

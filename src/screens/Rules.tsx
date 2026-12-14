@@ -1,4 +1,6 @@
 import clsx from 'clsx'
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
@@ -34,6 +36,7 @@ export default function Rules() {
       {game === 'tressette' && <TressetteRules />}
       {game === 'settemezzo' && <SetteMezzoRules />}
       {game === 'dama' && <DamaRules />}
+      {game === 'forza4' && <Forza4Rules />}
     </Screen>
   )
 }
@@ -405,6 +408,77 @@ function DamaRules() {
       </Section>
       <Section title="Fine partita">
         <List items={['Vince chi lascia l’avversario senza pezzi o senza mosse possibili.', 'È patta se si giocano 40 mosse a testa senza prese né promozioni.']} />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Forza 4 ---------------- */
+
+// sequenza della demo: [colonna, giocatore]; l'ultima mossa chiude la diagonale del Ciano
+const F4_SEQ: [number, number][] = [[3, 0], [4, 1], [4, 0], [5, 1], [5, 0], [6, 1], [5, 0], [6, 1], [6, 0], [2, 1], [6, 0]]
+const F4_CAPTIONS = ['Si lascia cadere un gettone in una colonna: scende fino in fondo.', 'A turno, Ciano e Magenta.', 'Vale in orizzontale, in verticale e in diagonale.', 'Quattro in fila: FORZA 4!']
+
+function Forza4Demo() {
+  const [n, setN] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setN((x) => (x >= F4_SEQ.length + 3 ? 0 : x + 1)), 900)
+    return () => clearInterval(id)
+  }, [])
+  const shown = F4_SEQ.slice(0, Math.min(n, F4_SEQ.length))
+  const heights = Array(7).fill(0)
+  const discs = shown.map(([c, pl]) => ({ c, r: 5 - heights[c]++, pl }))
+  const done = n >= F4_SEQ.length
+  const win = new Set(['3,5', '4,4', '5,3', '6,2'])
+  const caption = done ? F4_CAPTIONS[3] : n < 2 ? F4_CAPTIONS[0] : n < 6 ? F4_CAPTIONS[1] : F4_CAPTIONS[2]
+  const cell = 40
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="relative rounded-2xl border-2 border-neon-purple bg-night-950/70 p-2 shadow-[0_0_20px_rgb(155_48_255/0.4)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
+        {Array.from({ length: 42 }, (_, i) => (
+          <span key={i} className="absolute rounded-full border border-neon-purple/40" style={{ left: 8 + (i % 7) * cell + 3, top: 8 + Math.floor(i / 7) * cell + 3, width: cell - 6, height: cell - 6 }} />
+        ))}
+        {discs.map((d, i) => (
+          <motion.span
+            key={i}
+            className="absolute rounded-full"
+            style={{
+              left: 8 + d.c * cell + 4,
+              top: 8 + d.r * cell + 4,
+              width: cell - 8,
+              height: cell - 8,
+              background: d.pl ? '#ff2bd6' : '#3ff0ff',
+              boxShadow: done && d.pl === 0 && win.has(`${d.c},${d.r}`) ? '0 0 0 3px #ffd166, 0 0 16px #ffd166' : `0 0 8px ${d.pl ? '#ff2bd6' : '#3ff0ff'}`,
+            }}
+            initial={{ y: -(d.r + 1) * cell }}
+            animate={{ y: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 15 }}
+          />
+        ))}
+      </div>
+      <p className="min-h-[2.5rem] text-center text-sm text-muted">{caption}</p>
+    </div>
+  )
+}
+
+function Forza4Rules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Griglia verticale da 7 colonne e 6 righe, 21 gettoni a testa.',
+                'Comincia il Ciano. A turno si sceglie una colonna e il gettone cade nella prima casella libera dal basso.',
+                'Vince chi mette per primo 4 gettoni in fila: orizzontale, verticale o diagonale.',
+                'Se la griglia si riempie senza quaterne è patta.',
+                'Consiglio da Negletto: la colonna centrale vale oro, e occhio alle minacce doppie.',
+              ]}
+            />
+          }
+          demo={<Forza4Demo />}
+        />
       </Section>
     </>
   )

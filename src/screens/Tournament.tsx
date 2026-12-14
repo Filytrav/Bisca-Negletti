@@ -109,8 +109,8 @@ export default function TournamentSetup() {
         <ul className="divide-y divide-white/10">
           {TOUR_GAMES.map((g) => (
             <li key={g} className="flex items-center gap-3 py-2.5">
-              {g === 'dama' ? (
-                <span className="mx-1 h-6 w-6 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]" />
+              {g === 'dama' || g === 'forza4' ? (
+                <span className={g === 'dama' ? 'mx-1 h-6 w-6 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]' : 'mx-1 h-6 w-6 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]'} />
               ) : (
                 <CardView card={g === 'briscola' ? 'B1' : g === 'scopa' ? 'D7' : 'C3'} width={26} />
               )}

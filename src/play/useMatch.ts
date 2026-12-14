@@ -4,6 +4,7 @@ import type { Engine, GameId, GameResult } from '../core/engine'
 import { speedFactor } from '../core/settings'
 import { briscola, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
+import { forza4 } from '../games/forza4/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
 import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { tressette, type TressetteState } from '../games/tressette/engine'
@@ -32,7 +33,7 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4 }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
@@ -55,6 +56,7 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
 
 /** Pausa DOPO la mossa: tempo per le animazioni (pedine che saltano, prese, riepilogo smazzata). */
 function postMs(game: GameId, state: unknown, move: unknown) {
+  if (game === 'forza4') return 650 // il gettone cade e rimbalza
   if (game === 'dama') {
     const m = move as DamaMove
     return (m.path.length - 1) * 300 + (m.captures.length ? 150 : 0)

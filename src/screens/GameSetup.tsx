@@ -34,7 +34,7 @@ export default function GameSetup() {
 
   if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = game !== 'dama'
+  const cards = game !== 'dama' && game !== 'forza4'
   const n = !cards ? 2 : game === 'settemezzo' ? players : players === 3 ? 2 : players
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const opts =
@@ -130,7 +130,7 @@ export default function GameSetup() {
               <Seg options={[[21, '21'], [31, '31']]} value={tTarget} onChange={(v) => setTTarget(v as number)} />
             </Field>
           )}
-          {(game === 'briscola' || game === 'dama') && (
+          {(game === 'briscola' || game === 'dama' || game === 'forza4') && (
             <Field label="Partita">
               <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
             </Field>

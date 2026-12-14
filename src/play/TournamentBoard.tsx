@@ -33,6 +33,7 @@ interface Props {
 const GAME_CARD = { briscola: 'B1', scopa: 'D7', tressette: 'C3' } as const
 
 function GameIcon({ game }: { game: TourMatch['game'] }) {
+  if (game === 'forza4') return <span className="h-5 w-5 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]" />
   if (game === 'dama') return <span className="h-5 w-5 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]" />
   return <CardView card={GAME_CARD[game]} width={22} />
 }

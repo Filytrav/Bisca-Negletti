@@ -390,3 +390,20 @@ html.lite .glow-pink {
   text-shadow: none !important;
   filter: none !important;
 }
+
+/* ---- Forza 4: griglia ---- */
+.f4-back { background: radial-gradient(ellipse at 50% 30%, #12164a, #070820); }
+.f4-g1 { stop-color: #2a1a6e; }
+.f4-g2 { stop-color: #140d3d; }
+.f4-ring { stroke: rgb(155 48 255 / 0.75); }
+.f4-frame { border: 2px solid var(--color-neon-purple); box-shadow: 0 0 30px rgb(155 48 255 / 0.45); }
+html[data-theme="soft"] .f4-ring { stroke: rgb(155 48 255 / 0.45); }
+html[data-theme="bar"] .f4-back { background: #1a2a1c; }
+html[data-theme="bar"] .f4-g1 { stop-color: #8a5a34; }
+html[data-theme="bar"] .f4-g2 { stop-color: #5a3820; }
+html[data-theme="bar"] .f4-ring { stroke: rgb(0 0 0 / 0.45); }
+html[data-theme="bar"] .f4-frame { border-color: #d9a441; box-shadow: 0 8px 24px rgb(0 0 0 / 0.6); }
+html[data-theme="light"] .f4-back { background: #e8ecff; }
+html[data-theme="light"] .f4-g1 { stop-color: #3b4fe0; }
+html[data-theme="light"] .f4-g2 { stop-color: #2a36a8; }
+html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }

@@ -15,6 +15,7 @@ const Profile = lazy(() => import('./screens/Profile'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
 const Rules = lazy(() => import('./screens/Rules'))
+const Preview = lazy(() => import('./screens/Preview'))
 const TournamentSetup = lazy(() => import('./screens/Tournament'))
 const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ default: m.TournamentPlay })))
 
@@ -53,6 +54,7 @@ export default function App() {
               <Route path="/mazzo" element={<DeckGallery />} />
               <Route path="/torneo" element={<TournamentSetup />} />
               <Route path="/torneo/gioco" element={<TournamentPlay />} />
+              <Route path="/anteprima/:which" element={<Preview />} />
               <Route path="/regole" element={<Rules />} />
               <Route path="/regole/:gameId" element={<Rules />} />
               <Route path="*" element={<NotFound />} />

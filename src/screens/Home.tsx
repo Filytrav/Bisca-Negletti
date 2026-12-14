@@ -18,6 +18,7 @@ const GAMES: { id: GameId; players: string }[] = [
   { id: 'tressette', players: '2 o 4' },
   { id: 'settemezzo', players: '2-4' },
   { id: 'dama', players: '2' },
+  { id: 'forza4', players: '2' },
 ]
 
 export default function Home() {
@@ -224,6 +225,7 @@ function CoverArt({ id }: { id: GameId }) {
         {id === 'dama' && <DamaPreview />}
         {id === 'tressette' && <TressettePreview />}
         {id === 'settemezzo' && <SetteMezzoPreview />}
+        {id === 'forza4' && <Forza4Preview />}
       </>
     )
   return (
@@ -373,5 +375,31 @@ function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
         className="h-14 w-full rounded-xl border border-neon-pink/60 bg-night-950/70 text-center font-tech text-2xl tracking-[0.5em] text-neon-pink placeholder:text-muted/40 focus:outline-none"
       />
     </Modal>
+  )
+}
+
+function Forza4Preview() {
+  const discs = [[3, 5, 0], [4, 5, 1], [4, 4, 0], [5, 5, 1], [5, 4, 0], [2, 5, 1], [5, 3, 0]]
+  return (
+    <motion.div className="relative grid w-[62%] grid-cols-7 gap-[3%] rounded-xl border-2 border-neon-purple bg-night-950/60 p-[3%] shadow-[0_0_20px_rgb(155_48_255/0.5)]" variants={{ rest: { rotate: -3 }, hover: { rotate: 0 } }}>
+      {Array.from({ length: 42 }, (_, i) => {
+        const c = i % 7
+        const r = Math.floor(i / 7)
+        const d = discs.findIndex(([dc, dr]) => dc === c && dr === r)
+        const color = d < 0 ? null : discs[d][2] ? '#ff2bd6' : '#3ff0ff'
+        return (
+          <div key={i} className="relative aspect-square rounded-full border border-neon-purple/40">
+            {color && (
+              <motion.span
+                className="absolute inset-[8%] rounded-full"
+                style={{ background: color, boxShadow: `0 0 8px ${color}` }}
+                variants={{ rest: { y: 0 }, hover: { y: d === discs.length - 1 ? [-60, 0] : 0 } }}
+                transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+              />
+            )}
+          </div>
+        )
+      })}
+    </motion.div>
   )
 }

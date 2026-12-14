@@ -16,7 +16,7 @@ export interface Profile {
 }
 
 export const START_ELO = 1000
-const zero = () => ({ briscola: 0, scopa: 0, tressette: 0, settemezzo: 0, dama: 0 })
+const zero = () => ({ briscola: 0, scopa: 0, tressette: 0, settemezzo: 0, dama: 0, forza4: 0 })
 
 /** Chiave della settimana (lunedì come inizio): es. 2026W51 */
 export function weekKey(d = new Date()) {
@@ -34,7 +34,7 @@ export async function getProfile(uid: string): Promise<Profile | null> {
 }
 
 function normalize(uid: string, d: DocumentData): Profile {
-  return { ...d, uid, name: d.name ?? 'Negletto', elo: { briscola: START_ELO, scopa: START_ELO, tressette: START_ELO, settemezzo: START_ELO, dama: START_ELO, ...d.elo }, played: { ...zero(), ...d.played }, won: { ...zero(), ...d.won } } as Profile
+  return { ...d, uid, name: d.name ?? 'Negletto', elo: { briscola: START_ELO, scopa: START_ELO, tressette: START_ELO, settemezzo: START_ELO, dama: START_ELO, forza4: START_ELO, ...d.elo }, played: { ...zero(), ...d.played }, won: { ...zero(), ...d.won } } as Profile
 }
 
 export async function saveMyProfile(patch: { name?: string; crew?: string | null; avatar?: string }) {
