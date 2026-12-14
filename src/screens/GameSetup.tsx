@@ -26,9 +26,9 @@ export default function GameSetup() {
   useEffect(() => {
     const base = import.meta.env.BASE_URL
     const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
-    if (gameId === 'dama' || gameId === 'forza4') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
+    if (gameId === 'dama' || gameId === 'forza4' || gameId === 'othello') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
     const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
-    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi')
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'othello')
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])
@@ -45,9 +45,9 @@ export default function GameSetup() {
 
   if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = game !== 'dama' && game !== 'forza4' && game !== 'dadi' && game !== 'bugie'
+  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'othello', 'chiamata', 'rubamazzo'].includes(game)
   const multi = game === 'dadi' || game === 'bugie'
-  const n = multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
+  const n = game === 'chiamata' ? 5 : game === 'rubamazzo' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const opts =
     game === 'scopa'
@@ -132,6 +132,12 @@ export default function GameSetup() {
               <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
             </Field>
           )}
+          {game === 'rubamazzo' && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+            </Field>
+          )}
+          {game === 'chiamata' && <p className="text-sm text-muted">Si gioca in 5: chiamante e compagno segreto contro gli altri tre.</p>}
           {multi && (
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4 | 5 | 6)} />
@@ -147,7 +153,7 @@ export default function GameSetup() {
               <Seg options={[[21, '21'], [31, '31']]} value={tTarget} onChange={(v) => setTTarget(v as number)} />
             </Field>
           )}
-          {(game === 'briscola' || game === 'dama' || game === 'forza4') && (
+          {(game === 'briscola' || game === 'dama' || game === 'forza4' || game === 'othello' || game === 'navale') && (
             <Field label="Partita">
               <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
             </Field>

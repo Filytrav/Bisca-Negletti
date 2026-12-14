@@ -17,6 +17,10 @@ export const GAME_NAMES = {
   forza4: { name: 'Forza 4 dei Negletti', classic: 'Forza 4', tagline: 'Quattro in fila e sei leggenda' },
   dadi: { name: 'Dadi dei Negletti', classic: 'Dadi bugiardi', tagline: 'Bicchieri coperti, facce di bronzo' },
   bugie: { name: 'Bugie dei Negletti', classic: 'Carte bugiarde', tagline: 'Tre Re. Fidati.' },
+  rubamazzo: { name: 'Rubamazzo dei Negletti', classic: 'Rubamazzo', tagline: 'Quel mazzetto era tuo. Era.' },
+  chiamata: { name: 'Chiamata dei Negletti', classic: 'Briscola chiamata', tagline: 'In cinque, e il compagno è un mistero' },
+  navale: { name: 'Battaglia dei Negletti', classic: 'Battaglia navale', tagline: 'Colpito. Affondato. Bullizzato.' },
+  othello: { name: 'Othello dei Negletti', classic: 'Othello', tagline: 'Un attimo e si gira tutto' },
 } as const
 
 export type BotLevel = 'facile' | 'medio' | 'difficile'

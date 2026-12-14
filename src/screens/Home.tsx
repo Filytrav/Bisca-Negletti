@@ -23,6 +23,10 @@ const GAMES: { id: GameId; players: string }[] = [
   { id: 'forza4', players: '2' },
   { id: 'dadi', players: '2-6' },
   { id: 'bugie', players: '2-6' },
+  { id: 'rubamazzo', players: '2-4' },
+  { id: 'chiamata', players: '5' },
+  { id: 'navale', players: '2' },
+  { id: 'othello', players: '2' },
 ]
 
 export default function Home() {
@@ -260,6 +264,10 @@ function CoverArt({ id }: { id: GameId }) {
         {id === 'forza4' && <Forza4Preview />}
         {id === 'dadi' && <DadiPreview />}
         {id === 'bugie' && <BugiePreview />}
+        {id === 'rubamazzo' && <RubaPreview />}
+        {id === 'chiamata' && <ChiamataPreview />}
+        {id === 'navale' && <NavalePreview />}
+        {id === 'othello' && <OthelloPreview />}
       </>
     )
   return (
@@ -538,5 +546,53 @@ function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => voi
         </ul>
       )}
     </Modal>
+  )
+}
+
+function RubaPreview() {
+  return (
+    <div className="relative h-full w-full">
+      {(['S5', 'C5', 'D9'] as const).map((c, i) => (
+        <motion.div key={c} className="absolute left-1/2 top-1/2" style={{ marginLeft: -30, marginTop: -48 }} variants={{ rest: { x: (i - 1) * 40, rotate: (i - 1) * 6, y: 0 }, hover: { x: i === 0 ? 40 : (i - 1) * 40, y: i === 0 ? -6 : 0, rotate: i === 0 ? 10 : (i - 1) * 6 } }}>
+          <CardView card={c} width={60} />
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+function ChiamataPreview() {
+  return (
+    <div className="relative h-full w-full">
+      {(['C1', 'D3', 'S10', 'B9', 'C8'] as const).map((c, i) => (
+        <motion.div key={c} className="absolute left-1/2 top-1/2" style={{ marginLeft: -26, marginTop: -42 }} variants={{ rest: { rotate: (i - 2) * 14, x: (i - 2) * 18 }, hover: { rotate: (i - 2) * 20, x: (i - 2) * 30, y: i === 2 ? -10 : 0 } }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
+          <CardView card={c} width={52} faceUp={i !== 2} />
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+function NavalePreview() {
+  return (
+    <div className="navale-sea relative aspect-square w-[54%]">
+      <div className="navale-grid absolute inset-[4%]" />
+      <div className="absolute left-[14%] top-[24%] h-[9%] w-[45%] rounded-full border-2 border-neon-cyan bg-[#141a3c]" />
+      <div className="absolute left-[70%] top-[40%] h-[36%] w-[9%] rounded-full border-2 border-neon-cyan bg-[#141a3c]" />
+      <motion.span className="absolute left-[34%] top-[62%] h-[10%] w-[10%] rounded-full" style={{ background: 'radial-gradient(circle, #ffd166, #ff5d3b 60%, transparent)' }} variants={{ rest: { scale: 1 }, hover: { scale: [1, 2.2, 1] } }} transition={{ duration: 0.6 }} />
+    </div>
+  )
+}
+
+function OthelloPreview() {
+  const cells: Record<number, number> = { 18: 1, 19: 1, 26: 2, 27: 1, 28: 2, 35: 2, 36: 1, 37: 2 }
+  return (
+    <div className="othello-board grid aspect-square w-[54%] grid-cols-8 gap-[2px] rounded-xl p-1">
+      {Array.from({ length: 64 }, (_, k) => (
+        <div key={k} className="othello-cell relative">
+          {cells[k] && <motion.span className="absolute inset-[10%] rounded-full" style={{ background: cells[k] === 2 ? '#ff2bd6' : '#3ff0ff' }} variants={{ rest: { rotateY: 0 }, hover: { rotateY: k === 27 || k === 36 ? 180 : 0 } }} transition={{ duration: 0.4 }} />}
+        </div>
+      ))}
+    </div>
   )
 }

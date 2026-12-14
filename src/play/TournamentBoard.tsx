@@ -30,9 +30,11 @@ interface Props {
   onRestart?: () => void
 }
 
-const GAME_CARD = { briscola: 'B1', scopa: 'D7', tressette: 'C3' } as const
+const GAME_CARD = { briscola: 'B1', scopa: 'D7', tressette: 'C3', rubamazzo: 'S5' } as const
 
 function GameIcon({ game }: { game: TourMatch['game'] }) {
+  if (game === 'othello') return <span className="h-5 w-5 rounded-full border-2 border-[#2de6b5] bg-[#0f3b33] shadow-[0_0_8px_#2de6b5]" />
+  if (game === 'navale') return <span className="h-5 w-5 rounded-md border-2 border-neon-blue bg-[#0e3a66] shadow-[0_0_8px_#2f7bff]" />
   if (game === 'forza4') return <span className="h-5 w-5 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]" />
   if (game === 'dama') return <span className="h-5 w-5 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]" />
   return <CardView card={GAME_CARD[game]} width={22} />

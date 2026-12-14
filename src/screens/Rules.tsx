@@ -40,6 +40,10 @@ export default function Rules() {
       {game === 'forza4' && <Forza4Rules />}
       {game === 'dadi' && <DadiRules />}
       {game === 'bugie' && <BugieRules />}
+      {game === 'rubamazzo' && <RubamazzoRules />}
+      {game === 'chiamata' && <ChiamataRules />}
+      {game === 'navale' && <NavaleRules />}
+      {game === 'othello' && <OthelloRules />}
     </Screen>
   )
 }
@@ -617,5 +621,119 @@ function BugieRules() {
         <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi tocca deve per forza andare a vedere.']} />
       </Section>
     </>
+  )
+}
+
+/* ---------------- Rubamazzo ---------------- */
+
+function RubamazzoRules() {
+  return (
+    <Section title="Come si gioca">
+      <List
+        items={[
+          'Da 2 a 4 giocatori, ognuno per sé. 3 carte a testa e 4 scoperte in tavola; quando finiscono le mani se ne danno altre 3.',
+          'Giochi una carta: se in tavola c’è una carta dello stesso valore la prendi e la metti sul tuo mazzetto, con la tua sopra.',
+          'Se invece la carta in cima al mazzetto di un avversario ha lo stesso valore, gli rubi tutto il mazzetto!',
+          'Se non prendi niente, la carta resta in tavola.',
+          'La carta in cima al tuo mazzetto la vedono tutti: occhio a non lasciare un valore facile da rubare.',
+          'Finito il mazzo vince chi ha il mazzetto più alto.',
+        ]}
+      />
+    </Section>
+  )
+}
+
+/* ---------------- Briscola chiamata ---------------- */
+
+function ChiamataRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <List
+          items={[
+            'In 5, con 8 carte a testa. Prima c’è l’asta: a turno si chiama un valore, sempre più basso (Asso, Tre, Re, Cavallo, Fante, 7, 6, 5, 4, 2), oppure si passa.',
+            'Chi resta per ultimo ha vinto l’asta: sceglie il seme, che diventa briscola.',
+            'Chi ha in mano la carta chiamata è il suo compagno segreto: nessuno lo sa finché non la gioca. Se la carta ce l’ha il chiamante, gioca da solo contro tutti.',
+            'Poi si gioca come la Briscola, senza pescare: 8 mani, chi vince la mano apre la successiva.',
+            'Chiamante e compagno vincono con almeno 61 punti su 120; altrimenti vincono gli altri tre.',
+          ]}
+        />
+      </Section>
+      <Section title="Consigli da Negletto">
+        <List items={['Più scendi con la chiamata, più devi essere sicuro della tua mano.', 'Se sei il compagno segreto, aiuta il chiamante senza farti scoprire troppo presto.']} />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Battaglia navale ---------------- */
+
+function NavaleRules() {
+  return (
+    <Section title="Come si gioca">
+      <List
+        items={[
+          'Griglia 10×10 a testa. Flotta: Portaerei (5), Corazzata (4), due Incrociatori (3) e Cacciatorpediniere (2).',
+          'Prima schieri le navi: te le dispongo io, e puoi rimescolarle finché non ti piacciono.',
+          'Poi si spara un colpo a testa, a turno, nelle acque nemiche: “Acqua”, “Colpito” o “Affondato”.',
+          'Vince chi affonda per primo tutta la flotta avversaria.',
+          'Consiglio: quando colpisci, prova le caselle accanto; le navi sono dritte, in orizzontale o in verticale.',
+        ]}
+      />
+    </Section>
+  )
+}
+
+/* ---------------- Othello ---------------- */
+
+const OTH_STEPS = [
+  { text: 'Si parte con 4 pedine al centro.', cells: { 27: 2, 28: 1, 35: 1, 36: 2 } as Record<number, number> },
+  { text: 'Il Ciano posa una pedina e chiude in mezzo una magenta…', cells: { 19: 1, 27: 2, 28: 1, 35: 1, 36: 2 } },
+  { text: '…che si gira e diventa ciano!', cells: { 19: 1, 27: 1, 28: 1, 35: 1, 36: 2 } },
+  { text: 'Vince chi ha più pedine quando nessuno può più muovere.', cells: { 19: 1, 27: 1, 28: 1, 35: 1, 36: 2, 18: 2 } },
+]
+
+function OthelloDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % OTH_STEPS.length), 2000)
+    return () => clearInterval(id)
+  }, [])
+  const st = OTH_STEPS[i]
+  const cell = 30
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="grid grid-cols-8 gap-[1px] rounded-xl border-2 border-[#2de6b5] bg-[#072019] p-1" style={{ perspective: 600 }}>
+        {Array.from({ length: 64 }, (_, k) => (
+          <div key={k} className="relative bg-[#0f3b33]" style={{ width: cell, height: cell }}>
+            {st.cells[k] && (
+              <motion.span className="absolute inset-[12%] rounded-full" animate={{ rotateY: st.cells[k] === 2 ? 180 : 0, backgroundColor: st.cells[k] === 2 ? '#ff2bd6' : '#3ff0ff' }} transition={{ duration: 0.4 }} style={{ boxShadow: `0 0 8px ${st.cells[k] === 2 ? '#ff2bd6' : '#3ff0ff'}` }} />
+            )}
+          </div>
+        ))}
+      </div>
+      <p className="min-h-[2.5rem] text-center text-sm text-muted">{st.text}</p>
+    </div>
+  )
+}
+
+function OthelloRules() {
+  return (
+    <Section title="Come si gioca">
+      <TwoCol
+        text={
+          <List
+            items={[
+              'Scacchiera 8×8 e pedine a due facce: ciano e magenta. Si parte con 4 pedine al centro.',
+              'A turno posi una pedina chiudendo in mezzo una o più pedine avversarie, in orizzontale, verticale o diagonale.',
+              'Tutte le pedine chiuse si girano e diventano del tuo colore.',
+              'Se non puoi chiudere niente passi il turno. Quando nessuno può più muovere vince chi ha più pedine.',
+              'Consiglio: gli angoli valgono oro, perché lì una pedina non si può più girare.',
+            ]}
+          />
+        }
+        demo={<OthelloDemo />}
+      />
+    </Section>
   )
 }

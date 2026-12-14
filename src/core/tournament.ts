@@ -2,16 +2,19 @@ import type { GameId, GameResult } from './engine'
 import { createRng, shuffle } from './rng'
 
 /** giochi ammessi nel torneo uno contro uno */
-export type TourGame = 'briscola' | 'scopa' | 'tressette' | 'dama' | 'forza4'
-export const TOUR_GAMES: TourGame[] = ['briscola', 'scopa', 'tressette', 'dama', 'forza4']
+export type TourGame = 'briscola' | 'scopa' | 'tressette' | 'rubamazzo' | 'dama' | 'forza4' | 'othello' | 'navale'
+export const TOUR_GAMES: TourGame[] = ['briscola', 'scopa', 'tressette', 'rubamazzo', 'dama', 'forza4', 'othello', 'navale']
 
 /** opzioni delle singole partite: versioni "da torneo", più corte */
 export const TOUR_OPTS: Record<TourGame, Record<string, unknown>> = {
   briscola: {},
   scopa: { target: 11, variant: 'classica' },
   tressette: { target: 11 },
+  rubamazzo: {},
   dama: {},
   forza4: {},
+  othello: {},
+  navale: {},
 }
 
 export interface TourMatch {
@@ -29,9 +32,9 @@ export interface TourResult {
 export type TourCounts = Record<TourGame, number>
 
 export const PRESETS: { id: string; name: string; text: string; counts: TourCounts }[] = [
-  { id: 'classica', name: 'Classica', text: 'Briscola, Scopa e Tressette', counts: { briscola: 1, scopa: 1, tressette: 1, dama: 0, forza4: 0 } },
-  { id: 'bar', name: 'Tutto il bar', text: 'Due Briscole e un po’ di tutto', counts: { briscola: 2, scopa: 1, tressette: 1, dama: 1, forza4: 1 } },
-  { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: { briscola: 3, scopa: 0, tressette: 0, dama: 0, forza4: 0 } },
+  { id: 'classica', name: 'Classica', text: 'Briscola, Scopa e Tressette', counts: { briscola: 1, scopa: 1, tressette: 1, dama: 0, forza4: 0, rubamazzo: 0, othello: 0, navale: 0 } },
+  { id: 'bar', name: 'Tutto il bar', text: 'Due Briscole e un po’ di tutto', counts: { briscola: 2, scopa: 1, tressette: 1, dama: 1, forza4: 1, rubamazzo: 0, othello: 0, navale: 0 } },
+  { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: { briscola: 3, scopa: 0, tressette: 0, dama: 0, forza4: 0, rubamazzo: 0, othello: 0, navale: 0 } },
 ]
 
 export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number): TourMatch[] {
@@ -50,6 +53,9 @@ export function isCrushing(game: GameId, r: GameResult): boolean {
   if (game === 'tressette') return lose <= 3
   if (game === 'dama') return win >= 8
   if (game === 'forza4') return win >= 12
+  if (game === 'rubamazzo') return lose <= 8
+  if (game === 'othello') return win >= 44
+  if (game === 'navale') return lose <= 8
   return false
 }
 
@@ -59,6 +65,9 @@ export const BONUS_TEXT: Record<TourGame, string> = {
   tressette: 'avversario fermo a 3 o meno',
   dama: 'almeno 8 pezzi rimasti',
   forza4: 'quaterna entro 9 gettoni',
+  rubamazzo: 'avversario con 8 carte o meno',
+  othello: 'almeno 44 pedine',
+  navale: 'avversario a 8 colpi o meno',
 }
 
 export function toResult(game: GameId, r: GameResult): TourResult {

@@ -111,10 +111,10 @@ export default function TournamentSetup() {
         <ul className="divide-y divide-white/10">
           {TOUR_GAMES.map((g) => (
             <li key={g} className="flex items-center gap-3 py-2.5">
-              {g === 'dama' || g === 'forza4' ? (
-                <span className={g === 'dama' ? 'mx-1 h-6 w-6 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]' : 'mx-1 h-6 w-6 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]'} />
+              {g === 'dama' || g === 'forza4' || g === 'othello' || g === 'navale' ? (
+                <span className={g === 'dama' ? 'mx-1 h-6 w-6 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]' : g === 'forza4' ? 'mx-1 h-6 w-6 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]' : g === 'othello' ? 'mx-1 h-6 w-6 rounded-full border-2 border-[#2de6b5] bg-[#0f3b33]' : 'mx-1 h-6 w-6 rounded-md border-2 border-neon-blue bg-[#0e3a66]'} />
               ) : (
-                <CardView card={g === 'briscola' ? 'B1' : g === 'scopa' ? 'D7' : 'C3'} width={26} />
+                <CardView card={g === 'briscola' ? 'B1' : g === 'scopa' ? 'D7' : g === 'rubamazzo' ? 'S5' : 'C3'} width={26} />
               )}
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{GAME_NAMES[g].classic}</p>

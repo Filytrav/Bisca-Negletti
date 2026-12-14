@@ -19,6 +19,10 @@ export const SCENE_OF: Record<string, Scene> = {
   forza4: 'mente',
   dadi: 'bugie',
   bugie: 'bugie',
+  rubamazzo: 'bisca',
+  chiamata: 'bisca',
+  navale: 'mente',
+  othello: 'mente',
 }
 
 interface Track {

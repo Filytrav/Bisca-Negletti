@@ -31,6 +31,10 @@ const LOADERS = {
   settemezzo: () => import('./SetteMezzoView'),
   dama: () => import('./DamaView'),
   forza4: () => import('./Forza4View'),
+  rubamazzo: () => import('./RubamazzoView'),
+  chiamata: () => import('./ChiamataView'),
+  navale: () => import('./NavaleView'),
+  othello: () => import('./OthelloView'),
   dadi: () => import('./DadiView'),
   bugie: () => import('./BugieView'),
 }
