@@ -133,6 +133,24 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                   )
                 })}
               </AnimatePresence>
+              {/* la quaterna: una scia neon dorata che attraversa i quattro gettoni */}
+              {s.line && (
+                <svg viewBox="0 0 700 600" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
+                  {(() => {
+                    const a = s.line[0]
+                    const b = s.line[s.line.length - 1]
+                    const p = (i: number) => [((i % COLS) + 0.5) * 100, (Math.floor(i / COLS) + 0.5) * 100]
+                    const [x1, y1] = p(a)
+                    const [x2, y2] = p(b)
+                    return (
+                      <>
+                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffd166" strokeWidth="26" strokeLinecap="round" opacity={0.35} style={{ filter: 'blur(6px)' }} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.45 }} />
+                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff6d5" strokeWidth="9" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.45 }} style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} />
+                      </>
+                    )
+                  })()}
+                </svg>
+              )}
               {ghost && ghost.r >= 0 && (
                 <div className="pointer-events-none absolute opacity-30" style={{ left: `${ghost.c * W}%`, top: `${ghost.r * H}%`, width: `${W}%`, height: `${H}%` }}>
                   <img src={IMG[m.current]} alt="" className="absolute inset-[5%] h-[90%] w-[90%] object-contain" />
@@ -180,7 +198,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
         <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay ? 'Tocca una colonna' : undefined} />
       </div>
 
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

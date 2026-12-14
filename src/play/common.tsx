@@ -201,7 +201,18 @@ export interface SeriesInfo {
   game: number
 }
 
-export function EndModal({ open, info, onRematch, rematchLabel, series }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null }) {
+export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
+  // il riepilogo aspetta che l'ultima mossa si veda (quaterna, presa, ecc.)
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    if (!wanted) {
+      setReady(false)
+      return
+    }
+    const t = setTimeout(() => setReady(true), delay * speedFactor())
+    return () => clearTimeout(t)
+  }, [wanted, delay])
+  const open = wanted && ready
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
@@ -279,8 +290,22 @@ export function EndModal({ open, info, onRematch, rematchLabel, series }: { open
             {earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.25 }} className="flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
-                    <Medal id={a.id} size={40} />
+                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
+                    {/* medaglia nuova: entra girando e brilla */}
+                    <motion.div
+                      initial={{ rotateY: 540, scale: 0.3 }}
+                      animate={{ rotateY: 0, scale: [0.3, 1.25, 1] }}
+                      transition={{ delay: 1.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
+                      style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }}
+                    >
+                      <Medal id={a.id} size={48} />
+                    </motion.div>
+                    <motion.span
+                      className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
+                      initial={{ left: '-40%' }}
+                      animate={{ left: '140%' }}
+                      transition={{ delay: 1.6 + i * 0.35, duration: 0.8 }}
+                    />
                     <div>
                       <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
@@ -450,4 +475,19 @@ export function seatSpots(k: number): { x: number; y: number }[] {
     5: [[11, 23], [26, 0], [50, 0], [74, 0], [89, 23]],
   }
   return (L[k] ?? L[5]).map(([x, y]) => ({ x, y }))
+}
+
+/** Fumetto urlato sopra un giocatore (es. "BUGIARDO!" quando va a vedere) */
+export function Shout({ text = 'BUGIARDO!', className }: { text?: string; className?: string }) {
+  return (
+    <motion.div
+      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-neon-pink bg-night-950/95 px-3 py-1 font-display text-sm text-neon-pink shadow-[0_0_20px_rgb(255_43_214/0.6)] sm:text-base', className)}
+      initial={{ scale: 0, rotate: -12, opacity: 0 }}
+      animate={{ scale: [0, 1.35, 1], rotate: [-12, 6, -3], opacity: [0, 1, 1, 0] }}
+      transition={{ duration: 1.6, times: [0, 0.15, 0.3, 1], opacity: { duration: 1.6, times: [0, 0.1, 0.8, 1] } }}
+    >
+      {text}
+      <span className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-neon-pink bg-night-950" />
+    </motion.div>
+  )
 }

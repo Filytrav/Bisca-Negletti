@@ -28,7 +28,7 @@ if ('serviceWorker' in navigator && import.meta.env.PROD) {
 // schermata di caricamento: resta almeno un attimo, poi sfuma
 const splash = document.getElementById('splash')
 if (splash) {
-  const wait = Math.max(0, 900 - performance.now())
+  const wait = Math.max(0, 1500 - performance.now())
   setTimeout(() => {
     splash.classList.add('out')
     setTimeout(() => splash.remove(), 500)

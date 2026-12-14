@@ -7,7 +7,7 @@ import { speedFactor } from '../core/settings'
 import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
 import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
-import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useMatch } from './useMatch'
@@ -151,6 +151,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             const dice = diceOf(p)
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
+                {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">
                   {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={(n > 4 ? 46 : 54) * big} />}
@@ -210,6 +211,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
         {/* i miei dadi */}
         <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-1">
+          {shown && shown.caller === viewer && <Shout key={calls} className="-top-12 left-1/2 -translate-x-1/2" />}
           {meOut ? (
             <p className="rounded-full bg-night-950/70 px-4 py-1 text-sm text-muted">Sei fuori: goditi lo spettacolo</p>
           ) : hideMine ? (

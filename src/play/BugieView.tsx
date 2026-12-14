@@ -7,7 +7,7 @@ import { speedFactor } from '../core/settings'
 import { bugie, isTruthful, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieReveal, type BugieState, type Kind } from '../games/bugie/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useMatch } from './useMatch'
@@ -188,6 +188,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
             const out = s.lives[p] === 0 && !(shown && shown.loser === p)
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center gap-0.5', out && 'opacity-35 grayscale')}>
+                {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'eliminato' : `${s.hands[p].length} carte`} />
                 <motion.span key={s.lives[p]} animate={shown?.loser === p ? { scale: [1, 1.3, 1] } : {}}>
                   <Lives n={s.lives[p]} />
@@ -247,7 +248,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
       {/* la mia mano */}
       <div className="flex min-h-[10rem] flex-col items-center justify-end gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-center gap-2 text-xs text-muted">
+        <div className="relative flex items-center gap-2 text-xs text-muted">
+          {shown && shown.caller === viewer && <Shout key={calls} className="-top-10 left-1/2 -translate-x-1/2" />}
           {names[viewer] === 'Tu' ? 'Tu' : names[viewer]} <Lives n={s.lives[viewer]} />
           {myTurn && canPlay && <span>· scegli da 1 a 3 carte da dire “{KIND_NAME[s.table]}”</span>}
           {myTurn && !canPlay && <span className="text-neon-pink">· nessuno ha più carte: devi andare a vedere</span>}

@@ -4,6 +4,8 @@ import type { GameResult } from '../core/engine'
 import type { SeriesInfo } from './common'
 import type { MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
+import { AnimatePresence } from 'motion/react'
+import { VsIntro } from './VsIntro'
 
 export interface GameViewProps {
   cfg: MatchConfig
@@ -20,20 +22,27 @@ export interface GameViewProps {
   nextLabel?: string
 }
 
-const VIEWS = {
-  briscola: lazy(() => import('./BriscolaView')),
-  scopa: lazy(() => import('./ScopaView')),
-  tressette: lazy(() => import('./TressetteView')),
-  settemezzo: lazy(() => import('./SetteMezzoView')),
-  dama: lazy(() => import('./DamaView')),
-  forza4: lazy(() => import('./Forza4View')),
-  dadi: lazy(() => import('./DadiView')),
-  bugie: lazy(() => import('./BugieView')),
+const LOADERS = {
+  briscola: () => import('./BriscolaView'),
+  scopa: () => import('./ScopaView'),
+  tressette: () => import('./TressetteView'),
+  settemezzo: () => import('./SetteMezzoView'),
+  dama: () => import('./DamaView'),
+  forza4: () => import('./Forza4View'),
+  dadi: () => import('./DadiView'),
+  bugie: () => import('./BugieView'),
 }
+const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, lazy(l)])) as Record<keyof typeof LOADERS, ReturnType<typeof lazy>>
 
 export function GameView(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
+  // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
+  const [vs, setVs] = useState(props.nextLabel === undefined)
+  useEffect(() => {
+    LOADERS[props.cfg.game]().catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)
   const [wins, setWins] = useState([0, 0])
@@ -60,6 +69,7 @@ export function GameView(props: GameViewProps) {
     if (result.winners.length === 1) setWins((w) => w.map((v, i) => (i === result.winners[0] ? v + 1 : v)))
   }
 
+  if (vs) return <AnimatePresence><VsIntro cfg={props.cfg} onDone={() => setVs(false)} /></AnimatePresence>
   return (
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <View {...props} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
