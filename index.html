@@ -9,13 +9,25 @@
     <meta name="theme-color" content="#0a0a1f" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="description" content="La Bisca dei Negletti: Briscola, Scopa e Dama dei Negletti online con la crew o contro i bot." />
+    <meta name="description" content="La Bisca dei Negletti: Briscola, Scopa, Tressette, Sette e mezzo, Dama, Forza 4, Dadi e Carte bugiarde dei Negletti online con la crew o contro i bot." />
     <meta property="og:title" content="La Bisca dei Negletti" />
     <meta property="og:description" content="Briscola, Scopa e Dama in salsa neon. Con la crew o contro i bot." />
     <meta property="og:image" content="./brand/negletti-512.png" />
     <title>La Bisca dei Negletti</title>
   </head>
   <body>
+    <div id="splash" aria-hidden="true">
+      <img src="./art/loading.webp" alt="" />
+      <p>Si mescola il mazzo…</p>
+    </div>
+    <style>
+      #splash { position: fixed; inset: 0; z-index: 9999; background: #0a0a1f; display: flex; align-items: center; justify-content: center; transition: opacity .45s ease; }
+      #splash img { height: 100%; width: 100%; object-fit: cover; }
+      @media (min-aspect-ratio: 3/4) { #splash img { width: auto; max-width: 100%; object-fit: contain; } }
+      #splash p { position: absolute; bottom: 9%; left: 0; right: 0; text-align: center; margin: 0; font: 600 15px system-ui, sans-serif; letter-spacing: .2em; text-transform: uppercase; color: #3ff0ff; text-shadow: 0 0 12px #3ff0ff; animation: splashPulse 1.2s ease-in-out infinite; }
+      #splash.out { opacity: 0; pointer-events: none; }
+      @keyframes splashPulse { 50% { opacity: .35; } }
+    </style>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

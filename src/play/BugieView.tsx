@@ -1,6 +1,5 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Coins } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { burst, sfx, vibrate } from '../core/fx'
@@ -22,6 +21,7 @@ const claim = (k: number, table: Kind) => `${NUM[k]} ${k === 1 ? KIND_NAME[table
 
 const JOLLY_IMG = `${import.meta.env.BASE_URL}decks/negletti/jolly.webp`
 const LOGO = `${import.meta.env.BASE_URL}brand/negletti-512.png`
+const GETTONE = `${import.meta.env.BASE_URL}art/gettone.webp`
 
 /** il Jolly: carta speciale (immagine dedicata se c'è, altrimenti il logo) */
 function JollyFace({ width, highlight }: { width: number; highlight?: boolean }) {
@@ -58,7 +58,7 @@ function Lives({ n, size = 13 }: { n: number; size?: number }) {
   return (
     <span className="inline-flex gap-0.5">
       {Array.from({ length: START_LIVES }, (_, i) => (
-        <Coins key={i} size={size} className={i < n ? 'text-neon-gold drop-shadow-[0_0_4px_#ffd166]' : 'text-muted/30'} />
+        <img key={i} src={GETTONE} alt="" width={size * 1.4} height={size * 1.4} className={i < n ? 'drop-shadow-[0_0_4px_#ffd166]' : 'opacity-25 grayscale'} />
       ))}
     </span>
   )

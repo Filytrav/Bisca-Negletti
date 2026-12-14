@@ -24,3 +24,13 @@ initMusic()
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}))
 }
+
+// schermata di caricamento: resta almeno un attimo, poi sfuma
+const splash = document.getElementById('splash')
+if (splash) {
+  const wait = Math.max(0, 900 - performance.now())
+  setTimeout(() => {
+    splash.classList.add('out')
+    setTimeout(() => splash.remove(), 500)
+  }, wait)
+}
