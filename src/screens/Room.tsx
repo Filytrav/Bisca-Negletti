@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Play as PlayIcon, Share2, SmilePlus, UserX } from 'lucide-react'
+import { Bot, Copy, Crown, Play as PlayIcon, Share2, SmilePlus, UserX, Globe } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -9,10 +9,11 @@ import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
-import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
 import { toResult, type TourResult } from '../core/tournament'
 import { STICKERS, stickerUrl } from '../core/art'
 import { GameView } from '../play/GameView'
+import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
@@ -108,6 +109,19 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
   const full = room.seats.every(Boolean)
   const link = shareLink(room.code)
+  // stanza pubblica: l'host tiene aggiornata la voce nell'elenco finché si è in attesa
+  const seatsKey = room.seats.map((s) => s?.uid ?? s?.name ?? '-').join('|')
+  useEffect(() => {
+    if (!isHost || !room.public) return
+    publishRoom(room).catch(console.error)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isHost, room.public, seatsKey])
+  useEffect(() => {
+    if (!isHost || !room.public) return
+    return () => {
+      unpublishRoom(room.code).catch(() => {})
+    }
+  }, [isHost, room.public, room.code])
   const prevCount = useRef(room.seats.filter(Boolean).length)
   useEffect(() => {
     const c = room.seats.filter(Boolean).length
@@ -153,6 +167,21 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           </Button>
         </div>
       </Panel>
+
+      {isHost ? (
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neon-blue/40 bg-night-900/60 px-4 py-3">
+          <span className="flex items-center gap-2 text-sm">
+            <Globe size={16} className="text-neon-cyan" />
+            <span>
+              <b>Stanza pubblica</b>
+              <span className="block text-xs text-muted">Chiunque la vede nell’elenco in Home e può entrare</span>
+            </span>
+          </span>
+          <input type="checkbox" className="h-5 w-5 accent-[#ff2bd6]" checked={!!room.public} onChange={(e) => setRoomPublic(room, e.target.checked).catch(console.error)} />
+        </label>
+      ) : (
+        room.public && <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><Globe size={12} /> Stanza pubblica</p>
+      )}
 
       <div className={clsx('mt-6 grid gap-4', room.n === 4 ? 'grid-cols-2' : 'grid-cols-2')}>
         {room.seats.map((s, i) => (
@@ -225,14 +254,15 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar } : { name: s?.name ?? `Giocatore ${i + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar },
       ),
       seed: room.seed,
-      opts: room.opts,
+      // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
+      opts: room.tour && room.n === 2 ? { ...room.opts, first: ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 } : room.opts,
       mode: 'online',
       roomCode: room.code,
       isHost,
       mySeat,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room.seed, JSON.stringify(room.seats), isHost, uid],
+    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const tour = room.tour
@@ -244,6 +274,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     : []
 
   useEffect(() => setElo(null), [room.seed])
+  // torneo online a due: il lancio della moneta si vede prima della prima partita
+  const [tossSeen, setTossSeen] = useState(false)
 
   const onOver = (result: GameResult, viewerTeam: number) => {
     if (recordedSeed.current === room.seed) return
@@ -279,6 +311,10 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     }, 5000)
     return () => clearInterval(t)
   }, [isHost, offline, room.code, room.seats])
+
+  if (tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
+    return <CoinToss cfg={{ ...cfg, seed: codeSeed(room.code) }} subtitle="Chi vince inizia la prima partita, poi si alterna" onDone={() => setTossSeen(true)} />
+  }
 
   if (tour && tour.phase === 'board') {
     const next = tourResults.filter(Boolean).length

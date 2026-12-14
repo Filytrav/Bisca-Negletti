@@ -96,3 +96,19 @@ export async function crewMembers(crew: string) {
   const q = query(collection(getFs(), 'users'), where('crew', '==', crew))
   return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
 }
+
+/** Tutti i profili (per la classifica generale, calcolata sul telefono: per una crew bastano e avanzano) */
+export async function allProfiles(n = 300) {
+  const q = query(collection(getFs(), 'users'), limit(n))
+  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+}
+
+/** Somme su tutti i giochi */
+export function overall(p: Profile) {
+  const ids = Object.keys(p.played) as GameId[]
+  const played = ids.reduce((t, g) => t + (p.played[g] ?? 0), 0)
+  const won = ids.reduce((t, g) => t + (p.won[g] ?? 0), 0)
+  const rated = ids.filter((g) => (p.played[g] ?? 0) > 0)
+  const elo = rated.length ? Math.round(rated.reduce((t, g) => t + p.elo[g], 0) / rated.length) : START_ELO
+  return { played, won, elo, games: rated.length }
+}

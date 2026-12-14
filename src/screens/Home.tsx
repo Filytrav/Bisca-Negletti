@@ -1,6 +1,6 @@
 import { motion, type Variants } from 'motion/react'
-import { BookOpen, Settings, Trophy, User, Users } from 'lucide-react'
-import { useState } from 'react'
+import { BookOpen, Globe, KeyRound, Settings, Trophy, User } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
@@ -29,6 +29,7 @@ export default function Home() {
   const avatar = avatarId(useSettings((s) => s.avatar))
   const [askName, setAskName] = useState(!nickname)
   const [join, setJoin] = useState(false)
+  const [pub, setPub] = useState(false)
 
   return (
     <Screen>
@@ -47,6 +48,12 @@ export default function Home() {
 
       <Hero />
 
+      {/* online a portata di mano: codice o stanze pubbliche */}
+      <motion.div className="mb-4 grid grid-cols-2 gap-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+        <QuickButton icon={<KeyRound size={22} />} title="Entra con codice" text="Hai un codice?" onClick={() => setJoin(true)} />
+        <QuickButton icon={<Globe size={22} />} title="Stanze pubbliche" text="Chi cerca gente" onClick={() => setPub(true)} pink />
+      </motion.div>
+
       <TournamentBanner />
 
       <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
@@ -55,13 +62,11 @@ export default function Home() {
         ))}
       </section>
 
-      <div className="mt-10 flex justify-center">
-        <Button variant="outline" icon={<Users size={18} />} onClick={() => setJoin(true)}>Entra in una stanza</Button>
-      </div>
       <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">{BRAND.siteName.toUpperCase()} · v1.0</p>
 
       <NicknameModal open={askName} onClose={() => setAskName(false)} />
       <JoinModal open={join} onClose={() => setJoin(false)} />
+      <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
     </Screen>
   )
 }
@@ -442,5 +447,72 @@ function BugiePreview() {
         BUGIARDO!
       </motion.span>
     </div>
+  )
+}
+
+function QuickButton({ icon, title, text, onClick, pink }: { icon: React.ReactNode; title: string; text: string; onClick: () => void; pink?: boolean }) {
+  return (
+    <motion.button
+      onClick={onClick}
+      whileHover={{ y: -3 }}
+      whileTap={{ scale: 0.97 }}
+      className={`neon-panel ${pink ? 'neon-panel-pink' : ''} flex items-center gap-3 rounded-2xl p-3 text-left sm:p-4`}
+    >
+      <span className={pink ? 'text-neon-pink drop-shadow-[0_0_8px_#ff2bd6]' : 'text-neon-cyan drop-shadow-[0_0_8px_#3ff0ff]'}>{icon}</span>
+      <span className="min-w-0">
+        <span className="block font-display text-sm leading-tight sm:text-base">{title}</span>
+        <span className="block truncate text-xs text-muted">{text}</span>
+      </span>
+    </motion.button>
+  )
+}
+
+type PublicRoomT = import('../online/rooms').PublicRoom
+
+function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigate = useNavigate()
+  const [rooms, setRooms] = useState<PublicRoomT[] | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open) return
+    let unsub: (() => void) | undefined
+    let alive = true
+    setError(null)
+    ;(async () => {
+      const [{ ensureUser, firebaseEnabled }, { subscribePublicRooms }] = await Promise.all([import('../online/firebase'), import('../online/rooms')])
+      if (!firebaseEnabled) throw new Error('Online non configurato')
+      await ensureUser()
+      if (!alive) return
+      unsub = subscribePublicRooms(setRooms)
+    })().catch((e) => setError(String((e as Error).message).includes('ermission') ? 'Le stanze pubbliche non sono ancora attive: vanno aggiornate le regole di Firebase.' : (e as Error).message))
+    return () => {
+      alive = false
+      unsub?.()
+    }
+  }, [open])
+
+  return (
+    <Modal open={open} onClose={onClose} title="Stanze pubbliche">
+      {error ? (
+        <p className="text-sm text-neon-pink">{error}</p>
+      ) : !rooms ? (
+        <p className="text-muted">Cerco stanze aperte…</p>
+      ) : rooms.length === 0 ? (
+        <p className="text-sm text-muted">Nessuna stanza pubblica aperta adesso. Creane una tu: scegli un gioco, poi “Online con la crew” e spunta “Stanza pubblica”.</p>
+      ) : (
+        <ul className="space-y-2">
+          {rooms.map((r, i) => (
+            <motion.li key={r.code} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-center gap-3 rounded-2xl border border-neon-blue/30 bg-night-900/60 p-2">
+              <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate font-semibold">{r.tour ? 'Torneo dei Negletti' : GAME_NAMES[r.game].name}</p>
+                <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>
+              </div>
+              <Button size="sm" onClick={() => navigate(`/stanza/${r.code}`)}>Entra</Button>
+            </motion.li>
+          ))}
+        </ul>
+      )}
+    </Modal>
   )
 }

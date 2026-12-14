@@ -1,4 +1,5 @@
 import { setMusicScene } from '../core/music'
+import { CoinToss } from '../play/CoinToss'
 import clsx from 'clsx'
 import { Bot, Globe, Minus, Plus, Shuffle, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -195,6 +196,8 @@ export function TournamentPlay() {
   }, [])
   /** partita in corso (indice nella scaletta); null = tabellone */
   const [playing, setPlaying] = useState<number | null>(null)
+  /** lancio della moneta a inizio torneo: chi vince inizia la prima partita, poi si alterna */
+  const [first, setFirst] = useState<number | null>(null)
   if (!tour) return <Navigate to="/torneo" replace />
 
   const players: TourPlayer[] = tour.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: s.kind === 'bot' }))
@@ -213,6 +216,7 @@ export function TournamentPlay() {
           const wasShuffled = tour.seq.map((m) => m.game).join() !== buildSequence(counts, false, 0).map((m) => m.game).join()
           setTour({ ...tour, seed, seq: buildSequence(counts, wasShuffled, seed) })
           setResults([])
+          setFirst(null)
         }}
       />
     )
@@ -220,7 +224,17 @@ export function TournamentPlay() {
 
   const idx = playing
   const match = tour.seq[idx]
-  const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts: match.opts, mode: tour.mode, mySeat: 0 }
+  if (first === null && tour.seats.length === 2) {
+    return (
+      <CoinToss
+        cfg={{ game: match.game, seats: tour.seats, seed: tour.seed, mode: tour.mode, mySeat: 0 }}
+        subtitle="Chi vince inizia la prima partita, poi si alterna"
+        onDone={setFirst}
+      />
+    )
+  }
+  const opts = first === null ? match.opts : { ...match.opts, first: (first + idx) % 2 }
+  const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts, mode: tour.mode, mySeat: 0 }
   return (
     <>
     <MatchSplash key={`s-${tour.seed}-${idx}`} index={idx} total={tour.seq.length} game={match.game} />

@@ -9,6 +9,11 @@ import { Button } from '../ui/Button'
 import type { MatchConfig } from './useMatch'
 
 type Face = 'testa' | 'croce'
+
+/** faccia della moneta decisa dal seme (uguale su tutti i telefoni): testa = inizia il giocatore 1 */
+export const tossFace = (seed: number): Face => (createRng(seed ^ 0xc017)() < 0.5 ? 'testa' : 'croce')
+/** hash di un codice stanza, per avere un seme comune a tutti */
+export const codeSeed = (code: string) => [...code].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7)
 const base = import.meta.env.BASE_URL
 
 /** la moneta: testa = il gettone con i due gamer, croce = il logo */
@@ -31,13 +36,13 @@ function Coin({ size }: { size: number }) {
  * Contro un bot scegli tu testa o croce; tra due persone (online o passa il telefono) testa è il primo giocatore,
  * e la faccia viene dal seme della partita, così esce uguale su tutti i telefoni.
  */
-export function CoinToss({ cfg, onDone }: { cfg: MatchConfig; onDone: (first: number) => void }) {
+export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: (first: number) => void; /** es. nel torneo: chi vince inizia la prima, poi si alterna */ subtitle?: string }) {
   const f = speedFactor()
   const humans = cfg.seats.filter((s) => s.kind !== 'bot').length
   const choose = humans === 1 && cfg.mode !== 'online'
   const me = cfg.mode === 'online' ? (cfg.mySeat ?? 0) : cfg.seats.findIndex((s) => s.kind !== 'bot')
   const [call, setCall] = useState<Face | null>(null)
-  const [face] = useState<Face>(() => ((choose ? Math.random() : createRng(cfg.seed ^ 0xc017)()) < 0.5 ? 'testa' : 'croce'))
+  const [face] = useState<Face>(() => (choose ? (Math.random() < 0.5 ? 'testa' : 'croce') : tossFace(cfg.seed)))
   const [landed, setLanded] = useState(false)
   const flipping = !choose || call !== null
   const first = choose ? (face === call ? me : 1 - me) : face === 'testa' ? 0 : 1
@@ -67,6 +72,7 @@ export function CoinToss({ cfg, onDone }: { cfg: MatchConfig; onDone: (first: nu
   return (
     <motion.div className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-6 bg-night-950/95 px-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <p className="font-display text-2xl neon-text sm:text-3xl">Chi inizia?</p>
+      {subtitle && <p className="-mt-4 text-center text-sm text-muted">{subtitle}</p>}
 
       {choose ? (
         <p className="text-center text-muted">{call ? `Hai scelto ${call}…` : 'Scegli testa o croce, poi si lancia la moneta'}</p>

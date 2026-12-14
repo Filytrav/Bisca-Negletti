@@ -6,11 +6,12 @@ import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { crewMembers, getProfile, topByElo, topThisWeek, type Profile } from '../online/profiles'
+import { allProfiles, crewMembers, getProfile, overall, topByElo, topThisWeek, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 
-type Tab = GameId | 'settimana' | 'crew' | 'h2h'
+type Tab = 'generale' | 'gioco' | 'settimana' | 'crew' | 'h2h'
+type GameFilter = GameId | 'tutti'
 const GAMES: GameId[] = GAME_IDS
 
 interface Row {
@@ -22,11 +23,12 @@ interface Row {
 }
 
 export default function Leaderboard() {
-  const [tab, setTab] = useState<Tab>('briscola')
+  const [tab, setTab] = useState<Tab>('generale')
+  const [game, setGame] = useState<GameId>('briscola')
   const [rows, setRows] = useState<Row[] | null>(null)
   const [me, setMe] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const [crewGame, setCrewGame] = useState<GameId>('briscola')
+  const [crewGame, setCrewGame] = useState<GameFilter>('tutti')
 
   useEffect(() => {
     if (!firebaseEnabled) return
@@ -35,8 +37,17 @@ export default function Leaderboard() {
     ;(async () => {
       const u = await ensureUser()
       setMe(u.uid)
-      if (GAMES.includes(tab as GameId)) {
-        const g = tab as GameId
+      if (tab === 'generale') {
+        // tutti i giochi insieme: conta le vittorie, a parità la percentuale
+        const list = await allProfiles()
+        return list
+          .map((p) => ({ p, o: overall(p) }))
+          .filter(({ o }) => o.played > 0)
+          .sort((a, b) => b.o.won - a.o.won || b.o.won / b.o.played - a.o.won / a.o.played)
+          .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, sub: `${o.won}/${o.played} vinte · ${Math.round((100 * o.won) / o.played)}% · ${o.games} ${o.games === 1 ? 'gioco' : 'giochi'}` }))
+      }
+      if (tab === 'gioco') {
+        const g = game
         const list = await topByElo(g)
         return list.filter((p) => p.played[g] > 0).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[g], sub: `${p.won[g]}/${p.played[g]} vinte` }))
       }
@@ -47,7 +58,13 @@ export default function Leaderboard() {
       if (tab === 'crew') {
         if (!mine?.crew) return []
         const list: Profile[] = await crewMembers(mine.crew)
-        return list.sort((a, b) => b.elo[crewGame] - a.elo[crewGame]).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[crewGame], sub: `${p.played[crewGame]} partite` }))
+        if (crewGame === 'tutti')
+          return list
+            .map((p) => ({ p, o: overall(p) }))
+            .sort((a, b) => b.o.won - a.o.won || b.o.elo - a.o.elo)
+            .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, sub: `${o.won}/${o.played} vinte · ELO medio ${o.elo}` }))
+        const cg = crewGame
+        return list.sort((a, b) => b.elo[cg] - a.elo[cg]).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[cg], sub: `${p.played[cg]} partite` }))
       }
       return Object.entries(mine?.h2h ?? {})
         .map(([uid, h]) => ({ uid, name: h.name, value: h.w - h.l, sub: `${h.w} – ${h.l}` }))
@@ -55,10 +72,11 @@ export default function Leaderboard() {
     })()
       .then(setRows)
       .catch((e) => setError((e as Error).message))
-  }, [tab, crewGame])
+  }, [tab, crewGame, game])
 
   const tabs: [Tab, string][] = [
-    ...GAMES.map((g) => [g, GAME_NAMES[g].name] as [Tab, string]),
+    ['generale', 'Generale'],
+    ['gioco', 'Per gioco'],
     ['settimana', 'Settimana'],
     ['crew', 'Crew'],
     ['h2h', 'Testa a testa'],
@@ -88,13 +106,17 @@ export default function Leaderboard() {
               </button>
             ))}
           </div>
-          {tab === 'crew' && (
-            <div className="mb-4 flex gap-2">
+          {(tab === 'gioco' || tab === 'crew') && (
+            <div className="-mx-4 mb-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:px-0">
+              {tab === 'crew' && <Chip on={crewGame === 'tutti'} onClick={() => setCrewGame('tutti')}>Tutti i giochi</Chip>}
               {GAMES.map((g) => (
-                <button key={g} onClick={() => setCrewGame(g)} className={clsx('rounded-lg px-3 py-1 text-xs', crewGame === g ? 'bg-neon-pink/20 text-neon-pink' : 'text-muted')}>{GAME_NAMES[g].name}</button>
+                <Chip key={g} on={tab === 'gioco' ? game === g : crewGame === g} onClick={() => (tab === 'gioco' ? setGame(g) : setCrewGame(g))}>
+                  {GAME_NAMES[g].classic}
+                </Chip>
               ))}
             </div>
           )}
+          {tab === 'generale' && <p className="-mt-2 mb-4 text-xs text-muted">Vittorie online in tutti i giochi; a parità conta la percentuale.</p>}
           <Panel>
             {error && <p className="text-sm text-neon-pink">{error}</p>}
             {!rows && !error && <p className="text-muted">Carico…</p>}
@@ -151,5 +173,13 @@ export function LocalStats() {
         )
       })}
     </div>
+  )
+}
+
+function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button onClick={onClick} className={clsx('whitespace-nowrap rounded-lg border px-3 py-1 text-xs transition', on ? 'border-neon-pink/70 bg-neon-pink/20 text-neon-pink' : 'border-transparent text-muted hover:text-text')}>
+      {children}
+    </button>
   )
 }

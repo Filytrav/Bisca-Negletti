@@ -28,6 +28,8 @@ export interface Room {
   rematch?: number
   /** torneo uno contro uno: scaletta, partita corrente, risultati (scritti dall'host) */
   tour?: RoomTour
+  /** stanza visibile nell'elenco delle stanze pubbliche */
+  public?: boolean
 }
 
 export interface RoomTour {
@@ -177,3 +179,50 @@ export function effectiveHost(room: Room): string | null {
 }
 
 export const shareLink = (code: string) => `${location.origin}${location.pathname}#/stanza/${code}`
+
+/* ---------------- stanze pubbliche ---------------- */
+
+export interface PublicRoom {
+  code: string
+  game: GameId
+  n: number
+  players: number
+  host: string
+  hostName: string
+  tour: boolean
+  t: number
+}
+
+const pubRef = (code = '') => ref(getRtdb(), `publicRooms${code ? `/${code}` : ''}`)
+
+/** L'host rende la stanza pubblica (o la toglie dall'elenco). */
+export async function setRoomPublic(room: Room, on: boolean) {
+  await update(roomRef(room.code), { public: on })
+  if (!on) return remove(pubRef(room.code))
+  await publishRoom(room)
+}
+
+/** Aggiorna la voce nell'elenco (posti occupati); sparisce da sola se l'host si disconnette. */
+export async function publishRoom(room: Room) {
+  const user = await ensureUser()
+  const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? 'Negletto'
+  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour, t: Date.now() }
+  await set(pubRef(room.code), entry)
+  onDisconnect(pubRef(room.code)).remove()
+}
+
+export const unpublishRoom = (code: string) => remove(pubRef(code))
+
+/** Elenco live delle stanze pubbliche ancora aperte (ultime 3 ore, con posti liberi). */
+export function subscribePublicRooms(cb: (rooms: PublicRoom[]) => void) {
+  return onValue(pubRef(), (snap) => {
+    const all = (snap.val() ?? {}) as Record<string, Omit<PublicRoom, 'code'>>
+    const now = Date.now()
+    cb(
+      Object.entries(all)
+        .map(([code, r]) => ({ ...r, code }))
+        .filter((r) => r.players < r.n && now - r.t < 3 * 3600_000)
+        .sort((a, b) => b.t - a.t),
+    )
+  })
+}
