@@ -27,12 +27,14 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const calls = s.round + (s.over && s.last ? 1 : 0)
   const seen = useRef(calls)
   const [reveal, setReveal] = useState<DadiReveal | null>(null)
+  const caught = useRef(0)
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
   const [rolling, setRolling] = useState(true)
   useEffect(() => {
     if (calls <= seen.current || !s.last) return
     seen.current = calls
     const r = s.last
+    if (r.caller === viewer && r.loser === r.bid.by) caught.current++
     setReveal(r)
     sfx('turn')
     const t: number[] = []
@@ -63,6 +65,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   }, [rolling])
   useEffect(() => {
     seen.current = 0
+    caught.current = 0
     setReveal(null)
     setRolling(true)
   }, [cfg.seed])
@@ -111,7 +114,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           {order.length ? ` · poi ${order.map((p) => names[p]).join(', ')}` : ''}
         </p>
       ),
-      summary: { game: 'dadi' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'dadi' as const, caught: caught.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

@@ -24,6 +24,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'torneo', title: 'Re della Bisca', text: 'Vinci un torneo' },
   { id: 'reale', title: 'Sette e mezzo reale', text: 'Fai 7½ con due carte a Sette e mezzo' },
   { id: 'napoli', title: 'Smazzata perfetta', text: 'Fai almeno 9 punti in una smazzata a Tressette' },
+  { id: 'forza4-lampo', title: 'Forza 4 lampo', text: 'Vinci a Forza 4 usando al massimo 6 gettoni' },
+  { id: 'occhio-falco', title: 'Occhio di falco', text: 'Smaschera 3 bugiardi in una partita a Dadi' },
+  { id: 'faccia-bronzo', title: 'Faccia di bronzo', text: 'Bluffa 3 volte senza farti scoprire in una partita a Carte bugiarde' },
 ]
 
 export interface GameStats {
@@ -47,6 +50,12 @@ export interface MatchSummary {
   reale?: boolean
   bestRound?: number
   bestCapture?: number
+  /** gettoni usati per vincere a Forza 4 */
+  discsUsed?: number
+  /** bugiardi smascherati ai Dadi */
+  caught?: number
+  /** bluff passati lisci alle Carte bugiarde */
+  bluffs?: number
 }
 
 /** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
@@ -150,6 +159,9 @@ export const useStats = create<StatsState>()(
         check('online', win && m.online)
         check('reale', m.reale)
         check('napoli', (m.bestRound ?? 0) >= 9)
+        check('forza4-lampo', win && m.game === 'forza4' && (m.discsUsed ?? 99) <= 6)
+        check('occhio-falco', (m.caught ?? 0) >= 3)
+        check('faccia-bronzo', (m.bluffs ?? 0) >= 3)
 
         const now = Date.now()
         set({

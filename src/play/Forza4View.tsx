@@ -56,7 +56,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       viewerTeam: viewer,
       teamNames: names.map((nm, i) => `${nm} (${i === 0 ? 'Ciano' : 'Magenta'})`),
       details: <p className="text-center text-muted">{m.result.winners.length ? `Quaterna in ${s.moveCount} mosse · punti = gettoni avanzati` : 'Griglia piena, nessuna quaterna'}</p>,
-      summary: { game: 'forza4' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'forza4' as const, discsUsed: s.board.filter((x) => x === viewer + 1).length, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

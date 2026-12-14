@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { bugie, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieReveal, type BugieState, type Kind } from '../games/bugie/engine'
+import { bugie, isTruthful, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieReveal, type BugieState, type Kind } from '../games/bugie/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
@@ -112,11 +112,19 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   }, [dealing])
   useEffect(() => {
     seen.current = 0
+    bluffs.current = 0
     setReveal(null)
     setDealing(true)
   }, [cfg.seed])
+  // bluff passato liscio: dopo una mia giocata falsa qualcun altro ha giocato invece di andare a vedere
+  const bluffs = useRef(0)
+  const prevPlay = useRef<BugieState['lastPlay']>(null)
   useEffect(() => {
     if (s.lastPlay) sfx('card')
+    const prev = prevPlay.current
+    if (prev && s.lastPlay && prev.by === viewer && s.lastPlay.by !== viewer && prev.cards.some((c) => !isTruthful(s, c))) bluffs.current++
+    prevPlay.current = s.lastPlay
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastPlay])
 
   const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)
@@ -143,7 +151,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Punti = gettoni rimasti{order.length ? ` · usciti: ${order.map((p) => names[p]).join(', ')}` : ''}</p>,
-      summary: { game: 'bugie' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'bugie' as const, bluffs: bluffs.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
