@@ -1,0 +1,265 @@
+import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { Crown, Home, LogOut, RotateCcw, Smartphone, Trophy } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
+import { teamOf, type GameId, type GameResult } from '../core/engine'
+import { sfx, victoryConfetti, vibrate } from '../core/fx'
+import { useStats, type Achievement, type MatchSummary } from '../core/stats'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
+import type { Seat } from './useMatch'
+
+export function PlayerTag({ seat, active, info, align = 'center', offline }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean }) {
+  return (
+    <div className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
+      <Avatar name={seat.name} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+      <div className="leading-tight">
+        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
+        {info && <p className="text-[11px] text-muted">{info}</p>}
+      </div>
+    </div>
+  )
+}
+
+/** Barra in alto: esci, nome del gioco, punteggio. */
+export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
+  const navigate = useNavigate()
+  const [confirm, setConfirm] = useState(false)
+  return (
+    <div className="relative z-20 flex items-center gap-3 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
+      <button onClick={() => setConfirm(true)} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
+        <LogOut size={18} />
+      </button>
+      <h1 className="truncate whitespace-nowrap font-display text-base neon-text sm:text-xl">{GAME_NAMES[game].name}</h1>
+      <div className="ml-auto flex shrink-0 items-center gap-2">{children}</div>
+      <Modal
+        open={confirm}
+        onClose={() => setConfirm(false)}
+        title="Abbandoni il tavolo?"
+        footer={
+          <>
+            <Button variant="ghost" onClick={() => setConfirm(false)}>Resto</Button>
+            <Button variant="danger" onClick={() => navigate('/')}>Esco</Button>
+          </>
+        }
+      >
+        La partita in corso andrà persa.
+      </Modal>
+    </div>
+  )
+}
+
+export function ScoreChip({ label, value, color = 'blue' }: { label: string; value: React.ReactNode; color?: 'blue' | 'pink' }) {
+  return (
+    <div className={clsx('flex items-center gap-1.5 rounded-full border bg-night-900/70 px-3 py-1 text-xs', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+      <span className="text-muted">{label}</span>
+      <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{value}</span>
+    </div>
+  )
+}
+
+/** Banner "tocca a te" che appare e scompare. */
+export function TurnBanner({ show, text = 'Tocca a te' }: { show: boolean; text?: string }) {
+  const prev = useRef(false)
+  useEffect(() => {
+    if (show && !prev.current) {
+      sfx('turn')
+      vibrate(30)
+    }
+    prev.current = show
+  }, [show])
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2"
+          initial={{ opacity: 0, scale: 0.6 }}
+          animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1.1] }}
+          transition={{ duration: 1.3, times: [0, 0.2, 0.75, 1] }}
+        >
+          <p className="whitespace-nowrap font-display text-3xl text-neon-cyan glow-blue">{text}</p>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Copertura "passa il telefono": nasconde le carte finché il prossimo giocatore non tocca. */
+export function HandoffCover({ name, onReady }: { name: string; onReady: () => void }) {
+  return (
+    <motion.div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-night-950/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <Smartphone size={48} className="text-neon-cyan" />
+      <p className="text-muted">Passa il telefono a</p>
+      <p className="font-display text-4xl neon-text">{name}</p>
+      <Button size="lg" onClick={onReady}>Sono pronto</Button>
+    </motion.div>
+  )
+}
+
+/** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
+export function Stamp({ text, show, color = 'pink' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold' }) {
+  const cls = color === 'pink' ? 'text-neon-pink glow-pink border-neon-pink' : color === 'gold' ? 'text-neon-gold border-neon-gold' : 'text-neon-cyan glow-blue border-neon-cyan'
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div
+          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0, transition: { duration: 0.3 } }}
+        >
+          <motion.span
+            className={clsx('rounded-2xl border-4 px-6 py-2 font-display text-5xl sm:text-7xl', cls)}
+            initial={{ scale: 3, rotate: -18, opacity: 0 }}
+            animate={{ scale: 1, rotate: -8, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 380, damping: 14 }}
+            style={{ boxShadow: '0 0 30px currentColor, inset 0 0 20px currentColor' }}
+          >
+            {text}
+          </motion.span>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+export interface EndInfo {
+  result: GameResult
+  viewerTeam: number
+  teamNames: string[]
+  details?: React.ReactNode
+  summary: Omit<MatchSummary, 'outcome'>
+  elo?: { delta: number; elo: number } | null
+}
+
+export function EndModal({ open, info, onRematch, rematchLabel = 'Rivincita' }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string }) {
+  const navigate = useNavigate()
+  const record = useStats((s) => s.record)
+  const [earned, setEarned] = useState<Achievement[]>([])
+  const recorded = useRef<EndInfo | null>(null)
+
+  const outcome: MatchSummary['outcome'] | null = info ? (info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
+  const [line] = useState(() => Math.random())
+
+  useEffect(() => {
+    if (!open || !info || recorded.current === info) return
+    recorded.current = info
+    setEarned(record({ ...info.summary, outcome: outcome! }))
+    if (outcome === 'win') {
+      sfx('win')
+      victoryConfetti()
+      vibrate([60, 40, 120])
+    } else if (outcome === 'lose') sfx('lose')
+  }, [open, info, outcome, record])
+
+  if (!info) return null
+  const lines = outcome === 'win' ? WIN_LINES : LOSE_LINES
+  const title = outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
+
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div
+            className={clsx('absolute inset-0 backdrop-blur-sm', outcome === 'lose' ? 'bg-black/80 grayscale' : 'bg-black/65')}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+          />
+          <motion.div
+            className="neon-panel neon-panel-pink relative w-full max-w-md rounded-3xl p-6 text-center"
+            initial={{ scale: 0.7, y: 40, opacity: 0 }}
+            animate={{ scale: 1, y: 0, opacity: 1 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
+          >
+            <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }} className="mx-auto mb-2 flex h-16 w-16 items-center justify-center">
+              {outcome === 'win' ? <Trophy size={56} className="text-neon-gold drop-shadow-[0_0_14px_#ffd166]" /> : <Crown size={48} className="text-muted" />}
+            </motion.div>
+            <h2 className="font-display text-4xl neon-text">{title}</h2>
+            <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
+
+            <div className="mt-5 grid grid-cols-2 gap-3">
+              {info.teamNames.map((n, i) => (
+                <div key={i} className={clsx('rounded-2xl border p-3', i === info.viewerTeam ? 'border-neon-cyan/60 bg-neon-blue/10' : 'border-neon-pink/50 bg-neon-pink/10')}>
+                  <p className="truncate text-xs text-muted">{n}</p>
+                  <CountUp to={info.result.teamScores[i]} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-neon-cyan' : 'text-neon-pink')} />
+                </div>
+              ))}
+            </div>
+            {info.details && <div className="mt-4 text-left text-sm">{info.details}</div>}
+            {info.elo && (
+              <p className="mt-4 font-display text-lg">
+                ELO <span className="text-text">{info.elo.elo}</span>{' '}
+                <span className={info.elo.delta >= 0 ? 'text-neon-cyan' : 'text-neon-pink'}>
+                  ({info.elo.delta >= 0 ? '+' : ''}
+                  {info.elo.delta})
+                </span>
+              </p>
+            )}
+            {earned.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {earned.map((a, i) => (
+                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.25 }} className="flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
+                    <Trophy size={18} className="text-neon-gold" />
+                    <div>
+                      <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
+                      <p className="text-xs text-muted">{a.text}</p>
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+            )}
+            <div className="mt-6 flex justify-center gap-3">
+              <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+              {onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{rematchLabel}</Button>}
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+export function CountUp({ to, className, duration = 1.2 }: { to: number; className?: string; duration?: number }) {
+  const [v, setV] = useState(0)
+  useEffect(() => {
+    let raf = 0
+    const start = performance.now()
+    const step = (t: number) => {
+      const p = Math.min(1, (t - start) / (duration * 1000))
+      setV(Math.round(to * (1 - (1 - p) ** 3)))
+      if (p < 1) raf = requestAnimationFrame(step)
+    }
+    raf = requestAnimationFrame(step)
+    return () => cancelAnimationFrame(raf)
+  }, [to, duration])
+  return <span className={clsx('tabular', className)}>{v}</span>
+}
+
+/** Nomi delle squadre: "Tu" / "Tu e Marco" / nome avversario. */
+export function teamNames(seats: Seat[], viewer: number) {
+  const n = seats.length
+  const names = [0, 1].map((team) =>
+    seats
+      .map((s, i) => ({ s, i }))
+      .filter(({ i }) => teamOf(i, n) === team)
+      .map(({ s, i }) => (i === viewer ? 'Tu' : s.name))
+      .join(' e '),
+  )
+  return names
+}
+
+/** Posizione relativa al giocatore che guarda: 0 sotto, poi in senso antiorario. */
+export function relPos(seat: number, viewer: number, n: number): 'bottom' | 'right' | 'top' | 'left' {
+  const r = (seat - viewer + n) % n
+  if (n === 2) return r === 0 ? 'bottom' : 'top'
+  return (['bottom', 'right', 'top', 'left'] as const)[r]
+}
+
+export function useHandoff(mode: string, humanSeat: number | null) {
+  const [ready, setReady] = useState<number | null>(null)
+  const needCover = mode === 'local' && humanSeat !== null && ready !== humanSeat
+  return { needCover, confirm: () => setReady(humanSeat) }
+}

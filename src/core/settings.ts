@@ -1,0 +1,55 @@
+import { create } from 'zustand'
+import { persist } from 'zustand/middleware'
+
+export type Theme = 'soft' | 'neon' | 'bar' | 'light'
+export const THEMES: [Theme, string][] = [['soft', 'Neon leggero'], ['neon', 'Neon pieno'], ['bar', 'Sera da bar'], ['light', 'Chiaro']]
+
+export type CardStyleSetting = 'pop' | 'retro'
+export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
+
+export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
+/** neon = retro disegnato dal codice, negletti = logo del Discord, deck = retro del mazzo scelto */
+export type CardBack = 'neon' | 'negletti' | 'deck'
+
+export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
+
+interface SettingsState {
+  nickname: string
+  avatar: number
+  theme: Theme
+  cardStyle: CardStyleSetting
+  animSpeed: AnimSpeed
+  soundOn: boolean
+  musicOn: boolean
+  vibrationOn: boolean
+  cardBack: CardBack
+  deckId: string
+  set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
+}
+
+export const useSettings = create<SettingsState>()(
+  persist(
+    (set) => ({
+      nickname: '',
+      avatar: 0,
+      theme: 'soft',
+      cardStyle: 'pop',
+      animSpeed: 'normale',
+      soundOn: true,
+      musicOn: false,
+      vibrationOn: true,
+      cardBack: 'negletti',
+      deckId: 'negletti',
+      set: (patch) => set(patch),
+    }),
+    { name: 'bisca-negletti:settings', version: 4, migrate: (s) => ({ theme: 'soft', ...(s as object), cardStyle: 'pop', cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
+  ),
+)
+
+export const speedFactor = () => SPEED_FACTOR[useSettings.getState().animSpeed]
+
+/** Durata in secondi scalata con la velocità scelta. Usare sempre questa per le animazioni. */
+export function useDuration() {
+  const speed = useSettings((s) => s.animSpeed)
+  return (seconds: number) => seconds * SPEED_FACTOR[speed]
+}

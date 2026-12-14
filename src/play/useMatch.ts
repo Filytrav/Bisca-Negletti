@@ -1,0 +1,200 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import type { BotLevel } from '../core/brand'
+import type { Engine, GameId, GameResult } from '../core/engine'
+import { speedFactor } from '../core/settings'
+import { briscola, type BriscolaState } from '../games/briscola/engine'
+import { dama, type DamaMove } from '../games/dama/engine'
+import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
+import { pushMove } from '../online/rooms'
+import { askBot } from './botClient'
+
+export type SeatKind = 'human' | 'bot' | 'remote'
+export interface Seat {
+  name: string
+  kind: SeatKind
+  level?: BotLevel
+  uid?: string
+}
+
+export interface MatchConfig {
+  game: GameId
+  seats: Seat[]
+  seed: number
+  opts?: Record<string, unknown>
+  /** bot: tu contro bot · local: passa il telefono · online: stanza Firebase */
+  mode: 'bot' | 'local' | 'online'
+  roomCode?: string
+  isHost?: boolean
+  /** posto del giocatore su questo dispositivo (online e contro bot) */
+  mySeat?: number
+}
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, dama }
+
+/** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
+function stageMs(game: GameId, state: unknown, move: unknown) {
+  if (game === 'briscola') {
+    const s = state as BriscolaState
+    return s.table.length === s.n - 1 ? 1150 : 0
+  }
+  if (game === 'scopa') {
+    const s = state as ScopaState
+    const m = move as ScopaMove
+    if (!m.take.length) return 0
+    return m.take.length === s.table.length ? 1500 : 950
+  }
+  return 0
+}
+
+/** Pausa DOPO la mossa: tempo per le animazioni (pedine che saltano, prese, riepilogo smazzata). */
+function postMs(game: GameId, state: unknown, move: unknown) {
+  if (game === 'dama') {
+    const m = move as DamaMove
+    return (m.path.length - 1) * 300 + (m.captures.length ? 150 : 0)
+  }
+  if (game === 'briscola') {
+    const s = state as BriscolaState
+    return s.table.length === s.n - 1 ? 650 : 250
+  }
+  const s = state as ScopaState
+  const cardsLeft = s.hands.reduce((t, h) => t + h.length, 0)
+  if (s.deck.length === 0 && cardsLeft === 1) return 4200 // riepilogo smazzata
+  return (move as ScopaMove).take.length ? 450 : 250
+}
+
+export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[]) {
+  const engine = ENGINES[cfg.game] as Engine<S, M>
+  const create = useCallback(() => engine.create(cfg.seed, cfg.seats.length, cfg.opts), [engine, cfg.seed, cfg.seats.length, cfg.opts])
+  const [state, setState] = useState<S>(create)
+  const [pending, setPending] = useState<{ move: M; player: number } | null>(null)
+  const [queue, setQueue] = useState<M[]>([])
+  const [locked, setLocked] = useState(false)
+  const [waitingEcho, setWaitingEcho] = useState(false)
+  const [tick, setTick] = useState(0)
+  const [history, setHistory] = useState<{ player: number; move: M }[]>([])
+  const enqueuedRef = useRef(0)
+  const appliedRef = useRef(0)
+  const thinkingRef = useRef(false)
+  const timers = useRef<number[]>([])
+
+  const later = (fn: () => void, ms: number) => {
+    timers.current.push(window.setTimeout(fn, ms))
+  }
+
+  // nuova partita (rivincita) quando cambia il seed
+  const seedRef = useRef(cfg.seed)
+  useEffect(() => {
+    if (seedRef.current === cfg.seed) return
+    seedRef.current = cfg.seed
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    setState(create())
+    setQueue([])
+    setPending(null)
+    setLocked(false)
+    setHistory([])
+    enqueuedRef.current = 0
+    appliedRef.current = 0
+    thinkingRef.current = false
+  }, [cfg.seed, create])
+
+  useEffect(() => () => timers.current.forEach(clearTimeout), [])
+
+  // online: le mosse arrivano dal database, nell'ordine
+  useEffect(() => {
+    if (cfg.mode !== 'online' || !remoteMoves) return
+    if (remoteMoves.length > enqueuedRef.current) {
+      const fresh = remoteMoves.slice(enqueuedRef.current).map((j) => JSON.parse(j) as M)
+      enqueuedRef.current = remoteMoves.length
+      setWaitingEcho(false)
+      setQueue((q) => [...q, ...fresh])
+    }
+  }, [cfg.mode, remoteMoves])
+
+  // esecuzione della coda, una mossa alla volta, con le pause per le animazioni
+  useEffect(() => {
+    if (pending || locked || !queue.length) return
+    const move = queue[0]
+    setQueue((q) => q.slice(1))
+    const player = engine.current(state)
+    const before = state
+    const f = speedFactor()
+    const apply = () => {
+      try {
+        setState((s) => engine.apply(s, move))
+      } catch (e) {
+        console.error(e)
+        return
+      }
+      appliedRef.current++
+      setHistory((h) => [...h, { player, move }])
+      const post = postMs(cfg.game, before, move) * f
+      if (post > 0) {
+        setLocked(true)
+        later(() => setLocked(false), post)
+      }
+    }
+    const stage = stageMs(cfg.game, before, move) * f
+    if (stage > 0) {
+      setPending({ move, player })
+      later(() => {
+        setPending(null)
+        apply()
+      }, stage)
+    } else apply()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [queue, pending, locked, state])
+
+  const over = engine.isOver(state) && !pending && !queue.length
+  const current = engine.current(state)
+  const busy = !!pending || locked || queue.length > 0 || waitingEcho
+
+  const enqueue = useCallback(
+    (move: M) => {
+      if (cfg.mode === 'online' && cfg.roomCode) {
+        setWaitingEcho(true)
+        pushMove(cfg.roomCode, enqueuedRef.current, move).catch(() => setWaitingEcho(false))
+      } else setQueue((q) => [...q, move])
+    },
+    [cfg.mode, cfg.roomCode],
+  )
+
+  // turno dei bot (online li muove solo l'host)
+  useEffect(() => {
+    if (over || busy || thinkingRef.current) return
+    const seat = cfg.seats[current]
+    if (seat?.kind !== 'bot') return
+    if (cfg.mode === 'online' && !cfg.isHost) return
+    thinkingRef.current = true
+    const key = appliedRef.current
+    const started = performance.now()
+    askBot<M>(cfg.game, seat.level ?? 'medio', state).then((move) => {
+      const think = (650 + Math.random() * 700) * speedFactor()
+      later(() => {
+        thinkingRef.current = false
+        if (appliedRef.current === key) enqueue(move)
+        else setTick((t) => t + 1)
+      }, Math.max(0, think - (performance.now() - started)))
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, busy, over, current, tick])
+
+  const isHumanHere = (seat: number) =>
+    cfg.mode === 'local' ? cfg.seats[seat]?.kind === 'human' : seat === (cfg.mySeat ?? 0) && cfg.seats[seat]?.kind === 'human'
+
+  const canAct = !over && !busy && isHumanHere(current)
+
+  const submit = useCallback(
+    (move: M) => {
+      if (!canAct) return false
+      enqueue(move)
+      return true
+    },
+    [canAct, enqueue],
+  )
+
+  const result: GameResult | null = useMemo(() => (over ? engine.result(state) : null), [over, engine, state])
+
+  return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine }
+}

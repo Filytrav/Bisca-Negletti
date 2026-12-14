@@ -1,0 +1,273 @@
+import { motion, type Variants } from 'motion/react'
+import { Settings, Trophy, User, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { BRAND, GAME_NAMES } from '../core/brand'
+import type { GameId } from '../core/engine'
+import { useDuration, useSettings } from '../core/settings'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { CardView } from '../ui/CardView'
+import { Modal } from '../ui/Modal'
+import { Screen } from '../ui/Screen'
+
+const GAMES: { id: GameId; players: string }[] = [
+  { id: 'briscola', players: '2 o 4' },
+  { id: 'scopa', players: '2 o 4' },
+  { id: 'dama', players: '2' },
+]
+
+export default function Home() {
+  const nickname = useSettings((s) => s.nickname)
+  const [askName, setAskName] = useState(!nickname)
+  const [join, setJoin] = useState(false)
+
+  return (
+    <Screen>
+      <nav className="flex items-center justify-between">
+        <Link to="/profilo" className="flex items-center gap-2 rounded-full border border-neon-blue/40 bg-night-900/60 py-1 pl-1 pr-4 text-sm hover:shadow-[var(--shadow-neon-blue)]">
+          <Avatar name={nickname || 'Ospite'} size={30} />
+          {nickname || 'Ospite'}
+        </Link>
+        <div className="flex gap-2">
+          <IconLink to="/classifiche" label="Classifiche"><Trophy size={20} /></IconLink>
+          <IconLink to="/profilo" label="Profilo"><User size={20} /></IconLink>
+          <IconLink to="/impostazioni" label="Impostazioni"><Settings size={20} /></IconLink>
+        </div>
+      </nav>
+
+      <Hero />
+
+      <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
+        {GAMES.map((g, i) => (
+          <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
+        ))}
+      </section>
+
+      <div className="mt-10 flex justify-center">
+        <Button variant="outline" icon={<Users size={18} />} onClick={() => setJoin(true)}>Entra in una stanza</Button>
+      </div>
+      <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">{BRAND.siteName.toUpperCase()} · v1.0</p>
+
+      <NicknameModal open={askName} onClose={() => setAskName(false)} />
+      <JoinModal open={join} onClose={() => setJoin(false)} />
+    </Screen>
+  )
+}
+
+function IconLink({ to, label, children }: { to: string; label: string; children: React.ReactNode }) {
+  return (
+    <Link to={to} aria-label={label} title={label} className="rounded-full border border-neon-blue/40 bg-night-900/60 p-2.5 text-neon-cyan transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-neon-blue)]">
+      {children}
+    </Link>
+  )
+}
+
+function Hero() {
+  const d = useDuration()
+  return (
+    <header className="my-8 flex flex-col items-center text-center sm:my-10">
+      <motion.img
+        src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
+        alt="Logo Negletti"
+        className="h-36 w-36 rounded-3xl sm:h-44 sm:w-44"
+        style={{ boxShadow: '0 0 40px rgb(155 48 255 / 0.55), 0 0 80px rgb(47 123 255 / 0.3)' }}
+        initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
+        animate={{ opacity: 1, scale: 1, rotate: 0 }}
+        transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+      />
+      <motion.h1
+        className="mt-5 font-display text-4xl leading-none neon-text sm:text-6xl"
+        initial={{ opacity: 0, y: 20 }}
+        animate={{ opacity: [0, 1, 0.4, 1], y: 0 }}
+        transition={{ duration: d(1), delay: d(0.3), times: [0, 0.5, 0.6, 1] }}
+      >
+        {BRAND.siteName}
+      </motion.h1>
+      <motion.div className="mt-4 h-0.5 w-48 bg-gradient-to-r from-transparent via-neon-pink to-transparent shadow-[var(--shadow-neon-pink)]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: d(0.8), delay: d(0.6) }} />
+      <motion.p className="mt-4 max-w-md text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d(0.8) }}>
+        {BRAND.tagline}
+      </motion.p>
+    </header>
+  )
+}
+
+const cabinet: Variants = { rest: { y: 0, rotateX: 0 }, hover: { y: -10, rotateX: 7 } }
+
+function Cabinet({ id, players, index }: { id: GameId; players: string; index: number }) {
+  const navigate = useNavigate()
+  const d = useDuration()
+  const g = GAME_NAMES[id]
+  return (
+    <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d(0.4 + index * 0.12), type: 'spring', stiffness: 160, damping: 20 }} style={{ perspective: 900 }}>
+      <motion.button
+        onClick={() => navigate(`/gioco/${id}`)}
+        className="group relative block w-full text-left"
+        variants={cabinet}
+        initial="rest"
+        animate="rest"
+        whileHover="hover"
+        whileFocus="hover"
+        whileTap={{ scale: 0.98 }}
+        transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+        aria-label={`Gioca a ${g.name}`}
+      >
+        <div className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
+          {id === 'briscola' && <BriscolaPreview />}
+          {id === 'scopa' && <ScopaPreview />}
+          {id === 'dama' && <DamaPreview />}
+        </div>
+        <div className="mt-4 flex items-end justify-between gap-2 px-1">
+          <div>
+            <h2 className="font-display text-2xl text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]">{g.name}</h2>
+            <p className="text-sm text-muted">{g.tagline}</p>
+          </div>
+          <span className="whitespace-nowrap rounded-full border border-neon-pink/60 px-3 py-1 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
+        </div>
+      </motion.button>
+    </motion.div>
+  )
+}
+
+function BriscolaPreview() {
+  const cards = ['B1', 'C3', 'D10'] as const
+  return (
+    <div className="relative h-full w-full">
+      <motion.div className="absolute left-[10%] top-1/2 -translate-y-1/2" variants={{ rest: { rotate: -6 }, hover: { rotate: -12 } }}>
+        <CardView faceUp={false} width={50} />
+        <CardView card="S1" width={50} className="absolute left-6 top-4" style={{ rotate: 90 }} />
+      </motion.div>
+      <div className="absolute bottom-[12%] left-[58%]">
+        {cards.map((c, i) => (
+          <motion.div
+            key={c}
+            className="absolute bottom-0 origin-bottom"
+            style={{ left: -30 }}
+            variants={{ rest: { rotate: (i - 1) * 8, y: 0 }, hover: { rotate: (i - 1) * 18, y: i === 1 ? -10 : -4 } }}
+            transition={{ type: 'spring', stiffness: 300, damping: 18 }}
+          >
+            <CardView card={c} width={60} />
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function ScopaPreview() {
+  const spots = [
+    { c: 'D7', x: -66, y: -40, r: -8 },
+    { c: 'C2', x: 6, y: -44, r: 6 },
+    { c: 'S5', x: -52, y: 22, r: 4 },
+    { c: 'B9', x: 20, y: 18, r: -6 },
+  ] as const
+  return (
+    <div className="relative">
+      {spots.map((s, i) => (
+        <motion.div
+          key={s.c}
+          className="absolute"
+          variants={{ rest: { x: s.x * 0.45 - 25, y: s.y * 0.4 - 40, rotate: s.r * 2 }, hover: { x: s.x - 25, y: s.y - 40, rotate: s.r } }}
+          transition={{ type: 'spring', stiffness: 220, damping: 16, delay: i * 0.03 }}
+        >
+          <CardView card={s.c} width={52} />
+        </motion.div>
+      ))}
+    </div>
+  )
+}
+
+function DamaPreview() {
+  const n = 6
+  return (
+    <motion.div className="relative grid aspect-square w-[60%] grid-cols-6 overflow-hidden rounded-lg border-2 border-neon-purple shadow-[0_0_20px_rgb(155_48_255/0.5)]" variants={{ rest: { rotate: -4 }, hover: { rotate: 0 } }}>
+      {Array.from({ length: n * n }, (_, i) => {
+        const r = Math.floor(i / n)
+        const c = i % n
+        const dark = (r + c) % 2 === 0
+        const piece = dark && (r < 2 ? 'pink' : r > 3 ? 'cyan' : null)
+        return (
+          <div key={i} className={dark ? 'bg-night-800' : 'bg-night-950'}>
+            {piece && <MiniPiece color={piece} />}
+          </div>
+        )
+      })}
+      <motion.div
+        className="absolute"
+        style={{ width: `${100 / n}%`, height: `${100 / n}%`, left: `${(100 / n) * 1}%`, top: `${(100 / n) * 3}%` }}
+        variants={{ rest: { x: '0%', y: '0%' }, hover: { x: '100%', y: '-100%' } }}
+        transition={{ type: 'spring', stiffness: 260, damping: 14 }}
+      >
+        <MiniPiece color="cyan" />
+      </motion.div>
+    </motion.div>
+  )
+}
+
+function MiniPiece({ color }: { color: 'cyan' | 'pink' }) {
+  const c = color === 'cyan' ? '#3ff0ff' : '#ff2bd6'
+  return (
+    <div className="h-full w-full p-[14%]">
+      <div className="h-full w-full rounded-full" style={{ border: `2px solid ${c}`, boxShadow: `0 0 8px ${c}, inset 0 0 6px ${c}` }} />
+    </div>
+  )
+}
+
+function NicknameModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const set = useSettings((s) => s.set)
+  const [value, setValue] = useState('')
+  const valid = value.trim().length >= 2
+  const save = () => {
+    if (!valid) return
+    set({ nickname: value.trim().slice(0, 20) })
+    onClose()
+  }
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Benvenuto, Negletto"
+      footer={
+        <>
+          <Button variant="ghost" onClick={onClose}>Più tardi</Button>
+          <Button onClick={save} disabled={!valid}>Entra</Button>
+        </>
+      }
+    >
+      <label className="block text-sm text-muted" htmlFor="nick">Con che nome ti conosce la crew?</label>
+      <input
+        id="nick"
+        autoFocus
+        value={value}
+        maxLength={20}
+        onChange={(e) => setValue(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && save()}
+        placeholder="Il tuo nick Discord"
+        className="mt-2 h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-lg text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none"
+      />
+    </Modal>
+  )
+}
+
+function JoinModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigate = useNavigate()
+  const [code, setCode] = useState('')
+  const clean = code.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 6)
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Entra in una stanza"
+      footer={<Button disabled={clean.length !== 6} onClick={() => navigate(`/stanza/${clean}`)}>Entra</Button>}
+    >
+      <input
+        autoFocus
+        value={clean}
+        onChange={(e) => setCode(e.target.value)}
+        onKeyDown={(e) => e.key === 'Enter' && clean.length === 6 && navigate(`/stanza/${clean}`)}
+        placeholder="CODICE"
+        className="h-14 w-full rounded-xl border border-neon-pink/60 bg-night-950/70 text-center font-tech text-2xl tracking-[0.5em] text-neon-pink placeholder:text-muted/40 focus:outline-none"
+      />
+    </Modal>
+  )
+}

@@ -1,0 +1,133 @@
+import { get, onDisconnect, onValue, push, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
+import type { BotLevel } from '../core/brand'
+import type { GameId } from '../core/engine'
+import { randomSeed } from '../core/rng'
+import { ensureUser, getRtdb } from './firebase'
+
+export interface RoomSeat {
+  kind: 'human' | 'bot'
+  name: string
+  uid?: string
+  level?: BotLevel
+}
+
+export interface Room {
+  code: string
+  game: GameId
+  n: number
+  opts?: Record<string, unknown>
+  host: string
+  status: 'lobby' | 'playing' | 'finished'
+  seed: number
+  seats: (RoomSeat | null)[]
+  /** mosse serializzate in JSON, indicizzate in ordine */
+  moves: { m: string; by: string }[]
+  presence: Record<string, boolean>
+  rematch?: number
+}
+
+const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+const newCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
+
+const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path}`)
+
+export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>) {
+  const user = await ensureUser()
+  for (let attempt = 0; attempt < 5; attempt++) {
+    const code = newCode()
+    const res = await runTransaction(roomRef(code), (cur) => {
+      if (cur) return // codice già usato
+      const seats: Record<number, RoomSeat | null> = {}
+      seats[0] = { kind: 'human', name, uid: user.uid }
+      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp() }
+    })
+    if (res.committed) return code
+  }
+  throw new Error('Impossibile creare la stanza, riprova')
+}
+
+export async function joinRoom(code: string, name: string): Promise<number> {
+  const user = await ensureUser()
+  const snap = await get(roomRef(code))
+  if (!snap.exists()) throw new Error('Stanza non trovata')
+  const room = snap.val()
+  const current: (RoomSeat | null)[] = Array.from({ length: room.n }, (_, i) => room.seats?.[i] ?? null)
+  const already = current.findIndex((s) => s?.uid === user.uid)
+  if (already >= 0) return already
+  if (room.status !== 'lobby') throw new Error('La partita è già iniziata')
+
+  // transazione solo sui posti: le regole permettono a chiunque di sedersi finché si è in lobby
+  let seat = -1
+  await runTransaction(roomRef(code, '/seats'), (seatsRaw) => {
+    const seats: (RoomSeat | null)[] = Array.from({ length: room.n }, (_, i) => seatsRaw?.[i] ?? null)
+    const mine = seats.findIndex((s) => s?.uid === user.uid)
+    if (mine >= 0) {
+      seat = mine
+      return seatsRaw
+    }
+    const free = seats.findIndex((s) => !s)
+    if (free < 0) {
+      seat = -1
+      return // stanza piena
+    }
+    seat = free
+    seats[free] = { kind: 'human', name, uid: user.uid }
+    return Object.fromEntries(seats.map((s, i) => [i, s]).filter(([, s]) => s))
+  })
+  if (seat < 0) throw new Error('Stanza piena')
+  return seat
+}
+
+export const setSeat = (code: string, i: number, seat: RoomSeat | null) => set(roomRef(code, `/seats/${i}`), seat)
+export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null })
+export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
+export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed() })
+export const leaveSeat = async (code: string, i: number) => remove(roomRef(code, `/seats/${i}`))
+
+/** Scrive la mossa numero `index` solo se nessuno l'ha già scritta (le regole lo impongono). */
+export async function pushMove(code: string, index: number, move: unknown) {
+  const user = await ensureUser()
+  await runTransaction(roomRef(code, `/moves/${index}`), (cur) => (cur ? undefined : { m: JSON.stringify(move), by: user.uid }))
+}
+
+export function subscribeRoom(code: string, cb: (room: Room | null) => void) {
+  return onValue(roomRef(code), (snap) => {
+    const v = snap.val()
+    if (!v) return cb(null)
+    const seats = Array.from({ length: v.n }, (_, i) => v.seats?.[i] ?? null)
+    const movesObj = v.moves ?? {}
+    const moves: Room['moves'] = []
+    for (let i = 0; movesObj[i]; i++) moves.push(movesObj[i])
+    cb({ ...v, code, seats, moves, presence: v.presence ?? {} })
+  })
+}
+
+export async function trackPresence(code: string) {
+  const user = await ensureUser()
+  const r = roomRef(code, `/presence/${user.uid}`)
+  await set(r, true)
+  onDisconnect(r).remove()
+  return () => remove(r)
+}
+
+export interface Reaction {
+  uid: string
+  emoji: string
+  t: number
+}
+
+export async function sendReaction(code: string, emoji: string) {
+  const user = await ensureUser()
+  await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: Date.now() })
+}
+
+export function subscribeReactions(code: string, cb: (r: Reaction) => void) {
+  const since = Date.now()
+  return onValue(roomRef(code, '/reactions'), (snap) => {
+    const all = Object.values((snap.val() ?? {}) as Record<string, Reaction>)
+    const last = all.at(-1)
+    if (last && last.t >= since) cb(last)
+  })
+}
+
+export const shareLink = (code: string) => `${location.origin}${location.pathname}#/stanza/${code}`

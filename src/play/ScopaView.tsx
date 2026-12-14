@@ -1,0 +1,305 @@
+import clsx from 'clsx'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { CardId } from '../core/cards'
+import { teamOf } from '../core/engine'
+import { burst, sfx, vibrate } from '../core/fx'
+import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
+import { CardView } from '../ui/CardView'
+import { CountUp, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import type { GameViewProps } from './GameView'
+import { useCardSize } from './useCardSize'
+import { useMatch } from './useMatch'
+
+const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
+
+export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, offline }: GameViewProps) {
+  const m = useMatch<ScopaState, ScopaMove>(cfg, remoteMoves)
+  const s = m.state
+  const n = s.n
+  const W = useCardSize(6.8)
+  const small = Math.round(W * 0.6)
+
+  const lastViewer = useRef(cfg.mySeat ?? 0)
+  const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
+  lastViewer.current = viewer
+  const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
+  const myTeam = teamOf(viewer, n)
+  const canPlay = m.canAct && m.current === viewer && !handoff.needCover
+
+  const [selected, setSelected] = useState<CardId | null>(null)
+  useEffect(() => setSelected(null), [m.current, s.round])
+
+  const pend = m.pending?.move
+  const hand = (p: number) => s.hands[p].filter((c) => c !== pend?.card)
+  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s) : []), [canPlay, m.engine, s])
+  const options = selected ? legal.filter((x) => x.card === selected) : []
+
+  const play = (card: CardId) => {
+    if (!canPlay) return
+    const opts = legal.filter((x) => x.card === card)
+    if (opts.length === 1) {
+      setSelected(null)
+      m.submit(opts[0])
+    } else setSelected(selected === card ? null : card)
+  }
+
+  // effetti
+  const hist = m.history.length
+  const [stamp, setStamp] = useState<string | null>(null)
+  useEffect(() => {
+    if (!hist || !s.lastMove) return
+    const lm = s.lastMove
+    if (lm.scopa) {
+      sfx('scopa')
+      vibrate([40, 30, 80])
+      setStamp('SCOPA!')
+      burst(0.5, teamOf(lm.player, n) === myTeam ? 0.65 : 0.35, 90)
+    } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
+      sfx('take')
+      setStamp('SETTEBELLO')
+      burst(0.5, 0.5, 40)
+    } else sfx(lm.take.length ? 'take' : 'card')
+    const t = setTimeout(() => setStamp(null), 1300)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [hist])
+  useEffect(() => sfx('shuffle'), [cfg.seed, s.round])
+
+  // riepilogo di fine smazzata
+  const [summary, setSummary] = useState<ScopaState['lastRound']>(null)
+  const roundsSeen = useRef(0)
+  useEffect(() => {
+    const done = s.round + (s.over ? 1 : 0)
+    if (s.lastRound && done > roundsSeen.current) {
+      roundsSeen.current = done
+      if (!s.over) {
+        setSummary(s.lastRound)
+        const t = setTimeout(() => setSummary(null), 4000)
+        return () => clearTimeout(t)
+      }
+    }
+  }, [s.round, s.over, s.lastRound])
+
+  const names = teamNames(cfg.seats, viewer)
+  const endInfo = useMemo(() => {
+    if (!m.result || !s.lastRound) return null
+    const bd = s.lastRound.breakdown
+    return {
+      result: m.result,
+      viewerTeam: myTeam,
+      teamNames: names,
+      details: <Breakdown bd={bd} myTeam={myTeam} names={names} compact />,
+      summary: {
+        game: 'scopa' as const,
+        vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
+        online: cfg.mode === 'online',
+        scope: bd[myTeam].scope,
+        settebello: bd[myTeam].settebello,
+      },
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+  useEffect(() => {
+    if (m.result) onOver?.(m.result, myTeam)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+
+  const inPlay = new Set([...s.deck, ...s.table, ...s.hands.flat()])
+  const capture = s.lastMove && s.lastMove.take.length && !m.pending ? [s.lastMove.card, ...s.lastMove.take].filter((c) => !inPlay.has(c)) : []
+  const captureTeam = s.lastMove ? teamOf(s.lastMove.player, n) : -1
+
+  return (
+    <div className="relative z-10 flex h-dvh flex-col">
+      <TopBar game="scopa">
+        <ScoreChip label="Noi" value={s.totals[myTeam]} />
+        <ScoreChip label="Loro" value={s.totals[1 - myTeam]} color="pink" />
+        <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
+      </TopBar>
+
+      <LayoutGroup>
+        <div className="neon-table relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
+          {cfg.seats.map((seat, p) => {
+            if (p === viewer) return null
+            const pos = relPos(p, viewer, n)
+            return (
+              <div key={p} className={clsx('absolute flex items-center gap-2', POS_CLASS[pos])}>
+                <PlayerTag seat={seat} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : undefined} offline={offline?.includes(p)} />
+                <div className={clsx('flex', pos === 'left' || pos === 'right' ? 'flex-col -space-y-12' : '-space-x-7')}>
+                  {hand(p).map((c) => (
+                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: 180 }} />
+                  ))}
+                </div>
+              </div>
+            )
+          })}
+
+          {/* mazzo */}
+          <div className={clsx('absolute', n === 4 ? 'bottom-3 left-3' : 'left-3 top-1/2 -translate-y-1/2')}>
+            {s.deck.slice(0, n * 3).map((c, i) => (
+              <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className={i ? 'absolute left-0 top-0' : ''} style={{ x: -Math.min(i, 3) * 1.5, y: -Math.min(i, 3) * 1.5 }} />
+            ))}
+            {s.deck.length > 0 && <p className="mt-1 text-center font-tech text-[10px] text-muted">{s.deck.length}</p>}
+          </div>
+
+          {/* tavolo */}
+          <div className="absolute inset-x-[14%] top-1/2 flex -translate-y-1/2 flex-wrap items-center justify-center gap-2 sm:gap-3">
+            <AnimatePresence>
+              {s.table.map((c) => {
+                const takenNow = pend?.take.includes(c)
+                const option = selected && options.some((o) => o.take.includes(c))
+                return (
+                  <CardView
+                    key={c}
+                    layoutId={c}
+                    card={c}
+                    width={W * 0.9}
+                    transition={spring}
+                    highlight={takenNow ? 'gold' : option ? 'blue' : null}
+                    animate={takenNow ? { y: -8 } : { y: 0 }}
+                  />
+                )
+              })}
+              {pend && (
+                <CardView key={pend.card} layoutId={pend.card} card={pend.card} width={W * 0.9} transition={spring} highlight="pink" style={{ zIndex: 5 }} />
+              )}
+            </AnimatePresence>
+          </div>
+
+          {/* mazzetti */}
+          {[0, 1].map((team) => {
+            const mine = team === myTeam
+            const cards = captureTeam === team ? capture : []
+            const count = s.taken[team].length
+            return (
+              <div key={team} className={clsx('absolute', mine ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
+                {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 8 : -8 }} />}
+                {cards.map((c, i) => (
+                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 8 : -8) + i * 2 }} />
+                ))}
+                {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{count}</span>}
+                {s.scope[team] > 0 && (
+                  <span className="absolute -bottom-2 -left-3 z-10 rounded-full border border-neon-gold bg-night-900 px-1.5 font-tech text-[10px] text-neon-gold">S×{s.scope[team]}</span>
+                )}
+              </div>
+            )
+          })}
+
+          <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
+          <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} />}</AnimatePresence>
+        </div>
+
+        {/* scelta della presa quando ce n'è più di una */}
+        <AnimatePresence>
+          {options.length > 1 && (
+            <motion.div className="relative z-20 mx-auto mb-2 flex max-w-full gap-2 overflow-x-auto px-3" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
+              <span className="self-center whitespace-nowrap text-xs text-muted">Cosa prendi?</span>
+              {options.map((o, i) => (
+                <button key={i} onClick={() => (setSelected(null), m.submit(o))} className="neon-panel flex shrink-0 gap-1 rounded-xl p-1.5 hover:shadow-[var(--shadow-neon-blue)]">
+                  {o.take.map((c) => (
+                    <CardView key={c} card={c} width={30} />
+                  ))}
+                </button>
+              ))}
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          <div className="absolute bottom-3 left-3 hidden sm:block">
+            <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />
+          </div>
+          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
+            {hand(viewer).map((c, i, arr) => {
+              const mid = (arr.length - 1) / 2
+              const sel = selected === c
+              return (
+                <CardView
+                  key={c}
+                  layoutId={c}
+                  card={c}
+                  width={W}
+                  transition={spring}
+                  className={clsx('mx-[-4px]', canPlay && 'cursor-pointer')}
+                  style={{ rotate: (i - mid) * 6, transformOrigin: 'bottom center' }}
+                  animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
+                  whileHover={canPlay ? { y: -16 } : undefined}
+                  highlight={sel ? 'pink' : canPlay ? 'blue' : null}
+                  onClick={() => play(c)}
+                />
+              )
+            })}
+          </div>
+        </div>
+      </LayoutGroup>
+
+      <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} />
+    </div>
+  )
+}
+
+function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; compact?: boolean }) {
+  const rows: [string, (b: TeamBreakdown) => React.ReactNode, keyof TeamBreakdown['points']][] = [
+    ['Carte', (b) => b.cards, 'carte'],
+    ['Denari', (b) => b.denari, 'denari'],
+    ['Settebello', (b) => (b.settebello ? '✓' : '–'), 'settebello'],
+    ['Primiera', (b) => b.primiera, 'primiera'],
+    ['Scope', (b) => b.scope, 'scope'],
+  ]
+  const order = [myTeam, 1 - myTeam]
+  return (
+    <table className={clsx('w-full', compact ? 'text-xs' : 'text-sm')}>
+      <thead>
+        <tr className="text-muted">
+          <th className="text-left font-normal" />
+          {order.map((t) => (
+            <th key={t} className={clsx('truncate px-2 text-right font-semibold', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map(([label, val, key], i) => (
+          <motion.tr key={label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.25 }} className="border-t border-white/10">
+            <td className="py-1 text-muted">{label}</td>
+            {order.map((t) => (
+              <td key={t} className="px-2 py-1 text-right tabular">
+                {val(bd[t])}
+                {bd[t].points[key] > 0 && <span className="ml-1.5 text-neon-gold">+{bd[t].points[key]}</span>}
+              </td>
+            ))}
+          </motion.tr>
+        ))}
+        <tr className="border-t border-white/20 font-display">
+          <td className="py-1.5">Punti</td>
+          {order.map((t) => (
+            <td key={t} className={clsx('px-2 text-right', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>
+              <CountUp to={bd[t].points.total} duration={1.6} />
+            </td>
+          ))}
+        </tr>
+      </tbody>
+    </table>
+  )
+}
+
+function RoundSummary({ bd, myTeam, names, totals }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; totals: number[] }) {
+  return (
+    <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="neon-panel w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
+        <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
+        <Breakdown bd={bd} myTeam={myTeam} names={names} />
+        <p className="mt-3 text-center text-sm text-muted">
+          Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
+        </p>
+      </motion.div>
+    </motion.div>
+  )
+}
+
+const POS_CLASS = {
+  top: 'left-1/2 top-3 -translate-x-1/2 flex-col',
+  left: 'left-3 top-[30%] flex-col',
+  right: 'right-3 top-[30%] flex-col',
+  bottom: 'hidden',
+}

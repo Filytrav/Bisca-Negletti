@@ -1,0 +1,256 @@
+import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { Crown } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { burst, sfx, vibrate } from '../core/fx'
+import { speedFactor } from '../core/settings'
+import { isDark, rc, type DamaMove, type DamaState } from '../games/dama/engine'
+import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import type { GameViewProps } from './GameView'
+import { useMatch } from './useMatch'
+
+interface Piece {
+  id: number
+  sq: number
+  v: number
+}
+
+/** Tiene un id stabile per ogni pezzo, così le animazioni seguono la pedina giusta. */
+function usePieces(s: DamaState) {
+  const [pieces, setPieces] = useState<Piece[]>(() => fromBoard(s.board))
+  const seen = useRef(s.moveCount)
+  useEffect(() => {
+    if (s.moveCount === 0) {
+      setPieces(fromBoard(s.board))
+      seen.current = 0
+      return
+    }
+    if (s.moveCount === seen.current || !s.lastMove) return
+    seen.current = s.moveCount
+    const m = s.lastMove
+    const from = m.path[0]
+    const to = m.path[m.path.length - 1]
+    setPieces((ps) => ps.filter((p) => !m.captures.includes(p.sq)).map((p) => (p.sq === from ? { ...p, sq: to, v: s.board[to] } : p)))
+  }, [s.moveCount, s.lastMove, s.board])
+  return pieces
+}
+
+const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
+
+export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline }: GameViewProps) {
+  const m = useMatch<DamaState, DamaMove>(cfg, remoteMoves)
+  const s = m.state
+  const pieces = usePieces(s)
+
+  const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : 0) : (cfg.mySeat ?? 0)
+  const handoff = useHandoff(cfg.mode, null) // a dama le informazioni sono tutte pubbliche: niente copertura
+  const flip = cfg.mode !== 'local' && viewer === 1
+  const canPlay = m.canAct && !handoff.needCover
+
+  const [sel, setSel] = useState<number | null>(null)
+  useEffect(() => setSel(null), [s.moveCount])
+  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s) : []), [canPlay, m.engine, s])
+  const movable = new Set(legal.map((x) => x.path[0]))
+  const targets = sel !== null ? legal.filter((x) => x.path[0] === sel) : []
+  const mustCapture = legal.length > 0 && legal[0].captures.length > 0
+
+  const clickSquare = (sq: number) => {
+    if (!canPlay) return
+    if (movable.has(sq)) {
+      sfx('click')
+      setSel(sel === sq ? null : sq)
+      return
+    }
+    const mv = targets.find((x) => x.path[x.path.length - 1] === sq)
+    if (mv) m.submit(mv)
+  }
+
+  // effetti
+  const [stamp, setStamp] = useState<string | null>(null)
+  const kingsMade = useRef(0)
+  const bestCapture = useRef(0)
+  useEffect(() => {
+    if (!s.lastMove || !s.moveCount) return
+    const mv = s.lastMove
+    const f = speedFactor()
+    const timers: number[] = []
+    mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'capture' : 'move'), i * 300 * f + 200 * f)))
+    const moverWhite = s.turn === 1 // il turno è già passato
+    const moverSeat = moverWhite ? 0 : 1
+    if (mv.captures.length >= 2) {
+      timers.push(window.setTimeout(() => {
+        setStamp(`COMBO ×${mv.captures.length}`)
+        burst(0.5, 0.5, 50)
+        vibrate([30, 30, 60])
+      }, mv.path.length * 300 * f))
+    }
+    if (moverSeat === viewer) bestCapture.current = Math.max(bestCapture.current, mv.captures.length)
+    const end = mv.path[mv.path.length - 1]
+    const promoted = Math.abs(s.board[end]) === 2 && rc(end)[0] === (moverWhite ? 0 : 7) && !wasKing.current.has(end)
+    if (promoted) {
+      if (moverSeat === viewer) kingsMade.current++
+      timers.push(window.setTimeout(() => sfx('king'), (mv.path.length - 1) * 300 * f + 100))
+    }
+    timers.push(window.setTimeout(() => setStamp(null), (mv.path.length * 300 + 1200) * f))
+    return () => timers.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.moveCount])
+  // ricorda quali case avevano già una dama (per riconoscere la promozione)
+  const wasKing = useRef(new Set<number>())
+  useEffect(() => {
+    wasKing.current = new Set(s.board.flatMap((v, i) => (Math.abs(v) === 2 ? [i] : [])))
+  })
+  useEffect(() => {
+    kingsMade.current = 0
+    bestCapture.current = 0
+  }, [cfg.seed])
+
+  const white = s.board.filter((v) => v > 0).length
+  const black = s.board.filter((v) => v < 0).length
+  const names = teamNames(cfg.seats, viewer)
+  const endInfo = useMemo(() => {
+    if (!m.result) return null
+    return {
+      result: m.result,
+      viewerTeam: viewer,
+      teamNames: names.map((nm, i) => `${nm} (${i === 0 ? 'Ciano' : 'Magenta'})`),
+      details: <p className="text-center text-muted">{m.result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
+      summary: {
+        game: 'dama' as const,
+        vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
+        online: cfg.mode === 'online',
+        kingsMade: kingsMade.current,
+        bestCapture: bestCapture.current,
+      },
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+  useEffect(() => {
+    if (m.result) onOver?.(m.result, viewer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+
+  const view = (sq: number) => (flip ? 63 - sq : sq)
+  const pct = (sq: number) => {
+    const [r, c] = rc(view(sq))
+    return { left: `${c * 12.5}%`, top: `${r * 12.5}%` }
+  }
+  const top = flip ? 0 : 1
+  const bottom = 1 - top
+
+  const lastPath = s.lastMove?.path ?? []
+  const f = speedFactor()
+
+  return (
+    <div className="relative z-10 flex h-dvh flex-col">
+      <TopBar game="dama">
+        <ScoreChip label="Ciano" value={white} />
+        <ScoreChip label="Magenta" value={black} color="pink" />
+      </TopBar>
+
+      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
+        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} offline={offline?.includes(top)} />
+
+        <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[640px]">
+          {/* cornice */}
+          <div className="absolute -inset-2 rounded-2xl border-2 border-neon-purple shadow-[0_0_30px_rgb(155_48_255/0.45)]" />
+          <div className="relative h-full w-full overflow-hidden rounded-xl">
+            {Array.from({ length: 64 }, (_, i) => {
+              const sq = flip ? 63 - i : i
+              const dark = isDark(sq)
+              const isTarget = targets.some((x) => x.path[x.path.length - 1] === sq)
+              const inPath = lastPath.includes(sq)
+              return (
+                <button
+                  key={i}
+                  aria-label={`Casa ${i}`}
+                  onClick={() => clickSquare(sq)}
+                  className={clsx('absolute', dark ? 'bg-night-800' : 'bg-[#05050f]')}
+                  style={{ ...pct(sq), width: '12.5%', height: '12.5%' }}
+                >
+                  {dark && <span className="absolute inset-0 border border-neon-blue/15" />}
+                  {inPath && dark && <span className="absolute inset-0 bg-neon-purple/20" />}
+                  {isTarget && (
+                    <motion.span
+                      className="absolute inset-[30%] rounded-full bg-neon-cyan/70 shadow-[0_0_14px_#3ff0ff]"
+                      animate={{ scale: [0.8, 1.1, 0.8] }}
+                      transition={{ repeat: Infinity, duration: 1.1 }}
+                    />
+                  )}
+                </button>
+              )
+            })}
+
+            <AnimatePresence>
+              {pieces.map((p) => {
+                const moved = s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
+                const frames = moved ? lastPath.map(pct) : null
+                const selectable = movable.has(p.sq)
+                return (
+                  <motion.div
+                    key={p.id}
+                    className="pointer-events-none absolute p-[1.2%]"
+                    style={{ width: '12.5%', height: '12.5%' }}
+                    initial={false}
+                    animate={
+                      frames
+                        ? { left: frames.map((x) => x.left), top: frames.map((x) => x.top), scale: 1 }
+                        : { ...pct(p.sq), scale: 1 }
+                    }
+                    transition={{ duration: frames ? (frames.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
+                    exit={{ scale: 0, opacity: 0, rotate: 90, transition: { delay: (lastPath.length - 1) * 0.3 * f * 0.6, duration: 0.3 } }}
+                  >
+                    <PieceView v={p.v} selected={sel === p.sq} hint={selectable && mustCapture} />
+                  </motion.div>
+                )
+              })}
+            </AnimatePresence>
+          </div>
+          <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
+        </div>
+
+        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
+      </div>
+
+      <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} />
+    </div>
+  )
+}
+
+function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean }) {
+  return (
+    <div className="flex w-full max-w-[640px] items-center gap-3">
+      <PlayerTag seat={seat} active={active} align="left" offline={offline} />
+      <span className={clsx('h-4 w-4 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
+      {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}
+    </div>
+  )
+}
+
+function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: boolean }) {
+  const cyan = v > 0
+  const c = cyan ? '#3ff0ff' : '#ff2bd6'
+  return (
+    <motion.div
+      className="relative flex h-full w-full items-center justify-center rounded-full"
+      style={{
+        background: `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
+        border: `3px solid ${c}`,
+        boxShadow: `0 0 ${selected ? 22 : 10}px ${c}, inset 0 0 12px ${c}88`,
+      }}
+      animate={selected ? { scale: 1.12, y: -4 } : hint ? { scale: [1, 1.06, 1] } : { scale: 1, y: 0 }}
+      transition={hint && !selected ? { repeat: Infinity, duration: 1 } : { type: 'spring', stiffness: 400, damping: 18 }}
+    >
+      <div className="absolute inset-[22%] rounded-full border" style={{ borderColor: `${c}88` }} />
+      <AnimatePresence>
+        {Math.abs(v) === 2 && (
+          <motion.div initial={{ y: -40, opacity: 0, rotate: -40 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
+            <Crown className="h-[46%] w-[46%] min-h-4 min-w-4" style={{ color: '#ffd166', filter: 'drop-shadow(0 0 4px #ffd166)' }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
+    </motion.div>
+  )
+}
+

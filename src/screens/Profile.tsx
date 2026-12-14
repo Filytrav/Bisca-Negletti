@@ -1,0 +1,102 @@
+import clsx from 'clsx'
+import { Lock, LogIn, Trophy } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { useSettings } from '../core/settings'
+import { ACHIEVEMENTS, useStats } from '../core/stats'
+import { ensureUser, firebaseEnabled, signInWithGoogle } from '../online/firebase'
+import { getProfile, saveMyProfile } from '../online/profiles'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { Panel, Screen } from '../ui/Screen'
+import { LocalStats } from './Leaderboard'
+
+export default function Profile() {
+  const { nickname, set } = useSettings()
+  const unlocked = useStats((s) => s.unlocked)
+  const totals = { scope: useStats((s) => s.totalScope), sette: useStats((s) => s.totalSettebelli), capture: useStats((s) => s.bestCapture) }
+  const [crew, setCrew] = useState('')
+  const [google, setGoogle] = useState<string | null>(null)
+  const [saved, setSaved] = useState(false)
+
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    ensureUser()
+      .then(async (u) => {
+        if (!u.isAnonymous) setGoogle(u.email ?? u.displayName ?? 'Google')
+        const p = await getProfile(u.uid)
+        if (p?.crew) setCrew(p.crew)
+      })
+      .catch(() => {})
+  }, [])
+
+  const save = async () => {
+    if (!firebaseEnabled) return
+    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null })
+    setSaved(true)
+    setTimeout(() => setSaved(false), 1500)
+  }
+
+  return (
+    <Screen title="Profilo" back="/">
+      <Panel pink>
+        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+          <Avatar name={nickname || 'Ospite'} size={96} />
+          <div className="w-full flex-1 space-y-3">
+            <label className="block text-sm text-muted">
+              Nickname
+              <input value={nickname} maxLength={20} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />
+            </label>
+            {firebaseEnabled && (
+              <>
+                <label className="block text-sm text-muted">
+                  Codice crew (uguale per tutti gli amici, es. NEGLETTI)
+                  <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 font-tech tracking-widest text-text focus:border-neon-cyan focus:outline-none" />
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
+                  {google ? (
+                    <span className="self-center text-xs text-muted">Collegato: {google}</span>
+                  ) : (
+                    <Button size="sm" variant="outline" icon={<LogIn size={14} />} onClick={() => signInWithGoogle().then((u) => setGoogle(u.email ?? 'Google'))}>Collega Google</Button>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      </Panel>
+
+      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
+      <LocalStats />
+      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+        {[
+          ['Scope totali', totals.scope],
+          ['Settebelli', totals.sette],
+          ['Presa record', totals.capture],
+        ].map(([k, v]) => (
+          <Panel key={k as string} className="!p-3">
+            <p className="tabular font-display text-2xl text-neon-pink">{v}</p>
+            <p className="text-[11px] text-muted">{k}</p>
+          </Panel>
+        ))}
+      </div>
+
+      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Obiettivi</h2>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {ACHIEVEMENTS.map((a, i) => {
+          const got = !!unlocked[a.id]
+          return (
+            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3', got ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
+              <div className="flex items-center gap-2">
+                {got ? <Trophy size={18} className="text-neon-gold" /> : <Lock size={16} className="text-muted" />}
+                <p className={clsx('text-sm font-semibold', got ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
+              </div>
+              <p className="mt-1 text-xs text-muted">{a.text}</p>
+            </motion.div>
+          )
+        })}
+      </div>
+    </Screen>
+  )
+}

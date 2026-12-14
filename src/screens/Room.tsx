@@ -1,0 +1,302 @@
+import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { Bot, Copy, Crown, Play as PlayIcon, Share2, SmilePlus, UserX } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { useParams } from 'react-router-dom'
+import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import { teamOf, type GameResult } from '../core/engine'
+import { sfx } from '../core/fx'
+import { useSettings } from '../core/settings'
+import { ensureUser, firebaseEnabled } from '../online/firebase'
+import { recordOnlineResult } from '../online/profiles'
+import { joinRoom, rematchRoom, sendReaction, setSeat, shareLink, startRoom, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { GameView } from '../play/GameView'
+import type { MatchConfig } from '../play/useMatch'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { Panel, Screen } from '../ui/Screen'
+
+const EMOJIS = ['😂', '🔥', '😡', '👏', '💀', '🫡']
+const BOT_REPLACE_MS = 60_000
+
+export default function Room() {
+  const { code = '' } = useParams()
+  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
+  const [uid, setUid] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    let offRoom = () => {}
+    let offPresence: (() => void) | undefined
+    ensureUser()
+      .then((u) => {
+        setUid(u.uid)
+        return joinRoom(code, nickname)
+      })
+      .then(async () => {
+        offRoom = subscribeRoom(code, setRoom)
+        offPresence = await trackPresence(code)
+      })
+      .catch((e) => {
+        setError((e as Error).message)
+        offRoom = subscribeRoom(code, setRoom)
+      })
+    return () => {
+      offRoom()
+      offPresence?.()
+    }
+  }, [code, nickname])
+
+  if (!firebaseEnabled) return <Message title="Online non attivo" text="Per giocare online va configurato Firebase: trovi i passaggi nel README del progetto." />
+  if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
+  if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
+
+  const mySeat = room.seats.findIndex((s) => s?.uid === uid)
+  if (mySeat < 0) return <Message title="Non puoi entrare" text={error ?? 'La stanza è piena o la partita è già iniziata.'} />
+
+  if (room.status === 'lobby') return <Lobby room={room} uid={uid} />
+  return <OnlineMatch room={room} uid={uid} mySeat={mySeat} />
+}
+
+function Message({ title, text }: { title: string; text: string }) {
+  return (
+    <Screen title={title} back="/">
+      <Panel>
+        <p className="text-muted">{text}</p>
+      </Panel>
+    </Screen>
+  )
+}
+
+function Lobby({ room, uid }: { room: RoomT; uid: string }) {
+  const isHost = room.host === uid
+  const [copied, setCopied] = useState(false)
+  const [botLevel, setBotLevel] = useState<BotLevel>('medio')
+  const full = room.seats.every(Boolean)
+  const link = shareLink(room.code)
+  const prevCount = useRef(room.seats.filter(Boolean).length)
+  useEffect(() => {
+    const c = room.seats.filter(Boolean).length
+    if (c > prevCount.current) sfx('deal')
+    prevCount.current = c
+  }, [room.seats])
+
+  const share = async () => {
+    const text = `Vieni a giocare a ${GAME_NAMES[room.game].name} nella Bisca dei Negletti! Codice ${room.code}`
+    if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
+    else {
+      await navigator.clipboard.writeText(link)
+      setCopied(true)
+      setTimeout(() => setCopied(false), 1500)
+    }
+  }
+
+  return (
+    <Screen title={GAME_NAMES[room.game].name} back="/">
+      <Panel pink className="text-center">
+        <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
+        <motion.p className="my-2 font-tech text-5xl tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          {room.code}
+        </motion.p>
+        <div className="mt-3 flex justify-center gap-2">
+          <Button variant="outline" size="sm" icon={<Share2 size={16} />} onClick={share}>Invita</Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            icon={<Copy size={16} />}
+            onClick={async () => {
+              await navigator.clipboard.writeText(link)
+              setCopied(true)
+              setTimeout(() => setCopied(false), 1500)
+            }}
+          >
+            {copied ? 'Copiato!' : 'Copia link'}
+          </Button>
+        </div>
+      </Panel>
+
+      <div className={clsx('mt-6 grid gap-4', room.n === 4 ? 'grid-cols-2' : 'grid-cols-2')}>
+        {room.seats.map((s, i) => (
+          <motion.div key={i} layout className="neon-panel flex flex-col items-center gap-3 rounded-3xl p-5">
+            <AnimatePresence mode="wait">
+              {s ? (
+                <motion.div key={s.uid ?? s.name} className="flex flex-col items-center gap-2" initial={{ y: -30, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+                  <Avatar name={s.name} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
+                  <p className="flex items-center gap-1 font-semibold">
+                    {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
+                    {s.name}
+                    {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
+                  </p>
+                  {room.n === 4 && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOf(i, 4) + 1}</p>}
+                  {isHost && s.uid !== uid && (
+                    <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
+                      <UserX size={12} /> Libera posto
+                    </button>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div key="empty" className="flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-neon-blue/50">
+                    <motion.span className="h-2 w-2 rounded-full bg-neon-cyan" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
+                  </div>
+                  <p className="text-sm text-muted">In attesa…</p>
+                  {isHost && (
+                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: BOTS[botLevel].name, level: botLevel })}>
+                      Metti un bot
+                    </Button>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        ))}
+      </div>
+
+      {isHost ? (
+        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
+          <label className="flex items-center gap-2 text-sm text-muted">
+            Livello bot
+            <select value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)} className="rounded-lg border border-neon-blue/50 bg-night-900 px-2 py-1 text-text">
+              {(Object.keys(BOTS) as BotLevel[]).map((l) => (
+                <option key={l} value={l}>{BOTS[l].name} ({l})</option>
+              ))}
+            </select>
+          </label>
+          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full} onClick={() => startRoom(room.code)}>
+            {full ? 'Si gioca!' : 'Aspetto la crew'}
+          </Button>
+        </div>
+      ) : (
+        <p className="mt-6 text-center text-muted">Aspetta che l’host avvii la partita.</p>
+      )}
+    </Screen>
+  )
+}
+
+function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: number }) {
+  const isHost = room.host === uid
+  const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
+  const recordedSeed = useRef<number | null>(null)
+
+  const cfg: MatchConfig = useMemo(
+    () => ({
+      game: room.game,
+      seats: room.seats.map((s, i) =>
+        s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level } : { name: s?.name ?? `Giocatore ${i + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid },
+      ),
+      seed: room.seed,
+      opts: room.opts,
+      mode: 'online',
+      roomCode: room.code,
+      isHost,
+      mySeat,
+    }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [room.seed, JSON.stringify(room.seats), room.host, uid],
+  )
+  const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
+
+  useEffect(() => setElo(null), [room.seed])
+
+  const onOver = (result: GameResult, viewerTeam: number) => {
+    if (recordedSeed.current === room.seed) return
+    recordedSeed.current = room.seed
+    const n = room.n
+    const opponents = room.seats
+      .map((s, i) => ({ s, i }))
+      .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOf(i, n) !== viewerTeam)
+      .map(({ s }) => ({ uid: s!.uid!, name: s!.name }))
+    if (!opponents.length) return // contro soli bot non si muove l'ELO
+    const score = result.winners.length === 0 ? 0.5 : result.winners.includes(viewerTeam) ? 1 : 0
+    recordOnlineResult(room.game, opponents, score).then(setElo).catch(console.error)
+  }
+
+  // giocatori disconnessi: dopo 60 secondi l'host li sostituisce con un bot
+  const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && !room.presence[s.uid] ? [i] : []))
+  const since = useRef<Record<number, number>>({})
+  useEffect(() => {
+    if (!isHost) return
+    const t = setInterval(() => {
+      const now = Date.now()
+      for (const i of offline) {
+        since.current[i] ??= now
+        if (now - since.current[i] > BOT_REPLACE_MS) {
+          const s = room.seats[i]!
+          setSeat(room.code, i, { kind: 'bot', name: `${s.name} (bot)`, level: 'medio' })
+          delete since.current[i]
+        }
+      }
+      for (const k of Object.keys(since.current)) if (!offline.includes(Number(k))) delete since.current[Number(k)]
+    }, 5000)
+    return () => clearInterval(t)
+  }, [isHost, offline, room.code, room.seats])
+
+  return (
+    <>
+      <GameView
+        cfg={cfg}
+        remoteMoves={remoteMoves}
+        elo={elo}
+        onOver={onOver}
+        offline={offline}
+        onRematch={isHost ? () => rematchRoom(room.code) : undefined}
+      />
+      <Reactions code={room.code} room={room} />
+    </>
+  )
+}
+
+function Reactions({ code, room }: { code: string; room: RoomT }) {
+  const [open, setOpen] = useState(false)
+  const [bubbles, setBubbles] = useState<(Reaction & { key: number; name: string })[]>([])
+  useEffect(
+    () =>
+      subscribeReactions(code, (r) => {
+        const name = room.seats.find((s) => s?.uid === r.uid)?.name ?? ''
+        const key = Math.random()
+        setBubbles((b) => [...b, { ...r, key, name }])
+        setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), 2200)
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [code],
+  )
+  return (
+    <>
+      <div className="pointer-events-none fixed bottom-24 right-4 z-40 flex flex-col items-end gap-1">
+        <AnimatePresence>
+          {bubbles.map((b) => (
+            <motion.div key={b.key} className="flex items-center gap-1 rounded-full bg-night-900/80 px-2 py-1 text-sm" initial={{ y: 30, opacity: 0, scale: 0.5 }} animate={{ y: -40, opacity: 1, scale: 1.2 }} exit={{ y: -90, opacity: 0 }} transition={{ duration: 1.1 }}>
+              <span className="text-2xl">{b.emoji}</span>
+              <span className="text-xs text-muted">{b.name}</span>
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1">
+        <AnimatePresence>
+          {open &&
+            EMOJIS.map((e, i) => (
+              <motion.button
+                key={e}
+                initial={{ opacity: 0, x: 20 }}
+                animate={{ opacity: 1, x: 0, transition: { delay: i * 0.03 } }}
+                exit={{ opacity: 0, x: 20 }}
+                onClick={() => {
+                  sendReaction(code, e)
+                  setOpen(false)
+                }}
+                className="rounded-full bg-night-900/90 p-1.5 text-xl hover:scale-110"
+              >
+                {e}
+              </motion.button>
+            ))}
+        </AnimatePresence>
+        <button onClick={() => setOpen(!open)} aria-label="Reazioni" className="rounded-full border border-neon-pink/60 bg-night-900/90 p-2.5 text-neon-pink shadow-[var(--shadow-neon-pink)]">
+          <SmilePlus size={20} />
+        </button>
+      </div>
+    </>
+  )
+}

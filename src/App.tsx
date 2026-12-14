@@ -1,0 +1,62 @@
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { lazy, Suspense, useEffect } from 'react'
+import { useSettings } from './core/settings'
+import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import Home from './screens/Home'
+
+const GameSetup = lazy(() => import('./screens/GameSetup'))
+const Play = lazy(() => import('./screens/Play'))
+const Room = lazy(() => import('./screens/Room'))
+const Leaderboard = lazy(() => import('./screens/Leaderboard'))
+const Profile = lazy(() => import('./screens/Profile'))
+const SettingsScreen = lazy(() => import('./screens/Settings'))
+const DeckGallery = lazy(() => import('./screens/DeckGallery'))
+
+export default function App() {
+  const location = useLocation()
+  const theme = useSettings((s) => s.theme)
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme
+    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f2f8' : theme === 'bar' ? '#1d1411' : '#0a0a1f')
+  }, [theme])
+  return (
+    // "user": rispetta prefers-reduced-motion del sistema
+    <MotionConfig reducedMotion="user">
+      <div className="neon-room">
+        <Suspense fallback={<Loading />}>
+          <AnimatePresence mode="wait">
+            <Routes location={location} key={location.pathname}>
+              <Route path="/" element={<Home />} />
+              <Route path="/gioco/:gameId" element={<GameSetup />} />
+              <Route path="/partita" element={<Play />} />
+              <Route path="/stanza/:code" element={<Room />} />
+              <Route path="/classifiche" element={<Leaderboard />} />
+              <Route path="/profilo" element={<Profile />} />
+              <Route path="/impostazioni" element={<SettingsScreen />} />
+              <Route path="/mazzo" element={<DeckGallery />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AnimatePresence>
+        </Suspense>
+      </div>
+    </MotionConfig>
+  )
+}
+
+function Loading() {
+  return (
+    <div className="relative z-10 flex min-h-dvh items-center justify-center">
+      <div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" aria-label="Caricamento" />
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-4 text-center">
+      <p className="font-display text-7xl neon-text">404</p>
+      <p className="text-muted">Questo tavolo è stato neglettato.</p>
+      <Link to="/" className="neon-btn rounded-xl px-5 py-2.5 font-display">Torna alla Bisca</Link>
+    </div>
+  )
+}

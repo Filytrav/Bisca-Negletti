@@ -1,0 +1,96 @@
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where, increment, type DocumentData } from 'firebase/firestore'
+import type { GameId } from '../core/engine'
+import { useSettings } from '../core/settings'
+import { ensureUser, getFs } from './firebase'
+
+export interface Profile {
+  uid: string
+  name: string
+  crew?: string
+  elo: Record<GameId, number>
+  played: Record<GameId, number>
+  won: Record<GameId, number>
+  h2h?: Record<string, { name: string; w: number; l: number }>
+  [weekKey: `w_${string}`]: number
+}
+
+export const START_ELO = 1000
+const zero = () => ({ briscola: 0, scopa: 0, dama: 0 })
+
+/** Chiave della settimana (lunedì come inizio): es. 2026W51 */
+export function weekKey(d = new Date()) {
+  const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()))
+  const day = t.getUTCDay() || 7
+  t.setUTCDate(t.getUTCDate() + 4 - day)
+  const y = t.getUTCFullYear()
+  const week = Math.ceil(((t.getTime() - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7)
+  return `${y}W${String(week).padStart(2, '0')}`
+}
+
+export async function getProfile(uid: string): Promise<Profile | null> {
+  const s = await getDoc(doc(getFs(), 'users', uid))
+  return s.exists() ? normalize(uid, s.data()) : null
+}
+
+function normalize(uid: string, d: DocumentData): Profile {
+  return { ...d, uid, name: d.name ?? 'Negletto', elo: { briscola: START_ELO, scopa: START_ELO, dama: START_ELO, ...d.elo }, played: { ...zero(), ...d.played }, won: { ...zero(), ...d.won } } as Profile
+}
+
+export async function saveMyProfile(patch: { name?: string; crew?: string | null }) {
+  const u = await ensureUser()
+  await setDoc(doc(getFs(), 'users', u.uid), { ...patch, updatedAt: Date.now() }, { merge: true })
+}
+
+/** ELO: K = 32 nelle prime 20 partite, poi 20. score 1 vittoria, 0.5 pari, 0 sconfitta. */
+export function eloDelta(mine: number, opp: number, score: number, played: number) {
+  const k = played < 20 ? 32 : 20
+  const expected = 1 / (1 + 10 ** ((opp - mine) / 400))
+  return Math.round(k * (score - expected))
+}
+
+/**
+ * A fine partita online ogni client aggiorna solo il proprio profilo
+ * (le regole Firestore permettono di scrivere solo il proprio documento).
+ */
+export async function recordOnlineResult(game: GameId, opponents: { uid: string; name: string }[], score: number) {
+  const u = await ensureUser()
+  const me = (await getProfile(u.uid)) ?? normalize(u.uid, {})
+  const opps = await Promise.all(opponents.map((o) => getProfile(o.uid)))
+  const oppElo = opps.length ? opps.reduce((t, p) => t + (p?.elo[game] ?? START_ELO), 0) / opps.length : START_ELO
+  const delta = eloDelta(me.elo[game], oppElo, score, me.played[game])
+  const h2h: Record<string, { name: string; w: number; l: number }> = { ...(me.h2h ?? {}) }
+  for (const o of opponents) {
+    const cur = h2h[o.uid] ?? { name: o.name, w: 0, l: 0 }
+    h2h[o.uid] = { name: o.name, w: cur.w + (score === 1 ? 1 : 0), l: cur.l + (score === 0 ? 1 : 0) }
+  }
+  await setDoc(
+    doc(getFs(), 'users', u.uid),
+    {
+      name: useSettings.getState().nickname || me.name,
+      elo: { ...me.elo, [game]: me.elo[game] + delta },
+      played: { ...me.played, [game]: me.played[game] + 1 },
+      won: { ...me.won, [game]: me.won[game] + (score === 1 ? 1 : 0) },
+      [`w_${weekKey()}`]: increment(score === 1 ? 1 : 0),
+      h2h,
+      updatedAt: Date.now(),
+    },
+    { merge: true },
+  )
+  return { delta, elo: me.elo[game] + delta }
+}
+
+export async function topByElo(game: GameId, n = 50) {
+  const q = query(collection(getFs(), 'users'), orderBy(`elo.${game}`, 'desc'), limit(n))
+  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+}
+
+export async function topThisWeek(n = 50) {
+  const key = `w_${weekKey()}`
+  const q = query(collection(getFs(), 'users'), orderBy(key, 'desc'), limit(n))
+  return (await getDocs(q)).docs.map((d) => ({ ...normalize(d.id, d.data()), wins: (d.data()[key] as number) ?? 0 }))
+}
+
+export async function crewMembers(crew: string) {
+  const q = query(collection(getFs(), 'users'), where('crew', '==', crew))
+  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+}

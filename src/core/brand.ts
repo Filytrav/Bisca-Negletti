@@ -1,0 +1,33 @@
+/**
+ * Tutti i nomi "di lore" in un posto solo: cambia qui per rinominare sito, giochi e bot.
+ */
+export const BRAND = {
+  siteName: 'La Bisca dei Negletti',
+  shortName: 'Bisca Negletti',
+  tagline: 'Carte e dama per Negletti veri. Con la crew o contro i bot.',
+  logo: 'brand/negletti-512.png',
+}
+
+export const GAME_NAMES = {
+  briscola: { name: 'Briscola dei Negletti', classic: 'Briscola', tagline: 'Carichi, lisci e briscole' },
+  scopa: { name: 'Scopa dei Negletti', classic: 'Scopa', tagline: 'Settebello, primiera e scope' },
+  dama: { name: 'Dama dei Negletti', classic: 'Dama italiana', tagline: 'Presa obbligatoria, niente pietà' },
+} as const
+
+export type BotLevel = 'facile' | 'medio' | 'difficile'
+
+export const BOTS: Record<BotLevel, { name: string; quote: string }> = {
+  facile: { name: 'Zio Lag', quote: 'Scusate, mi si è bloccato il controller.' },
+  medio: { name: 'Nonna Ping', quote: 'Ai miei tempi si giocava con 300 di ping.' },
+  difficile: { name: 'Il Professore Glitch', quote: 'Ho già calcolato le tue prossime tre mosse.' },
+}
+
+export const LOSE_LINES = [
+  'Negletto anche stavolta.',
+  'Rage quit consentito.',
+  'GG, ma non troppo.',
+  'Il lag non è una scusa. Forse.',
+  'Ritenta, campione.',
+]
+
+export const WIN_LINES = ['GG EZ.', 'Re della Bisca.', 'Negletto ma imbattibile.', 'Flawless victory.']

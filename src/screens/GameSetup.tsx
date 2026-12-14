@@ -1,0 +1,156 @@
+import clsx from 'clsx'
+import { Bot, Globe, Smartphone } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import type { GameId } from '../core/engine'
+import { randomSeed } from '../core/rng'
+import { useSettings } from '../core/settings'
+import { firebaseEnabled } from '../online/firebase'
+import { createRoom } from '../online/rooms'
+import type { MatchConfig, Seat } from '../play/useMatch'
+import { Avatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { Panel, Screen } from '../ui/Screen'
+
+type Mode = 'bot' | 'online' | 'local'
+
+export default function GameSetup() {
+  const { gameId } = useParams()
+  const navigate = useNavigate()
+  const nickname = useSettings((s) => s.nickname) || 'Ospite'
+  const [mode, setMode] = useState<Mode>('bot')
+  const [players, setPlayers] = useState<2 | 4>(2)
+  const [level, setLevel] = useState<BotLevel>('medio')
+  const [target, setTarget] = useState(11)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (gameId !== 'briscola' && gameId !== 'scopa' && gameId !== 'dama') return <Navigate to="/" replace />
+  const game = gameId as GameId
+  const cards = game !== 'dama'
+  const n = cards ? players : 2
+  const opts = game === 'scopa' ? { target } : undefined
+
+  const start = async () => {
+    setError(null)
+    if (mode === 'online') {
+      setBusy(true)
+      try {
+        const code = await createRoom(game, n, nickname, opts)
+        navigate(`/stanza/${code}`)
+      } catch (e) {
+        setError((e as Error).message)
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    const seats: Seat[] =
+      mode === 'bot'
+        ? Array.from({ length: n }, (_, i) =>
+            i === 0 ? { name: nickname, kind: 'human' } : { name: n === 4 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level },
+          )
+        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human' }))
+    const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
+    navigate('/partita', { state: cfg })
+  }
+
+  const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = [
+    { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
+    { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'local', icon: <Smartphone size={22} />, title: 'Passa il telefono', text: 'Sullo stesso dispositivo.' },
+  ]
+
+  return (
+    <Screen title={GAME_NAMES[game].name} back="/">
+      <p className="-mt-4 mb-6 text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        {modes.map((m, i) => (
+          <motion.button
+            key={m.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.06 * i }}
+            disabled={!!m.disabled}
+            onClick={() => setMode(m.id)}
+            aria-pressed={mode === m.id}
+            className={clsx(
+              'neon-panel rounded-3xl p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-45',
+              mode === m.id && 'neon-panel-pink shadow-[0_0_28px_rgb(255_43_214/0.45)]',
+            )}
+          >
+            <span className={clsx('mb-3 flex h-11 w-11 items-center justify-center rounded-xl', mode === m.id ? 'neon-btn' : 'border border-neon-blue/50 text-neon-cyan')}>{m.icon}</span>
+            <h2 className="font-display text-lg">{m.title}</h2>
+            <p className="mt-1 text-sm text-muted">{m.disabled ?? m.text}</p>
+          </motion.button>
+        ))}
+      </div>
+
+      <Panel className="mt-6">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+          {cards && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [4, '4 a coppie']]} value={players} onChange={(v) => setPlayers(v as 2 | 4)} />
+            </Field>
+          )}
+          {game === 'scopa' && (
+            <Field label="Si gioca a">
+              <Seg options={[[11, '11'], [21, '21']]} value={target} onChange={(v) => setTarget(v as number)} />
+            </Field>
+          )}
+          {mode === 'bot' && (
+            <Field label="Avversario">
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(BOTS) as BotLevel[]).map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setLevel(l)}
+                    aria-pressed={level === l}
+                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-neon-pink bg-neon-pink/10 shadow-[var(--shadow-neon-pink)]' : 'border-white/15 bg-night-950/40 hover:border-neon-blue/60')}
+                  >
+                    <Avatar name={BOTS[l].name} size={34} bot />
+                    <span>
+                      <span className="block text-sm font-semibold">{BOTS[l].name}</span>
+                      <span className="block text-[11px] capitalize text-muted">{l}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs italic text-muted">“{BOTS[level].quote}”</p>
+            </Field>
+          )}
+        </div>
+        {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
+        <div className="mt-6 flex justify-end">
+          <Button size="lg" onClick={start} disabled={busy}>
+            {mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
+          </Button>
+        </div>
+      </Panel>
+    </Screen>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+export function Seg<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex rounded-xl border border-neon-blue/40 bg-night-950/60 p-1">
+      {options.map(([v, label]) => (
+        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition', value === v ? 'neon-btn' : 'text-muted hover:text-text')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}

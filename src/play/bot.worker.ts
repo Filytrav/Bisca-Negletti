@@ -1,0 +1,25 @@
+/// <reference lib="webworker" />
+import type { BotLevel } from '../core/brand'
+import type { GameId } from '../core/engine'
+import { briscolaBot } from '../games/briscola/bot'
+import { damaBot } from '../games/dama/bot'
+import { scopaBot } from '../games/scopa/bot'
+
+export interface BotRequest {
+  id: number
+  game: GameId
+  level: BotLevel
+  state: unknown
+}
+
+// I bot calcolano in un thread separato: la UI resta fluida anche col Professore Glitch.
+self.onmessage = (e: MessageEvent<BotRequest>) => {
+  const { id, game, level, state } = e.data
+  let move: unknown
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const s = state as any
+  if (game === 'briscola') move = briscolaBot(s, level)
+  else if (game === 'scopa') move = scopaBot(s, level)
+  else move = damaBot(s, level)
+  ;(self as unknown as Worker).postMessage({ id, move })
+}

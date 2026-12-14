@@ -1,0 +1,96 @@
+import type { BotLevel } from '../../core/brand'
+import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
+import { teamOf } from '../../core/engine'
+import { shuffle } from '../../core/rng'
+import { briscola, POINTS, STRENGTH, trickWinner, type BriscolaState } from './engine'
+
+const pts = (c: CardId) => POINTS[rankOf(c)]
+const str = (c: CardId) => STRENGTH[rankOf(c)]
+/** costo di "buttare" una carta: punti + valore delle briscole */
+const cost = (c: CardId, trump: string) => pts(c) * 2 + (suitOf(c) === trump ? 8 + str(c) : 0) + str(c) * 0.1
+
+function cheapest(cards: CardId[], trump: string) {
+  return cards.slice().sort((a, b) => cost(a, trump) - cost(b, trump))[0]
+}
+
+/** Euristica "da bar": usata dal livello medio e come politica nelle simulazioni del difficile. */
+export function heuristicMove(s: BriscolaState): CardId {
+  const me = s.turn
+  const hand = s.hands[me]
+  if (hand.length === 1) return hand[0]
+  const trump = s.trump
+
+  if (s.table.length === 0) return cheapest(hand, trump)
+
+  const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
+  const currentWinner = trickWinner(s.table, trump)
+  const partnerWinning = s.n === 4 && teamOf(currentWinner, 4) === teamOf(me, 4)
+  const lastToPlay = s.table.length === s.n - 1
+
+  if (partnerWinning && lastToPlay) {
+    // il compagno prende: gli diamo punti senza sprecare briscole
+    const nonTrump = hand.filter((c) => suitOf(c) !== trump)
+    if (nonTrump.length) return nonTrump.sort((a, b) => pts(b) - pts(a))[0]
+    return cheapest(hand, trump)
+  }
+
+  const winning = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], trump) === me)
+  const nonTrumpWin = winning.filter((c) => suitOf(c) !== trump)
+  const trumpWin = winning.filter((c) => suitOf(c) === trump)
+
+  // si vince "gratis" con un carico dello stesso seme (strozzo)
+  if (nonTrumpWin.length) return nonTrumpWin.sort((a, b) => pts(b) - pts(a) || str(b) - str(a))[0]
+  // carico sul tavolo: si prende con la briscola più bassa
+  if (tablePts >= 10 && trumpWin.length) return trumpWin.sort((a, b) => str(a) - str(b))[0]
+  // un po' di punti e una briscola bassa disponibile
+  if (tablePts >= 4 && trumpWin.length) {
+    const low = trumpWin.filter((c) => pts(c) === 0)
+    if (low.length) return low.sort((a, b) => str(a) - str(b))[0]
+  }
+  return cheapest(hand, trump)
+}
+
+/** Carte che il giocatore `me` non può vedere. */
+function unknownCards(s: BriscolaState, me: number): CardId[] {
+  const seen = new Set<CardId>([...s.hands[me], ...s.table.map((t) => t.card), ...s.taken.flat()])
+  if (s.deck.length) seen.add(s.briscolaCard)
+  return fullDeck().filter((c) => !seen.has(c))
+}
+
+/** Crea un mondo plausibile: carte ignote ridistribuite a caso tra mani avversarie e mazzo. */
+function determinize(s: BriscolaState, me: number, rand: () => number): BriscolaState {
+  const pool = shuffle(unknownCards(s, me), rand)
+  const hands = s.hands.map((h, p) => (p === me ? h.slice() : pool.splice(0, h.length)))
+  const deck = s.deck.length ? [...pool, s.briscolaCard] : []
+  return { ...s, hands, deck }
+}
+
+function monteCarlo(s: BriscolaState, samples: number, rand: () => number): CardId {
+  const me = s.turn
+  const myTeam = teamOf(me, s.n)
+  const moves = briscola.legalMoves(s)
+  if (moves.length === 1) return moves[0]
+  const score = new Map<CardId, number>(moves.map((m) => [m, 0]))
+  for (let i = 0; i < samples; i++) {
+    const world = determinize(s, me, rand)
+    for (const m of moves) {
+      let w = briscola.apply(world, m)
+      while (!briscola.isOver(w)) w = briscola.apply(w, heuristicMove(w))
+      const r = briscola.result(w).teamScores
+      score.set(m, score.get(m)! + r[myTeam] - r[1 - myTeam])
+    }
+  }
+  return moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
+}
+
+export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random): CardId {
+  const moves = briscola.legalMoves(s)
+  if (level === 'facile') {
+    // casuale, ma evita di buttare l'asso di briscola a caso
+    const safe = moves.filter((c) => !(suitOf(c) === s.trump && pts(c) >= 10))
+    const pool = safe.length ? safe : moves
+    return pool[Math.floor(rand() * pool.length)]
+  }
+  if (level === 'medio') return heuristicMove(s)
+  return monteCarlo(s, s.n === 4 ? 40 : 60, rand)
+}
