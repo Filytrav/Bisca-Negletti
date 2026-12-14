@@ -186,7 +186,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
     }
     if (moverSeat === viewer) bestCapture.current = Math.max(bestCapture.current, mv.captures.length)
     const end = mv.path[mv.path.length - 1]
-    const promoted = Math.abs(s.board[end]) === 2 && rc(end)[0] === (moverWhite ? 0 : 7) && !wasKing.current.has(end)
+    const promoted = Math.abs(s.board[end]) === 2 && rc(end)[0] === (moverWhite ? 0 : 7) && !wasKing.current.has(mv.path[0])
     if (promoted) {
       if (moverSeat === viewer) kingsMade.current++
       timers.push(window.setTimeout(() => {
