@@ -13,26 +13,61 @@ import { useMatch } from './useMatch'
 
 const pct = (i: number) => ({ left: `${(i % N) * 10}%`, top: `${Math.floor(i / N) * 10}%`, width: '10%', height: '10%' })
 
-/** una nave disegnata sopra le caselle che occupa */
+/** immagini delle navi (public/art/ships/ship-5.webp …): se mancano si disegnano col codice */
+const shipImg = (size: number) => `${import.meta.env.BASE_URL}art/ships/ship-${size}.webp`
+const shipOk: Record<number, boolean | undefined> = {}
+function useShipImage(size: number) {
+  const [ok, setOk] = useState(shipOk[size])
+  useEffect(() => {
+    if (shipOk[size] !== undefined) return
+    const img = new Image()
+    img.onload = () => setOk((shipOk[size] = true))
+    img.onerror = () => setOk((shipOk[size] = false))
+    img.src = shipImg(size)
+  }, [size])
+  return ok
+}
+
+/** una nave sopra le caselle che occupa */
 function Ship({ cells, sunk, color }: { cells: number[]; sunk?: boolean; color: string }) {
   const sorted = cells.slice().sort((a, b) => a - b)
   const horiz = sorted.length > 1 && sorted[1] - sorted[0] === 1
   const a = sorted[0]
+  const img = useShipImage(sorted.length)
+  const len = sorted.length
   return (
     <motion.div
       className="pointer-events-none absolute p-[1.2%]"
-      style={{ left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? sorted.length * 10 : 10}%`, height: `${horiz ? 10 : sorted.length * 10}%` }}
+      style={{ left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? len * 10 : 10}%`, height: `${horiz ? 10 : len * 10}%` }}
       initial={{ scale: 0.6, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
     >
-      <div
-        className="h-full w-full rounded-full border-2"
-        style={{
-          borderColor: sunk ? '#ff5d3b' : color,
-          background: sunk ? 'linear-gradient(135deg, #3a1610, #1a0b08)' : `linear-gradient(${horiz ? '180deg' : '90deg'}, #2a3360, #141a3c)`,
-          boxShadow: sunk ? '0 0 12px #ff5d3b' : `0 0 8px ${color}88, inset 0 0 8px ${color}55`,
-        }}
-      />
+      {img ? (
+        // disegno orizzontale: per le navi verticali lo giro di 90°
+        <div className="relative h-full w-full">
+          <img
+            src={shipImg(len)}
+            alt=""
+            draggable={false}
+            className="absolute left-1/2 top-1/2 max-w-none object-contain"
+            style={{
+              width: horiz ? '100%' : `${len * 100}%`,
+              height: horiz ? '100%' : `${100 / len}%`,
+              transform: `translate(-50%, -50%) ${horiz ? '' : 'rotate(90deg)'}`,
+              filter: sunk ? 'grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.2) brightness(.75) drop-shadow(0 0 8px #ff5d3b)' : `drop-shadow(0 0 6px ${color}aa)`,
+            }}
+          />
+        </div>
+      ) : (
+        <div
+          className="h-full w-full rounded-full border-2"
+          style={{
+            borderColor: sunk ? '#ff5d3b' : color,
+            background: sunk ? 'linear-gradient(135deg, #3a1610, #1a0b08)' : `linear-gradient(${horiz ? '180deg' : '90deg'}, #2a3360, #141a3c)`,
+            boxShadow: sunk ? '0 0 12px #ff5d3b' : `0 0 8px ${color}88, inset 0 0 8px ${color}55`,
+          }}
+        />
+      )}
     </motion.div>
   )
 }

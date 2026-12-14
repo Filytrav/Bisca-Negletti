@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
+import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
@@ -625,9 +625,61 @@ function BugieRules() {
 
 /* ---------------- Rubamazzo ---------------- */
 
+const RUBA_STEPS = [
+  'In tavola ci sono carte scoperte; ognuno ha il suo mazzetto con la carta in cima visibile.',
+  'Giochi un 5: in tavola c’è un 5, lo prendi e va sul tuo mazzetto.',
+  'Nonna Ping ha un 7 in cima al mazzetto… tu giochi un 7:',
+  'RUBATO! Tutto il suo mazzetto passa a te.',
+]
+
+function RubaDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % RUBA_STEPS.length), 2300)
+    return () => clearInterval(id)
+  }, [])
+  const W = 46
+  const table: CardId[] = i === 0 ? ['C5', 'S2', 'B9'] : ['S2', 'B9']
+  const myPile: CardId[] = i === 0 ? [] : i < 3 ? ['C5', 'D5'] : ['C5', 'D5', 'C1', 'S7', 'B7']
+  const herPile: CardId[] = i < 3 ? ['C1', 'S7'] : []
+  return (
+    <LayoutGroup>
+      <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
+        <div className="flex items-end gap-2">
+          <span className="text-xs text-muted">Nonna Ping</span>
+          <div className="relative" style={{ width: W, height: W * 1.6 }}>
+            {herPile.map((c, k) => <CardView key={c} layoutId={`r-${c}`} card={c} width={W} className="absolute inset-0" style={{ rotate: k * 4 }} highlight={i === 2 && k === herPile.length - 1 ? 'pink' : null} />)}
+            {!herPile.length && <div className="absolute inset-0 rounded-md border-2 border-dashed border-white/15" />}
+          </div>
+        </div>
+        <div className="flex h-20 items-center gap-2">
+          {table.map((c) => <CardView key={c} layoutId={`r-${c}`} card={c} width={W} />)}
+        </div>
+        <div className="flex items-end gap-3">
+          <div className="relative" style={{ width: W, height: W * 1.6 }}>
+            {myPile.map((c, k) => <CardView key={c} layoutId={`r-${c}`} card={c} width={W} className="absolute inset-0" style={{ rotate: k * 3 - 4 }} highlight={k === myPile.length - 1 ? 'blue' : null} />)}
+            {!myPile.length && <div className="absolute inset-0 rounded-md border-2 border-dashed border-white/15" />}
+          </div>
+          <div className="flex gap-1">
+            {i === 0 && <CardView layoutId="r-D5" card="D5" width={W} highlight="gold" />}
+            {i < 3 && <CardView layoutId="r-B7" card="B7" width={W} highlight={i === 2 ? 'gold' : null} />}
+          </div>
+          <span className="text-xs text-muted">Tu</span>
+        </div>
+        {i === 3 && <motion.span className="font-display text-xl text-neon-gold" initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }}>RUBATO!</motion.span>}
+        <p className="min-h-[2.5rem] text-center text-sm text-muted">{RUBA_STEPS[i]}</p>
+      </div>
+    </LayoutGroup>
+  )
+}
+
+
 function RubamazzoRules() {
   return (
     <Section title="Come si gioca">
+      <TwoCol
+        demo={<RubaDemo />}
+        text={
       <List
         items={[
           'Da 2 a 4 giocatori, ognuno per sé. 3 carte a testa e 4 scoperte in tavola; quando finiscono le mani se ne danno altre 3.',
@@ -638,16 +690,73 @@ function RubamazzoRules() {
           'Finito il mazzo vince chi ha il mazzetto più alto.',
         ]}
       />
+        }
+      />
     </Section>
   )
 }
 
 /* ---------------- Briscola chiamata ---------------- */
 
+const CH_NAMES = ['Tu', 'Zio Lag', 'Nonna Ping', 'Prof', 'Marco']
+const CH_STEPS: { bids: (string | null)[]; text: string; reveal?: boolean; suit?: boolean }[] = [
+  { bids: ['Asso', null, null, null, null], text: 'Asta: si chiama un valore, sempre più basso…' },
+  { bids: ['Asso', 'Tre', null, null, null], text: '…oppure si passa.' },
+  { bids: ['Passo', 'Tre', 'Re', 'Passo', 'Passo'], text: 'Resta Nonna Ping col Re: ha vinto l’asta.' },
+  { bids: [null, null, 'Re di Coppe', null, null], text: 'Sceglie Coppe: briscola a Coppe, e chi ha il Re di Coppe è il compagno segreto.', suit: true },
+  { bids: [null, null, null, null, null], text: 'Il compagno si scopre solo quando gioca quella carta!', reveal: true },
+]
+
+function ChiamataDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % CH_STEPS.length), 2300)
+    return () => clearInterval(id)
+  }, [])
+  const st = CH_STEPS[i]
+  const pos = [
+    [50, 86],
+    [12, 52],
+    [24, 12],
+    [76, 12],
+    [88, 52],
+  ]
+  return (
+    <div className="neon-table relative h-64 rounded-3xl">
+      {CH_NAMES.map((nm, p) => (
+        <div key={nm} className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${pos[p][0]}%`, top: `${pos[p][1]}%` }}>
+          <span className={clsx('rounded-full border px-2 py-0.5 text-xs', p === 2 && i >= 2 ? 'border-neon-gold text-neon-gold' : st.reveal && p === 4 ? 'border-neon-pink text-neon-pink' : 'border-white/20 text-muted')}>
+            {p === 2 && i >= 2 ? '👑 ' : ''}
+            {nm}
+          </span>
+          {st.bids[p] && (
+            <motion.span key={`${i}-${p}`} className={clsx('mt-1 rounded-full px-2 py-0.5 font-display text-xs', st.bids[p] === 'Passo' ? 'bg-white/10 text-muted' : 'bg-neon-gold/20 text-neon-gold')} initial={{ scale: 0 }} animate={{ scale: 1 }}>
+              {st.bids[p]}
+            </motion.span>
+          )}
+        </div>
+      ))}
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
+        {st.suit && <motion.div initial={{ rotateY: 90 }} animate={{ rotateY: 0 }}><CardView card="C10" width={48} highlight="gold" /></motion.div>}
+        {st.reveal && (
+          <motion.div className="flex flex-col items-center" initial={{ x: 80, y: 0, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
+            <CardView card="C10" width={48} highlight="pink" />
+            <span className="mt-1 whitespace-nowrap font-display text-xs text-neon-pink">Il compagno è Marco!</span>
+          </motion.div>
+        )}
+      </div>
+      <p className="absolute inset-x-3 bottom-[-3.2rem] min-h-[2.5rem] text-center text-sm text-muted">{st.text}</p>
+    </div>
+  )
+}
+
 function ChiamataRules() {
   return (
     <>
       <Section title="Come si gioca">
+        <TwoCol
+          demo={<div className="pb-14"><ChiamataDemo /></div>}
+          text={
         <List
           items={[
             'In 5, con 8 carte a testa. Prima c’è l’asta: a turno si chiama un valore, sempre più basso (Asso, Tre, Re, Cavallo, Fante, 7, 6, 5, 4, 2), oppure si passa.',
@@ -656,6 +765,8 @@ function ChiamataRules() {
             'Poi si gioca come la Briscola, senza pescare: 8 mani, chi vince la mano apre la successiva.',
             'Chiamante e compagno vincono con almeno 61 punti su 120; altrimenti vincono gli altri tre.',
           ]}
+        />
+          }
         />
       </Section>
       <Section title="Consigli da Negletto">
@@ -667,9 +778,53 @@ function ChiamataRules() {
 
 /* ---------------- Battaglia navale ---------------- */
 
+const NAV_SHOTS = [
+  { cell: 12, hit: false, text: 'Spari nelle acque nemiche: acqua!' },
+  { cell: 32, hit: true, text: 'Colpito! C’è una nave…' },
+  { cell: 33, hit: true, text: 'Le navi sono dritte: provi accanto. Colpito ancora!' },
+  { cell: 34, hit: true, text: 'Terzo colpo in fila…' },
+]
+
+function NavaleDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % (NAV_SHOTS.length + 1)), 1800)
+    return () => clearInterval(id)
+  }, [])
+  const done = NAV_SHOTS.slice(0, i)
+  const sunk = i >= NAV_SHOTS.length
+  const cell = 26
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="navale-sea relative" style={{ width: cell * 7 + 8, height: cell * 7 + 8 }}>
+        <div className="navale-grid absolute inset-1" style={{ backgroundSize: `${cell}px ${cell}px` }} />
+        {sunk && <motion.div className="absolute rounded-full border-2" style={{ left: 4 + 4 * cell + 2, top: 4 + 4 * cell + 3, width: cell * 3 - 4, height: cell - 6, borderColor: '#ff5d3b', boxShadow: '0 0 12px #ff5d3b', background: '#3a1610' }} initial={{ opacity: 0 }} animate={{ opacity: 1 }} />}
+        {done.map((sh, k) => {
+          const c = sh.cell % 7
+          const r = Math.floor(sh.cell / 7)
+          return (
+            <motion.span
+              key={k}
+              className="absolute rounded-full"
+              style={{ left: 4 + c * cell + cell * 0.2, top: 4 + r * cell + cell * 0.2, width: cell * 0.6, height: cell * 0.6, background: sh.hit ? 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)' : 'rgb(63 240 255 / .7)', boxShadow: sh.hit ? '0 0 10px #ff5d3b' : undefined }}
+              initial={{ scale: 0, y: -40 }}
+              animate={{ scale: sh.hit ? [0, 1.8, 1] : [0, 1], y: 0 }}
+              transition={{ duration: 0.5 }}
+            />
+          )
+        })}
+      </div>
+      <p className="min-h-[2.5rem] text-center text-sm text-muted">{sunk ? 'Affondato! Vince chi affonda per primo tutta la flotta.' : (NAV_SHOTS[Math.max(0, i - 1)].text ?? '')}</p>
+    </div>
+  )
+}
+
 function NavaleRules() {
   return (
     <Section title="Come si gioca">
+      <TwoCol
+        demo={<NavaleDemo />}
+        text={
       <List
         items={[
           'Griglia 10×10 a testa. Flotta: Portaerei (5), Corazzata (4), due Incrociatori (3) e Cacciatorpediniere (2).',
@@ -678,6 +833,8 @@ function NavaleRules() {
           'Vince chi affonda per primo tutta la flotta avversaria.',
           'Consiglio: quando colpisci, prova le caselle accanto; le navi sono dritte, in orizzontale o in verticale.',
         ]}
+      />
+        }
       />
     </Section>
   )
