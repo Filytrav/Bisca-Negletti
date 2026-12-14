@@ -6,14 +6,14 @@ import { teamOf } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
 import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { CountUp, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
-export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, offline }: GameViewProps) {
+export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
   const m = useMatch<ScopaState, ScopaMove>(cfg, remoteMoves)
   const s = m.state
   const n = s.n
@@ -31,7 +31,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => setSelected(null), [m.current, s.round])
 
   const pend = m.pending?.move
-  const hand = (p: number) => s.hands[p].filter((c) => c !== pend?.card)
+  const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pend?.card))
   const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s) : []), [canPlay, m.engine, s])
   const options = selected ? legal.filter((x) => x.card === selected) : []
 
@@ -64,10 +64,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [hist])
-  useEffect(() => sfx('shuffle'), [cfg.seed, s.round])
 
   // riepilogo di fine smazzata
   const [summary, setSummary] = useState<ScopaState['lastRound']>(null)
+  // la mescolata parte a inizio partita e dopo il riepilogo di ogni smazzata
+  const [introRound, setIntroRound] = useState(0)
+  const deal = useDealIntro(`${cfg.seed}-${introRound}`, m.hold)
   const roundsSeen = useRef(0)
   useEffect(() => {
     const done = s.round + (s.over ? 1 : 0)
@@ -75,7 +77,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       roundsSeen.current = done
       if (!s.over) {
         setSummary(s.lastRound)
-        const t = setTimeout(() => setSummary(null), 4000)
+        const round = s.round
+        const t = setTimeout(() => {
+          setSummary(null)
+          setIntroRound(round)
+        }, 4000)
         return () => clearTimeout(t)
       }
     }
@@ -127,8 +133,10 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
               <div key={p} className={clsx('absolute flex items-center gap-2', POS_CLASS[pos])}>
                 <PlayerTag seat={seat} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : undefined} offline={offline?.includes(p)} />
                 <div className={clsx('flex', pos === 'left' || pos === 'right' ? 'flex-col -space-y-12' : '-space-x-7')}>
-                  {hand(p).map((c) => (
-                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: 180 }} />
+                  {hand(p).map((c, i) => (
+                    <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={pos === 'left' ? 'left' : pos === 'right' ? 'right' : 'top'}>
+                      <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: 180 }} />
+                    </DealIn>
                   ))}
                 </div>
               </div>
@@ -146,12 +154,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           {/* tavolo */}
           <div className="absolute inset-x-[14%] top-1/2 flex -translate-y-1/2 flex-wrap items-center justify-center gap-2 sm:gap-3">
             <>
-              {s.table.map((c) => {
+              {(deal.intro ? [] : s.table).map((c, ti) => {
                 const takenNow = pend?.take.includes(c)
                 const option = selected && options.some((o) => o.take.includes(c))
                 return (
+                  <DealIn key={c} dealing={deal.dealing} i={ti} from="center">
                   <CardView
-                    key={c}
                     layoutId={c}
                     card={c}
                     width={W * 0.9}
@@ -159,6 +167,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                     highlight={takenNow ? 'gold' : option ? 'blue' : null}
                     animate={takenNow ? { y: -8 } : { y: 0 }}
                   />
+                  </DealIn>
                 )
               })}
               {pend && (
@@ -186,6 +195,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
             )
           })}
 
+          <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
           <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} />}</AnimatePresence>
         </div>
@@ -219,19 +229,20 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
               const overlap = arr.length * W > avail ? Math.ceil((arr.length * W - avail) / Math.max(1, arr.length - 1)) : 8
               const tilt = arr.length > 5 ? 2.5 : 6
               return (
+                <DealIn key={c} dealing={deal.dealing} i={4 + i * n + viewer} from="bottom" style={{ marginLeft: i ? -overlap : 0, zIndex: i }}>
                 <CardView
-                  key={c}
                   layoutId={c}
                   card={c}
                   width={W}
                   transition={spring}
                   className={clsx(canPlay && 'cursor-pointer')}
-                  style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center', marginLeft: i ? -overlap : 0, zIndex: i }}
+                  style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center' }}
                   animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
                   whileHover={canPlay ? { y: -16 } : undefined}
                   highlight={sel ? 'pink' : canPlay ? 'blue' : null}
                   onClick={() => play(c)}
                 />
+                </DealIn>
               )
             })}
           </div>
@@ -239,7 +250,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
     </div>
   )
 }

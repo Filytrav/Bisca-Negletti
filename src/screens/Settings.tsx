@@ -13,13 +13,13 @@ export default function SettingsScreen() {
 
   return (
     <Screen title="Impostazioni" back="/">
-      <div className="grid gap-5 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <Panel>
           <h2 className="mb-4 font-display text-xl">Gioco</h2>
           <p className="mb-2 text-sm text-muted">Tema</p>
           <div className="mb-5 flex flex-wrap gap-2">
             {THEMES.map(([id, label]) => (
-              <button key={id} onClick={() => s.set({ theme: id as Theme })} aria-pressed={s.theme === id} className={clsx('rounded-xl px-3 py-1.5 text-sm font-semibold transition', s.theme === id ? 'neon-btn' : 'border border-white/15 text-muted hover:text-text')}>
+              <button key={id} onClick={() => s.set({ theme: id as Theme })} aria-pressed={s.theme === id} className={clsx('rounded-xl px-3 py-1.5 text-sm font-semibold transition', s.theme === id ? 'neon-btn' : 'border border-muted/30 text-muted hover:text-text')}>
                 {label}
               </button>
             ))}
@@ -81,7 +81,7 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
   return (
     <div className="flex items-center justify-between gap-4">
       <span>{label}</span>
-      <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-neon-pink shadow-[var(--shadow-neon-pink)]' : 'bg-night-950 ring-1 ring-white/15')}>
+      <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-neon-pink shadow-[var(--shadow-neon-pink)]' : 'bg-night-700 ring-1 ring-muted/40')}>
         <span className={clsx('absolute top-1 h-5 w-5 rounded-full bg-white transition-all', checked ? 'left-6' : 'left-1')} />
       </button>
     </div>

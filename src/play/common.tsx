@@ -6,6 +6,8 @@ import { useNavigate } from 'react-router-dom'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
+import { speedFactor } from '../core/settings'
+import { CardView } from '../ui/CardView'
 import { useStats, type Achievement, type MatchSummary } from '../core/stats'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -15,7 +17,7 @@ import type { Seat } from './useMatch'
 export function PlayerTag({ seat, active, info, align = 'center', offline }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean }) {
   return (
     <div className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
-      <Avatar name={seat.name} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+      <Avatar name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
       <div className="leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-[11px] text-muted">{info}</p>}
@@ -135,7 +137,15 @@ export interface EndInfo {
   elo?: { delta: number; elo: number } | null
 }
 
-export function EndModal({ open, info, onRematch, rematchLabel = 'Rivincita' }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string }) {
+export interface SeriesInfo {
+  /** vittorie per squadra */
+  wins: number[]
+  /** vittorie necessarie (2 nel meglio di 3) */
+  target: number
+  game: number
+}
+
+export function EndModal({ open, info, onRematch, rematchLabel, series }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null }) {
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
@@ -157,6 +167,9 @@ export function EndModal({ open, info, onRematch, rematchLabel = 'Rivincita' }: 
 
   if (!info) return null
   const lines = outcome === 'win' ? WIN_LINES : LOSE_LINES
+  const seriesDone = series ? Math.max(...series.wins) >= series.target : false
+  const seriesWon = series ? series.wins[info.viewerTeam] >= series.target : false
+  const label = rematchLabel ?? (series ? (seriesDone ? 'Nuova serie' : `Partita ${series.game + 1}`) : 'Rivincita')
   const title = outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
 
   return (
@@ -179,6 +192,15 @@ export function EndModal({ open, info, onRematch, rematchLabel = 'Rivincita' }: 
             </motion.div>
             <h2 className="font-display text-4xl neon-text">{title}</h2>
             <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
+            {series && (
+              <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
+                <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>
+                <p className="font-display text-2xl">
+                  <span className="text-neon-cyan">{series.wins[info.viewerTeam]}</span> – <span className="text-neon-pink">{series.wins[1 - info.viewerTeam]}</span>
+                </p>
+                {seriesDone && <p className="text-sm font-semibold text-neon-gold">{seriesWon ? 'Serie vinta!' : 'Serie persa'}</p>}
+              </motion.div>
+            )}
 
             <div className="mt-5 grid grid-cols-2 gap-3">
               {info.teamNames.map((n, i) => (
@@ -213,7 +235,7 @@ export function EndModal({ open, info, onRematch, rematchLabel = 'Rivincita' }: 
             )}
             <div className="mt-6 flex justify-center gap-3">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
-              {onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{rematchLabel}</Button>}
+              {onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>}
             </div>
           </motion.div>
         </motion.div>
@@ -262,4 +284,85 @@ export function useHandoff(mode: string, humanSeat: number | null) {
   const [ready, setReady] = useState<number | null>(null)
   const needCover = mode === 'local' && humanSeat !== null && ready !== humanSeat
   return { needCover, confirm: () => setReady(humanSeat) }
+}
+
+/* ---------------- Mescolata e distribuzione ---------------- */
+
+const INTRO_MS = 1500
+const DEAL_MS = 1100
+
+/**
+ * A ogni nuova mano (key): prima la mescolata a centro tavolo, poi le carte che arrivano nelle mani.
+ * Blocca bot e giocatori finché non è finita.
+ */
+export function useDealIntro(key: string | number, hold: (ms: number) => void) {
+  const [phase, setPhase] = useState<'intro' | 'dealing' | 'idle'>('intro')
+  useEffect(() => {
+    const f = speedFactor()
+    setPhase('intro')
+    sfx('shuffle')
+    hold((INTRO_MS + DEAL_MS) * f)
+    const t1 = setTimeout(() => setPhase('dealing'), INTRO_MS * f)
+    const ticks = Array.from({ length: 6 }, (_, i) => setTimeout(() => sfx('deal'), (INTRO_MS + 80 + i * 140) * f))
+    const t2 = setTimeout(() => setPhase('idle'), (INTRO_MS + DEAL_MS) * f)
+    return () => {
+      clearTimeout(t1)
+      clearTimeout(t2)
+      ticks.forEach(clearTimeout)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [key])
+  return { intro: phase === 'intro', dealing: phase === 'dealing' }
+}
+
+/** Mazzo che si divide in due e si mescola a riffle, al centro del tavolo. */
+export function ShuffleIntro({ show, width = 64 }: { show: boolean; width?: number }) {
+  const f = speedFactor()
+  const N = 6
+  return (
+    <AnimatePresence>
+      {show && (
+        <motion.div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.25 } }}>
+          <div className="relative" style={{ width, height: width * 1.6 }}>
+            {Array.from({ length: N * 2 }, (_, i) => {
+              const left = i % 2 === 0
+              const k = Math.floor(i / 2)
+              return (
+                <motion.div
+                  key={i}
+                  className="absolute inset-0"
+                  initial={{ x: 0, y: -k * 1.5, rotate: 0 }}
+                  animate={{
+                    x: [0, left ? -width * 1.15 : width * 1.15, left ? -width * 1.15 : width * 1.15, 0],
+                    y: [-k * 1.5, -k * 1.5, -k * 1.5, -i * 1.2],
+                    rotate: [0, left ? -16 : 16, left ? -22 : 22, 0],
+                  }}
+                  transition={{ duration: 1.3 * f, times: [0, 0.3, 0.45, 0.6 + (i / (N * 2)) * 0.4], ease: 'easeInOut' }}
+                  style={{ zIndex: i }}
+                >
+                  <CardView faceUp={false} width={width} />
+                </motion.div>
+              )
+            })}
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Avvolge una carta: durante la distribuzione arriva dal centro del tavolo, una dopo l'altra. */
+export function DealIn({ dealing, i, from, children, className, style }: { dealing: boolean; i: number; from: 'top' | 'bottom' | 'left' | 'right' | 'center'; children: React.ReactNode; className?: string; style?: React.CSSProperties }) {
+  const off = { top: { x: 0, y: 260 }, bottom: { x: 0, y: -300 }, left: { x: 260, y: 0 }, right: { x: -260, y: 0 }, center: { x: 0, y: -40 } }[from]
+  return (
+    <motion.div
+      className={className}
+      style={style}
+      initial={dealing ? { opacity: 0, x: off.x, y: off.y, scale: 0.6, rotate: -20 } : false}
+      animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
+      transition={{ delay: dealing ? i * 0.08 * speedFactor() : 0, type: 'spring', stiffness: 220, damping: 22 }}
+    >
+      {children}
+    </motion.div>
+  )
 }

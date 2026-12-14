@@ -1,5 +1,6 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import type { GameResult } from '../core/engine'
+import type { SeriesInfo } from './common'
 import type { MatchConfig } from './useMatch'
 
 export interface GameViewProps {
@@ -11,6 +12,8 @@ export interface GameViewProps {
   onOver?: (result: GameResult, viewerTeam: number) => void
   /** posti dei giocatori disconnessi */
   offline?: number[]
+  /** serie al meglio di N, gestita da GameView */
+  series?: SeriesInfo | null
 }
 
 const VIEWS = {
@@ -21,9 +24,35 @@ const VIEWS = {
 
 export function GameView(props: GameViewProps) {
   const View = VIEWS[props.cfg.game]
+  const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
+  const target = Math.ceil(bestOf / 2)
+  const [wins, setWins] = useState([0, 0])
+  const [game, setGame] = useState(1)
+  const counted = useRef<number | null>(null)
+  const done = Math.max(...wins) >= target
+
+  // nuova partita: se la serie era finita se ne inizia un'altra
+  const prevSeed = useRef(props.cfg.seed)
+  useEffect(() => {
+    if (prevSeed.current === props.cfg.seed) return
+    prevSeed.current = props.cfg.seed
+    if (done) {
+      setWins([0, 0])
+      setGame(1)
+    } else setGame((g) => g + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.cfg.seed])
+
+  const onOver = (result: GameResult, viewerTeam: number) => {
+    props.onOver?.(result, viewerTeam)
+    if (bestOf <= 1 || counted.current === props.cfg.seed) return
+    counted.current = props.cfg.seed
+    if (result.winners.length === 1) setWins((w) => w.map((v, i) => (i === result.winners[0] ? v + 1 : v)))
+  }
+
   return (
     <Suspense fallback={null}>
-      <View {...props} />
+      <View {...props} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
     </Suspense>
   )
 }

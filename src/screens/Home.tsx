@@ -5,7 +5,7 @@ import { Link, useNavigate } from 'react-router-dom'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { Modal } from '../ui/Modal'
@@ -19,6 +19,7 @@ const GAMES: { id: GameId; players: string }[] = [
 
 export default function Home() {
   const nickname = useSettings((s) => s.nickname)
+  const avatar = avatarId(useSettings((s) => s.avatar))
   const [askName, setAskName] = useState(!nickname)
   const [join, setJoin] = useState(false)
 
@@ -26,7 +27,7 @@ export default function Home() {
     <Screen>
       <nav className="flex items-center justify-between">
         <Link to="/profilo" className="flex items-center gap-2 rounded-full border border-neon-blue/40 bg-night-900/60 py-1 pl-1 pr-4 text-sm hover:shadow-[var(--shadow-neon-blue)]">
-          <Avatar name={nickname || 'Ospite'} size={30} />
+          <Avatar name={nickname || 'Ospite'} avatar={avatar} size={30} />
           {nickname || 'Ospite'}
         </Link>
         <div className="flex gap-2">
@@ -188,7 +189,7 @@ function DamaPreview() {
         const dark = (r + c) % 2 === 0
         const piece = dark && (r < 2 ? 'pink' : r > 3 ? 'cyan' : null)
         return (
-          <div key={i} className={dark ? 'bg-night-800' : 'bg-night-950'}>
+          <div key={i} className={dark ? 'board-dark' : 'board-light'}>
             {piece && <MiniPiece color={piece} />}
           </div>
         )

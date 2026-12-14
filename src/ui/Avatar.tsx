@@ -1,8 +1,11 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { Bot } from 'lucide-react'
+import { AvatarArt } from './NegFace'
 
 const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
+
+export const avatarId = (n: number) => `a${(((n % 12) + 12) % 12) + 1}`
 
 export function colorFor(name: string) {
   let h = 0
@@ -18,9 +21,11 @@ interface AvatarProps {
   bot?: boolean
   offline?: boolean
   className?: string
+  /** id avatar disegnato: a1…a12 o bot-<livello> */
+  avatar?: string
 }
 
-export function Avatar({ name, size = 56, active, bot, offline, className }: AvatarProps) {
+export function Avatar({ name, size = 56, active, bot, offline, className, avatar }: AvatarProps) {
   const initials = name
     .split(/\s+/)
     .filter((p) => p.length > 1 || name.length < 3)
@@ -42,7 +47,7 @@ export function Avatar({ name, size = 56, active, bot, offline, className }: Ava
         />
       )}
       <div
-        className={clsx('flex h-full w-full items-center justify-center rounded-full font-display text-white', offline && 'opacity-40 grayscale')}
+        className={clsx('flex h-full w-full items-center justify-center overflow-hidden rounded-full font-display text-white', offline && 'opacity-40 grayscale')}
         style={{
           background: `radial-gradient(circle at 35% 30%, ${c}66, #0a0a1f 75%)`,
           border: `2px solid ${c}`,
@@ -51,7 +56,7 @@ export function Avatar({ name, size = 56, active, bot, offline, className }: Ava
         }}
         title={name}
       >
-        {initials || '?'}
+        {avatar ? <AvatarArt id={avatar} /> : initials || '?'}
       </div>
       {bot && (
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">

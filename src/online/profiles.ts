@@ -7,6 +7,7 @@ export interface Profile {
   uid: string
   name: string
   crew?: string
+  avatar?: string
   elo: Record<GameId, number>
   played: Record<GameId, number>
   won: Record<GameId, number>
@@ -36,7 +37,7 @@ function normalize(uid: string, d: DocumentData): Profile {
   return { ...d, uid, name: d.name ?? 'Negletto', elo: { briscola: START_ELO, scopa: START_ELO, dama: START_ELO, ...d.elo }, played: { ...zero(), ...d.played }, won: { ...zero(), ...d.won } } as Profile
 }
 
-export async function saveMyProfile(patch: { name?: string; crew?: string | null }) {
+export async function saveMyProfile(patch: { name?: string; crew?: string | null; avatar?: string }) {
   const u = await ensureUser()
   await setDoc(doc(getFs(), 'users', u.uid), { ...patch, updatedAt: Date.now() }, { merge: true })
 }
@@ -67,6 +68,7 @@ export async function recordOnlineResult(game: GameId, opponents: { uid: string;
     doc(getFs(), 'users', u.uid),
     {
       name: useSettings.getState().nickname || me.name,
+      avatar: `a${(useSettings.getState().avatar % 12) + 1}`,
       elo: { ...me.elo, [game]: me.elo[game] + delta },
       played: { ...me.played, [game]: me.played[game] + 1 },
       won: { ...me.won, [game]: me.won[game] + (score === 1 ? 1 : 0) },

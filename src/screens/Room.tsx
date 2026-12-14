@@ -12,7 +12,7 @@ import { recordOnlineResult } from '../online/profiles'
 import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, sendReaction, setSeat, shareLink, startRoom, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
 import { GameView } from '../play/GameView'
 import type { MatchConfig } from '../play/useMatch'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 
@@ -22,6 +22,7 @@ const BOT_REPLACE_MS = 60_000
 export default function Room() {
   const { code = '' } = useParams()
   const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const myAvatar = avatarId(useSettings((s) => s.avatar))
   const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
   const [uid, setUid] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -33,7 +34,7 @@ export default function Room() {
     ensureUser()
       .then((u) => {
         setUid(u.uid)
-        return joinRoom(code, nickname)
+        return joinRoom(code, nickname, myAvatar)
       })
       .then(async () => {
         offRoom = subscribeRoom(code, setRoom)
@@ -146,7 +147,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
             <AnimatePresence mode="wait">
               {s ? (
                 <motion.div key={s.uid ?? s.name} className="flex flex-col items-center gap-2" initial={{ y: -30, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-                  <Avatar name={s.name} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
+                  <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
                   <p className="flex items-center gap-1 font-semibold">
                     {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
                     {s.name}
@@ -166,7 +167,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                   </div>
                   <p className="text-sm text-muted">In attesa…</p>
                   {isHost && (
-                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: BOTS[botLevel].name, level: botLevel })}>
+                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: BOTS[botLevel].name, level: botLevel, avatar: `bot-${botLevel}` })}>
                       Metti un bot
                     </Button>
                   )}
@@ -208,7 +209,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     () => ({
       game: room.game,
       seats: room.seats.map((s, i) =>
-        s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level } : { name: s?.name ?? `Giocatore ${i + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid },
+        s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar } : { name: s?.name ?? `Giocatore ${i + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar },
       ),
       seed: room.seed,
       opts: room.opts,
@@ -248,7 +249,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         since.current[i] ??= now
         if (now - since.current[i] > BOT_REPLACE_MS) {
           const s = room.seats[i]!
-          setSeat(room.code, i, { kind: 'bot', name: `${s.name} (bot)`, level: 'medio' })
+          setSeat(room.code, i, { kind: 'bot', name: `${s.name} (bot)`, level: 'medio', avatar: s.avatar })
           delete since.current[i]
         }
       }

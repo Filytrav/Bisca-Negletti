@@ -340,3 +340,23 @@ html[data-theme="light"] .neon-btn {
 .v-neon .rays {
   display: none;
 }
+
+/* Case della damiera (anche nelle anteprime e nel regolamento) */
+.board-dark {
+  background: var(--color-night-800);
+}
+.board-light {
+  background: #05050f;
+}
+html[data-theme="bar"] .board-dark {
+  background: #5a3a22;
+}
+html[data-theme="bar"] .board-light {
+  background: #e8d5ae;
+}
+html[data-theme="light"] .board-dark {
+  background: #8f86c4;
+}
+html[data-theme="light"] .board-light {
+  background: #f7f5fb;
+}

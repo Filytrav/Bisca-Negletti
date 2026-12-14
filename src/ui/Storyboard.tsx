@@ -118,7 +118,7 @@ function Board({ size, cell }: { size: number; cell: number }) {
       {Array.from({ length: size * size }, (_, k) => {
         const r = Math.floor(k / size)
         const c = k % size
-        return <div key={k} style={{ width: cell, height: cell }} className={(r + c) % 2 === 0 ? 'bg-night-800' : 'bg-night-950'} />
+        return <div key={k} style={{ width: cell, height: cell }} className={(r + c) % 2 === 0 ? 'board-dark' : 'board-light'} />
       })}
     </div>
   )

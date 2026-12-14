@@ -16,6 +16,7 @@ const GAMES: GameId[] = ['briscola', 'scopa', 'dama']
 interface Row {
   uid: string
   name: string
+  avatar?: string
   value: number
   sub?: string
 }
@@ -37,16 +38,16 @@ export default function Leaderboard() {
       if (GAMES.includes(tab as GameId)) {
         const g = tab as GameId
         const list = await topByElo(g)
-        return list.filter((p) => p.played[g] > 0).map((p) => ({ uid: p.uid, name: p.name, value: p.elo[g], sub: `${p.won[g]}/${p.played[g]} vinte` }))
+        return list.filter((p) => p.played[g] > 0).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[g], sub: `${p.won[g]}/${p.played[g]} vinte` }))
       }
       if (tab === 'settimana') {
-        return (await topThisWeek()).filter((p) => p.wins > 0).map((p) => ({ uid: p.uid, name: p.name, value: p.wins, sub: 'vittorie' }))
+        return (await topThisWeek()).filter((p) => p.wins > 0).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.wins, sub: 'vittorie' }))
       }
       const mine = await getProfile(u.uid)
       if (tab === 'crew') {
         if (!mine?.crew) return []
         const list: Profile[] = await crewMembers(mine.crew)
-        return list.sort((a, b) => b.elo[crewGame] - a.elo[crewGame]).map((p) => ({ uid: p.uid, name: p.name, value: p.elo[crewGame], sub: `${p.played[crewGame]} partite` }))
+        return list.sort((a, b) => b.elo[crewGame] - a.elo[crewGame]).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[crewGame], sub: `${p.played[crewGame]} partite` }))
       }
       return Object.entries(mine?.h2h ?? {})
         .map(([uid, h]) => ({ uid, name: h.name, value: h.w - h.l, sub: `${h.w} – ${h.l}` }))
@@ -108,7 +109,7 @@ export default function Leaderboard() {
                   <span className="w-7 text-center font-display text-lg">
                     {i === 0 ? <Crown size={20} className="mx-auto text-neon-gold drop-shadow-[0_0_6px_#ffd166]" /> : i < 3 ? <Medal size={18} className="mx-auto text-neon-cyan" /> : <span className="text-muted">{i + 1}</span>}
                   </span>
-                  <Avatar name={r.name} size={38} />
+                  <Avatar name={r.name} avatar={r.avatar} size={38} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{r.name}</p>
                     {r.sub && <p className="text-xs text-muted">{r.sub}</p>}
@@ -127,7 +128,7 @@ export default function Leaderboard() {
 export function LocalStats() {
   const games = useStats((s) => s.games)
   return (
-    <div className="grid gap-4 sm:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {GAMES.map((g) => {
         const st = games[g]
         const pct = st.played ? Math.round((st.won / st.played) * 100) : 0

@@ -9,6 +9,7 @@ export interface RoomSeat {
   name: string
   uid?: string
   level?: BotLevel
+  avatar?: string
 }
 
 export interface Room {
@@ -33,7 +34,7 @@ const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path
 
 const LAST_ROOM = 'bisca-negletti:lastRoom'
 
-export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>) {
+export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string) {
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
@@ -43,7 +44,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
     const res = await runTransaction(roomRef(code), (cur) => {
       if (cur) return // codice già usato
       const seats: Record<number, RoomSeat | null> = {}
-      seats[0] = { kind: 'human', name, uid: user.uid }
+      seats[0] = { kind: 'human', name, uid: user.uid, ...(avatar ? { avatar } : {}) }
       return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp() }
     })
     if (res.committed) {
@@ -54,7 +55,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
   throw new Error('Impossibile creare la stanza, riprova')
 }
 
-export async function joinRoom(code: string, name: string): Promise<number> {
+export async function joinRoom(code: string, name: string, avatar?: string): Promise<number> {
   const user = await ensureUser()
   const snap = await get(roomRef(code))
   if (!snap.exists()) throw new Error('Stanza non trovata')
@@ -79,7 +80,7 @@ export async function joinRoom(code: string, name: string): Promise<number> {
       return // stanza piena
     }
     seat = free
-    seats[free] = { kind: 'human', name, uid: user.uid }
+    seats[free] = { kind: 'human', name, uid: user.uid, ...(avatar ? { avatar } : {}) }
     return Object.fromEntries(seats.map((s, i) => [i, s]).filter(([, s]) => s))
   })
   if (seat < 0) throw new Error('Stanza piena')

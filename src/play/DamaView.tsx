@@ -37,10 +37,43 @@ function usePieces(s: DamaState) {
 
 const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
 
-export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline }: GameViewProps) {
-  const m = useMatch<DamaState, DamaMove>(cfg, remoteMoves)
+export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+  // orologio (solo partite offline): minuti a testa, chi arriva a zero perde
+  const clockMs = Number(cfg.opts?.clock ?? 0) * 60_000
+  const [left, setLeft] = useState([clockMs, clockMs])
+  const [flag, setFlag] = useState<number | null>(null)
+  const m = useMatch<DamaState, DamaMove>(cfg, remoteMoves, flag !== null)
   const s = m.state
   const pieces = usePieces(s)
+
+  useEffect(() => {
+    setLeft([clockMs, clockMs])
+    setFlag(null)
+  }, [cfg.seed, clockMs])
+  const currentRef = useRef(m.current)
+  currentRef.current = m.current
+  useEffect(() => {
+    if (!clockMs || m.over) return
+    let last = performance.now()
+    const id = setInterval(() => {
+      const now = performance.now()
+      const dt = now - last
+      last = now
+      setLeft((l) => {
+        const p = currentRef.current
+        const next = l.slice()
+        next[p] = Math.max(0, next[p] - dt)
+        if (next[p] === 0) setFlag(p)
+        return next
+      })
+    }, 200)
+    return () => clearInterval(id)
+  }, [clockMs, m.over])
+  // ultimi 10 secondi: tic-tac
+  const secs = Math.ceil(left[m.current] / 1000)
+  useEffect(() => {
+    if (clockMs && !m.over && secs <= 10 && secs > 0) sfx('click')
+  }, [secs, clockMs, m.over])
 
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : 0) : (cfg.mySeat ?? 0)
   const handoff = useHandoff(cfg.mode, null) // a dama le informazioni sono tutte pubbliche: niente copertura
@@ -108,13 +141,14 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const white = s.board.filter((v) => v > 0).length
   const black = s.board.filter((v) => v < 0).length
   const names = teamNames(cfg.seats, viewer)
+  const result = flag !== null ? { teamScores: [white, black], winners: [1 - flag] } : m.result
   const endInfo = useMemo(() => {
-    if (!m.result) return null
+    if (!result) return null
     return {
-      result: m.result,
+      result,
       viewerTeam: viewer,
       teamNames: names.map((nm, i) => `${nm} (${i === 0 ? 'Ciano' : 'Magenta'})`),
-      details: <p className="text-center text-muted">{m.result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
+      details: <p className="text-center text-muted">{flag !== null ? 'Tempo scaduto!' : result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
       summary: {
         game: 'dama' as const,
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
@@ -124,11 +158,11 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.result])
+  }, [m.result, flag])
   useEffect(() => {
-    if (m.result) onOver?.(m.result, viewer)
+    if (result) onOver?.(result, viewer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [m.result])
+  }, [m.result, flag])
 
   const view = (sq: number) => (flip ? 63 - sq : sq)
   const pct = (sq: number) => {
@@ -149,7 +183,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} offline={offline?.includes(top)} />
+        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} offline={offline?.includes(top)} />
 
         <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[640px]">
           {/* cornice */}
@@ -165,7 +199,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
                   key={i}
                   aria-label={`Casa ${i}`}
                   onClick={() => clickSquare(sq)}
-                  className={clsx('absolute', dark ? 'bg-night-800' : 'bg-[#05050f]')}
+                  className={clsx('absolute', dark ? 'board-dark' : 'board-light')}
                   style={{ ...pct(sq), width: '12.5%', height: '12.5%' }}
                 >
                   {dark && <span className="absolute inset-0 border border-neon-blue/15" />}
@@ -209,24 +243,52 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>
 
-        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
+        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
       </div>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
     </div>
   )
 }
 
-function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean }) {
+function SeatRow({ seat, active, color, hint, offline, clock }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean; clock?: { ms: number; total: number } }) {
   return (
     <div className="flex w-full max-w-[640px] items-center gap-3">
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
       <span className={clsx('h-4 w-4 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
       {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}
+      {clock && !hint && <span className="ml-auto" />}
+      {clock && <Clock {...clock} active={active} color={color} />}
     </div>
   )
 }
+
+/** Orologio con anello che si svuota; sotto i 30 secondi lampeggia. */
+function Clock({ ms, total, active, color }: { ms: number; total: number; active: boolean; color: 'cyan' | 'pink' }) {
+  const s = Math.ceil(ms / 1000)
+  const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
+  const low = s <= 30
+  const c = low ? '#ff2b5e' : color === 'cyan' ? '#3ff0ff' : '#ff2bd6'
+  const R = 15
+  const C = 2 * Math.PI * R
+  return (
+    <motion.div
+      className={clsx('flex items-center gap-2 rounded-full border bg-night-900/70 py-1 pl-1 pr-3', !active && 'opacity-50', glowIf(active))}
+      style={{ borderColor: c }}
+      animate={active && low ? { scale: [1, 1.06, 1] } : { scale: 1 }}
+      transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}
+    >
+      <svg width="36" height="36" viewBox="0 0 36 36" className="-rotate-90">
+        <circle cx="18" cy="18" r={R} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="3" />
+        <circle cx="18" cy="18" r={R} fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - ms / total)} style={{ transition: 'stroke-dashoffset 0.2s linear' }} />
+      </svg>
+      <span className="tabular font-tech text-sm" style={{ color: c }}>{text}</span>
+    </motion.div>
+  )
+}
+
+const glowIf = (active: boolean) => (active ? 'shadow-[0_0_12px_currentColor]' : '')
 
 const PIECE_IMG = {
   cyan: `${import.meta.env.BASE_URL}pieces/pedina-ciano.webp`,

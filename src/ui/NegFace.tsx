@@ -400,3 +400,151 @@ function FullArtFace({ card, art, variant, p }: { card: CardId; art: string; var
     </svg>
   )
 }
+
+/* ---------------- Avatar (stessi personaggi del mazzo) ---------------- */
+
+type Hat = 'cap' | 'headphones' | 'crown' | 'beanie' | 'hood'
+interface AvatarSpec {
+  suit: Suit
+  hat: Hat
+  beard?: boolean
+}
+
+export const AVATARS: AvatarSpec[] = [
+  { suit: 'C', hat: 'cap' },
+  { suit: 'S', hat: 'headphones' },
+  { suit: 'B', hat: 'crown', beard: true },
+  { suit: 'D', hat: 'cap' },
+  { suit: 'C', hat: 'headphones' },
+  { suit: 'S', hat: 'beanie' },
+  { suit: 'B', hat: 'hood' },
+  { suit: 'D', hat: 'crown', beard: true },
+  { suit: 'D', hat: 'headphones' },
+  { suit: 'S', hat: 'cap', beard: true },
+  { suit: 'C', hat: 'beanie' },
+  { suit: 'B', hat: 'headphones', beard: true },
+]
+
+function Headwear({ hat, p, suit }: { hat: Hat; p: Pal; suit: Suit }) {
+  const x = 50
+  const spiky = (
+    <path d={`M${x - 13} 78 L${x - 11} 68 L${x - 6} 71 L${x - 4} 64 L${x + 1} 69 L${x + 5} 63 L${x + 8} 70 L${x + 12} 66 L${x + 13} 78 C${x + 8} 72 ${x - 8} 72 ${x - 13} 78 Z`} fill={HAIR[suit]} />
+  )
+  const phones = (
+    <>
+      <path d="M35 84 C35 62 65 62 65 84" fill="none" stroke="#26283f" strokeWidth="2.6" />
+      <rect x="32" y="79" width="6" height="10" rx="2.5" fill={p.main} stroke={p.dark} strokeWidth="0.8" />
+      <rect x="62" y="79" width="6" height="10" rx="2.5" fill={p.main} stroke={p.dark} strokeWidth="0.8" />
+    </>
+  )
+  switch (hat) {
+    case 'cap':
+      return (
+        <g>
+          <path d="M36.5 79 C35.5 63 64.5 63 63.5 79 C58 74.5 42 74.5 36.5 79 Z" fill={p.dark} />
+          <path d="M58 67.5 L71.5 63 L71 68.6 L61 72 Z" fill={p.dark} />
+          <rect x="45" y="74.6" width="10" height="2.6" rx="1.3" fill={p.light} />
+        </g>
+      )
+    case 'headphones':
+      return (
+        <g>
+          {spiky}
+          {phones}
+        </g>
+      )
+    case 'crown':
+      return (
+        <g>
+          {spiky}
+          {phones}
+          <path d="M38.5 72 L40 58.5 L45 65.5 L50 55 L55 65.5 L60 58.5 L61.5 72 Z" fill={GOLD} stroke={GOLD_D} strokeWidth="0.9" strokeLinejoin="round" />
+          <circle cx="50" cy="66" r="1.8" fill={p.main} />
+        </g>
+      )
+    case 'beanie':
+      return (
+        <g>
+          <path d="M36 78 C35 60 65 60 64 78 Z" fill={p.main} stroke={p.dark} strokeWidth="0.8" />
+          <rect x="35" y="74" width="30" height="5.5" rx="2.5" fill={p.dark} />
+          <circle cx="50" cy="60" r="3.2" fill={p.light} />
+        </g>
+      )
+    case 'hood':
+      return (
+        <path d="M32 96 C28 70 36 60 50 60 C64 60 72 70 68 96 C64 86 64 76 50 72 C36 76 36 86 32 96 Z" fill={p.main} stroke={p.dark} strokeWidth="0.9" />
+      )
+  }
+}
+
+/** Avatar dei bot: Zio Lag, Nonna Ping, Il Professore Glitch. */
+function BotHead({ level }: { level: 'facile' | 'medio' | 'difficile' }) {
+  const p = level === 'facile' ? PAL.D : level === 'medio' ? PAL.C : PAL.S
+  const suit: Suit = level === 'facile' ? 'D' : level === 'medio' ? 'C' : 'S'
+  const grey = '#c9ccd8'
+  return (
+    <g>
+      <Hoodie p={p} />
+      <Face suit={suit} beard={level === 'facile'} />
+      {level === 'facile' && (
+        // Zio Lag: barba grigia e cappellino, con la rotellina del caricamento
+        <g>
+          <path d="M39 86 C41 99 59 99 61 86 C57 92 43 92 39 86 Z" fill={grey} />
+          <path d="M36.5 79 C35.5 63 64.5 63 63.5 79 C58 74.5 42 74.5 36.5 79 Z" fill={p.dark} />
+          <rect x="33" y="76.5" width="34" height="3" rx="1.5" fill={p.dark} />
+          <g transform="translate(66 64)">
+            {Array.from({ length: 8 }, (_, i) => (
+              <circle key={i} cx={4 * Math.cos((i * Math.PI) / 4)} cy={4 * Math.sin((i * Math.PI) / 4)} r="1" fill="#5fe6ff" opacity={0.25 + i * 0.1} />
+            ))}
+          </g>
+        </g>
+      )}
+      {level === 'medio' && (
+        // Nonna Ping: chignon grigio e occhiali tondi
+        <g>
+          <circle cx="50" cy="61" r="6" fill={grey} stroke="#9aa0b4" strokeWidth="0.8" />
+          <path d="M36 82 C34 64 66 64 64 82 C60 74 40 74 36 82 Z" fill={grey} stroke="#9aa0b4" strokeWidth="0.8" />
+          <circle cx="45" cy="83.2" r="3.6" fill="none" stroke="#1a1b33" strokeWidth="1.1" />
+          <circle cx="55" cy="83.2" r="3.6" fill="none" stroke="#1a1b33" strokeWidth="1.1" />
+          <path d="M48.6 83 H51.4" stroke="#1a1b33" strokeWidth="1" />
+        </g>
+      )}
+      {level === 'difficile' && (
+        // Il Professore Glitch: occhiali squadrati, tempie grigie, cuffie e un glitch
+        <g>
+          <path d="M36 80 C35 70 38 68 40 70 L40 76 Z M64 80 C65 70 62 68 60 70 L60 76 Z" fill={grey} />
+          <rect x="40.5" y="80" width="8.5" height="6" rx="1.2" fill="#5fe6ff33" stroke="#1a1b33" strokeWidth="1.1" />
+          <rect x="51" y="80" width="8.5" height="6" rx="1.2" fill="#5fe6ff33" stroke="#1a1b33" strokeWidth="1.1" />
+          <path d="M49 82.5 H51" stroke="#1a1b33" strokeWidth="1" />
+          <path d="M35 84 C35 62 65 62 65 84" fill="none" stroke="#26283f" strokeWidth="2.6" />
+          <rect x="32" y="79" width="6" height="10" rx="2.5" fill={p.main} />
+          <rect x="62" y="79" width="6" height="10" rx="2.5" fill={p.main} />
+          <rect x="58" y="90" width="10" height="2" fill="#ff2bd6" opacity="0.8" />
+          <rect x="33" y="72" width="8" height="1.6" fill="#3ff0ff" opacity="0.8" />
+        </g>
+      )}
+    </g>
+  )
+}
+
+/** Disegno dell'avatar: "a1"…"a12" oppure "bot-facile" / "bot-medio" / "bot-difficile". */
+export function AvatarArt({ id }: { id: string }) {
+  let body: React.ReactNode
+  if (id.startsWith('bot-')) body = <BotHead level={id.slice(4) as 'facile' | 'medio' | 'difficile'} />
+  else {
+    const spec = AVATARS[(Number(id.slice(1)) - 1 + AVATARS.length) % AVATARS.length]
+    const p = PAL[spec.suit]
+    body = (
+      <g>
+        <Hoodie p={p} />
+        <Face suit={spec.suit} beard={spec.beard} />
+        <Headwear hat={spec.hat} p={p} suit={spec.suit} />
+      </g>
+    )
+  }
+  return (
+    <svg viewBox="24 52 52 52" className="h-full w-full" aria-hidden>
+      {body}
+    </svg>
+  )
+}

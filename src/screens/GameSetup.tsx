@@ -9,7 +9,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 
@@ -19,11 +19,14 @@ export default function GameSetup() {
   const { gameId } = useParams()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
+  const myAvatar = avatarId(useSettings((s) => s.avatar))
   const [mode, setMode] = useState<Mode>('bot')
   const [players, setPlayers] = useState<2 | 4>(2)
   const [level, setLevel] = useState<BotLevel>('medio')
   const [target, setTarget] = useState(11)
   const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
+  const [bestOf, setBestOf] = useState(1)
+  const [clock, setClock] = useState(0)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -32,7 +35,10 @@ export default function GameSetup() {
   const cards = game !== 'dama'
   const n = cards ? players : 2
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
-  const opts = game === 'scopa' ? { target, variant: effVariant } : undefined
+  const opts =
+    game === 'scopa'
+      ? { target, variant: effVariant }
+      : { bestOf, ...(game === 'dama' && mode !== 'online' && clock ? { clock } : {}) }
 
   const start = async () => {
     setError(null)
@@ -40,7 +46,7 @@ export default function GameSetup() {
       setBusy(true)
       try {
         const { createRoom } = await import('../online/rooms')
-        const code = await createRoom(game, n, nickname, opts)
+        const code = await createRoom(game, n, nickname, opts, myAvatar)
         navigate(`/stanza/${code}`)
       } catch (e) {
         setError((e as Error).message)
@@ -52,9 +58,9 @@ export default function GameSetup() {
     const seats: Seat[] =
       mode === 'bot'
         ? Array.from({ length: n }, (_, i) =>
-            i === 0 ? { name: nickname, kind: 'human' } : { name: n === 4 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level },
+            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: n === 4 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` },
           )
-        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human' }))
+        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
     const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
     navigate('/partita', { state: cfg })
   }
@@ -74,7 +80,7 @@ export default function GameSetup() {
         </Link>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {modes.map((m, i) => (
           <motion.button
             key={m.id}
@@ -103,6 +109,16 @@ export default function GameSetup() {
               <Seg options={[[2, '2'], [4, '4 a coppie']]} value={players} onChange={(v) => setPlayers(v as 2 | 4)} />
             </Field>
           )}
+          {game !== 'scopa' && (
+            <Field label="Partita">
+              <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
+            </Field>
+          )}
+          {game === 'dama' && mode !== 'online' && (
+            <Field label="Tempo a testa">
+              <Seg options={[[0, 'Senza'], [5, '5 min'], [10, '10 min']]} value={clock} onChange={(v) => setClock(v as number)} />
+            </Field>
+          )}
           {game === 'scopa' && (
             <Field label="Variante">
               <Seg
@@ -127,7 +143,7 @@ export default function GameSetup() {
                     aria-pressed={level === l}
                     className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-neon-pink bg-neon-pink/10 shadow-[var(--shadow-neon-pink)]' : 'border-white/15 bg-night-950/40 hover:border-neon-blue/60')}
                   >
-                    <Avatar name={BOTS[l].name} size={34} bot />
+                    <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={34} bot />
                     <span>
                       <span className="block text-sm font-semibold">{BOTS[l].name}</span>
                       <span className="block text-[11px] capitalize text-muted">{l}</span>

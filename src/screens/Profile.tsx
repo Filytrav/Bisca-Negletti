@@ -6,13 +6,13 @@ import { useSettings } from '../core/settings'
 import { ACHIEVEMENTS, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled, signInWithGoogle } from '../online/firebase'
 import { getProfile, saveMyProfile } from '../online/profiles'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { LocalStats } from './Leaderboard'
 
 export default function Profile() {
-  const { nickname, set } = useSettings()
+  const { nickname, set, avatar } = useSettings()
   const unlocked = useStats((s) => s.unlocked)
   const totals = { scope: useStats((s) => s.totalScope), sette: useStats((s) => s.totalSettebelli), capture: useStats((s) => s.bestCapture) }
   const [crew, setCrew] = useState('')
@@ -32,7 +32,7 @@ export default function Profile() {
 
   const save = async () => {
     if (!firebaseEnabled) return
-    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null })
+    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null, avatar: avatarId(avatar) })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -41,7 +41,7 @@ export default function Profile() {
     <Screen title="Profilo" back="/">
       <Panel pink>
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-          <Avatar name={nickname || 'Ospite'} size={96} />
+          <Avatar name={nickname || 'Ospite'} avatar={avatarId(avatar)} size={96} />
           <div className="w-full flex-1 space-y-3">
             <label className="block text-sm text-muted">
               Nickname
@@ -66,6 +66,15 @@ export default function Profile() {
           </div>
         </div>
       </Panel>
+
+      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Avatar</h2>
+      <div className="grid grid-cols-6 gap-3 sm:grid-cols-12">
+        {Array.from({ length: 12 }, (_, i) => (
+          <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900' : 'opacity-70 hover:opacity-100')}>
+            <Avatar name={nickname || 'Ospite'} avatar={avatarId(i)} size={48} />
+          </button>
+        ))}
+      </div>
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <LocalStats />

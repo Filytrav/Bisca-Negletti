@@ -13,6 +13,7 @@ export interface Seat {
   kind: SeatKind
   level?: BotLevel
   uid?: string
+  avatar?: string
 }
 
 export interface MatchConfig {
@@ -62,7 +63,7 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   return (move as ScopaMove).take.length ? 450 : 250
 }
 
-export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[]) {
+export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted = false) {
   const engine = ENGINES[cfg.game] as Engine<S, M>
   const create = useCallback(() => engine.create(cfg.seed, cfg.seats.length, cfg.opts), [engine, cfg.seed, cfg.seats.length, cfg.opts])
   const [state, setState] = useState<S>(create)
@@ -145,7 +146,9 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[]) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [queue, pending, locked, state])
 
-  const over = engine.isOver(state) && !pending && !queue.length
+  const engineOver = engine.isOver(state) && !pending && !queue.length
+  /** halted: partita chiusa da fuori (es. tempo scaduto) */
+  const over = engineOver || halted
   const current = engine.current(state)
   const busy = !!pending || locked || queue.length > 0 || waitingEcho
 
@@ -197,7 +200,14 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[]) {
     [canAct, enqueue],
   )
 
-  const result: GameResult | null = useMemo(() => (over ? engine.result(state) : null), [over, engine, state])
+  /** blocca mosse e bot per un po' (animazioni di mescolata e distribuzione) */
+  const hold = useCallback((ms: number) => {
+    setLocked(true)
+    later(() => setLocked(false), ms)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
-  return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine }
+  const result: GameResult | null = useMemo(() => (engineOver ? engine.result(state) : null), [engineOver, engine, state])
+
+  return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine, hold }
 }

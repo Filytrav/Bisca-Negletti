@@ -6,14 +6,14 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { cardPoints, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
-import { EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff } from './common'
+import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff } from './common'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
 const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
 
-export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver, offline }: GameViewProps) {
+export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
   const m = useMatch<BriscolaState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const n = s.n
@@ -27,9 +27,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const myTeam = teamOf(viewer, n)
 
+  const deal = useDealIntro(cfg.seed, m.hold)
   const pendingCard = m.pending?.move
   const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
-  const hand = (p: number) => s.hands[p].filter((c) => c !== pendingCard)
+  const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
 
   // effetti sonori
   const histLen = m.history.length
@@ -49,7 +50,6 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trickKey])
-  useEffect(() => sfx('shuffle'), [cfg.seed])
 
   const names = teamNames(cfg.seats, viewer)
   const endInfo = useMemo(() => {
@@ -100,8 +100,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               <div key={p} className={clsx('absolute flex items-center gap-2', POS_CLASS[pos])}>
                 <PlayerTag seat={seat} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
                 <div className={clsx('flex', pos === 'left' || pos === 'right' ? 'flex-col -space-y-14' : '-space-x-8')}>
-                  {hand(p).map((c) => (
-                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: pos === 'left' ? 90 : pos === 'right' ? -90 : 180 }} />
+                  {hand(p).map((c, i) => (
+                    <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={pos === 'left' ? 'left' : pos === 'right' ? 'right' : 'top'}>
+                      <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: pos === 'left' ? 90 : pos === 'right' ? -90 : 180 }} />
+                    </DealIn>
                   ))}
                 </div>
               </div>
@@ -110,7 +112,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
           {/* mazzo e briscola */}
           <div className={clsx('absolute', n === 4 ? 'bottom-8 left-3' : 'left-[4%] top-1/2 -translate-y-1/2')} style={{ width: small * 1.9, height: small * 1.6 }}>
-            {s.deck.length > 0 && (
+            {s.deck.length > 0 && !deal.intro && (
               <CardView layoutId={s.briscolaCard} card={s.briscolaCard} width={small} transition={spring} className="absolute left-[38%] top-0" style={{ rotate: 90 }} />
             )}
             {deckTop.map((c, i) => (
@@ -159,7 +161,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
             )
           })}
 
-          <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0} />
+          <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
+          <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.intro && !deal.dealing} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
         </div>
 
@@ -173,19 +176,20 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               {hand(viewer).map((c, i, arr) => {
                 const mid = (arr.length - 1) / 2
                 return (
+                  <DealIn key={c} dealing={deal.dealing} i={i * n + viewer} from="bottom" className="mx-[-4px]">
                   <CardView
-                    key={c}
                     layoutId={c}
                     card={c}
                     width={W}
                     transition={spring}
-                    className={clsx('mx-[-4px]', canPlay ? 'cursor-pointer' : 'cursor-default')}
+                    className={clsx(canPlay ? 'cursor-pointer' : 'cursor-default')}
                     style={{ rotate: (i - mid) * 6, y: Math.abs(i - mid) * 6, transformOrigin: 'bottom center' }}
                     whileHover={canPlay ? { y: -16, scale: 1.04 } : undefined}
                     whileTap={canPlay ? { scale: 0.97 } : undefined}
                     highlight={canPlay ? 'blue' : null}
                     onClick={() => canPlay && m.submit(c)}
                   />
+                  </DealIn>
                 )
               })}
             </>
@@ -195,7 +199,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
 
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
       <span className="sr-only" aria-live="polite">
         {s.lastTrick ? `Presa di ${cfg.seats[s.lastTrick.winner].name}, ${cardPoints(s.lastTrick.cards.map((c) => c.card))} punti` : ''}
       </span>
