@@ -174,21 +174,21 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 }
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
-export function Stamp({ text, show, color = 'pink' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold' }) {
+export function Stamp({ text, show, color = 'pink', at = 'center' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
   const cls = color === 'pink' ? 'text-neon-pink glow-pink border-neon-pink' : color === 'gold' ? 'text-neon-gold border-neon-gold' : 'text-neon-cyan glow-blue border-neon-cyan'
   return (
     <AnimatePresence>
       {show && (
         <motion.div
-          className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center"
+          className={clsx('pointer-events-none absolute inset-0 z-30 flex justify-center', at === 'top' ? 'items-start pt-[calc(env(safe-area-inset-top)+4.25rem)]' : 'items-center')}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
         >
           <motion.span
-            className={clsx('rounded-2xl border-4 px-6 py-2 font-display text-5xl sm:text-7xl', cls)}
-            initial={{ scale: 3, rotate: -18, opacity: 0 }}
-            animate={{ scale: 1, rotate: -8, opacity: 1 }}
+            className={clsx('rounded-2xl border-4 font-display', at === 'top' ? 'bg-night-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
+            initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
+            animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 380, damping: 14 }}
             style={{ boxShadow: '0 0 30px currentColor, inset 0 0 20px currentColor' }}
           >

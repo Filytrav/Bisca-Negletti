@@ -46,6 +46,7 @@ function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?:
       {img ? (
         // disegno orizzontale: per le navi verticali lo giro di 90°
         <div className="relative h-full w-full">
+          <div className="absolute inset-[4%] rounded-full" style={{ background: sunk ? 'rgb(90 20 10 / 0.55)' : 'rgb(10 30 60 / 0.55)', boxShadow: sunk ? '0 0 0 1.5px #ff5d3b, 0 0 14px #ff5d3b88' : `0 0 0 1.5px ${color}, 0 0 14px ${color}88` }} />
           <img
             src={shipImg(len)}
             alt=""
@@ -55,7 +56,7 @@ function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?:
               width: horiz ? '100%' : `${len * 100}%`,
               height: horiz ? '100%' : `${100 / len}%`,
               transform: `translate(-50%, -50%) ${horiz ? '' : 'rotate(90deg)'}`,
-              filter: sunk ? 'grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.2) brightness(.75) drop-shadow(0 0 8px #ff5d3b)' : `drop-shadow(0 0 6px ${color}aa)`,
+              filter: sunk ? 'grayscale(.6) sepia(.6) hue-rotate(-30deg) saturate(2.2) brightness(.75) drop-shadow(0 0 8px #ff5d3b)' : `brightness(1.35) contrast(1.15) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px ${color})`,
             }}
           />
         </div>
@@ -333,8 +334,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         </div>
       )}
 
-      <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center">
-        <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color === 'blue' ? 'blue' : stamp?.color === 'pink' ? 'pink' : 'gold'} />
+      <div className="pointer-events-none fixed inset-0 z-30">
+        <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color === 'blue' ? 'blue' : stamp?.color === 'pink' ? 'pink' : 'gold'} at="top" />
       </div>
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[shownTurn].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over} delay={1800} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
