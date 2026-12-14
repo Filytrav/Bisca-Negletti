@@ -15,6 +15,8 @@ export const GAME_NAMES = {
   settemezzo: { name: 'Sette e mezzo dei Negletti', classic: 'Sette e mezzo', tagline: 'Matta, banco e sballati' },
   dama: { name: 'Dama dei Negletti', classic: 'Dama italiana', tagline: 'Presa obbligatoria, niente pietà' },
   forza4: { name: 'Forza 4 dei Negletti', classic: 'Forza 4', tagline: 'Quattro in fila e sei leggenda' },
+  dadi: { name: 'Dadi dei Negletti', classic: 'Dadi bugiardi', tagline: 'Bicchieri coperti, facce di bronzo' },
+  bugie: { name: 'Bugie dei Negletti', classic: 'Carte bugiarde', tagline: 'Tre Re. Fidati.' },
 } as const
 
 export type BotLevel = 'facile' | 'medio' | 'difficile'

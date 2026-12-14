@@ -439,3 +439,15 @@ function MusicButton() {
     </button>
   )
 }
+
+/** posizioni degli avversari (centro in %, dall'alto) per i giochi fino a 6: i laterali scendono sui fianchi */
+export function seatSpots(k: number): { x: number; y: number }[] {
+  const L: Record<number, [number, number][]> = {
+    1: [[50, 0]],
+    2: [[27, 0], [73, 0]],
+    3: [[17, 0], [50, 0], [83, 0]],
+    4: [[11, 21], [33, 0], [67, 0], [89, 21]],
+    5: [[11, 23], [26, 0], [50, 0], [74, 0], [89, 23]],
+  }
+  return (L[k] ?? L[5]).map(([x, y]) => ({ x, y }))
+}

@@ -21,7 +21,7 @@ export default function GameSetup() {
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = avatarId(useSettings((s) => s.avatar))
   const [mode, setMode] = useState<Mode>('bot')
-  const [players, setPlayers] = useState<2 | 3 | 4>(2)
+  const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(2)
   const [giri, setGiri] = useState(3)
   const [tTarget, setTTarget] = useState(21)
   const [level, setLevel] = useState<BotLevel>('medio')
@@ -34,8 +34,9 @@ export default function GameSetup() {
 
   if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = game !== 'dama' && game !== 'forza4'
-  const n = !cards ? 2 : game === 'settemezzo' ? players : players === 3 ? 2 : players
+  const cards = game !== 'dama' && game !== 'forza4' && game !== 'dadi' && game !== 'bugie'
+  const multi = game === 'dadi' || game === 'bugie'
+  const n = multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const opts =
     game === 'scopa'
@@ -117,7 +118,12 @@ export default function GameSetup() {
           )}
           {game === 'settemezzo' && (
             <Field label="Giocatori">
-              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={players} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+            </Field>
+          )}
+          {multi && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4 | 5 | 6)} />
             </Field>
           )}
           {game === 'settemezzo' && (

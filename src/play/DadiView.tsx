@@ -1,0 +1,271 @@
+import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
+import { Minus, Plus } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import { burst, sfx, vibrate } from '../core/fx'
+import { speedFactor } from '../core/settings'
+import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
+import { Button } from '../ui/Button'
+import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
+import { cheer, seatSpots, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import type { GameViewProps } from './GameView'
+import type { MatchConfig } from './useMatch'
+import { useMatch } from './useMatch'
+
+export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
+  const m = useMatch<DadiState, DadiMove>(cfg as MatchConfig, remoteMoves)
+  const s = m.state
+  const n = s.n
+
+  const lastViewer = useRef(cfg.mySeat ?? 0)
+  const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
+  lastViewer.current = viewer
+  const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
+  const f = speedFactor()
+
+  // si scoprono i bicchieri: la sfida resta a schermo qualche secondo
+  const calls = s.round + (s.over && s.last ? 1 : 0)
+  const seen = useRef(calls)
+  const [reveal, setReveal] = useState<DadiReveal | null>(null)
+  const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
+  const [rolling, setRolling] = useState(true)
+  useEffect(() => {
+    if (calls <= seen.current || !s.last) return
+    seen.current = calls
+    const r = s.last
+    setReveal(r)
+    sfx('turn')
+    const t: number[] = []
+    t.push(window.setTimeout(() => {
+      const liar = r.count < r.bid.q
+      setStamp(liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'ERA VERO!', color: 'gold' })
+      sfx(r.loser === viewer ? 'lose' : 'capture')
+      vibrate(r.loser === viewer ? [60, 40, 60] : 30)
+      cheer(cfg.seats[r.loser], 'bad')
+      cheer(cfg.seats[r.loser === r.caller ? r.bid.by : r.caller])
+      if (r.loser !== viewer && (r.caller === viewer || r.bid.by === viewer)) burst(0.5, 0.55, 40)
+    }, 1300 * f))
+    t.push(window.setTimeout(() => setStamp(null), 2600 * f))
+    t.push(window.setTimeout(() => {
+      setReveal(null)
+      setRolling(true)
+    }, 3900 * f))
+    return () => t.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [calls])
+  // nuovo giro: i bicchieri si scuotono
+  useEffect(() => {
+    if (!rolling) return
+    sfx('shuffle')
+    const t = setTimeout(() => setRolling(false), 900 * f)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [rolling])
+  useEffect(() => {
+    seen.current = 0
+    setReveal(null)
+    setRolling(true)
+  }, [cfg.seed])
+
+  // ultima puntata: piccolo suono
+  useEffect(() => {
+    if (s.bid) sfx('click')
+  }, [s.bids.length, s.bid])
+
+  const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)
+  const busy = !!shown || rolling
+  const myTurn = m.canAct && m.current === viewer && !handoff.needCover && !busy
+  const total = totalDice(s)
+
+  // puntata scelta: parte dalla minima valida
+  const [q, setQ] = useState(1)
+  const [v, setV] = useState(2)
+  useEffect(() => {
+    if (!myTurn) return
+    if (!s.bid) {
+      const best = [2, 3, 4, 5, 6].sort((a, b) => matches(s.dice[viewer], b) - matches(s.dice[viewer], a))[0]
+      setV(best)
+      setQ(Math.max(1, matches(s.dice[viewer], best)))
+    } else if (s.bid.v < 6) {
+      setQ(s.bid.q)
+      setV(s.bid.v + 1)
+    } else {
+      setQ(s.bid.q + 1)
+      setV(s.bid.v)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [myTurn, s.moveCount])
+  const valid = validRaise(s.bid, q, v, total)
+
+  const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const endInfo = useMemo(() => {
+    if (!m.result) return null
+    const order = [...s.out].reverse()
+    return {
+      result: m.result,
+      viewerTeam: viewer,
+      teamNames: names,
+      details: (
+        <p className="text-center text-muted">
+          Ultimi in piedi: {s.winner !== null ? names[s.winner] : '—'}
+          {order.length ? ` · poi ${order.map((p) => names[p]).join(', ')}` : ''}
+        </p>
+      ),
+      summary: { game: 'dadi' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+  useEffect(() => {
+    if (m.result) onOver?.(m.result, viewer)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [m.result])
+
+  const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
+  const diceOf = (p: number) => (shown ? shown.dice[p] : s.dice[p])
+  const lastBidOf = (p: number) => [...s.bids].reverse().find((b) => b.by === p)
+  const hideMine = handoff.needCover
+  const bid = shown ? shown.bid : s.bid
+  const meOut = s.count[viewer] === 0 && !shown
+
+  return (
+    <div className="relative z-10 flex h-dvh flex-col">
+      <TopBar game="dadi">
+        <ScoreChip label="Dadi in gioco" value={total} />
+        <ScoreChip label="Tuoi" value={s.count[viewer]} color="pink" />
+      </TopBar>
+
+      <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
+        {/* avversari */}
+        <div className="absolute inset-x-0 top-2 bottom-0">
+          {others.map((p, k) => {
+            const spot = seatSpots(others.length)[k]
+            const color = SEAT_COLORS[p % SEAT_COLORS.length]
+            const out = s.count[p] === 0 && !(shown && shown.dice[p].length)
+            const lb = !shown ? lastBidOf(p) : null
+            const dice = diceOf(p)
+            return (
+              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi`} />
+                <div className="relative mt-1 flex h-14 items-start justify-center">
+                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={n > 4 ? 46 : 54} />}
+                  {lb && (
+                    <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-6 top-0 flex items-center gap-0.5 rounded-full border bg-night-950/90 px-1.5 py-0.5 font-display text-xs" style={{ borderColor: color }}>
+                      {lb.q}×<Die v={lb.v} size={14} color={color} />
+                    </motion.span>
+                  )}
+                </div>
+                {shown && dice.length > 0 && (
+                  <motion.div className="-mt-7 flex max-w-[6.5rem] flex-wrap justify-center gap-0.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+                    {dice.map((d, k) => {
+                      const ok = d === shown.bid.v || d === 1
+                      return <Die key={k} v={d} size={n > 4 ? 18 : 22} color={color} hit={ok} dim={!ok} />
+                    })}
+                  </motion.div>
+                )}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* puntata al centro */}
+        <div className="absolute inset-x-0 top-[50%] flex -translate-y-1/2 flex-col items-center gap-2 px-4">
+          {bid ? (
+            <>
+              <p className="font-tech text-[10px] uppercase tracking-[0.3em] text-muted">{shown ? `${names[shown.caller]} non ci crede` : `Puntata di ${names[bid.by]}`}</p>
+              <motion.div
+                key={`${bid.q}-${bid.v}-${bid.by}`}
+                className="flex items-center gap-3 rounded-3xl border-2 bg-night-950/80 px-5 py-2"
+                style={{ borderColor: SEAT_COLORS[bid.by % SEAT_COLORS.length], boxShadow: `0 0 24px ${SEAT_COLORS[bid.by % SEAT_COLORS.length]}66` }}
+                initial={{ scale: 0.6, rotate: -6 }}
+                animate={{ scale: 1, rotate: 0 }}
+                transition={{ type: 'spring', stiffness: 300, damping: 14 }}
+              >
+                <span className="font-display text-5xl text-text">{bid.q}</span>
+                <span className="font-display text-3xl text-muted">×</span>
+                <Die v={bid.v} size={52} />
+              </motion.div>
+              {shown ? (
+                <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+                  Ce ne sono {shown.count} · {names[shown.loser]} {shown.loser === viewer ? 'perdi' : 'perde'} un dado
+                </motion.p>
+              ) : (
+                <p className="text-xs text-muted">Gli 1 valgono come jolly</p>
+              )}
+            </>
+          ) : (
+            !busy && (
+              <p className="rounded-2xl bg-night-950/70 px-4 py-2 text-center text-sm">
+                {myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}
+              </p>
+            )
+          )}
+          <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
+        </div>
+
+        {/* i miei dadi */}
+        <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-1">
+          {meOut ? (
+            <p className="rounded-full bg-night-950/70 px-4 py-1 text-sm text-muted">Sei fuori: goditi lo spettacolo</p>
+          ) : hideMine ? (
+            <Cup color={SEAT_COLORS[viewer % SEAT_COLORS.length]} n={s.count[viewer]} size={54} />
+          ) : (
+            <div className="flex gap-2">
+              <AnimatePresence mode="popLayout">
+                {diceOf(viewer).map((d, i) => {
+                  const ok = shown && (d === shown.bid.v || d === 1)
+                  return (
+                    <motion.div
+                      key={`${s.round}-${i}`}
+                      initial={{ y: 40, opacity: 0, rotate: -180, scale: 0.5 }}
+                      animate={{ y: 0, opacity: 1, rotate: 0, scale: 1 }}
+                      exit={{ y: 60, opacity: 0, rotate: 90 }}
+                      transition={{ delay: rolling ? 0.6 + i * 0.07 : 0, type: 'spring', stiffness: 260, damping: 15 }}
+                    >
+                      <Die v={d} size={44} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} />
+                    </motion.div>
+                  )
+                })}
+              </AnimatePresence>
+            </div>
+          )}
+          {!meOut && !hideMine && <p className="text-[11px] text-muted">I tuoi dadi · li vedi solo tu</p>}
+        </div>
+        <TurnBanner show={myTurn} />
+      </div>
+
+      {/* comandi */}
+      <div className="flex min-h-[6.5rem] flex-col items-center justify-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+        {myTurn ? (
+          <>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 rounded-2xl border border-neon-blue/50 bg-night-900/70 p-1">
+                <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Minus size={16} /></button>
+                <span className="w-8 text-center font-display text-2xl tabular">{q}</span>
+                <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Plus size={16} /></button>
+              </div>
+              <span className="text-muted">×</span>
+              <div className="flex gap-1">
+                {[2, 3, 4, 5, 6].map((x) => (
+                  <button key={x} aria-label={`Valore ${x}`} onClick={() => setV(x)} className={clsx('rounded-lg p-0.5 transition', v === x ? 'ring-2 ring-neon-pink' : 'opacity-70')}>
+                    <Die v={x} size={30} />
+                  </button>
+                ))}
+              </div>
+            </div>
+            <div className="flex gap-3">
+              <Button disabled={!valid} onClick={() => m.submit({ t: 'bid', q, v })}>Rilancia</Button>
+              {s.bid && (
+                <Button variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
+              )}
+            </div>
+          </>
+        ) : (
+          !m.over && !busy && <p className="text-sm text-muted">{m.current === viewer ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>
+        )}
+      </div>
+
+      <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
+      <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+    </div>
+  )
+}

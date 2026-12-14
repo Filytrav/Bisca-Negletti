@@ -4,6 +4,8 @@ import type { GameId } from '../core/engine'
 import { briscolaBot } from '../games/briscola/bot'
 import { damaBot } from '../games/dama/bot'
 import { forza4Bot } from '../games/forza4/bot'
+import { dadiBot } from '../games/dadi/bot'
+import { bugieBot } from '../games/bugie/bot'
 import { scopaBot } from '../games/scopa/bot'
 import { setteMezzoBot } from '../games/settemezzo/bot'
 import { tressetteBot } from '../games/tressette/bot'
@@ -26,6 +28,8 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
   else if (game === 'tressette') move = tressetteBot(s, level)
   else if (game === 'settemezzo') move = setteMezzoBot(s, level)
   else if (game === 'forza4') move = forza4Bot(s, level)
+  else if (game === 'dadi') move = dadiBot(s, level)
+  else if (game === 'bugie') move = bugieBot(s, level)
   else move = damaBot(s, level)
   ;(self as unknown as Worker).postMessage({ id, move })
 }

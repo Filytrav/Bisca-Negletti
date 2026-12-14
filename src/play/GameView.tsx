@@ -26,6 +26,8 @@ const VIEWS = {
   settemezzo: lazy(() => import('./SetteMezzoView')),
   dama: lazy(() => import('./DamaView')),
   forza4: lazy(() => import('./Forza4View')),
+  dadi: lazy(() => import('./DadiView')),
+  bugie: lazy(() => import('./BugieView')),
 }
 
 export function GameView(props: GameViewProps) {

@@ -1,0 +1,70 @@
+import type { BotLevel } from '../../core/brand'
+import { dadi, matches, totalDice, validRaise, type DadiMove, type DadiState } from './engine'
+
+/** probabilità di avere almeno k successi su n prove con probabilità p */
+export function atLeast(n: number, k: number, p: number) {
+  if (k <= 0) return 1
+  if (k > n) return 0
+  let sum = 0
+  let c = 1 // C(n, i)
+  for (let i = 0; i <= n; i++) {
+    if (i > 0) c = (c * (n - i + 1)) / i
+    if (i >= k) sum += c * p ** i * (1 - p) ** (n - i)
+  }
+  return sum
+}
+
+const P = 1 / 3 // un dado sconosciuto vale V oppure è jolly
+
+/** probabilità che la puntata (q, v) sia vera vista da `me` */
+function chance(s: DadiState, me: number, q: number, v: number, bluffBonus = 0) {
+  const mine = matches(s.dice[me], v)
+  const unknown = totalDice(s) - s.dice[me].length
+  const p = atLeast(unknown, q - mine, P)
+  if (!bluffBonus) return p
+  return (1 - bluffBonus) * p + bluffBonus * atLeast(unknown, q - mine - 1, P)
+}
+
+export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math.random): DadiMove {
+  const me = s.turn
+  const total = totalDice(s)
+  const myDice = s.dice[me]
+
+  // le puntate possibili più basse per ogni valore
+  const raises: { q: number; v: number; p: number }[] = []
+  for (let v = 2; v <= 6; v++) {
+    let q = s.bid ? (v > s.bid.v ? s.bid.q : s.bid.q + 1) : 1
+    if (!s.bid) q = Math.max(1, Math.floor(matches(myDice, v) + (total - myDice.length) * P) - (level === 'difficile' ? 0 : 1))
+    if (validRaise(s.bid, q, v, total)) raises.push({ q, v, p: chance(s, me, q, v) })
+  }
+  if (!s.bid) {
+    if (level === 'facile') {
+      const r = raises[Math.floor(rand() * raises.length)]
+      return { t: 'bid', q: Math.max(1, r.q - 1), v: r.v }
+    }
+    raises.sort((a, b) => b.p * (1 + matches(myDice, b.v) * 0.05) - a.p * (1 + matches(myDice, a.v) * 0.05))
+    const r = raises[0]
+    return { t: 'bid', q: r.q, v: r.v }
+  }
+
+  // chi ha cambiato valore probabilmente ne ha qualcuno: il Professore ne tiene conto
+  const prev = s.bids.length > 1 ? s.bids[s.bids.length - 2] : null
+  const bonus = level === 'difficile' ? (prev && prev.v !== s.bid.v ? 0.45 : 0.25) : 0
+  const pTrue = chance(s, me, s.bid.q, s.bid.v, bonus)
+  const best = raises.sort((a, b) => b.p - a.p)[0]
+
+  if (level === 'facile') {
+    if (!best || pTrue < 0.25 + rand() * 0.25) return { t: 'call' }
+    const r = raises[Math.floor(rand() * Math.min(3, raises.length))]
+    return { t: 'bid', q: r.q, v: r.v }
+  }
+  if (!best) return { t: 'call' }
+  const threshold = level === 'medio' ? 0.4 : 0.45
+  if (pTrue < threshold && pTrue < best.p) return { t: 'call' }
+  if (best.p < 0.3 && pTrue < 0.55) return { t: 'call' }
+  // ogni tanto un piccolo bluff per non essere leggibile
+  if (level === 'difficile' && raises.length > 1 && rand() < 0.15 && raises[1].p > 0.4) return { t: 'bid', q: raises[1].q, v: raises[1].v }
+  return { t: 'bid', q: best.q, v: best.v }
+}
+
+export const _legal = dadi.legalMoves

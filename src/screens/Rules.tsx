@@ -6,6 +6,7 @@ import { GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { CardView } from '../ui/CardView'
+import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
 
@@ -37,6 +38,8 @@ export default function Rules() {
       {game === 'settemezzo' && <SetteMezzoRules />}
       {game === 'dama' && <DamaRules />}
       {game === 'forza4' && <Forza4Rules />}
+      {game === 'dadi' && <DadiRules />}
+      {game === 'bugie' && <BugieRules />}
     </Screen>
   )
 }
@@ -479,6 +482,139 @@ function Forza4Rules() {
           }
           demo={<Forza4Demo />}
         />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Dadi bugiardi ---------------- */
+
+const DADI_HANDS = [[1, 4, 4, 2, 6], [4, 3, 5, 5, 1], [2, 2, 6, 4, 3]]
+const DADI_STEPS = [
+  { text: 'Tutti agitano il bicchiere: ognuno vede solo i suoi 5 dadi.', bid: null as null | [number, number], reveal: false },
+  { text: 'Il primo punta: “ci sono almeno 3 dadi da 4 sul tavolo”.', bid: [3, 4] as [number, number], reveal: false },
+  { text: 'Il prossimo deve alzare: più dadi, oppure stesso numero e valore più alto.', bid: [4, 4] as [number, number], reveal: false },
+  { text: '“Bugiardo!” Si alzano i bicchieri: i 4 e gli 1 (jolly) sono 6. La puntata era vera: chi ha dubitato perde un dado.', bid: [4, 4] as [number, number], reveal: true },
+]
+
+function DadiDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % DADI_STEPS.length), 2600)
+    return () => clearInterval(id)
+  }, [])
+  const st = DADI_STEPS[i]
+  return (
+    <div className="neon-table felt flex flex-col items-center gap-3 rounded-3xl p-4">
+      <div className="flex w-full justify-around">
+        {DADI_HANDS.map((h, p) => (
+          <div key={p} className="flex flex-col items-center">
+            <Cup color={SEAT_COLORS[p]} n={5} lifted={st.reveal} shaking={i === 0} size={48} />
+            {st.reveal && (
+              <div className="-mt-5 flex gap-0.5">
+                {h.map((d, k) => (
+                  <Die key={k} v={d} size={18} color={SEAT_COLORS[p]} hit={d === 4 || d === 1} dim={!(d === 4 || d === 1)} />
+                ))}
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+      <div className="flex h-16 items-center">
+        {st.bid && (
+          <motion.div key={st.bid.join()} initial={{ scale: 0.6 }} animate={{ scale: 1 }} className="flex items-center gap-2 rounded-2xl border-2 border-neon-pink bg-night-950/80 px-4 py-1">
+            <span className="font-display text-3xl">{st.bid[0]}</span>
+            <span className="text-muted">×</span>
+            <Die v={st.bid[1]} size={36} />
+          </motion.div>
+        )}
+      </div>
+      <p className="min-h-[3.5rem] text-center text-sm text-muted">{st.text}</p>
+    </div>
+  )
+}
+
+function DadiRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Da 2 a 6 giocatori, 5 dadi a testa nascosti sotto il bicchiere.',
+                'A turno si punta su quanti dadi di un valore (dal 2 al 6) ci sono in totale sul tavolo, contando anche quelli degli altri.',
+                'Gli 1 sono jolly: valgono come qualsiasi valore.',
+                'Chi viene dopo può alzare (più dadi, oppure stesso numero con valore più alto) o dire “Bugiardo!”.',
+                'Si scoprono i dadi: se la puntata era vera perde un dado chi ha dubitato, altrimenti chi ha puntato.',
+                'Chi perde un dado apre il giro dopo. Chi resta senza dadi è fuori: vince l’ultimo con dadi in mano.',
+              ]}
+            />
+          }
+          demo={<DadiDemo />}
+        />
+      </Section>
+      <Section title="Consigli da Negletto">
+        <List items={['In media un dado su tre vale per la puntata (il valore o il jolly).', 'Chi cambia valore di solito ne ha qualcuno sotto il bicchiere.', 'Con pochi dadi in gioco, le puntate alte sono quasi sempre bugie.']} />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Carte bugiarde ---------------- */
+
+function BugieDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % 4), 2400)
+    return () => clearInterval(id)
+  }, [])
+  const caps = ['Esce la carta del tavolo: in questo giro si dicono solo Re.', 'Zio Lag posa 2 carte coperte: “Due Re!”', 'Nonna Ping non ci crede: “Bugiardo!”', 'Si girano: un Re e un Cavallo. Zio Lag mentiva e perde un gettone.']
+  return (
+    <div className="neon-table felt flex flex-col items-center gap-3 rounded-3xl p-4">
+      <div className="flex h-36 items-center gap-6">
+        <CardView card="D10" width={54} highlight="gold" style={{ rotate: -6 }} />
+        <div className="relative h-28 w-24">
+          {i >= 1 && (
+            <>
+              <motion.div className="absolute" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1, rotate: 6 }} style={{ left: 0, top: 6 }}>
+                <CardView card="C10" faceUp={i >= 3} width={50} highlight={i >= 3 ? 'gold' : null} />
+              </motion.div>
+              <motion.div className="absolute" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1, rotate: 16 }} style={{ left: 24, top: 10 }}>
+                <CardView card="S9" faceUp={i >= 3} width={50} highlight={i >= 3 ? 'pink' : null} />
+              </motion.div>
+            </>
+          )}
+        </div>
+      </div>
+      {i === 2 && <span className="font-display text-2xl text-neon-pink">BUGIARDO!</span>}
+      <p className="min-h-[2.5rem] text-center text-sm text-muted">{caps[i]}</p>
+    </div>
+  )
+}
+
+function BugieRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Da 2 a 6 giocatori, 3 gettoni a testa. Mazzo di sole figure: Fanti, Cavalli, Re e 2 Jolly.',
+                'A ogni giro si danno 5 carte a testa (4 se siete in 5 o 6) ed esce la carta del tavolo: Fante, Cavallo o Re.',
+                'A turno si posano da 1 a 3 carte coperte dicendo che sono tutte del tipo del tavolo. Il Jolly vale sempre.',
+                'Il giocatore dopo può crederci e giocare a sua volta, oppure dire “Bugiardo!” e far girare l’ultima giocata.',
+                'Se c’era anche una sola carta sbagliata perde un gettone chi ha giocato, altrimenti chi ha dubitato.',
+                'Dopo ogni sfida si rimescola e si riparte. Senza gettoni si è fuori: vince l’ultimo rimasto.',
+              ]}
+            />
+          }
+          demo={<BugieDemo />}
+        />
+      </Section>
+      <Section title="Casi particolari">
+        <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi tocca deve per forza andare a vedere.']} />
       </Section>
     </>
   )

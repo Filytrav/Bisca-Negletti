@@ -9,6 +9,7 @@ import { useDuration, useSettings } from '../core/settings'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { Cup, Die } from '../ui/Dice'
 import { Modal } from '../ui/Modal'
 import { Screen } from '../ui/Screen'
 
@@ -19,6 +20,8 @@ const GAMES: { id: GameId; players: string }[] = [
   { id: 'settemezzo', players: '2-4' },
   { id: 'dama', players: '2' },
   { id: 'forza4', players: '2' },
+  { id: 'dadi', players: '2-6' },
+  { id: 'bugie', players: '2-6' },
 ]
 
 export default function Home() {
@@ -226,6 +229,8 @@ function CoverArt({ id }: { id: GameId }) {
         {id === 'tressette' && <TressettePreview />}
         {id === 'settemezzo' && <SetteMezzoPreview />}
         {id === 'forza4' && <Forza4Preview />}
+        {id === 'dadi' && <DadiPreview />}
+        {id === 'bugie' && <BugiePreview />}
       </>
     )
   return (
@@ -401,5 +406,41 @@ function Forza4Preview() {
         )
       })}
     </motion.div>
+  )
+}
+
+function DadiPreview() {
+  return (
+    <div className="relative flex h-full w-full items-center justify-center gap-6">
+      <motion.div variants={{ rest: { rotate: 0, y: 0 }, hover: { rotate: [0, -12, 10, -6, 0], y: -8 } }} transition={{ duration: 0.6 }}>
+        <Cup color="#ff2bd6" size={76} />
+      </motion.div>
+      <div className="flex flex-col gap-1">
+        {[[6, 6], [1, 3]].map((row, r) => (
+          <div key={r} className="flex gap-1">
+            {row.map((v, k) => (
+              <motion.div key={k} variants={{ rest: { rotate: 0 }, hover: { rotate: 360 } }} transition={{ duration: 0.6, delay: (r * 2 + k) * 0.05 }}>
+                <Die v={v} size={34} />
+              </motion.div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+function BugiePreview() {
+  return (
+    <div className="relative h-full w-full">
+      {(['D10', 'C10', 'S9'] as const).map((c, i) => (
+        <motion.div key={c} className="absolute left-1/2 top-1/2" style={{ marginLeft: -30, marginTop: -48 }} variants={{ rest: { x: (i - 1) * 22, rotate: (i - 1) * 8 }, hover: { x: (i - 1) * 50, rotate: (i - 1) * 12, y: i === 2 ? -10 : 0 } }} transition={{ type: 'spring', stiffness: 260, damping: 16 }}>
+          <CardView card={c} faceUp={i === 0} width={60} />
+        </motion.div>
+      ))}
+      <motion.span className="absolute bottom-[8%] left-1/2 -translate-x-1/2 whitespace-nowrap font-display text-sm text-neon-pink" variants={{ rest: { opacity: 0, y: 8 }, hover: { opacity: 1, y: 0 } }}>
+        BUGIARDO!
+      </motion.span>
+    </div>
   )
 }

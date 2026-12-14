@@ -1,9 +1,11 @@
-export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4'
+export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4' | 'dadi' | 'bugie'
 
-export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4']
+export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'dadi', 'bugie']
 
 /** Sette e mezzo si gioca ognuno per sé; gli altri giochi di carte in 4 sono a coppie. */
-export const teamOfIn = (game: GameId, player: number, numPlayers: number) => (game === 'settemezzo' ? player : teamOf(player, numPlayers))
+/** giochi in cui ognuno gioca per sé, anche in 4 o più */
+export const SOLO_GAMES: GameId[] = ['settemezzo', 'dadi', 'bugie']
+export const teamOfIn = (game: GameId, player: number, numPlayers: number) => (SOLO_GAMES.includes(game) ? player : teamOf(player, numPlayers))
 
 export interface GameResult {
   /** punteggio per squadra (2 giocatori: squadra = giocatore; 4 giocatori: squadra = indice % 2) */
