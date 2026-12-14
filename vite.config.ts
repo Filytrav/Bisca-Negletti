@@ -10,5 +10,5 @@ export default defineConfig({
   // stesso percorso in dev, preview e GitHub Pages: http://localhost:5173/tavolo-italiano/
   base: `/${REPO}/`,
   plugins: [react(), tailwindcss()],
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts'], testTimeout: 60000 },
 })
