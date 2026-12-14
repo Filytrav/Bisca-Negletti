@@ -5,6 +5,8 @@ import { speedFactor } from '../core/settings'
 import { briscola, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
+import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
+import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
 
 export type SeatKind = 'human' | 'bot' | 'remote'
@@ -30,10 +32,14 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, dama }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
+  if (game === 'tressette') {
+    const s = state as TressetteState
+    return s.table.length === s.n - 1 ? 1150 : 0
+  }
   if (game === 'briscola') {
     const s = state as BriscolaState
     return s.table.length === s.n - 1 ? 1150 : 0
@@ -56,6 +62,21 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'briscola') {
     const s = state as BriscolaState
     return s.table.length === s.n - 1 ? 650 : 250
+  }
+  if (game === 'tressette') {
+    const s = state as TressetteState
+    if (s.table.length !== s.n - 1) return 250
+    const lastOfRound = s.hands.every((h) => h.length <= 1) && s.deck.length === 0
+    return lastOfRound ? 4200 : 700 // riepilogo smazzata
+  }
+  if (game === 'settemezzo') {
+    const s = state as SetteMezzoState
+    const m = move as SMove
+    if (m.t === 'bet') return 250
+    // fine mano: si scoprono le carte e si pagano le puntate
+    const after = settemezzo.apply(s, m)
+    if (after.hand !== s.hand || after.over) return 3600
+    return m.t === 'card' ? 500 : 300
   }
   const s = state as ScopaState
   const cardsLeft = s.hands.reduce((t, h) => t + h.length, 0)

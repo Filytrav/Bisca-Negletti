@@ -14,6 +14,8 @@ import { Screen } from '../ui/Screen'
 const GAMES: { id: GameId; players: string }[] = [
   { id: 'briscola', players: '2 o 4' },
   { id: 'scopa', players: '2 o 4' },
+  { id: 'tressette', players: '2 o 4' },
+  { id: 'settemezzo', players: '2-4' },
   { id: 'dama', players: '2' },
 ]
 
@@ -118,6 +120,8 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
           {id === 'briscola' && <BriscolaPreview />}
           {id === 'scopa' && <ScopaPreview />}
           {id === 'dama' && <DamaPreview />}
+          {id === 'tressette' && <TressettePreview />}
+          {id === 'settemezzo' && <SetteMezzoPreview />}
         </div>
         <div className="mt-4 flex items-end justify-between gap-2 px-1">
           <div>
@@ -175,6 +179,48 @@ function ScopaPreview() {
           <CardView card={s.c} width={52} />
         </motion.div>
       ))}
+    </div>
+  )
+}
+
+function TressettePreview() {
+  const cards = ['C3', 'C2', 'C1'] as const
+  return (
+    <div className="relative h-full w-full">
+      {cards.map((c, i) => (
+        <motion.div
+          key={c}
+          className="absolute left-1/2 top-1/2"
+          style={{ marginLeft: -30, marginTop: -48 }}
+          variants={{ rest: { x: (i - 1) * 26, rotate: (i - 1) * 10, y: Math.abs(i - 1) * 6 }, hover: { x: (i - 1) * 58, rotate: (i - 1) * 6, y: i === 0 ? -10 : 0 } }}
+          transition={{ type: 'spring', stiffness: 260, damping: 16 }}
+        >
+          <CardView card={c} width={60} />
+        </motion.div>
+      ))}
+      <motion.span className="absolute bottom-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-display text-sm text-neon-gold" variants={{ rest: { opacity: 0, y: 8 }, hover: { opacity: 1, y: 0 } }}>
+        NAPOLETANA!
+      </motion.span>
+    </div>
+  )
+}
+
+function SetteMezzoPreview() {
+  return (
+    <div className="relative h-full w-full">
+      <motion.div className="absolute left-[30%] top-1/2" style={{ marginTop: -48 }} variants={{ rest: { rotate: -8, x: 0 }, hover: { rotate: -14, x: -12 } }}>
+        <CardView card="S7" width={60} />
+      </motion.div>
+      <motion.div className="absolute left-[44%] top-1/2" style={{ marginTop: -44 }} variants={{ rest: { rotate: 6, x: 0, y: 0 }, hover: { rotate: 12, x: 14, y: -6 } }}>
+        <CardView card="D10" width={60} />
+      </motion.div>
+      <motion.span
+        className="absolute right-[10%] top-[14%] font-display text-3xl text-neon-gold [text-shadow:0_0_12px_#ffd166]"
+        variants={{ rest: { scale: 0.8, rotate: -10 }, hover: { scale: 1.25, rotate: 0 } }}
+        transition={{ type: 'spring', stiffness: 300, damping: 10 }}
+      >
+        7½
+      </motion.span>
     </div>
   )
 }

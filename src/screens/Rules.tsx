@@ -2,12 +2,12 @@ import clsx from 'clsx'
 import { useNavigate, useParams } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
-import type { GameId } from '../core/engine'
+import { GAME_IDS, type GameId } from '../core/engine'
 import { CardView } from '../ui/CardView'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
 
-const GAMES: GameId[] = ['briscola', 'scopa', 'dama']
+const GAMES: GameId[] = GAME_IDS
 
 export default function Rules() {
   const { gameId } = useParams()
@@ -31,6 +31,8 @@ export default function Rules() {
       </div>
       {game === 'briscola' && <BriscolaRules />}
       {game === 'scopa' && <ScopaRules />}
+      {game === 'tressette' && <TressetteRules />}
+      {game === 'settemezzo' && <SetteMezzoRules />}
       {game === 'dama' && <DamaRules />}
     </Screen>
   )
@@ -198,6 +200,136 @@ function ScopaRules() {
             </div>
           }
           demo={<Storyboard frames={ASSI_FRAMES} />}
+        />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Tressette ---------------- */
+
+const TRESSETTE_FRAMES: StoryFrame[] = [
+  { caption: 'Esce l’avversario con il Re di Coppe.', items: [c('a', 'C10', 0, -95)] },
+  { caption: 'Il Re va in tavola. Tu hai Coppe in mano: devi rispondere a Coppe.', items: [c('a', 'C10', -30, -10, { r: -5 }), c('h1', 'C3', -40, 95, { hl: 'blue' }), c('h2', 'S1', 40, 95, { hl: null })] },
+  { caption: 'Giochi il Tre di Coppe: è la carta più forte del seme.', items: [c('a', 'C10', -30, -10, { r: -5 }), c('h1', 'C3', 30, 10, { r: 6, hl: 'gold' }), c('h2', 'S1', 40, 95)] },
+  { caption: 'La mano è tua: Re e Tre valgono un terzo di punto ciascuno.', badge: '+2/3', items: [c('a', 'C10', 120, 80, { faceUp: false, scale: 0.7, r: 10 }), c('h1', 'C3', 124, 76, { faceUp: false, scale: 0.7 }), c('h2', 'S1', 0, 95)] },
+  { caption: 'Ora esci tu con l’Asso di Spade…', items: [c('h2', 'S1', -30, 10, { r: -4 }), c('p', 'C1', 120, 80, { faceUp: false, scale: 0.7, r: 10 })] },
+  { caption: '…l’avversario non ha Spade e scarta un 4 di Bastoni: vince chi è uscito.', items: [c('h2', 'S1', -30, 10, { r: -4, hl: 'gold' }), c('y', 'B4', 30, -10, { r: 5 }), c('p', 'C1', 120, 80, { faceUp: false, scale: 0.7, r: 10 })] },
+  { caption: 'L’Asso vale un punto intero: è tuo.', badge: '+1', items: [c('h2', 'S1', 124, 76, { faceUp: false, scale: 0.7 }), c('y', 'B4', 120, 80, { faceUp: false, scale: 0.7, r: 6 }), c('p', 'C1', 120, 80, { faceUp: false, scale: 0.7, r: 10 })] },
+]
+
+function TressetteRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Mazzo da 40 carte, in 2 oppure in 4 a coppie (il compagno è quello di fronte). Non c’è briscola.',
+                'Si danno 10 carte a testa. In 2 restano 20 carte nel mazzo.',
+                'Chi esce sceglie il seme: gli altri devono rispondere con lo stesso seme se ce l’hanno.',
+                'Se non hai il seme puoi giocare quello che vuoi, ma non prendi: vince sempre la carta più forte del seme di uscita.',
+                'Chi prende esce per primo nella mano dopo.',
+                'In 2: dopo ogni mano chi ha preso pesca per primo, poi l’altro. Le carte pescate si mostrano all’avversario.',
+              ]}
+            />
+          }
+          demo={<Storyboard frames={TRESSETTE_FRAMES} />}
+        />
+      </Section>
+      <Section title="Forza e punti delle carte">
+        <Panel>
+          <p className="mb-3 text-sm text-muted">Dalla più forte alla più debole:</p>
+          <CardRow cards={['S3', 'S2', 'S1', 'S10', 'S9', 'S8', 'S7', 'S6', 'S5', 'S4']} labels={['1/3', '1/3', '1', '1/3', '1/3', '1/3', '0', '0', '0', '0']} />
+          <List
+            items={[
+              <>L’<b className="text-neon-cyan">Asso</b> vale 1 punto. <b className="text-neon-cyan">Tre, Due e figure</b> valgono un terzo di punto. Le altre carte zero.</>,
+              <>Chi prende l’<b className="text-neon-cyan">ultima mano</b> guadagna 1 punto in più.</>,
+              'A fine smazzata si contano i punti: i terzi che avanzano (1/3 o 2/3) non valgono niente.',
+              <>In una smazzata ci sono <b className="text-neon-gold">11 punti</b>. Si gioca a <b className="text-neon-gold">21</b> o <b className="text-neon-gold">31</b>: vince chi ci arriva per primo a fine smazzata.</>,
+            ]}
+          />
+          <p className="mt-3 text-xs text-muted">Qui si gioca senza accusi (napoletana e buongioco) e senza segnali al compagno.</p>
+        </Panel>
+      </Section>
+      <Section title="Consigli da bar">
+        <List
+          items={[
+            'Il Tre è la carta più forte: usalo per catturare gli Assi degli altri.',
+            'Esci con una carta che vince di sicuro solo se nel seme c’è ancora un Asso da prendere.',
+            'Quando non hai il seme, scarta carte che non valgono niente. Se prende il compagno, regalagli l’Asso.',
+            'In 2 guarda le carte pescate dall’avversario: sai cosa ha in mano.',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
+
+/* ---------------- Sette e mezzo ---------------- */
+
+const SETTE_FRAMES: StoryFrame[] = [
+  { caption: 'Ricevi una carta coperta: la vedi solo tu. È un 5.', items: [c('a', 'C5', 0, 60)] },
+  { caption: 'Punti le fiches e chiedi carta: arriva una figura, vale mezzo punto.', items: [c('a', 'C5', -30, 60, { r: -5 }), c('b', 'S9', 30, 60, { r: 5 })] },
+  { caption: 'Hai 5 e mezzo. Chiedi ancora: un 2. Sei a 7 e mezzo!', badge: '7½', items: [c('a', 'C5', -60, 60, { r: -8 }), c('b', 'S9', 0, 55), c('d', 'B2', 60, 60, { r: 8, hl: 'gold' })] },
+  { caption: 'Tocca al banco: ha un 6 e chiede carta…', items: [c('a', 'C5', -60, 60, { r: -8 }), c('b', 'S9', 0, 55), c('d', 'B2', 60, 60, { r: 8 }), c('x', 'D6', -30, -70), c('y', 'B4', 30, -70)] },
+  { caption: '…un 4: fa 10, ha sballato. Il banco ti paga la puntata.', badge: '+10', items: [c('a', 'C5', -60, 60, { r: -8 }), c('b', 'S9', 0, 55), c('d', 'B2', 60, 60, { r: 8 }), c('x', 'D6', -30, -70, { hl: 'pink' }), c('y', 'B4', 30, -70, { hl: 'pink' })] },
+]
+
+const MATTA_FRAMES: StoryFrame[] = [
+  { caption: 'Il Re di Denari è la matta: vale quello che ti serve.', items: [c('m', 'D10', 0, 0, { hl: 'gold' })] },
+  { caption: 'Con un 3 la matta diventa 4: fai 7.', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('a', 'C3', 30, 0, { r: 5 })] },
+  { caption: 'Con una figura diventa 7: è sette e mezzo reale, pagato doppio.', badge: 'REALE ×2', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('b', 'C8', 30, 0, { r: 5, hl: 'gold' })] },
+]
+
+function SetteMezzoRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Mazzo da 40 carte, da 2 a 4 giocatori. Ognuno parte con 100 fiches e si gioca ognuno per sé.',
+                'A turno un giocatore fa il banco: gioca contro tutti gli altri.',
+                'All’inizio della mano ognuno riceve una carta coperta.',
+                'Al tuo turno punti 5, 10 o 20 fiches, poi chiedi carta quante volte vuoi oppure stai.',
+                'L’obiettivo è arrivare a 7 e mezzo o andarci vicino senza superarlo. Se superi 7 e mezzo hai sballato e perdi subito la puntata.',
+                'Il banco gioca per ultimo e vede le carte scoperte di tutti.',
+              ]}
+            />
+          }
+          demo={<Storyboard frames={SETTE_FRAMES} />}
+        />
+      </Section>
+      <Section title="Valori e pagamenti">
+        <TwoCol
+          text={
+            <Panel>
+              <p className="mb-3 text-sm text-muted">Valore delle carte:</p>
+              <CardRow cards={['B1', 'B2', 'B5', 'B7', 'B8', 'B9', 'B10', 'D10']} labels={['1', '2', '5', '7', '½', '½', '½', 'matta']} />
+              <List
+                items={[
+                  'Dall’Asso al 7 valgono il loro numero. Fante, Cavallo e Re valgono mezzo punto.',
+                  'Se il banco sballa paga tutti quelli che non hanno sballato.',
+                  'Altrimenti vince chi ha il punteggio più alto. A pari punteggio vince il banco.',
+                  <><b className="text-neon-gold">Sette e mezzo reale</b> (7 e mezzo con due sole carte) è pagato doppio.</>,
+                  'Il banco gira dopo ogni mano. La partita finisce dopo i giri scelti o quando qualcuno resta senza fiches: vince chi ne ha di più.',
+                ]}
+              />
+            </Panel>
+          }
+          demo={<Storyboard frames={MATTA_FRAMES} />}
+        />
+      </Section>
+      <Section title="Consigli da bar">
+        <List
+          items={[
+            'Da 5 in su chiedere carta è rischioso: più della metà delle carte ti fa sballare.',
+            'Il pari va al banco: per battere un banco prudente serve stare alto.',
+            'Se la carta coperta è un 7, una figura o la matta, punta forte.',
+          ]}
         />
       </Section>
     </>

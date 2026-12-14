@@ -4,6 +4,8 @@ import type { GameId } from '../core/engine'
 import { briscolaBot } from '../games/briscola/bot'
 import { damaBot } from '../games/dama/bot'
 import { scopaBot } from '../games/scopa/bot'
+import { setteMezzoBot } from '../games/settemezzo/bot'
+import { tressetteBot } from '../games/tressette/bot'
 
 export interface BotRequest {
   id: number
@@ -20,6 +22,8 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
   const s = state as any
   if (game === 'briscola') move = briscolaBot(s, level)
   else if (game === 'scopa') move = scopaBot(s, level)
+  else if (game === 'tressette') move = tressetteBot(s, level)
+  else if (game === 'settemezzo') move = setteMezzoBot(s, level)
   else move = damaBot(s, level)
   ;(self as unknown as Worker).postMessage({ id, move })
 }

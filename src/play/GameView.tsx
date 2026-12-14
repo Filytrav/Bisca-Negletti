@@ -20,6 +20,8 @@ export interface GameViewProps {
 const VIEWS = {
   briscola: lazy(() => import('./BriscolaView')),
   scopa: lazy(() => import('./ScopaView')),
+  tressette: lazy(() => import('./TressetteView')),
+  settemezzo: lazy(() => import('./SetteMezzoView')),
   dama: lazy(() => import('./DamaView')),
 }
 

@@ -4,7 +4,7 @@ import { Bot, Copy, Crown, Play as PlayIcon, Share2, SmilePlus, UserX } from 'lu
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
-import { teamOf, type GameResult } from '../core/engine'
+import { teamOf, teamOfIn, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
@@ -153,7 +153,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                     {s.name}
                     {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
                   </p>
-                  {room.n === 4 && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOf(i, 4) + 1}</p>}
+                  {room.n === 4 && room.game !== 'settemezzo' && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOf(i, 4) + 1}</p>}
                   {isHost && s.uid !== uid && (
                     <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
                       <UserX size={12} /> Libera posto
@@ -231,7 +231,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     const n = room.n
     const opponents = room.seats
       .map((s, i) => ({ s, i }))
-      .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOf(i, n) !== viewerTeam)
+      .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOfIn(room.game, i, n) !== viewerTeam)
       .map(({ s }) => ({ uid: s!.uid!, name: s!.name }))
     if (!opponents.length) return // contro soli bot non si muove l'ELO
     const score = result.winners.length === 0 ? 0.5 : result.winners.includes(viewerTeam) ? 1 : 0

@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import type { GameId } from './engine'
+import { GAME_IDS, type GameId } from './engine'
 
 export interface Achievement {
   id: string
@@ -21,6 +21,8 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'streak-10', title: 'Inarrestabile', text: 'Vinci 10 partite di fila' },
   { id: 'prof', title: 'Bocciato il Professore', text: 'Batti il bot difficile' },
   { id: 'online', title: 'La crew è servita', text: 'Vinci una partita online' },
+  { id: 'reale', title: 'Sette e mezzo reale', text: 'Fai 7½ con due carte a Sette e mezzo' },
+  { id: 'napoli', title: 'Smazzata perfetta', text: 'Fai almeno 9 punti in una smazzata a Tressette' },
 ]
 
 export interface GameStats {
@@ -41,6 +43,8 @@ export interface MatchSummary {
   scope?: number
   settebello?: boolean
   kingsMade?: number
+  reale?: boolean
+  bestRound?: number
   bestCapture?: number
 }
 
@@ -69,7 +73,6 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   unlocked: s.unlocked,
 })
 
-const GAME_IDS: GameId[] = ['briscola', 'scopa', 'dama']
 
 /** Totali su tutti i dispositivi: partite e vittorie si sommano, i record prendono il massimo. */
 export function totalsOf(s: StatsState): StatsSnapshot {
@@ -77,7 +80,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
   const games = Object.fromEntries(
     GAME_IDS.map((g) => {
       const list = all.map((x) => x.games?.[g] ?? empty())
-      return [g, { played: sum(list.map((x) => x.played)), won: sum(list.map((x) => x.won)), streak: s.games[g].streak, bestStreak: Math.max(...list.map((x) => x.bestStreak)) }]
+      return [g, { played: sum(list.map((x) => x.played)), won: sum(list.map((x) => x.won)), streak: s.games[g]?.streak ?? 0, bestStreak: Math.max(...list.map((x) => x.bestStreak)) }]
     }),
   ) as Record<GameId, GameStats>
   return {
@@ -96,7 +99,7 @@ const empty = (): GameStats => ({ played: 0, won: 0, streak: 0, bestStreak: 0 })
 export const useStats = create<StatsState>()(
   persist(
     (set, get) => ({
-      games: { briscola: empty(), scopa: empty(), dama: empty() },
+      games: Object.fromEntries(GAME_IDS.map((g) => [g, empty()])) as Record<GameId, GameStats>,
       streak: 0,
       totalScope: 0,
       totalSettebelli: 0,
@@ -105,7 +108,7 @@ export const useStats = create<StatsState>()(
       remote: {},
       record(m) {
         const s = get()
-        const g = { ...s.games[m.game] }
+        const g = { ...(s.games[m.game] ?? empty()) }
         const win = m.outcome === 'win'
         g.played++
         if (win) g.won++
@@ -131,6 +134,8 @@ export const useStats = create<StatsState>()(
         check('streak-10', streak >= 10)
         check('prof', win && m.vsBotLevel === 'difficile')
         check('online', win && m.online)
+        check('reale', m.reale)
+        check('napoli', (m.bestRound ?? 0) >= 9)
 
         const now = Date.now()
         set({

@@ -11,6 +11,8 @@ export const BRAND = {
 export const GAME_NAMES = {
   briscola: { name: 'Briscola dei Negletti', classic: 'Briscola', tagline: 'Carichi, lisci e briscole' },
   scopa: { name: 'Scopa dei Negletti', classic: 'Scopa', tagline: 'Settebello, primiera e scope' },
+  tressette: { name: 'Tressette dei Negletti', classic: 'Tressette', tagline: 'Tre, due, asso e l’ultima' },
+  settemezzo: { name: 'Sette e mezzo dei Negletti', classic: 'Sette e mezzo', tagline: 'Matta, banco e sballati' },
   dama: { name: 'Dama dei Negletti', classic: 'Dama italiana', tagline: 'Presa obbligatoria, niente pietà' },
 } as const
 

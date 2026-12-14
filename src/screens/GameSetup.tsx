@@ -4,7 +4,7 @@ import { motion } from 'motion/react'
 import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
-import type { GameId } from '../core/engine'
+import { GAME_IDS, type GameId } from '../core/engine'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
@@ -21,7 +21,9 @@ export default function GameSetup() {
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = avatarId(useSettings((s) => s.avatar))
   const [mode, setMode] = useState<Mode>('bot')
-  const [players, setPlayers] = useState<2 | 4>(2)
+  const [players, setPlayers] = useState<2 | 3 | 4>(2)
+  const [giri, setGiri] = useState(3)
+  const [tTarget, setTTarget] = useState(21)
   const [level, setLevel] = useState<BotLevel>('medio')
   const [target, setTarget] = useState(11)
   const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
@@ -30,15 +32,19 @@ export default function GameSetup() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (gameId !== 'briscola' && gameId !== 'scopa' && gameId !== 'dama') return <Navigate to="/" replace />
+  if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
   const game = gameId as GameId
   const cards = game !== 'dama'
-  const n = cards ? players : 2
+  const n = !cards ? 2 : game === 'settemezzo' ? players : players === 3 ? 2 : players
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const opts =
     game === 'scopa'
       ? { target, variant: effVariant }
-      : { bestOf, ...(game === 'dama' && mode !== 'online' && clock ? { clock } : {}) }
+      : game === 'tressette'
+        ? { target: tTarget }
+        : game === 'settemezzo'
+          ? { giri }
+          : { bestOf, ...(game === 'dama' && mode !== 'online' && clock ? { clock } : {}) }
 
   const start = async () => {
     setError(null)
@@ -58,7 +64,7 @@ export default function GameSetup() {
     const seats: Seat[] =
       mode === 'bot'
         ? Array.from({ length: n }, (_, i) =>
-            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: n === 4 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` },
+            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: n > 2 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` },
           )
         : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
     const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
@@ -104,12 +110,27 @@ export default function GameSetup() {
 
       <Panel className="mt-6">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
-          {cards && (
+          {cards && game !== 'settemezzo' && (
             <Field label="Giocatori">
-              <Seg options={[[2, '2'], [4, '4 a coppie']]} value={players} onChange={(v) => setPlayers(v as 2 | 4)} />
+              <Seg options={[[2, '2'], [4, '4 a coppie']]} value={n} onChange={(v) => setPlayers(v as 2 | 4)} />
             </Field>
           )}
-          {game !== 'scopa' && (
+          {game === 'settemezzo' && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={players} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+            </Field>
+          )}
+          {game === 'settemezzo' && (
+            <Field label="Banco a testa">
+              <Seg options={[[2, '2 volte'], [3, '3 volte'], [5, '5 volte']]} value={giri} onChange={(v) => setGiri(v as number)} />
+            </Field>
+          )}
+          {game === 'tressette' && (
+            <Field label="Si gioca a">
+              <Seg options={[[21, '21'], [31, '31']]} value={tTarget} onChange={(v) => setTTarget(v as number)} />
+            </Field>
+          )}
+          {(game === 'briscola' || game === 'dama') && (
             <Field label="Partita">
               <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
             </Field>

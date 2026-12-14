@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { Crown, Medal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GAME_NAMES } from '../core/brand'
-import type { GameId } from '../core/engine'
+import { GAME_IDS, type GameId } from '../core/engine'
 import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { crewMembers, getProfile, topByElo, topThisWeek, type Profile } from '../online/profiles'
@@ -11,7 +11,7 @@ import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 
 type Tab = GameId | 'settimana' | 'crew' | 'h2h'
-const GAMES: GameId[] = ['briscola', 'scopa', 'dama']
+const GAMES: GameId[] = GAME_IDS
 
 interface Row {
   uid: string
