@@ -11,6 +11,7 @@ import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
 import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
 import { toResult, type TourResult } from '../core/tournament'
+import { STICKERS, stickerUrl } from '../core/art'
 import { GameView } from '../play/GameView'
 import { TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
@@ -18,7 +19,12 @@ import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 
-const EMOJIS = ['😂', '🔥', '😡', '👏', '💀', '🫡']
+const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
+
+function ReactionIcon({ r, size }: { r: string; size: number }) {
+  if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
+  return <span style={{ fontSize: size * 0.7 }}>{r}</span>
+}
 const BOT_REPLACE_MS = 60_000
 
 export default function Room() {
@@ -326,16 +332,17 @@ function Reactions({ code, room }: { code: string; room: RoomT }) {
         <AnimatePresence>
           {bubbles.map((b) => (
             <motion.div key={b.key} className="flex items-center gap-1 rounded-full bg-night-900/80 px-2 py-1 text-sm" initial={{ y: 30, opacity: 0, scale: 0.5 }} animate={{ y: -40, opacity: 1, scale: 1.2 }} exit={{ y: -90, opacity: 0 }} transition={{ duration: 1.1 }}>
-              <span className="text-2xl">{b.emoji}</span>
+              <ReactionIcon r={b.emoji} size={64} />
               <span className="text-xs text-muted">{b.name}</span>
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
-      <div className="fixed bottom-4 right-4 z-40 flex items-center gap-1">
+      <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
+        <div className="grid grid-cols-4 gap-1">
         <AnimatePresence>
           {open &&
-            EMOJIS.map((e, i) => (
+            REACTIONS.map((e, i) => (
               <motion.button
                 key={e}
                 initial={{ opacity: 0, x: 20 }}
@@ -345,12 +352,13 @@ function Reactions({ code, room }: { code: string; room: RoomT }) {
                   sendReaction(code, e)
                   setOpen(false)
                 }}
-                className="rounded-full bg-night-900/90 p-1.5 text-xl hover:scale-110"
+                className="rounded-2xl bg-night-900/90 p-1 hover:scale-110"
               >
-                {e}
+                <ReactionIcon r={e} size={44} />
               </motion.button>
             ))}
         </AnimatePresence>
+        </div>
         <button onClick={() => setOpen(!open)} aria-label="Reazioni" className="rounded-full border border-neon-pink/60 bg-night-900/90 p-2.5 text-neon-pink shadow-[var(--shadow-neon-pink)]">
           <SmilePlus size={20} />
         </button>

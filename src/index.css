@@ -360,3 +360,15 @@ html[data-theme="light"] .board-dark {
 html[data-theme="light"] .board-light {
   background: #f7f5fb;
 }
+
+/* Tappeto illustrato sotto le carte (uno per tema) */
+html .neon-table.felt {
+  background: linear-gradient(rgb(10 10 31 / 0.25), rgb(10 10 31 / 0.25)), url('/art/tables/neon.webp') center / cover no-repeat;
+}
+html[data-theme="bar"] .neon-table.felt {
+  background: url('/art/tables/bar.webp') center / cover no-repeat;
+  border-width: 0;
+}
+html[data-theme="light"] .neon-table.felt {
+  background: url('/art/tables/light.webp') center / cover no-repeat;
+}

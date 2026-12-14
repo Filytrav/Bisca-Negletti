@@ -10,7 +10,8 @@ import { matchPoints, standings, type TourMatch, type TourResult } from '../core
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { CountUp } from './common'
+import { endUrl } from '../core/art'
+import { CountUp, Medal } from './common'
 
 export interface TourPlayer {
   name: string
@@ -168,7 +169,7 @@ function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType
   return (
     <div className="flex flex-col items-center text-center">
       <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 12 }}>
-        <Trophy size={64} className="text-neon-gold drop-shadow-[0_0_18px_#ffd166]" />
+        {winner === null ? <Trophy size={64} className="text-neon-gold drop-shadow-[0_0_18px_#ffd166]" /> : <img src={endUrl(winner === viewer)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />}
       </motion.div>
       <h1 className="mt-2 font-display text-4xl neon-text">{winner === null ? 'Pareggio!' : winner === viewer ? 'Re della Bisca!' : 'Torneo perso'}</h1>
       <p className="mt-1 text-muted">{winner === null ? 'Nessun re stasera.' : `${winner === viewer ? 'Hai' : `${players[winner].name} ha`} vinto il torneo`}</p>
@@ -189,7 +190,7 @@ function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType
       </div>
       {earned.map((a) => (
         <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
-          <Trophy size={18} className="text-neon-gold" />
+          <Medal id={a.id} size={40} />
           <div>
             <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
             <p className="text-xs text-muted">{a.text}</p>

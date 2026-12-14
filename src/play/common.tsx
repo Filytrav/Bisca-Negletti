@@ -3,6 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Crown, Home, LogOut, Music, RotateCcw, Smartphone, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { endUrl, medalUrl, MEDALS } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -190,8 +191,8 @@ export function EndModal({ open, info, onRematch, rematchLabel, series }: { open
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
           >
-            <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }} className="mx-auto mb-2 flex h-16 w-16 items-center justify-center">
-              {outcome === 'win' ? <Trophy size={56} className="text-neon-gold drop-shadow-[0_0_14px_#ffd166]" /> : <Crown size={48} className="text-muted" />}
+            <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }} className={clsx('mx-auto mb-3 flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40')}>
+              {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
             </motion.div>
             <h2 className="font-display text-4xl neon-text">{title}</h2>
             <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
@@ -227,7 +228,7 @@ export function EndModal({ open, info, onRematch, rematchLabel, series }: { open
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
                   <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.25 }} className="flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
-                    <Trophy size={18} className="text-neon-gold" />
+                    <Medal id={a.id} size={40} />
                     <div>
                       <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
@@ -245,6 +246,12 @@ export function EndModal({ open, info, onRematch, rematchLabel, series }: { open
       )}
     </AnimatePresence>
   )
+}
+
+/** Medaglia di un obiettivo (immagine se c'è, altrimenti il trofeo). */
+export function Medal({ id, size = 40, locked }: { id: string; size?: number; locked?: boolean }) {
+  if (!MEDALS.has(id)) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-neon-gold'} />
+  return <img src={medalUrl(id)} alt="" width={size} height={size} loading="lazy" className={clsx('shrink-0', locked && 'opacity-40 grayscale')} />
 }
 
 export function CountUp({ to, className, duration = 1.2 }: { to: number; className?: string; duration?: number }) {

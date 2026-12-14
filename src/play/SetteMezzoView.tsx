@@ -117,7 +117,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       </TopBar>
 
       <LayoutGroup>
-        <div className="neon-table relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
+        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
           <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap font-tech text-[10px] tracking-widest text-muted/60">IL PARI VA AL BANCO · REALE PAGA DOPPIO</p>
           {cfg.seats.map((seat, p) => {
             if (p === viewer) return null

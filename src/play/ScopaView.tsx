@@ -125,7 +125,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       </TopBar>
 
       <LayoutGroup>
-        <div className="neon-table relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
+        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
           {cfg.seats.map((seat, p) => {
             if (p === viewer) return null
             const pos = relPos(p, viewer, n)

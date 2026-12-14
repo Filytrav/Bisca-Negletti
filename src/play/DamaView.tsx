@@ -293,6 +293,8 @@ const glowIf = (active: boolean) => (active ? 'shadow-[0_0_12px_currentColor]' :
 const PIECE_IMG = {
   cyan: `${import.meta.env.BASE_URL}pieces/pedina-ciano.webp`,
   pink: `${import.meta.env.BASE_URL}pieces/pedina-magenta.webp`,
+  cyanKing: `${import.meta.env.BASE_URL}pieces/dama-ciano.webp`,
+  pinkKing: `${import.meta.env.BASE_URL}pieces/dama-magenta.webp`,
 }
 
 function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: boolean }) {
@@ -303,27 +305,26 @@ function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: 
     <motion.div
       className="relative flex h-full w-full items-center justify-center rounded-full"
       style={{
-        background: `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
+        background: imgOk ? undefined : `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
         border: imgOk ? undefined : `3px solid ${c}`,
-        boxShadow: `0 0 ${selected ? 22 : 10}px ${c}${imgOk ? '' : `, inset 0 0 12px ${c}88`}`,
+        boxShadow: imgOk ? (selected ? `0 0 22px ${c}` : undefined) : `0 0 ${selected ? 22 : 10}px ${c}, inset 0 0 12px ${c}88`,
       }}
       animate={selected ? { scale: 1.12, y: -4 } : hint ? { scale: [1, 1.06, 1] } : { scale: 1, y: 0 }}
       transition={hint && !selected ? { repeat: Infinity, duration: 1 } : { type: 'spring', stiffness: 400, damping: 18 }}
     >
       {imgOk ? (
         <img
-          src={cyan ? PIECE_IMG.cyan : PIECE_IMG.pink}
+          src={Math.abs(v) === 2 ? (cyan ? PIECE_IMG.cyanKing : PIECE_IMG.pinkKing) : cyan ? PIECE_IMG.cyan : PIECE_IMG.pink}
           alt=""
           draggable={false}
           onError={() => setImgOk(false)}
-          className="absolute inset-0 h-full w-full scale-[1.18] rounded-full object-cover"
-          style={{ clipPath: 'circle(42%)' }}
+          className="absolute inset-[4%] h-[92%] w-[92%] object-contain drop-shadow-[0_3px_3px_rgb(0_0_0/0.6)]"
         />
       ) : (
         <div className="absolute inset-[22%] rounded-full border" style={{ borderColor: `${c}88` }} />
       )}
       <AnimatePresence>
-        {Math.abs(v) === 2 && (
+        {Math.abs(v) === 2 && !imgOk && (
           <motion.div
             className="absolute -top-[30%] z-10"
             initial={{ y: -40, opacity: 0, rotate: -40 }}
@@ -334,7 +335,7 @@ function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: 
           </motion.div>
         )}
       </AnimatePresence>
-      {Math.abs(v) === 2 && <span className="pointer-events-none absolute -inset-[3px] rounded-full border-2 border-neon-gold shadow-[0_0_10px_#ffd166]" />}
+      {Math.abs(v) === 2 && !imgOk && <span className="pointer-events-none absolute -inset-[3px] rounded-full border-2 border-neon-gold shadow-[0_0_10px_#ffd166]" />}
     </motion.div>
   )
 }

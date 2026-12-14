@@ -2,6 +2,7 @@ import { motion, type Variants } from 'motion/react'
 import { BookOpen, Settings, Trophy, User, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
+import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
@@ -150,11 +151,7 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
         aria-label={`Gioca a ${g.name}`}
       >
         <div className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
-          {id === 'briscola' && <BriscolaPreview />}
-          {id === 'scopa' && <ScopaPreview />}
-          {id === 'dama' && <DamaPreview />}
-          {id === 'tressette' && <TressettePreview />}
-          {id === 'settemezzo' && <SetteMezzoPreview />}
+          <CoverArt id={id} />
         </div>
         <div className="mt-4 flex items-end justify-between gap-2 px-1">
           <div>
@@ -213,6 +210,32 @@ function ScopaPreview() {
         </motion.div>
       ))}
     </div>
+  )
+}
+
+/** Copertina illustrata; se l'immagine manca resta l'anteprima animata. */
+function CoverArt({ id }: { id: GameId }) {
+  const [ok, setOk] = useState(true)
+  if (!ok)
+    return (
+      <>
+        {id === 'briscola' && <BriscolaPreview />}
+        {id === 'scopa' && <ScopaPreview />}
+        {id === 'dama' && <DamaPreview />}
+        {id === 'tressette' && <TressettePreview />}
+        {id === 'settemezzo' && <SetteMezzoPreview />}
+      </>
+    )
+  return (
+    <motion.img
+      src={coverUrl(id)}
+      alt=""
+      loading="lazy"
+      onError={() => setOk(false)}
+      className="absolute inset-0 h-full w-full object-cover"
+      variants={{ rest: { scale: 1 }, hover: { scale: 1.06 } }}
+      transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+    />
   )
 }
 
