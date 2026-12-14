@@ -145,8 +145,8 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
             )
           })}
 
-          {/* mazzo */}
-          {!hiding && (
+          {/* mazzo (nascosto mentre si scopre la mano: le carte della mano nuova non devono incrociarsi) */}
+          {!hiding && !shown && (
             <div className={clsx('absolute top-1/2 -translate-y-1/2', n === 2 ? 'left-[6%]' : 'left-1/2 -translate-x-1/2')} style={{ width: small, height: small * 1.6 }}>
               {s.deck.slice(0, 4).map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
