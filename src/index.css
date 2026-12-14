@@ -426,3 +426,12 @@ html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }
     margin-right: auto;
   }
 }
+
+/* ---- avatar "vivi": respirano piano e ogni tanto gli occhi si accendono ---- */
+.avatar-alive {
+  animation: avatarBreath var(--alive-dur, 5s) ease-in-out var(--alive-delay, 0s) infinite, avatarEyes calc(var(--alive-dur, 5s) * 1.7) linear var(--alive-delay, 0s) infinite;
+}
+@keyframes avatarBreath { 50% { transform: scale(1.035) translateY(-1px); } }
+@keyframes avatarEyes { 0%, 93%, 100% { filter: none; } 95% { filter: brightness(1.45) saturate(1.4); } 96.5% { filter: brightness(0.85); } }
+html.lite .avatar-alive { animation: none; }
+@media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }

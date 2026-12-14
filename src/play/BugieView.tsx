@@ -164,6 +164,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const table = shown ? shown.table : s.table
   const cardSize = useCardSize()
+  const tableRef = useRef<HTMLDivElement>(null)
   const W = Math.round(cardSize * (n > 4 ? 0.88 : 0.98))
   const hand = shown ? [] : s.hands[viewer]
   const meOut = s.lives[viewer] === 0 && !shown
@@ -172,6 +173,16 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const lastBy = shown ? shown.by : s.lastPlay?.by
   const pileCount = shown ? Math.max(lastCards.length, 3) : s.pile.length
   const under = Math.max(0, Math.min(5, pileCount - lastCards.length))
+  // le carte partono dal posto di chi le gioca
+  const from = (() => {
+    const t = tableRef.current
+    const w = t?.clientWidth ?? 360
+    const h = t?.clientHeight ?? 560
+    if (lastBy === undefined || lastBy === viewer) return { x: 0, y: h * 0.6 }
+    const k = others.indexOf(lastBy)
+    const spot = seatSpots(others.length)[k] ?? { x: 50, y: 0 }
+    return { x: ((spot.x - 50) / 100) * w, y: (spot.y / 100) * h + 40 - h * 0.42 }
+  })()
 
   return (
     <div className="relative z-10 flex h-dvh flex-col">
@@ -180,7 +191,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         <ScoreChip label="Gettoni" value={s.lives[viewer]} color="pink" />
       </TopBar>
 
-      <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
+      <div ref={tableRef} className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
         {/* avversari */}
         <div className="absolute inset-x-0 top-2 bottom-0">
           {others.map((p, k) => {
@@ -215,8 +226,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
                 <motion.div
                   key={`${s.round}-${c}`}
                   className="absolute"
-                  initial={{ y: lastBy === viewer ? 200 : -200, opacity: 0, rotate: 0 }}
-                  animate={{ y: 0, opacity: 1, rotate: 8 + i * 8, left: 16 + i * 18, top: 10 + i * 4 }}
+                  initial={{ x: from.x, y: from.y, opacity: 0, rotate: -30, scale: 0.6 }}
+                  animate={{ x: 0, y: 0, opacity: 1, scale: 1, rotate: 8 + i * 8, left: 16 + i * 18, top: 10 + i * 4 }}
                   exit={{ opacity: 0, scale: 0.6 }}
                   transition={{ type: 'spring', stiffness: 220, damping: 20 }}
                 >

@@ -63,17 +63,30 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
   return (
     <div className={clsx('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
       {active && (
-        <motion.span
-          className="absolute -inset-1.5 rounded-full"
-          style={{ border: `2px solid ${c}`, boxShadow: `0 0 14px ${c}` }}
-          animate={{ scale: [1, 1.12, 1], opacity: [1, 0.35, 1] }}
-          transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
-          aria-hidden
-        />
+        <>
+          {/* anello del turno: luce che gira attorno all'avatar */}
+          <motion.span
+            className="absolute -inset-[5px] rounded-full"
+            style={{ background: `conic-gradient(from 0deg, transparent 0deg, ${c} 90deg, #fff 120deg, ${c} 150deg, transparent 260deg)`, WebkitMask: 'radial-gradient(circle, transparent 62%, #000 64%)', mask: 'radial-gradient(circle, transparent 62%, #000 64%)', filter: `drop-shadow(0 0 6px ${c})` }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+            aria-hidden
+          />
+          <motion.span
+            className="absolute -inset-2 rounded-full"
+            style={{ boxShadow: `0 0 18px ${c}` }}
+            animate={{ opacity: [0.9, 0.3, 0.9] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden
+          />
+        </>
       )}
       <div
-        className={clsx('flex h-full w-full items-center justify-center overflow-hidden rounded-full font-display text-white', offline && 'opacity-40 grayscale')}
+        className={clsx('flex h-full w-full items-center justify-center overflow-hidden rounded-full font-display text-white', offline && 'opacity-40 grayscale', size >= 32 && !offline && 'avatar-alive')}
         style={{
+          // ognuno respira e "lampeggia" con il suo ritmo
+          ['--alive-dur' as string]: `${4 + (seedOf(name) % 5)}s`,
+          ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
           background: `radial-gradient(circle at 35% 30%, ${c}66, #0a0a1f 75%)`,
           border: `2px solid ${c}`,
           boxShadow: `0 0 10px ${c}88, inset 0 0 10px ${c}55`,
@@ -90,4 +103,11 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
       )}
     </div>
   )
+}
+
+/** numero stabile dal nome, per dare a ogni avatar un ritmo diverso */
+function seedOf(name: string) {
+  let h = 7
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return h
 }

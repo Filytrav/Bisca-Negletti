@@ -1,6 +1,7 @@
 import { motion, type Variants } from 'motion/react'
 import { BookOpen, Globe, KeyRound, Settings, Trophy, User } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
@@ -145,10 +146,21 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
   const navigate = useNavigate()
   const d = useDuration()
   const g = GAME_NAMES[id]
+  const coverRef = useRef<HTMLDivElement>(null)
+  const [zoom, setZoom] = useState<DOMRect | null>(null)
+  // la copertina si allarga fino a riempire lo schermo e diventa la pagina del gioco
+  const open = () => {
+    import('./GameSetup').catch(() => {}) // intanto scarica la pagina del gioco
+    const r = coverRef.current?.getBoundingClientRect()
+    if (!r || document.documentElement.classList.contains('lite')) return navigate(`/gioco/${id}`)
+    setZoom(r)
+    setTimeout(() => navigate(`/gioco/${id}`), d(420))
+  }
   return (
     <motion.div initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: d(0.4 + index * 0.12), type: 'spring', stiffness: 160, damping: 20 }} style={{ perspective: 900 }}>
       <motion.button
-        onClick={() => navigate(`/gioco/${id}`)}
+        onClick={open}
+        onPointerEnter={() => import('./GameSetup').catch(() => {})}
         className="group relative block w-full text-left"
         variants={cabinet}
         initial="rest"
@@ -159,7 +171,7 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
         transition={{ type: 'spring', stiffness: 260, damping: 18 }}
         aria-label={`Gioca a ${g.name}`}
       >
-        <div className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
+        <div ref={coverRef} className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
           <CoverArt id={id} />
         </div>
         <div className="mt-4 flex items-end justify-between gap-2 px-1">
@@ -170,6 +182,18 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
           <span className="whitespace-nowrap rounded-full border border-neon-pink/60 px-3 py-1 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
         </div>
       </motion.button>
+      {zoom &&
+        createPortal(
+          <motion.div
+            className="pointer-events-none fixed z-[60] overflow-hidden"
+            initial={{ left: zoom.left, top: zoom.top, width: zoom.width, height: zoom.height, borderRadius: 28 }}
+            animate={{ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 }}
+            transition={{ duration: d(0.42), ease: [0.65, 0, 0.35, 1] }}
+          >
+            <motion.img src={coverUrl(id)} alt="" className="h-full w-full object-cover" initial={{ filter: 'brightness(1) blur(0px)' }} animate={{ filter: 'brightness(0.35) blur(6px)' }} transition={{ duration: d(0.42) }} />
+          </motion.div>,
+          document.body,
+        )}
     </motion.div>
   )
 }

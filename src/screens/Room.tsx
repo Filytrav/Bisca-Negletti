@@ -352,13 +352,17 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
 
 function Reactions({ code, room }: { code: string; room: RoomT }) {
   const [open, setOpen] = useState(false)
-  const [bubbles, setBubbles] = useState<(Reaction & { key: number; name: string })[]>([])
+  const [bubbles, setBubbles] = useState<(Reaction & { key: number; name: string; at: { x: number; y: number } | null })[]>([])
   useEffect(
     () =>
       subscribeReactions(code, (r) => {
         const name = room.seats.find((s) => s?.uid === r.uid)?.name ?? ''
         const key = Math.random()
-        setBubbles((b) => [...b, { ...r, key, name }])
+        // la reazione esce dall'avatar di chi l'ha mandata, se è sul tavolo
+        const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
+        const rect = el?.getBoundingClientRect()
+        const at = rect ? { x: rect.left + Math.min(rect.width, 48) / 2, y: rect.top } : null
+        setBubbles((b) => [...b, { ...r, key, name, at }])
         setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), 2200)
       }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -366,9 +370,26 @@ function Reactions({ code, room }: { code: string; room: RoomT }) {
   )
   return (
     <>
+      <AnimatePresence>
+        {bubbles
+          .filter((b) => b.at)
+          .map((b) => (
+            <motion.div
+              key={b.key}
+              className="pointer-events-none fixed z-40"
+              style={{ left: b.at!.x, top: b.at!.y, marginLeft: -36, marginTop: -60 }}
+              initial={{ y: 30, opacity: 0, scale: 0.3, rotate: -15 }}
+              animate={{ y: [30, -10, -20], opacity: [0, 1, 1], scale: [0.3, 1.25, 1], rotate: [-15, 8, 0] }}
+              exit={{ y: -70, opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.6 }}
+            >
+              <ReactionIcon r={b.emoji} size={72} />
+            </motion.div>
+          ))}
+      </AnimatePresence>
       <div className="pointer-events-none fixed bottom-24 right-4 z-40 flex flex-col items-end gap-1">
         <AnimatePresence>
-          {bubbles.map((b) => (
+          {bubbles.filter((b) => !b.at).map((b) => (
             <motion.div key={b.key} className="flex items-center gap-1 rounded-full bg-night-900/80 px-2 py-1 text-sm" initial={{ y: 30, opacity: 0, scale: 0.5 }} animate={{ y: -40, opacity: 1, scale: 1.2 }} exit={{ y: -90, opacity: 0 }} transition={{ duration: 1.1 }}>
               <ReactionIcon r={b.emoji} size={64} />
               <span className="text-xs text-muted">{b.name}</span>

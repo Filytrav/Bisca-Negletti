@@ -56,7 +56,7 @@ export function useFlash(key: unknown, ms = 900) {
 export function PlayerTag({ seat, active, info, align = 'center', offline }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean }) {
   const ch = useCheer(seat)
   return (
-    <div className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
+    <div data-player-tag data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
       <motion.div
         key={ch.n}
         className="relative"
@@ -65,6 +65,22 @@ export function PlayerTag({ seat, active, info, align = 'center', offline }: { s
         transition={{ duration: 0.7 }}
       >
         <Avatar name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+        {/* chi sta pensando (bot o amico online): puntini che saltellano */}
+        <AnimatePresence>
+          {active && seat.kind !== 'human' && (
+            <motion.span
+              className="pointer-events-none absolute -right-3 -top-2 flex gap-0.5 rounded-full border border-neon-blue/50 bg-night-950/90 px-1.5 py-1"
+              initial={{ scale: 0, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0, opacity: 0 }}
+              aria-hidden
+            >
+              {[0, 1, 2].map((i) => (
+                <motion.i key={i} className="block h-1 w-1 rounded-full bg-neon-cyan" animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.12 }} />
+              ))}
+            </motion.span>
+          )}
+        </AnimatePresence>
         {ch.n > 0 && ch.kind === 'good' && (
           <motion.span className="pointer-events-none absolute -right-1 -top-2 text-lg" initial={{ opacity: 1, y: 0, scale: 0.5 }} animate={{ opacity: 0, y: -26, scale: 1.3 }} transition={{ duration: 1 }} aria-hidden>
             ✨
@@ -489,5 +505,44 @@ export function Shout({ text = 'BUGIARDO!', className }: { text?: string; classN
       {text}
       <span className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-neon-pink bg-night-950" />
     </motion.div>
+  )
+}
+
+/**
+ * Luce di scena: un cono di luce morbido che segue il giocatore di turno, ovunque sia seduto.
+ * Si posiziona da solo cercando l'etichetta attiva sul tavolo.
+ */
+export function TableSpotlight() {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  useEffect(() => {
+    let last = ''
+    const t = setInterval(() => {
+      const el = document.querySelector('[data-player-tag][data-active="true"]') as HTMLElement | null
+      if (!el) {
+        if (last) setPos(null)
+        last = ''
+        return
+      }
+      const r = el.getBoundingClientRect()
+      const key = `${Math.round(r.left)},${Math.round(r.top)}`
+      if (key === last) return
+      last = key
+      setPos({ x: r.left + r.width / 2, y: r.top + Math.min(r.height, 60) / 2 })
+    }, 250)
+    return () => clearInterval(t)
+  }, [])
+  return (
+    <AnimatePresence>
+      {pos && (
+        <motion.div
+          className="pointer-events-none fixed z-[11] h-[340px] w-[340px] rounded-full mix-blend-screen"
+          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, rgb(63 240 255 / 0.22), rgb(155 48 255 / 0.1) 40%, transparent 70%)' }}
+          initial={{ opacity: 0, left: pos.x, top: pos.y }}
+          animate={{ opacity: 1, left: pos.x, top: pos.y }}
+          exit={{ opacity: 0 }}
+          transition={{ type: 'spring', stiffness: 90, damping: 18 }}
+        />
+      )}
+    </AnimatePresence>
   )
 }

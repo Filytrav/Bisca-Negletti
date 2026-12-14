@@ -12,7 +12,9 @@ import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
-const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
+const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26 }
+/** ultima mano: tutto rallenta, come al cinema */
+const SLOW = { type: 'spring' as const, stiffness: 70, damping: 18 }
 
 /** "3 e 2/3" a partire dai terzi */
 export const fmtThirds = (t: number) => {
@@ -24,6 +26,7 @@ export const fmtThirds = (t: number) => {
 export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<TressetteState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
+  const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
   const small = Math.round(W * 0.6)

@@ -1,7 +1,8 @@
+import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
 import { BookOpen, Bot, Globe, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
@@ -21,6 +22,16 @@ export default function GameSetup() {
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = avatarId(useSettings((s) => s.avatar))
   const [mode, setMode] = useState<Mode>('bot')
+  // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL
+    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
+    if (gameId === 'dama' || gameId === 'forza4') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
+    const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi')
+      loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
+    return () => void imgs.length
+  }, [gameId])
   const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(2)
   const [giri, setGiri] = useState(3)
   const [tTarget, setTTarget] = useState(21)
