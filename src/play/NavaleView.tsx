@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Shuffle } from 'lucide-react'
+import { RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
@@ -29,7 +29,7 @@ function useShipImage(size: number) {
 }
 
 /** una nave sopra le caselle che occupa */
-function Ship({ cells, sunk, color }: { cells: number[]; sunk?: boolean; color: string }) {
+function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?: boolean; color: string; ghost?: 'ok' | 'bad'; selected?: boolean }) {
   const sorted = cells.slice().sort((a, b) => a - b)
   const horiz = sorted.length > 1 && sorted[1] - sorted[0] === 1
   const a = sorted[0]
@@ -40,8 +40,9 @@ function Ship({ cells, sunk, color }: { cells: number[]; sunk?: boolean; color: 
       className="pointer-events-none absolute p-[1.2%]"
       style={{ left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? len * 10 : 10}%`, height: `${horiz ? 10 : len * 10}%` }}
       initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: 1, opacity: 1 }}
+      animate={{ scale: selected ? 1.06 : 1, opacity: ghost ? 0.75 : 1 }}
     >
+      {(ghost || selected) && <div className={clsx('absolute inset-0 rounded-lg border-2', ghost === 'bad' ? 'border-red-500 bg-red-500/25' : 'border-neon-gold bg-neon-gold/15')} />}
       {img ? (
         // disegno orizzontale: per le navi verticali lo giro di 90°
         <div className="relative h-full w-full">
@@ -119,6 +120,86 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   // schieramento: flotta proposta, si può rimescolare
   const [draft, setDraft] = useState(() => randomFleet(createRng((cfg.seed ^ (viewer * 7919)) >>> 0)))
   const placing = s.phase === 'place' && myTurn && !s.ships[viewer]
+  const [sel, setSel] = useState<number | null>(null)
+  const [drag, setDrag] = useState<{ k: number; off: number; start: number; moved: boolean; preview: number[] | null } | null>(null)
+  const [shake, setShake] = useState(0)
+  const editRef = useRef<HTMLDivElement>(null)
+  const isHoriz = (cells: number[]) => cells.length > 1 && Math.abs(cells[1] - cells[0]) === 1
+  const shipAt = (cells: number[], anchor: number, horiz: boolean) => {
+    const r = Math.floor(anchor / N)
+    const c = anchor % N
+    const len = cells.length
+    if (r < 0 || c < 0 || (horiz ? c + len > N : r + len > N) || r >= N) return null
+    return Array.from({ length: len }, (_, i) => (horiz ? anchor + i : anchor + i * N))
+  }
+  const fits = (k: number, cells: number[] | null) => !!cells && !draft.some((o, j) => j !== k && o.some((x) => cells.includes(x)))
+  const cellFrom = (e: React.PointerEvent) => {
+    const r = editRef.current!.getBoundingClientRect()
+    const cx = Math.floor(((e.clientX - r.left) / r.width) * N)
+    const cy = Math.floor(((e.clientY - r.top) / r.height) * N)
+    return { cx, cy, ok: cx >= 0 && cy >= 0 && cx < N && cy < N }
+  }
+  const setShip = (k: number, cells: number[]) => setDraft((d) => d.map((o, j) => (j === k ? cells : o)))
+  const rotate = (k: number) => {
+    const cells = draft[k].slice().sort((a, b) => a - b)
+    const horiz = !isHoriz(cells)
+    // prova a ruotare sul posto, se non ci sta sposta un po' indietro
+    for (let back = 0; back < cells.length; back++) {
+      const a = horiz ? cells[0] - back : cells[0] - back * N
+      if (a < 0 || (horiz && Math.floor(a / N) !== Math.floor(cells[0] / N))) break
+      const cand = shipAt(cells, a, horiz)
+      if (fits(k, cand)) { setShip(k, cand!); sfx('card'); return }
+    }
+    setShake((x) => x + 1)
+    vibrate(30)
+  }
+  const onDown = (e: React.PointerEvent) => {
+    const { cx, cy, ok } = cellFrom(e)
+    if (!ok) return
+    const cell = cy * N + cx
+    const k = draft.findIndex((o) => o.includes(cell))
+    if (k < 0) {
+      // tocco su acqua con una nave selezionata: la sposto lì
+      if (sel !== null) {
+        const cells = draft[sel].slice().sort((a, b) => a - b)
+        const cand = shipAt(cells, cell, isHoriz(cells))
+        if (fits(sel, cand)) { setShip(sel, cand!); sfx('card') } else { setShake((x) => x + 1); vibrate(30) }
+      }
+      return
+    }
+    const sorted = draft[k].slice().sort((a, b) => a - b)
+    ;(e.target as HTMLElement).setPointerCapture(e.pointerId)
+    setDrag({ k, off: sorted.indexOf(cell), start: cell, moved: false, preview: null })
+  }
+  const onMove = (e: React.PointerEvent) => {
+    if (!drag) return
+    const { cx, cy } = cellFrom(e)
+    const cell = Math.max(0, Math.min(N - 1, cy)) * N + Math.max(0, Math.min(N - 1, cx))
+    if (cell === drag.start && !drag.moved) return
+    const sorted = draft[drag.k].slice().sort((a, b) => a - b)
+    const horiz = isHoriz(sorted)
+    const r = Math.floor(cell / N) - (horiz ? 0 : drag.off)
+    const c = (cell % N) - (horiz ? drag.off : 0)
+    const rr = Math.max(0, Math.min(N - (horiz ? 1 : sorted.length), r))
+    const cc = Math.max(0, Math.min(N - (horiz ? sorted.length : 1), c))
+    setDrag({ ...drag, moved: true, preview: shipAt(sorted, rr * N + cc, horiz) })
+  }
+  const onUp = () => {
+    if (!drag) return
+    if (!drag.moved) {
+      // tocco: la prima volta seleziona, la seconda ruota
+      if (sel === drag.k) rotate(drag.k)
+      else setSel(drag.k)
+    } else if (drag.preview && fits(drag.k, drag.preview)) {
+      setShip(drag.k, drag.preview)
+      setSel(drag.k)
+      sfx('card')
+    } else {
+      setShake((x) => x + 1)
+      vibrate(30)
+    }
+    setDrag(null)
+  }
 
   // effetti del colpo appena sparato
   const [stamp, setStamp] = useState<{ text: string; color: 'gold' | 'pink' | 'blue' } | null>(null)
@@ -196,14 +277,24 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       </TopBar>
 
       {s.phase === 'place' ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-4 p-3">
+        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
           <p className="font-display text-xl neon-text">{placing ? 'Schiera la tua flotta' : `${cfg.seats[m.current].name} schiera la flotta…`}</p>
           {placing && (
             <>
-              {grid(true, draft.map((cells, k) => <Ship key={`${k}-${cells.join()}`} cells={cells} color="#3ff0ff" />))}
-              <p className="text-center text-xs text-muted">Portaerei 5 · Corazzata 4 · due Incrociatori 3 · Cacciatorpediniere 2</p>
-              <div className="flex gap-3">
-                <Button variant="ghost" icon={<Shuffle size={16} />} onClick={() => setDraft(randomFleet(createRng(Math.floor(Math.random() * 1e9))))}>Rimescola</Button>
+              <motion.div key={shake} animate={shake ? { x: [0, -8, 8, -5, 5, 0] } : {}} transition={{ duration: 0.35 }}>
+                {grid(
+                  true,
+                  <>
+                    {draft.map((cells, k) => (drag?.k === k && drag.preview ? null : <Ship key={k} cells={cells} color="#3ff0ff" selected={sel === k} />))}
+                    {drag?.preview && <Ship key={`g${drag.k}`} cells={drag.preview} color="#3ff0ff" ghost={fits(drag.k, drag.preview) ? 'ok' : 'bad'} />}
+                    <div ref={editRef} className="absolute inset-0 touch-none" onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={() => setDrag(null)} />
+                  </>,
+                )}
+              </motion.div>
+              <p className="max-w-sm text-center text-xs text-muted">Trascina le navi dove vuoi · tocca una nave per selezionarla, toccala di nuovo per ruotarla</p>
+              <div className="flex flex-wrap justify-center gap-3">
+                <Button variant="ghost" icon={<Shuffle size={16} />} onClick={() => { setSel(null); setDraft(randomFleet(createRng(Math.floor(Math.random() * 1e9)))) }}>Rimescola</Button>
+                {sel !== null && <Button variant="ghost" icon={<RotateCw size={16} />} onClick={() => rotate(sel)}>Ruota</Button>}
                 <Button onClick={() => m.submit({ t: 'place', ships: draft })}>Pronto!</Button>
               </div>
             </>

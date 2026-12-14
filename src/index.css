@@ -437,7 +437,7 @@ html.lite .avatar-alive { animation: none; }
 @media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }
 
 /* ---- Battaglia navale: mare a onde e griglia ---- */
-.navale-sea { background: radial-gradient(ellipse at 50% 30%, #0e3a66, #061a33 70%); border: 2px solid var(--color-neon-blue); box-shadow: 0 0 24px rgb(47 123 255 / 0.4), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+.navale-sea { background: url('/art/tables/mare.webp') center / cover, radial-gradient(ellipse at 50% 30%, #0e3a66, #061a33 70%); border: 2px solid var(--color-neon-blue); box-shadow: 0 0 24px rgb(47 123 255 / 0.4), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
 .navale-sea::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgb(63 240 255 / 0.05) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }
 .navale-grid { background-image: linear-gradient(rgb(63 240 255 / 0.18) 1px, transparent 1px), linear-gradient(90deg, rgb(63 240 255 / 0.18) 1px, transparent 1px); background-size: 10% 10%; border: 1px solid rgb(63 240 255 / 0.25); }
 @keyframes navaleWaves { to { background-position: 88px 0; } }

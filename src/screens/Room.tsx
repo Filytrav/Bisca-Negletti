@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Play as PlayIcon, Share2, SmilePlus, UserX, Globe } from 'lucide-react'
+import { Bot, Copy, Crown, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -11,21 +11,15 @@ import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
 import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
 import { toResult, type TourResult } from '../core/tournament'
-import { STICKERS, stickerUrl } from '../core/art'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { ReactionDock, ReactionIcon } from '../play/ReactionDock'
 import { Panel, Screen } from '../ui/Screen'
 
-const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
-
-function ReactionIcon({ r, size }: { r: string; size: number }) {
-  if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
-  return <span style={{ fontSize: size * 0.7 }}>{r}</span>
-}
 const BOT_REPLACE_MS = 60_000
 
 export default function Room() {
@@ -327,7 +321,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
           viewer={mySeat}
           onNext={isHost && next < tour.seq.length ? () => startTourMatch(room.code, next, { ...tour.seq[next], opts: tour.seq[next].opts ?? {} }) : undefined}
         />
-        <Reactions code={room.code} room={room} />
+        <Reactions code={room.code} room={room} uid={uid} />
       </>
     )
   }
@@ -345,12 +339,12 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         onRematch={isHost ? () => (tour ? showTourBoard(room.code) : rematchRoom(room.code)) : undefined}
       />
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} />}
-      <Reactions code={room.code} room={room} />
+      <Reactions code={room.code} room={room} uid={uid} />
     </>
   )
 }
 
-function Reactions({ code, room }: { code: string; room: RoomT }) {
+function Reactions({ code, room, uid }: { code: string; room: RoomT; uid: string | null }) {
   const [open, setOpen] = useState(false)
   const [bubbles, setBubbles] = useState<(Reaction & { key: number; name: string; at: { x: number; y: number } | null })[]>([])
   useEffect(
@@ -397,31 +391,8 @@ function Reactions({ code, room }: { code: string; room: RoomT }) {
           ))}
         </AnimatePresence>
       </div>
-      <div className="fixed bottom-4 right-4 z-40 flex flex-col items-end gap-2">
-        <div className="grid grid-cols-4 gap-1">
-        <AnimatePresence>
-          {open &&
-            REACTIONS.map((e, i) => (
-              <motion.button
-                key={e}
-                initial={{ opacity: 0, x: 20 }}
-                animate={{ opacity: 1, x: 0, transition: { delay: i * 0.03 } }}
-                exit={{ opacity: 0, x: 20 }}
-                onClick={() => {
-                  sendReaction(code, e)
-                  setOpen(false)
-                }}
-                className="rounded-2xl bg-night-900/90 p-1 hover:scale-110"
-              >
-                <ReactionIcon r={e} size={44} />
-              </motion.button>
-            ))}
-        </AnimatePresence>
-        </div>
-        <button onClick={() => setOpen(!open)} aria-label="Reazioni" className="rounded-full border border-neon-pink/60 bg-night-900/90 p-2.5 text-neon-pink shadow-[var(--shadow-neon-pink)]">
-          <SmilePlus size={20} />
-        </button>
-      </div>
+      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e)} />
     </>
   )
 }
+
