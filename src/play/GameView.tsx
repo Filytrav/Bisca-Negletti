@@ -15,6 +15,8 @@ export interface GameViewProps {
   offline?: number[]
   /** serie al meglio di N, gestita da GameView */
   series?: SeriesInfo | null
+  /** testo del pulsante a fine partita al posto di "Rivincita" (es. nel torneo) */
+  nextLabel?: string
 }
 
 const VIEWS = {

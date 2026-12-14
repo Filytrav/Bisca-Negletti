@@ -42,6 +42,8 @@ export default function Home() {
 
       <Hero />
 
+      <TournamentBanner />
+
       <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
         {GAMES.map((g, i) => (
           <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
@@ -56,6 +58,37 @@ export default function Home() {
       <NicknameModal open={askName} onClose={() => setAskName(false)} />
       <JoinModal open={join} onClose={() => setJoin(false)} />
     </Screen>
+  )
+}
+
+function TournamentBanner() {
+  const navigate = useNavigate()
+  const d = useDuration()
+  return (
+    <motion.button
+      onClick={() => navigate('/torneo')}
+      className="neon-panel neon-panel-pink group relative mb-10 flex w-full items-center gap-4 overflow-hidden rounded-3xl p-5 text-left"
+      initial={{ opacity: 0, y: 20 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: d(0.35) }}
+      whileHover={{ y: -4 }}
+      whileTap={{ scale: 0.98 }}
+      aria-label="Torneo dei Negletti"
+    >
+      <motion.div className="relative h-16 w-24 shrink-0" variants={{}}>
+        {(['B1', 'D7', 'C3'] as const).map((c, i) => (
+          <motion.div key={c} className="absolute top-0" style={{ left: i * 18 }} animate={{ rotate: [(i - 1) * 10, (i - 1) * 16, (i - 1) * 10] }} transition={{ duration: 3, repeat: Infinity, delay: i * 0.2 }}>
+            <CardView card={c} width={40} />
+          </motion.div>
+        ))}
+      </motion.div>
+      <div className="min-w-0 flex-1">
+        <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Novità</p>
+        <h2 className="font-display text-2xl text-text">Torneo dei Negletti</h2>
+        <p className="text-sm text-muted">Più giochi, una sfida sola. Chi vince è il Re della Bisca.</p>
+      </div>
+      <Trophy size={30} className="shrink-0 text-neon-gold drop-shadow-[0_0_10px_#ffd166] transition group-hover:scale-110" />
+    </motion.button>
   )
 }
 

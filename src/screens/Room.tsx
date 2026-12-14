@@ -9,8 +9,10 @@ import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
-import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, sendReaction, setSeat, shareLink, startRoom, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
+import { TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -108,7 +110,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [room.seats])
 
   const share = async () => {
-    const text = `Vieni a giocare a ${GAME_NAMES[room.game].name} nella Bisca dei Negletti! Codice ${room.code}`
+    const text = `Vieni a giocare ${room.tour ? 'un torneo' : `a ${GAME_NAMES[room.game].name}`} nella Bisca dei Negletti! Codice ${room.code}`
     if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)
@@ -118,7 +120,12 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }
 
   return (
-    <Screen title={GAME_NAMES[room.game].name} back="/">
+    <Screen title={room.tour ? 'Torneo dei Negletti' : GAME_NAMES[room.game].name} back="/">
+      {room.tour && (
+        <p className="-mt-4 mb-4 text-sm text-muted">
+          Scaletta: {room.tour.seq.map((m) => GAME_NAMES[m.game].classic).join(' · ')}
+        </p>
+      )}
       <Panel pink className="text-center">
         <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
         <motion.p className="my-2 font-tech text-5xl tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
@@ -222,12 +229,21 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     [room.seed, JSON.stringify(room.seats), isHost, uid],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
+  const tour = room.tour
+  const tourResults: (TourResult | null)[] = tour
+    ? tour.seq.map((_, i) => {
+        const r = tour.results?.[i]
+        return r ? { winner: r.winner ?? null, scores: r.scores ?? [0, 0], bonus: !!r.bonus } : null
+      })
+    : []
 
   useEffect(() => setElo(null), [room.seed])
 
   const onOver = (result: GameResult, viewerTeam: number) => {
     if (recordedSeed.current === room.seed) return
     recordedSeed.current = room.seed
+    // torneo: il risultato lo salva l'host, uguale per tutti
+    if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result)).catch(console.error)
     const n = room.n
     const opponents = room.seats
       .map((s, i) => ({ s, i }))
@@ -258,15 +274,32 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     return () => clearInterval(t)
   }, [isHost, offline, room.code, room.seats])
 
+  if (tour && tour.phase === 'board') {
+    const next = tourResults.filter(Boolean).length
+    return (
+      <>
+        <TournamentBoard
+          seq={tour.seq.map((m) => ({ ...m, opts: m.opts ?? {} }))}
+          results={tourResults}
+          players={room.seats.map((s, i) => ({ name: s?.name ?? `Giocatore ${i + 1}`, avatar: s?.avatar ?? (s?.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined), bot: s?.kind === 'bot' }))}
+          viewer={mySeat}
+          onNext={isHost && next < tour.seq.length ? () => startTourMatch(room.code, next, { ...tour.seq[next], opts: tour.seq[next].opts ?? {} }) : undefined}
+        />
+        <Reactions code={room.code} room={room} />
+      </>
+    )
+  }
+
   return (
     <>
       <GameView
         cfg={cfg}
+        nextLabel={tour ? 'Tabellone' : undefined}
         remoteMoves={remoteMoves}
         elo={elo}
         onOver={onOver}
         offline={offline}
-        onRematch={isHost ? () => rematchRoom(room.code) : undefined}
+        onRematch={isHost ? () => (tour ? showTourBoard(room.code) : rematchRoom(room.code)) : undefined}
       />
       <Reactions code={room.code} room={room} />
     </>

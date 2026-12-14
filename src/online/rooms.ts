@@ -1,6 +1,7 @@
 import { get, onDisconnect, onValue, push, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
+import type { TourMatch, TourResult } from '../core/tournament'
 import { randomSeed } from '../core/rng'
 import { ensureUser, getRtdb } from './firebase'
 
@@ -25,6 +26,16 @@ export interface Room {
   moves: { m: string; by: string }[]
   presence: Record<string, boolean>
   rematch?: number
+  /** torneo uno contro uno: scaletta, partita corrente, risultati (scritti dall'host) */
+  tour?: RoomTour
+}
+
+export interface RoomTour {
+  seq: TourMatch[]
+  idx: number
+  /** board = tabellone tra una partita e l'altra */
+  phase: 'board' | 'match'
+  results?: Record<number, TourResult>
 }
 
 const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -34,7 +45,7 @@ const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path
 
 const LAST_ROOM = 'bisca-negletti:lastRoom'
 
-export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string) {
+export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>) {
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
@@ -45,7 +56,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
       if (cur) return // codice già usato
       const seats: Record<number, RoomSeat | null> = {}
       seats[0] = { kind: 'human', name, uid: user.uid, ...(avatar ? { avatar } : {}) }
-      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp() }
+      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp(), ...(extra ?? {}) }
     })
     if (res.committed) {
       localStorage.setItem(LAST_ROOM, code)
@@ -91,6 +102,13 @@ export const setSeat = (code: string, i: number, seat: RoomSeat | null) => set(r
 export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed() })
+/** Torneo: l'host salva il risultato della partita appena finita. */
+export const saveTourResult = (code: string, idx: number, r: TourResult) => set(roomRef(code, `/tour/results/${idx}`), r)
+/** Torneo: torna al tabellone (tutti lo vedono). */
+export const showTourBoard = (code: string) => set(roomRef(code, '/tour/phase'), 'board')
+/** Torneo: fa partire la partita numero idx della scaletta. */
+export const startTourMatch = (code: string, idx: number, m: TourMatch) =>
+  update(roomRef(code), { game: m.game, opts: m.opts, seed: randomSeed(), moves: null, status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
 export const leaveSeat = async (code: string, i: number) => remove(roomRef(code, `/seats/${i}`))
 
 /** Scrive la mossa numero `index` solo se nessuno l'ha già scritta (le regole lo impongono). */

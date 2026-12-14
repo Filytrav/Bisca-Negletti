@@ -13,7 +13,7 @@ import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
-export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<ScopaState, ScopaMove>(cfg, remoteMoves)
   const s = m.state
   const n = s.n
@@ -250,7 +250,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

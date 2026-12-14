@@ -37,7 +37,7 @@ function usePieces(s: DamaState) {
 
 const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
 
-export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   // orologio (solo partite offline): minuti a testa, chi arriva a zero perde
   const clockMs = Number(cfg.opts?.clock ?? 0) * 60_000
   const [left, setLeft] = useState([clockMs, clockMs])
@@ -247,7 +247,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       </div>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

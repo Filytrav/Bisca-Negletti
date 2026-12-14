@@ -14,7 +14,7 @@ import type { GameViewProps } from './GameView'
 
 const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
 
-export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<SetteMezzoState, SMove>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const n = s.n
@@ -203,7 +203,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, reale: gotReale.current }, elo }} onRematch={onRematch} series={series} />
+      <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, reale: gotReale.current }, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

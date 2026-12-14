@@ -13,7 +13,7 @@ import type { GameViewProps } from './GameView'
 
 const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
 
-export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<BriscolaState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const n = s.n
@@ -199,7 +199,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
 
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} series={series} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
       <span className="sr-only" aria-live="polite">
         {s.lastTrick ? `Presa di ${cfg.seats[s.lastTrick.winner].name}, ${cardPoints(s.lastTrick.cards.map((c) => c.card))} punti` : ''}
       </span>

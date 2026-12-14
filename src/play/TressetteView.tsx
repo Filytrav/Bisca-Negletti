@@ -21,7 +21,7 @@ export const fmtThirds = (t: number) => {
   return rest ? `${whole ? `${whole} e ` : ''}${rest}/3` : String(whole)
 }
 
-export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series }: GameViewProps) {
+export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<TressetteState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const n = s.n
@@ -238,7 +238,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, bestRound: bestRound.current }, elo }} onRematch={onRematch} series={series} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, bestRound: bestRound.current }, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

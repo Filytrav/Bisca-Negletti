@@ -21,6 +21,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'streak-10', title: 'Inarrestabile', text: 'Vinci 10 partite di fila' },
   { id: 'prof', title: 'Bocciato il Professore', text: 'Batti il bot difficile' },
   { id: 'online', title: 'La crew è servita', text: 'Vinci una partita online' },
+  { id: 'torneo', title: 'Re della Bisca', text: 'Vinci un torneo' },
   { id: 'reale', title: 'Sette e mezzo reale', text: 'Fai 7½ con due carte a Sette e mezzo' },
   { id: 'napoli', title: 'Smazzata perfetta', text: 'Fai almeno 9 punti in una smazzata a Tressette' },
 ]
@@ -56,12 +57,15 @@ export interface StatsSnapshot {
   totalSettebelli: number
   bestCapture: number
   unlocked: Record<string, number>
+  tournamentsWon?: number
 }
 
 interface StatsState extends StatsSnapshot {
   /** statistiche degli altri dispositivi dello stesso account, per id dispositivo */
   remote: Record<string, StatsSnapshot>
   record: (m: MatchSummary) => Achievement[]
+  /** fine torneo: restituisce gli obiettivi sbloccati */
+  recordTournament: (won: boolean) => Achievement[]
 }
 
 export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
@@ -71,6 +75,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   totalSettebelli: s.totalSettebelli,
   bestCapture: s.bestCapture,
   unlocked: s.unlocked,
+  tournamentsWon: s.tournamentsWon ?? 0,
 })
 
 
@@ -90,6 +95,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
     totalSettebelli: sum(all.map((x) => x.totalSettebelli ?? 0)),
     bestCapture: Math.max(...all.map((x) => x.bestCapture ?? 0)),
     unlocked: Object.assign({}, ...all.map((x) => x.unlocked ?? {})),
+    tournamentsWon: sum(all.map((x) => x.tournamentsWon ?? 0)),
   }
 }
 const sum = (a: number[]) => a.reduce((t, v) => t + v, 0)
@@ -106,6 +112,14 @@ export const useStats = create<StatsState>()(
       bestCapture: 0,
       unlocked: {},
       remote: {},
+      tournamentsWon: 0,
+      recordTournament(won) {
+        if (!won) return []
+        const s = get()
+        const first = !totalsOf(s).unlocked.torneo
+        set({ tournamentsWon: (s.tournamentsWon ?? 0) + 1, unlocked: first ? { ...s.unlocked, torneo: Date.now() } : s.unlocked })
+        return first ? ACHIEVEMENTS.filter((a) => a.id === 'torneo') : []
+      },
       record(m) {
         const s = get()
         const g = { ...(s.games[m.game] ?? empty()) }
@@ -149,6 +163,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, ...rest }) => rest },
   ),
 )
