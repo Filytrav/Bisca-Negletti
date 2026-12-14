@@ -27,7 +27,7 @@ export interface DeckManifest {
 }
 
 const BASE = `${import.meta.env.BASE_URL}decks/`
-const BUILTIN: DeckManifest = { id: 'negletti', name: 'Negletti', faces: 'builtin', back: 'back.png', credits: 'Disegnato per la Bisca dei Negletti' }
+const BUILTIN: DeckManifest = { id: 'negletti', name: 'Negletti', faces: 'builtin', back: 'back-illustrato.webp', credits: 'Disegnato per la Bisca dei Negletti' }
 // mazzo neon originale, non elencato al momento
 export const BUILTIN_NEON: DeckManifest = { id: 'neon', name: 'Neon', faces: 'builtin-neon', credits: 'Disegnato per la Bisca dei Negletti' }
 

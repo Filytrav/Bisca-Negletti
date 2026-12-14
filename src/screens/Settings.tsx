@@ -34,8 +34,8 @@ export default function SettingsScreen() {
 
         <Panel>
           <h2 className="mb-4 font-display text-xl">Retro delle carte</h2>
-          <div className="flex gap-3">
-            {([['negletti', 'Negletti'], ['neon', 'Neon'], ['deck', 'Del mazzo']] as [CardBack, string][]).map(([id, label]) => (
+          <div className="flex flex-wrap gap-3">
+            {([['negletti', 'Negletti'], ['logo', 'Logo'], ['neon', 'Neon'], ['deck', 'Del mazzo']] as [CardBack, string][]).map(([id, label]) => (
               <button key={id} onClick={() => s.set({ cardBack: id })} aria-pressed={s.cardBack === id} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === id ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40 hover:bg-night-950/70')}>
                 <CardView faceUp={false} back={id} width={64} />
                 <span className="text-xs font-medium">{label}</span>

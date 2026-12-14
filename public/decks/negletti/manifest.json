@@ -2,10 +2,24 @@
   "id": "negletti",
   "name": "Negletti",
   "credits": "Disegnato per la Bisca dei Negletti",
-  "back": "back.png",
+  "back": "back-illustrato.webp",
   "faces": "builtin",
   "art": {
     "C8": "art/C8.webp",
-    "C9": "art/C9.webp"
+    "C9": "art/C9.webp",
+    "C10": "art/C10.webp",
+    "D8": "art/D8.webp",
+    "D9": "art/D9.webp",
+    "D10": "art/D10.webp",
+    "S8": "art/S8.webp",
+    "S9": "art/S9.webp",
+    "S10": "art/S10.webp",
+    "B8": "art/B8.webp",
+    "B9": "art/B9.webp",
+    "B10": "art/B10.webp",
+    "C1": "art/C1.webp",
+    "D1": "art/D1.webp",
+    "B1": "art/B1.webp",
+    "S1": "art/S1.webp"
   }
 }

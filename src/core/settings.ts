@@ -8,8 +8,8 @@ export type CardStyleSetting = 'pop' | 'retro'
 export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
-/** neon = retro disegnato dal codice, negletti = logo del Discord, deck = retro del mazzo scelto */
-export type CardBack = 'neon' | 'negletti' | 'deck'
+/** negletti = retro illustrato, logo = logo del Discord, neon = disegnato dal codice, deck = retro del mazzo scelto */
+export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck'
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 

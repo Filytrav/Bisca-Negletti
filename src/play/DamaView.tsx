@@ -228,29 +228,51 @@ function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['
   )
 }
 
+const PIECE_IMG = {
+  cyan: `${import.meta.env.BASE_URL}pieces/pedina-ciano.webp`,
+  pink: `${import.meta.env.BASE_URL}pieces/pedina-magenta.webp`,
+}
+
 function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: boolean }) {
   const cyan = v > 0
   const c = cyan ? '#3ff0ff' : '#ff2bd6'
+  const [imgOk, setImgOk] = useState(true)
   return (
     <motion.div
       className="relative flex h-full w-full items-center justify-center rounded-full"
       style={{
         background: `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
-        border: `3px solid ${c}`,
-        boxShadow: `0 0 ${selected ? 22 : 10}px ${c}, inset 0 0 12px ${c}88`,
+        border: imgOk ? undefined : `3px solid ${c}`,
+        boxShadow: `0 0 ${selected ? 22 : 10}px ${c}${imgOk ? '' : `, inset 0 0 12px ${c}88`}`,
       }}
       animate={selected ? { scale: 1.12, y: -4 } : hint ? { scale: [1, 1.06, 1] } : { scale: 1, y: 0 }}
       transition={hint && !selected ? { repeat: Infinity, duration: 1 } : { type: 'spring', stiffness: 400, damping: 18 }}
     >
-      <div className="absolute inset-[22%] rounded-full border" style={{ borderColor: `${c}88` }} />
+      {imgOk ? (
+        <img
+          src={cyan ? PIECE_IMG.cyan : PIECE_IMG.pink}
+          alt=""
+          draggable={false}
+          onError={() => setImgOk(false)}
+          className="absolute inset-0 h-full w-full scale-[1.18] rounded-full object-cover"
+          style={{ clipPath: 'circle(42%)' }}
+        />
+      ) : (
+        <div className="absolute inset-[22%] rounded-full border" style={{ borderColor: `${c}88` }} />
+      )}
       <AnimatePresence>
         {Math.abs(v) === 2 && (
-          <motion.div initial={{ y: -40, opacity: 0, rotate: -40 }} animate={{ y: 0, opacity: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 12 }}>
-            <Crown className="h-[46%] w-[46%] min-h-4 min-w-4" style={{ color: '#ffd166', filter: 'drop-shadow(0 0 4px #ffd166)' }} />
+          <motion.div
+            className="absolute -top-[30%] z-10"
+            initial={{ y: -40, opacity: 0, rotate: -40 }}
+            animate={{ y: 0, opacity: 1, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
+          >
+            <Crown className="h-6 w-6 sm:h-8 sm:w-8" style={{ color: '#ffd166', fill: '#ffd16655', filter: 'drop-shadow(0 0 5px #ffd166) drop-shadow(0 2px 2px #000)' }} />
           </motion.div>
         )}
       </AnimatePresence>
+      {Math.abs(v) === 2 && <span className="pointer-events-none absolute -inset-[3px] rounded-full border-2 border-neon-gold shadow-[0_0_10px_#ffd166]" />}
     </motion.div>
   )
 }
-

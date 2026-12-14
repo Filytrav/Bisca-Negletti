@@ -263,13 +263,14 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat', art }: { 
       {rank === 1 && !art && <Ace suit={suit} p={p} />}
       {rank === 1 && art && (
         <g>
-          <clipPath id={`ace-${card}`}><circle cx="50" cy="78" r="33" /></clipPath>
-          <circle cx="50" cy="78" r="34" fill="#0A0A1F" stroke={p.main} strokeWidth="1.2" />
-          <image href={art} x="17" y="45" width="66" height="66" clipPath={`url(#ace-${card})`} preserveAspectRatio="xMidYMid slice" />
-          {suit === 'D' && <Ribbon y={124} text="NEGLETTI" p={p} />}
+          <clipPath id={`ace-${card}`}><rect x="14" y="38" width="72" height="80" rx="8" /></clipPath>
+          <rect x="14" y="38" width="72" height="80" rx="8" fill="#0A0A1F" stroke={p.main} strokeWidth="1.2" />
+          <g className="art" clipPath={`url(#ace-${card})`}>
+            <image href={art} x="10" y="38" width="80" height="80" preserveAspectRatio="xMidYMid slice" />
+          </g>
+          {suit === 'D' && <Ribbon y={128} text="NEGLETTI" p={p} />}
         </g>
       )}
-
       {rank >= 2 && rank <= 7 &&
         PIPS[rank].map(([x, y], i) => (
           <g key={i} transform={`translate(${x} ${y}) scale(${rank <= 3 ? 0.95 : 0.78})`}>

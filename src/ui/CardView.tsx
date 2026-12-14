@@ -62,9 +62,14 @@ function Back({ kind }: { kind?: CardBack }) {
   const decks = useDecks()
   const k = kind ?? setting
   if (k === 'neon') return <NeonBack />
+  if (k === 'logo') return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
   const deck = k === 'negletti' ? builtinDeck : (decks.find((d) => d.id === deckId) ?? builtinDeck)
   const url = backUrl(deck)
   if (!url) return <NeonBack />
+  return <ImgBack url={url} />
+}
+
+function ImgBack({ url }: { url: string }) {
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[inherit] bg-night-900">
       <NeonBack />
