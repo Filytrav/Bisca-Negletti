@@ -50,6 +50,8 @@ export default function SettingsScreen() {
             <div className="mb-4">
               <p className="mb-2 text-sm text-muted">Stile carte</p>
               <Seg value={s.cardStyle} options={CARD_STYLES} onChange={(cardStyle) => s.set({ cardStyle })} />
+              <p className="mb-2 mt-4 text-sm text-muted">Illustrazioni di figure e assi</p>
+              <Seg value={s.artLayout} options={[['full', 'A tutta carta'], ['frame', 'In cornice']]} onChange={(artLayout) => s.set({ artLayout })} />
             </div>
           )}
           <div className="flex flex-wrap gap-2">

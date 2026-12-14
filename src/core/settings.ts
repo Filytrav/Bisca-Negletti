@@ -7,6 +7,8 @@ export const THEMES: [Theme, string][] = [['soft', 'Neon leggero'], ['neon', 'Ne
 export type CardStyleSetting = 'pop' | 'retro'
 export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
 
+export type ArtLayout = 'full' | 'frame'
+
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
 /** negletti = retro illustrato, logo = logo del Discord, neon = disegnato dal codice, deck = retro del mazzo scelto */
 export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck'
@@ -18,6 +20,7 @@ interface SettingsState {
   avatar: number
   theme: Theme
   cardStyle: CardStyleSetting
+  artLayout: ArtLayout
   animSpeed: AnimSpeed
   soundOn: boolean
   musicOn: boolean
@@ -34,6 +37,7 @@ export const useSettings = create<SettingsState>()(
       avatar: 0,
       theme: 'soft',
       cardStyle: 'pop',
+      artLayout: 'full',
       animSpeed: 'normale',
       soundOn: true,
       musicOn: false,
@@ -42,7 +46,7 @@ export const useSettings = create<SettingsState>()(
       deckId: 'negletti',
       set: (patch) => set(patch),
     }),
-    { name: 'bisca-negletti:settings', version: 4, migrate: (s) => ({ theme: 'soft', ...(s as object), cardStyle: 'pop', cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
+    { name: 'bisca-negletti:settings', version: 5, migrate: (s) => ({ theme: 'soft', cardStyle: 'pop', ...(s as object), artLayout: 'full', cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
   ),
 )
 

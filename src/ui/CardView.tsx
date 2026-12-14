@@ -49,11 +49,12 @@ const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: '#ffd166' }
 function Face({ card }: { card: CardId }) {
   const deckId = useSettings((s) => s.deckId)
   const cardStyle = useSettings((s) => s.cardStyle)
+  const artLayout = useSettings((s) => s.artLayout)
   const decks = useDecks()
   const deck = decks.find((d) => d.id === deckId) ?? builtinDeck
   const url = faceUrl(deck, card)
   if (url) return <img src={url} alt="" draggable={false} className="h-full w-full rounded-[inherit] bg-white object-cover" />
-  return deck.faces === 'builtin-neon' ? <NeonFace card={card} /> : <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} />
+  return deck.faces === 'builtin-neon' ? <NeonFace card={card} /> : <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} full={artLayout === 'full'} />
 }
 
 function Back({ kind }: { kind?: CardBack }) {

@@ -219,10 +219,11 @@ function Re({ suit }: { suit: Suit }) {
 
 /* ---------------- Carta completa ---------------- */
 
-export const NegFace = memo(function NegFace({ card, variant = 'flat', art }: { card: CardId; variant?: CardStyle; art?: string }) {
+export const NegFace = memo(function NegFace({ card, variant = 'flat', art, full }: { card: CardId; variant?: CardStyle; art?: string; full?: boolean }) {
   const suit = suitOf(card)
   const rank = rankOf(card)
   const p = variant === 'retro' ? PAL_RETRO[suit] : PAL[suit]
+  if (art && full) return <FullArtFace card={card} art={art} variant={variant} p={p} />
   const dark = variant === 'neon'
   const paper = dark ? '#0c0e24' : variant === 'retro' ? '#f2e7cf' : variant === 'pop' ? '#ffffff' : '#faf6ec'
   const font = variant === 'retro' ? 'Georgia, serif' : 'Russo One, sans-serif'
@@ -334,14 +335,67 @@ function Sparkles({ p }: { p: Pal }) {
   )
 }
 
-function Ribbon({ y, text, p }: { y: number; text: string; p: Pal }) {
+function Ribbon({ y, text, p, cx = 50 }: { y: number; text: string; p: Pal; cx?: number }) {
   const w = Math.max(30, text.length * 5.6 + 10)
   return (
     <g>
-      <path d={`M${50 - w / 2 - 5} ${y - 4} L${50 - w / 2} ${y - 4} L${50 - w / 2} ${y + 5} L${50 - w / 2 - 5} ${y + 5} L${50 - w / 2 - 2} ${y + 0.5} Z`} fill={p.dark} />
-      <path d={`M${50 + w / 2 + 5} ${y - 4} L${50 + w / 2} ${y - 4} L${50 + w / 2} ${y + 5} L${50 + w / 2 + 5} ${y + 5} L${50 + w / 2 + 2} ${y + 0.5} Z`} fill={p.dark} />
-      <rect x={50 - w / 2} y={y - 6} width={w} height="10" rx="1.5" fill={p.main} />
-      <text x="50" y={y + 1.7} textAnchor="middle" fontSize="6" letterSpacing="0.8" fontFamily="Orbitron, sans-serif" fontWeight="800" fill="#fff">{text}</text>
+      <path d={`M${cx - w / 2 - 5} ${y - 4} L${cx - w / 2} ${y - 4} L${cx - w / 2} ${y + 5} L${cx - w / 2 - 5} ${y + 5} L${cx - w / 2 - 2} ${y + 0.5} Z`} fill={p.dark} />
+      <path d={`M${cx + w / 2 + 5} ${y - 4} L${cx + w / 2} ${y - 4} L${cx + w / 2} ${y + 5} L${cx + w / 2 + 5} ${y + 5} L${cx + w / 2 + 2} ${y + 0.5} Z`} fill={p.dark} />
+      <rect x={cx - w / 2} y={y - 6} width={w} height="10" rx="1.5" fill={p.main} />
+      <text x={cx} y={y + 1.7} textAnchor="middle" fontSize="6" letterSpacing="0.8" fontFamily="Orbitron, sans-serif" fontWeight="800" fill="#fff">{text}</text>
     </g>
+  )
+}
+
+/** Illustrazione a tutta carta: l'immagine riempie la carta, indici e nome sopra. */
+function FullArtFace({ card, art, variant, p }: { card: CardId; art: string; variant: CardStyle; p: Pal }) {
+  const suit = suitOf(card)
+  const rank = rankOf(card)
+  const retro = variant === 'retro'
+  const paper = retro ? '#f2e7cf' : '#faf6ec'
+  const font = retro ? 'Georgia, serif' : 'Russo One, sans-serif'
+  const title = rank === 8 ? 'FANTE' : rank === 9 ? 'CAVALLO' : rank === 10 ? 'RE' : null
+  const id = `full-${card}`
+  const Index = () => (
+    <g>
+      <rect x="5.5" y="5.5" width="15" height="29" rx="4" fill={paper} fillOpacity="0.92" stroke={p.main} strokeWidth="0.8" />
+      <text x="13" y="19.5" textAnchor="middle" fontSize="12.5" fontFamily={font} fontWeight="700" fill={p.ink}>{LABEL[rank]}</text>
+      <g transform="translate(13 27.5) scale(0.27)"><SuitArt suit={suit} /></g>
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 100 160" className={`h-full w-full rounded-[inherit] v-${variant}`}>
+      <defs>
+        <clipPath id={id}>
+          <rect x="3" y="3" width="94" height="154" rx="7" />
+        </clipPath>
+        <linearGradient id={`${id}-fade`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0.72" stopColor="#0A0A1F" stopOpacity="0" />
+          <stop offset="1" stopColor="#0A0A1F" stopOpacity="0.85" />
+        </linearGradient>
+      </defs>
+      <g className="frame">
+        <rect x="0.6" y="0.6" width="98.8" height="158.8" rx="9" fill={paper} stroke="#d8d1c2" strokeWidth="1.2" />
+        <rect x="3" y="3" width="94" height="154" rx="7" fill="#0A0A1F" />
+      </g>
+      <g className="art" clipPath={`url(#${id})`}>
+        {card === 'D1' ? (
+          <image href={art} x="3" y="33" width="94" height="94" preserveAspectRatio="xMidYMid meet" />
+        ) : rank === 1 ? (
+          // oggetti verticali (calice, spada, bastone): riempiono tutta l'altezza
+          <image href={art} x="-27" y="3" width="154" height="154" preserveAspectRatio="xMidYMid meet" />
+        ) : (
+          <image href={art} x="3" y="3" width="94" height="154" preserveAspectRatio="xMidYMin slice" />
+        )}
+        <rect x="3" y="3" width="94" height="154" fill={`url(#${id}-fade)`} />
+      </g>
+      <g className="frame">
+        <rect x="3" y="3" width="94" height="154" rx="7" fill="none" stroke={p.main} strokeWidth="1.6" />
+      </g>
+      <Index />
+      <g transform="rotate(180 50 80)"><Index /></g>
+      {title && <Ribbon y={146} text={title} p={p} />}
+      {card === 'D1' && <Ribbon y={146} text="NEGLETTI" p={p} cx={45} />}
+    </svg>
   )
 }
