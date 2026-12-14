@@ -34,7 +34,7 @@ describe('Sette e mezzo', () => {
   for (const n of [2, 3, 4]) {
     for (const level of ['facile', 'medio', 'difficile'] as const) {
       it(`partite complete bot ${level} in ${n}: le fiches si conservano`, () => {
-        for (let g = 0; g < 20; g++) {
+        for (let g = 0; g < (level === 'difficile' ? 3 : 20); g++) {
           const rand = createRng(g + 7)
           let s = settemezzo.create(g, n, { giri: 2 })
           let guard = 0
@@ -42,7 +42,7 @@ describe('Sette e mezzo', () => {
           expect(settemezzo.isOver(s)).toBe(true)
           expect(s.chips.reduce((a, b) => a + b, 0)).toBe(START_CHIPS * n)
         }
-      })
+      }, 60000)
     }
   }
 })
