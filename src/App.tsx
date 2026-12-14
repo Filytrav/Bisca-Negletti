@@ -3,6 +3,7 @@ import { Suspense, useEffect } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useSettings } from './core/settings'
+import { firebaseEnabled } from './online/config'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './screens/Home'
 
@@ -22,6 +23,12 @@ export default function App() {
     document.documentElement.dataset.theme = theme
     document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f2f8' : theme === 'bar' ? '#1d1411' : '#0a0a1f')
   }, [theme])
+  // salvataggio online dei progressi: parte dopo l'avvio, senza rallentare la Home
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    const t = setTimeout(() => import('./online/sync').then((m) => m.startSync()).catch(() => {}), 2500)
+    return () => clearTimeout(t)
+  }, [])
   return (
     // "user": rispetta prefers-reduced-motion del sistema
     <MotionConfig reducedMotion="user">

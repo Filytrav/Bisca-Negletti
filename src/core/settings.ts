@@ -24,9 +24,14 @@ interface SettingsState {
   animSpeed: AnimSpeed
   soundOn: boolean
   musicOn: boolean
+  /** volumi da 0 a 1 */
+  musicVolume: number
+  sfxVolume: number
   vibrationOn: boolean
   cardBack: CardBack
   deckId: string
+  /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
+  updatedAt: number
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
 }
 
@@ -41,12 +46,15 @@ export const useSettings = create<SettingsState>()(
       animSpeed: 'normale',
       soundOn: true,
       musicOn: false,
+      musicVolume: 0.5,
+      sfxVolume: 0.8,
       vibrationOn: true,
       cardBack: 'negletti',
       deckId: 'negletti',
-      set: (patch) => set(patch),
+      updatedAt: 0,
+      set: (patch) => set({ ...patch, updatedAt: Date.now() }),
     }),
-    { name: 'bisca-negletti:settings', version: 5, migrate: (s) => ({ theme: 'soft', cardStyle: 'pop', ...(s as object), artLayout: 'full', cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
+    { name: 'bisca-negletti:settings', version: 6, migrate: (s) => ({ theme: 'soft', cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...(s as object), cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
   ),
 )
 

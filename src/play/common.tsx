@@ -1,12 +1,12 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, Home, LogOut, RotateCcw, Smartphone, Trophy } from 'lucide-react'
+import { Crown, Home, LogOut, Music, RotateCcw, Smartphone, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
-import { speedFactor } from '../core/settings'
+import { speedFactor, useSettings } from '../core/settings'
 import { CardView } from '../ui/CardView'
 import { useStats, type Achievement, type MatchSummary } from '../core/stats'
 import { Avatar } from '../ui/Avatar'
@@ -36,7 +36,10 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
         <LogOut size={18} />
       </button>
       <h1 className="truncate whitespace-nowrap font-display text-base neon-text sm:text-xl">{GAME_NAMES[game].name}</h1>
-      <div className="ml-auto flex shrink-0 items-center gap-2">{children}</div>
+      <div className="ml-auto flex shrink-0 items-center gap-2">
+        {children}
+        <MusicButton />
+      </div>
       <Modal
         open={confirm}
         onClose={() => setConfirm(false)}
@@ -364,5 +367,16 @@ export function DealIn({ dealing, i, from, children, className, style }: { deali
     >
       {children}
     </motion.div>
+  )
+}
+
+/** Accende/spegne la musica senza uscire dalla partita. */
+function MusicButton() {
+  const on = useSettings((s) => s.musicOn)
+  const set = useSettings((s) => s.set)
+  return (
+    <button onClick={() => set({ musicOn: !on })} aria-label={on ? 'Spegni la musica' : 'Accendi la musica'} className="rounded-full border border-neon-blue/40 bg-night-900/70 p-2 text-neon-cyan">
+      {on ? <Music size={16} /> : <VolumeX size={16} />}
+    </button>
   )
 }

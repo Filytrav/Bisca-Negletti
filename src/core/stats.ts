@@ -44,15 +44,52 @@ export interface MatchSummary {
   bestCapture?: number
 }
 
-interface StatsState {
+/** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
+export interface StatsSnapshot {
   games: Record<GameId, GameStats>
   streak: number
   totalScope: number
   totalSettebelli: number
   bestCapture: number
   unlocked: Record<string, number>
+}
+
+interface StatsState extends StatsSnapshot {
+  /** statistiche degli altri dispositivi dello stesso account, per id dispositivo */
+  remote: Record<string, StatsSnapshot>
   record: (m: MatchSummary) => Achievement[]
 }
+
+export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
+  games: s.games,
+  streak: s.streak,
+  totalScope: s.totalScope,
+  totalSettebelli: s.totalSettebelli,
+  bestCapture: s.bestCapture,
+  unlocked: s.unlocked,
+})
+
+const GAME_IDS: GameId[] = ['briscola', 'scopa', 'dama']
+
+/** Totali su tutti i dispositivi: partite e vittorie si sommano, i record prendono il massimo. */
+export function totalsOf(s: StatsState): StatsSnapshot {
+  const all = [snapshotOf(s), ...Object.values(s.remote ?? {})]
+  const games = Object.fromEntries(
+    GAME_IDS.map((g) => {
+      const list = all.map((x) => x.games?.[g] ?? empty())
+      return [g, { played: sum(list.map((x) => x.played)), won: sum(list.map((x) => x.won)), streak: s.games[g].streak, bestStreak: Math.max(...list.map((x) => x.bestStreak)) }]
+    }),
+  ) as Record<GameId, GameStats>
+  return {
+    games,
+    streak: s.streak,
+    totalScope: sum(all.map((x) => x.totalScope ?? 0)),
+    totalSettebelli: sum(all.map((x) => x.totalSettebelli ?? 0)),
+    bestCapture: Math.max(...all.map((x) => x.bestCapture ?? 0)),
+    unlocked: Object.assign({}, ...all.map((x) => x.unlocked ?? {})),
+  }
+}
+const sum = (a: number[]) => a.reduce((t, v) => t + v, 0)
 
 const empty = (): GameStats => ({ played: 0, won: 0, streak: 0, bestStreak: 0 })
 
@@ -65,6 +102,7 @@ export const useStats = create<StatsState>()(
       totalSettebelli: 0,
       bestCapture: 0,
       unlocked: {},
+      remote: {},
       record(m) {
         const s = get()
         const g = { ...s.games[m.game] }
@@ -79,13 +117,14 @@ export const useStats = create<StatsState>()(
         const bestCapture = Math.max(s.bestCapture, m.bestCapture ?? 0)
 
         const earned: string[] = []
-        const check = (id: string, cond: boolean | undefined) => cond && !s.unlocked[id] && earned.push(id)
+        const everywhere = totalsOf(s).unlocked
+        const check = (id: string, cond: boolean | undefined) => cond && !everywhere[id] && earned.push(id)
         check('first-win', win)
         check('cappotto', win && m.game === 'briscola' && m.opponentPoints === 0)
         check('centoventi', m.game === 'briscola' && (m.briscolaPoints ?? 0) >= 90)
         check('scopa-1', (m.scope ?? 0) >= 1)
         check('scopa-3', (m.scope ?? 0) >= 3)
-        check('settebello', totalSettebelli >= 10)
+        check('settebello', totalsOf(s).totalSettebelli + (m.settebello ? 1 : 0) >= 10)
         check('presa-3', (m.bestCapture ?? 0) >= 3)
         check('dama-5', (m.kingsMade ?? 0) >= 5)
         check('streak-5', streak >= 5)

@@ -3,15 +3,21 @@ import { useSettings } from './settings'
 
 /** Suoni sintetizzati con Web Audio: niente file audio da scaricare, stile synthwave. */
 let ctx: AudioContext | null = null
-const audio = () => {
+let sfxBus: GainNode | null = null
+export const audio = () => {
   if (!ctx) {
     const AC = window.AudioContext ?? (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
     if (!AC) return null
     ctx = new AC()
+    sfxBus = ctx.createGain()
+    sfxBus.gain.value = useSettings.getState().sfxVolume
+    sfxBus.connect(ctx.destination)
+    useSettings.subscribe((s) => sfxBus && sfxBus.gain.setTargetAtTime(s.sfxVolume, ctx!.currentTime, 0.05))
   }
   if (ctx.state === 'suspended') void ctx.resume()
   return ctx
 }
+const out = () => sfxBus!
 
 function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.15, delay = 0, slideTo?: number) {
   const a = audio()
@@ -25,7 +31,7 @@ function tone(freq: number, dur: number, type: OscillatorType = 'sine', vol = 0.
   g.gain.setValueAtTime(0.0001, t)
   g.gain.exponentialRampToValueAtTime(vol, t + 0.01)
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur)
-  o.connect(g).connect(a.destination)
+  o.connect(g).connect(out())
   o.start(t)
   o.stop(t + dur + 0.05)
 }
@@ -44,7 +50,7 @@ function noise(dur: number, vol = 0.12, delay = 0, freq = 2500) {
   f.frequency.value = freq
   const g = a.createGain()
   g.gain.value = vol
-  src.connect(f).connect(g).connect(a.destination)
+  src.connect(f).connect(g).connect(out())
   src.start(t)
 }
 

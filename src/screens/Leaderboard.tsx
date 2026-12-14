@@ -4,7 +4,7 @@ import { Crown, Medal } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
-import { useStats } from '../core/stats'
+import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { crewMembers, getProfile, topByElo, topThisWeek, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
@@ -126,7 +126,7 @@ export default function Leaderboard() {
 }
 
 export function LocalStats() {
-  const games = useStats((s) => s.games)
+  const games = totalsOf(useStats()).games
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
       {GAMES.map((g) => {

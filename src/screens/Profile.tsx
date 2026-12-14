@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import { Lock, LogIn, Trophy } from 'lucide-react'
+import { Cloud, Lock, LogIn, RefreshCw, Trophy } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
-import { ACHIEVEMENTS, useStats } from '../core/stats'
+import { ACHIEVEMENTS, totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled, signInWithGoogle } from '../online/firebase'
 import { getProfile, saveMyProfile } from '../online/profiles'
+import { startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
@@ -13,8 +14,9 @@ import { LocalStats } from './Leaderboard'
 
 export default function Profile() {
   const { nickname, set, avatar } = useSettings()
-  const unlocked = useStats((s) => s.unlocked)
-  const totals = { scope: useStats((s) => s.totalScope), sette: useStats((s) => s.totalSettebelli), capture: useStats((s) => s.bestCapture) }
+  const all = totalsOf(useStats())
+  const unlocked = all.unlocked
+  const totals = { scope: all.totalScope, sette: all.totalSettebelli, capture: all.bestCapture }
   const [crew, setCrew] = useState('')
   const [google, setGoogle] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -55,17 +57,14 @@ export default function Profile() {
                 </label>
                 <div className="flex flex-wrap gap-2">
                   <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
-                  {google ? (
-                    <span className="self-center text-xs text-muted">Collegato: {google}</span>
-                  ) : (
-                    <Button size="sm" variant="outline" icon={<LogIn size={14} />} onClick={() => signInWithGoogle().then((u) => setGoogle(u.email ?? 'Google'))}>Collega Google</Button>
-                  )}
                 </div>
               </>
             )}
           </div>
         </div>
       </Panel>
+
+      {firebaseEnabled && <SyncPanel google={google} onGoogle={(e) => setGoogle(e)} />}
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Avatar</h2>
       <div className="grid grid-cols-6 gap-3 sm:grid-cols-12">
@@ -107,5 +106,51 @@ export default function Profile() {
         })}
       </div>
     </Screen>
+  )
+}
+
+/** Salvataggio dei progressi e accesso con Google per usarli su più dispositivi. */
+function SyncPanel({ google, onGoogle }: { google: string | null; onGoogle: (email: string) => void }) {
+  const status = useSyncStatus()
+  useEffect(() => {
+    startSync().catch(() => {})
+  }, [])
+  const [error, setError] = useState<string | null>(null)
+  const login = async () => {
+    setError(null)
+    try {
+      const u = await signInWithGoogle()
+      onGoogle(u.email ?? 'Google')
+      await syncNow()
+    } catch (e) {
+      setError((e as Error).message)
+    }
+  }
+  const when = status.at ? new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null
+  return (
+    <Panel className="mt-6">
+      <div className="flex items-start gap-3">
+        <Cloud className="mt-0.5 shrink-0 text-neon-cyan" size={22} />
+        <div className="flex-1">
+          <h2 className="font-display text-lg">Salvataggio progressi</h2>
+          <p className="mt-1 text-sm text-muted">
+            Statistiche, obiettivi e impostazioni vengono salvati online in automatico.
+            {google ? ' Accedi con lo stesso account Google sugli altri dispositivi per ritrovarli.' : ' Per ritrovarli su un altro telefono o sul PC accedi con Google qui e sull\'altro dispositivo.'}
+          </p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            {google ? (
+              <span className="rounded-full border border-neon-cyan/50 px-3 py-1 text-xs text-neon-cyan">Account: {google}</span>
+            ) : (
+              <Button size="sm" variant="outline" icon={<LogIn size={14} />} onClick={login}>Accedi con Google</Button>
+            )}
+            <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>Sincronizza ora</Button>
+            <span className="text-xs text-muted">
+              {status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}` : ''}
+            </span>
+          </div>
+          {error && <p className="mt-2 text-xs text-neon-pink">{error}</p>}
+        </div>
+      </div>
+    </Panel>
   )
 }

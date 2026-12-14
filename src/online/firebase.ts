@@ -1,5 +1,5 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, linkWithPopup, type Auth, type User } from 'firebase/auth'
+import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, linkWithPopup, type Auth, type User } from 'firebase/auth'
 import { getDatabase, type Database } from 'firebase/database'
 import { getFirestore, type Firestore } from 'firebase/firestore'
 
@@ -59,7 +59,17 @@ export async function signInWithGoogle() {
       // account Google già usato altrove: si entra con quello
     }
   }
-  const u = (await signInWithPopup(a, provider)).user
-  userPromise = Promise.resolve(u)
-  return u
+  try {
+    const u = (await signInWithPopup(a, provider)).user
+    userPromise = Promise.resolve(u)
+    return u
+  } catch (e) {
+    // app installata su iPhone e browser che bloccano i popup: si passa al reindirizzamento
+    const code = (e as { code?: string }).code ?? ''
+    if (code.includes('popup') || code.includes('operation-not-supported')) {
+      await signInWithRedirect(a, provider)
+      return new Promise<User>(() => {})
+    }
+    throw e
+  }
 }

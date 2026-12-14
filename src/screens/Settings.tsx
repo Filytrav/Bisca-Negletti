@@ -28,6 +28,9 @@ export default function SettingsScreen() {
           <Seg<AnimSpeed> value={s.animSpeed} options={[['lenta', 'Lenta'], ['normale', 'Normale'], ['veloce', 'Veloce']]} onChange={(animSpeed) => s.set({ animSpeed })} />
           <div className="mt-5 space-y-3">
             <Toggle label="Effetti sonori" checked={s.soundOn} onChange={(soundOn) => s.set({ soundOn })} />
+            {s.soundOn && <Volume label="Volume effetti" value={s.sfxVolume} onChange={(sfxVolume) => s.set({ sfxVolume })} />}
+            <Toggle label="Musica di sottofondo" checked={s.musicOn} onChange={(musicOn) => s.set({ musicOn })} />
+            {s.musicOn && <Volume label="Volume musica" value={s.musicVolume} onChange={(musicVolume) => s.set({ musicVolume })} />}
             <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
           </div>
         </Panel>
@@ -85,5 +88,23 @@ function Toggle({ label, checked, onChange }: { label: string; checked: boolean;
         <span className={clsx('absolute top-1 h-5 w-5 rounded-full bg-white transition-all', checked ? 'left-6' : 'left-1')} />
       </button>
     </div>
+  )
+}
+
+function Volume({ label, value, onChange }: { label: string; value: number; onChange: (v: number) => void }) {
+  return (
+    <label className="flex items-center gap-3 pl-1 text-sm text-muted">
+      <span className="w-28 shrink-0">{label}</span>
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={Math.round(value * 100)}
+        onChange={(e) => onChange(Number(e.target.value) / 100)}
+        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-night-700 accent-[var(--color-neon-pink)]"
+        aria-label={label}
+      />
+      <span className="tabular w-9 text-right">{Math.round(value * 100)}</span>
+    </label>
   )
 }

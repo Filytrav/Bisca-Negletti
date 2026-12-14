@@ -6,6 +6,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
+import { initMusic } from './core/music'
 import './index.css'
 
 // HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
@@ -16,6 +17,8 @@ createRoot(document.getElementById('root')!).render(
     </HashRouter>
   </StrictMode>,
 )
+
+initMusic()
 
 // PWA: installabile e utilizzabile anche offline contro i bot
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
