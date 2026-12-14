@@ -1,4 +1,5 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useRef, useState } from 'react'
+import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameResult } from '../core/engine'
 import type { SeriesInfo } from './common'
 import type { MatchConfig } from './useMatch'
@@ -51,7 +52,7 @@ export function GameView(props: GameViewProps) {
   }
 
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <View {...props} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
     </Suspense>
   )

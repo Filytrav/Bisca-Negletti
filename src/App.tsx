@@ -1,5 +1,7 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { lazy, Suspense, useEffect } from 'react'
+import { Suspense, useEffect } from 'react'
+import { lazyWithReload as lazy } from './core/lazy'
+import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useSettings } from './core/settings'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './screens/Home'
@@ -24,6 +26,7 @@ export default function App() {
     // "user": rispetta prefers-reduced-motion del sistema
     <MotionConfig reducedMotion="user">
       <div className="neon-room">
+        <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<Loading />}>
           <AnimatePresence mode="wait">
             <Routes location={location} key={location.pathname}>
@@ -41,6 +44,7 @@ export default function App() {
             </Routes>
           </AnimatePresence>
         </Suspense>
+        </ErrorBoundary>
       </div>
     </MotionConfig>
   )
