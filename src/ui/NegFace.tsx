@@ -396,6 +396,7 @@ function FullArtFace({ card, art, variant, p }: { card: CardId; art: string; var
       <g transform="rotate(180 50 80)"><Index /></g>
       {title && <Ribbon y={146} text={title} p={p} />}
       {card === 'D1' && <Ribbon y={146} text="NEGLETTI" p={p} cx={45} />}
+      {card === 'D7' && <Ribbon y={146} text="SETTEBELLO" p={p} cx={44} />}
     </svg>
   )
 }
