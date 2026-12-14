@@ -1,4 +1,4 @@
-import { Suspense, useEffect, useRef, useState } from 'react'
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameResult } from '../core/engine'
 import type { SeriesInfo } from './common'
@@ -6,6 +6,8 @@ import type { MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence } from 'motion/react'
 import { VsIntro } from './VsIntro'
+import { CoinToss } from './CoinToss'
+import { SCENE_OF, setMusicScene } from '../core/music'
 
 export interface GameViewProps {
   cfg: MatchConfig
@@ -39,6 +41,23 @@ export function GameView(props: GameViewProps) {
   const View = VIEWS[props.cfg.game]
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
   const [vs, setVs] = useState(props.nextLabel === undefined)
+  // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo'
+  const [tossing, setTossing] = useState(canToss)
+  const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
+  const viewCfg = useMemo(
+    () => (toss && toss.seed === props.cfg.seed ? { ...props.cfg, opts: { ...props.cfg.opts, first: toss.first } } : props.cfg),
+    [props.cfg, toss],
+  )
+  // musica del gioco (nel torneo quella del torneo), poi si torna a quella del menu
+  useEffect(() => {
+    const tour = props.nextLabel !== undefined
+    setMusicScene(tour ? 'torneo' : SCENE_OF[props.cfg.game])
+    return () => {
+      if (!tour) setMusicScene('menu')
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.cfg.game])
   useEffect(() => {
     LOADERS[props.cfg.game]().catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -70,9 +89,19 @@ export function GameView(props: GameViewProps) {
   }
 
   if (vs) return <AnimatePresence><VsIntro cfg={props.cfg} onDone={() => setVs(false)} /></AnimatePresence>
+  if (tossing)
+    return (
+      <CoinToss
+        cfg={props.cfg}
+        onDone={(first) => {
+          setToss({ seed: props.cfg.seed, first })
+          setTossing(false)
+        }}
+      />
+    )
   return (
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
-      <View {...props} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
+      <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
     </Suspense>
   )
 }

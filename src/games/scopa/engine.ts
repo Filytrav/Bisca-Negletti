@@ -107,7 +107,8 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
     const target = Number(opts?.target ?? 11)
     let variant = (opts?.variant as ScopaVariant) ?? 'classica'
     if (variant === 'scopone' && n !== 4) variant = 'classica'
-    const dealer = Math.floor(createRng(seed ^ 0x5eed)() * n)
+    // il mazziere è chi siede prima di chi inizia (lancio della moneta), altrimenti a caso
+    const dealer = opts?.first !== undefined ? (Number(opts.first) + n - 1) % n : Math.floor(createRng(seed ^ 0x5eed)() * n)
     return deal({ n, variant, target, seed, round: 0, dealer, totals: [0, 0], lastMove: null, lastRound: null, over: false })
   },
 

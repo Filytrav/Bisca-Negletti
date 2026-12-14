@@ -140,7 +140,7 @@ const sameMove = (a: DamaMove, b: DamaMove) => a.path.length === b.path.length &
 
 export const dama: Engine<DamaState, DamaMove> = {
   id: 'dama',
-  create: () => ({ board: initialBoard(), turn: 0, quietPlies: 0, lastMove: null, moveCount: 0 }),
+  create: (_seed, _n, opts) => ({ board: initialBoard(), turn: (Number(opts?.first ?? 0) as 0 | 1), quietPlies: 0, lastMove: null, moveCount: 0 }),
   current: (s) => s.turn,
   numPlayers: () => 2,
   legalMoves: (s) => (s.quietPlies >= DRAW_QUIET_PLIES ? [] : legalMovesFor(s.board, s.turn)),

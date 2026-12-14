@@ -255,7 +255,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} offline={offline?.includes(top)} />
+        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} />
 
         <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[900px]">
           {/* cornice */}
@@ -321,7 +321,7 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>
 
-        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
+        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
       </div>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>

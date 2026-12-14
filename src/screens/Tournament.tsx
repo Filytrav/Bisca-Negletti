@@ -1,7 +1,8 @@
+import { setMusicScene } from '../core/music'
 import clsx from 'clsx'
 import { Bot, Globe, Minus, Plus, Shuffle, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameResult } from '../core/engine'
@@ -188,6 +189,10 @@ export function TournamentPlay() {
   const initial = location.state as LocalTour | null
   const [tour, setTour] = useState(initial)
   const [results, setResults] = useState<TourResult[]>([])
+  useEffect(() => {
+    setMusicScene('torneo')
+    return () => setMusicScene('menu')
+  }, [])
   /** partita in corso (indice nella scaletta); null = tabellone */
   const [playing, setPlaying] = useState<number | null>(null)
   if (!tour) return <Navigate to="/torneo" replace />

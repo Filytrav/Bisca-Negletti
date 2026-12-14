@@ -51,7 +51,7 @@ export const cardPoints = (cards: CardId[]) => cards.reduce((t, c) => t + POINTS
 export const briscola: Engine<BriscolaState, BriscolaMove> = {
   id: 'briscola',
 
-  create(seed, numPlayers) {
+  create(seed, numPlayers, opts) {
     const n = (numPlayers === 4 ? 4 : 2) as 2 | 4
     const rand = createRng(seed)
     const shuffled = shuffle(fullDeck(), rand)
@@ -68,7 +68,8 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       hands,
       table: [],
       taken: n === 4 ? [[], []] : [[], []],
-      turn: Math.floor(rand() * n),
+      // chi inizia: deciso dal lancio della moneta se c'è, altrimenti a caso
+      turn: ((r) => (opts?.first !== undefined ? Number(opts.first) : r))(Math.floor(rand() * n)),
       lastTrick: null,
       tricksPlayed: 0,
     }

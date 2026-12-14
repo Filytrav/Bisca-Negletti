@@ -63,9 +63,9 @@ export const validRaise = (bid: Bid | null, q: number, v: number, total: number)
 
 export const dadi: Engine<DadiState, DadiMove> = {
   id: 'dadi',
-  create(seed, n) {
+  create(seed, n, opts) {
     const count = Array(n).fill(START_DICE)
-    return { n, seed, round: 0, count, dice: roll(seed, 0, count), turn: seed % n, bid: null, bids: [], last: null, out: [], over: false, winner: null, moveCount: 0 }
+    return { n, seed, round: 0, count, dice: roll(seed, 0, count), turn: opts?.first !== undefined ? Number(opts.first) : seed % n, bid: null, bids: [], last: null, out: [], over: false, winner: null, moveCount: 0 }
   },
   current: (s) => s.turn,
   numPlayers: (s) => s.n,

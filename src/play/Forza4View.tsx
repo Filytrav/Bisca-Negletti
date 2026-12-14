@@ -83,7 +83,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} />
+        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} hint={canPlay && m.current === top ? 'Tocca una colonna' : undefined} />
 
         <div className="relative w-[min(94vw,calc((100dvh-15rem)*7/6))] max-w-[900px]">
           {/* freccia sulla colonna scelta */}
@@ -195,7 +195,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
           </div>
         </div>
 
-        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay ? 'Tocca una colonna' : undefined} />
+        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? 'Tocca una colonna' : undefined} />
       </div>
 
       <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />

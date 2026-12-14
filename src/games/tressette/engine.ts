@@ -81,7 +81,7 @@ export const tressette: Engine<TressetteState, TressetteMove> = {
   create(seed, numPlayers, opts) {
     const n = (numPlayers === 4 ? 4 : 2) as 2 | 4
     const target = Number(opts?.target ?? 21)
-    const dealer = Math.floor(createRng(seed ^ 0x3e7)() * n)
+    const dealer = opts?.first !== undefined ? (Number(opts.first) + n - 1) % n : Math.floor(createRng(seed ^ 0x3e7)() * n)
     return deal({ n, target, seed, round: 0, dealer, totals: [0, 0], lastRound: null, over: false })
   },
 

@@ -91,9 +91,9 @@ function subsets(hand: number[], max: number): number[][] {
 
 export const bugie: Engine<BugieState, BugieMove> = {
   id: 'bugie',
-  create(seed, n) {
+  create(seed, n, opts) {
     const lives = Array(n).fill(START_LIVES)
-    return { n, seed, round: 0, ...deal(seed, 0, n, lives), lives, pile: [], lastPlay: null, turn: seed % n, last: null, out: [], over: false, winner: null, moveCount: 0 }
+    return { n, seed, round: 0, ...deal(seed, 0, n, lives), lives, pile: [], lastPlay: null, turn: opts?.first !== undefined ? Number(opts.first) : seed % n, last: null, out: [], over: false, winner: null, moveCount: 0 }
   },
   current: (s) => s.turn,
   numPlayers: (s) => s.n,

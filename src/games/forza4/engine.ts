@@ -56,7 +56,7 @@ export function lineThrough(b: number[], r: number, c: number): number[] | null 
 
 export const forza4: Engine<Forza4State, number> = {
   id: 'forza4',
-  create: () => ({ board: Array(COLS * ROWS).fill(0), turn: 0, moveCount: 0, last: null, line: null, winner: null, over: false }),
+  create: (_seed, _n, opts) => ({ board: Array(COLS * ROWS).fill(0), turn: Number(opts?.first ?? 0) as 0 | 1, moveCount: 0, last: null, line: null, winner: null, over: false }),
   current: (s) => s.turn,
   numPlayers: () => 2,
   legalMoves: (s) => (s.over ? [] : Array.from({ length: COLS }, (_, c) => c).filter((c) => !s.board[at(0, c)])),
