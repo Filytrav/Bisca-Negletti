@@ -48,13 +48,10 @@ Senza Firebase funziona tutto tranne online e classifiche online.
 4. **Build → Firestore Database → Crea database** (modalità produzione).
    Nella scheda *Regole* incolla `firestore.rules` e pubblica.
 5. **Impostazioni progetto → Le tue app → Web (</>)**: registra l'app e copia la configurazione.
-6. In locale: copia `.env.example` in `.env.local` e compila i valori.
-7. Su GitHub: *Settings → Secrets and variables → Actions → New repository secret*,
-   un secret per ogni variabile `VITE_FIREBASE_*` di `.env.example`.
-8. Fai un push: il deploy userà i secret e l'online sarà attivo.
+6. Metti i valori nel file `.env` del progetto (già fatto per bisca-negletti) e fai un push.
 
 La chiave `apiKey` di Firebase per il web non è segreta (finisce comunque nel sito): la protezione la danno
-le regole di sicurezza dei passaggi 3 e 4. I secret servono solo a non tenerla nel repo.
+le regole di sicurezza dei passaggi 3 e 4.
 
 Nota: senza un server, un giocatore molto smaliziato potrebbe leggere le carte altrui dal database.
 Tra amici va bene; per blindarlo servirebbe una Cloud Function che distribuisce le mani.
