@@ -75,7 +75,7 @@ export default function Leaderboard() {
         </>
       ) : (
         <>
-          <div role="tablist" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1">
+          <div role="tablist" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
             {tabs.map(([id, label]) => (
               <button
                 key={id}

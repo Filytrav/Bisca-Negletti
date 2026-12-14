@@ -505,7 +505,7 @@ function DadiDemo() {
   }, [])
   const st = DADI_STEPS[i]
   return (
-    <div className="neon-table felt flex flex-col items-center gap-3 rounded-3xl p-4">
+    <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
       <div className="flex w-full justify-around">
         {DADI_HANDS.map((h, p) => (
           <div key={p} className="flex flex-col items-center">
@@ -571,7 +571,7 @@ function BugieDemo() {
   }, [])
   const caps = ['Esce la carta del tavolo: in questo giro si dicono solo Re.', 'Zio Lag posa 2 carte coperte: “Due Re!”', 'Nonna Ping non ci crede: “Bugiardo!”', 'Si girano: un Re e un Cavallo. Zio Lag mentiva e perde un gettone.']
   return (
-    <div className="neon-table felt flex flex-col items-center gap-3 rounded-3xl p-4">
+    <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
       <div className="flex h-36 items-center gap-6">
         <CardView card="D10" width={54} highlight="gold" style={{ rotate: -6 }} />
         <div className="relative h-28 w-24">

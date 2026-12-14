@@ -408,10 +408,17 @@ html[data-theme="light"] .f4-g1 { stop-color: #3b4fe0; }
 html[data-theme="light"] .f4-g2 { stop-color: #2a36a8; }
 html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }
 
+/* ---- PC: menu e schermate un po' più grandi sugli schermi grandi ---- */
+@media (min-width: 1280px) and (min-height: 760px) {
+  html {
+    font-size: clamp(16px, min(100vh / 58, 100vw / 100), 22px);
+  }
+}
+
 /* ---- PC: in partita tutto cresce con lo schermo (il telefono resta com'è) ---- */
 @media (min-width: 1024px) and (min-height: 700px) {
   html.in-game {
-    font-size: clamp(16px, min(100vh / 52, 100vw / 84), 24px);
+    font-size: clamp(16px, min(100vh / 52, 100vw / 84), 28px);
   }
   html.in-game .neon-table {
     width: min(100% - 2rem, 165vh);

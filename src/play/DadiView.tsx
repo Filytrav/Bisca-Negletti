@@ -156,7 +156,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                   {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={(n > 4 ? 46 : 54) * big} />}
                   {lb && (
                     <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-6 top-0 flex items-center gap-0.5 rounded-full border bg-night-950/90 px-1.5 py-0.5 font-display text-xs" style={{ borderColor: color }}>
-                      {lb.q}×<Die v={lb.v} size={14} color={color} />
+                      {lb.q}×<Die v={lb.v} size={14 * big} color={color} />
                     </motion.span>
                   )}
                 </div>
