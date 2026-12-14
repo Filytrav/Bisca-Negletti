@@ -26,7 +26,6 @@ const GAMES: { id: GameId; players: string }[] = [
   { id: 'rubamazzo', players: '2-4' },
   { id: 'chiamata', players: '5' },
   { id: 'navale', players: '2' },
-  { id: 'othello', players: '2' },
 ]
 
 export default function Home() {
@@ -267,7 +266,6 @@ function CoverArt({ id }: { id: GameId }) {
         {id === 'rubamazzo' && <RubaPreview />}
         {id === 'chiamata' && <ChiamataPreview />}
         {id === 'navale' && <NavalePreview />}
-        {id === 'othello' && <OthelloPreview />}
       </>
     )
   return (
@@ -584,15 +582,3 @@ function NavalePreview() {
   )
 }
 
-function OthelloPreview() {
-  const cells: Record<number, number> = { 18: 1, 19: 1, 26: 2, 27: 1, 28: 2, 35: 2, 36: 1, 37: 2 }
-  return (
-    <div className="othello-board grid aspect-square w-[54%] grid-cols-8 gap-[2px] rounded-xl p-1">
-      {Array.from({ length: 64 }, (_, k) => (
-        <div key={k} className="othello-cell relative">
-          {cells[k] && <motion.span className="absolute inset-[10%] rounded-full" style={{ background: cells[k] === 2 ? '#ff2bd6' : '#3ff0ff' }} variants={{ rest: { rotateY: 0 }, hover: { rotateY: k === 27 || k === 36 ? 180 : 0 } }} transition={{ duration: 0.4 }} />}
-        </div>
-      ))}
-    </div>
-  )
-}

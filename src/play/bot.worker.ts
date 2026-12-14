@@ -7,7 +7,6 @@ import { forza4Bot } from '../games/forza4/bot'
 import { rubamazzoBot } from '../games/rubamazzo/bot'
 import { chiamataBot } from '../games/chiamata/bot'
 import { navaleBot } from '../games/navale/bot'
-import { othelloBot } from '../games/othello/bot'
 import { dadiBot } from '../games/dadi/bot'
 import { bugieBot } from '../games/bugie/bot'
 import { scopaBot } from '../games/scopa/bot'
@@ -35,7 +34,6 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
   else if (game === 'rubamazzo') move = rubamazzoBot(s, level)
   else if (game === 'chiamata') move = chiamataBot(s, level)
   else if (game === 'navale') move = navaleBot(s, level)
-  else if (game === 'othello') move = othelloBot(s, level)
   else if (game === 'dadi') move = dadiBot(s, level)
   else if (game === 'bugie') move = bugieBot(s, level)
   else move = damaBot(s, level)

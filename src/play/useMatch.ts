@@ -8,7 +8,6 @@ import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
 import { chiamata, type ChiamataMove } from '../games/chiamata/engine'
 import { navale, type NavaleMove } from '../games/navale/engine'
-import { othello } from '../games/othello/engine'
 import { dadi, type DadiMove } from '../games/dadi/engine'
 import { bugie, type BugieMove } from '../games/bugie/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
@@ -39,7 +38,7 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, othello }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
@@ -63,7 +62,6 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
 /** Pausa DOPO la mossa: tempo per le animazioni (pedine che saltano, prese, riepilogo smazzata). */
 function postMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'forza4') return 650 // il gettone cade e rimbalza
-  if (game === 'othello') return 900 // le pedine si girano a cascata
   if (game === 'rubamazzo') return 1000
   if (game === 'chiamata') {
     const mv = move as ChiamataMove

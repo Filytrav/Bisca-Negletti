@@ -34,7 +34,6 @@ const LOADERS = {
   rubamazzo: () => import('./RubamazzoView'),
   chiamata: () => import('./ChiamataView'),
   navale: () => import('./NavaleView'),
-  othello: () => import('./OthelloView'),
   dadi: () => import('./DadiView'),
   bugie: () => import('./BugieView'),
 }

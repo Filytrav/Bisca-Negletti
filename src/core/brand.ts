@@ -20,7 +20,6 @@ export const GAME_NAMES = {
   rubamazzo: { name: 'Rubamazzo dei Negletti', classic: 'Rubamazzo', tagline: 'Quel mazzetto era tuo. Era.' },
   chiamata: { name: 'Chiamata dei Negletti', classic: 'Briscola chiamata', tagline: 'In cinque, e il compagno è un mistero' },
   navale: { name: 'Battaglia dei Negletti', classic: 'Battaglia navale', tagline: 'Colpito. Affondato. Bullizzato.' },
-  othello: { name: 'Othello dei Negletti', classic: 'Othello', tagline: 'Un attimo e si gira tutto' },
 } as const
 
 export type BotLevel = 'facile' | 'medio' | 'difficile'

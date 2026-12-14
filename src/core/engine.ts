@@ -1,6 +1,6 @@
-export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4' | 'dadi' | 'bugie' | 'rubamazzo' | 'chiamata' | 'navale' | 'othello'
+export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4' | 'dadi' | 'bugie' | 'rubamazzo' | 'chiamata' | 'navale'
 
-export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'navale', 'othello']
+export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'navale']
 
 /** Sette e mezzo si gioca ognuno per sé; gli altri giochi di carte in 4 sono a coppie. */
 /** giochi in cui ognuno gioca per sé, anche in 4 o più */

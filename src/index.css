@@ -436,14 +436,6 @@ html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }
 html.lite .avatar-alive { animation: none; }
 @media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }
 
-/* ---- Othello: tavoliere verde neon ---- */
-.othello-board { background: linear-gradient(145deg, #0f3b33, #072019); border: 2px solid #2de6b5; box-shadow: 0 0 26px rgb(45 230 181 / 0.35), inset 0 0 30px rgb(0 0 0 / 0.5); }
-.othello-cell { background: radial-gradient(circle at 50% 40%, #13493f, #0b2e27); }
-.othello-cell:not(:disabled):hover { background: radial-gradient(circle at 50% 40%, #1c6656, #0f3b33); }
-html[data-theme="bar"] .othello-board { background: #1f4a2c; border-color: #d9a441; box-shadow: 0 8px 24px rgb(0 0 0 / 0.6); }
-html[data-theme="bar"] .othello-cell { background: radial-gradient(circle at 50% 40%, #2f6b40, #1d4a2a); }
-html[data-theme="light"] .othello-board { border-color: #149e7a; }
-
 /* ---- Battaglia navale: mare a onde e griglia ---- */
 .navale-sea { background: radial-gradient(ellipse at 50% 30%, #0e3a66, #061a33 70%); border: 2px solid var(--color-neon-blue); box-shadow: 0 0 24px rgb(47 123 255 / 0.4), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
 .navale-sea::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgb(63 240 255 / 0.05) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }

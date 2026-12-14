@@ -43,7 +43,6 @@ export default function Rules() {
       {game === 'rubamazzo' && <RubamazzoRules />}
       {game === 'chiamata' && <ChiamataRules />}
       {game === 'navale' && <NavaleRules />}
-      {game === 'othello' && <OthelloRules />}
     </Screen>
   )
 }
@@ -684,56 +683,3 @@ function NavaleRules() {
   )
 }
 
-/* ---------------- Othello ---------------- */
-
-const OTH_STEPS = [
-  { text: 'Si parte con 4 pedine al centro.', cells: { 27: 2, 28: 1, 35: 1, 36: 2 } as Record<number, number> },
-  { text: 'Il Ciano posa una pedina e chiude in mezzo una magenta…', cells: { 19: 1, 27: 2, 28: 1, 35: 1, 36: 2 } },
-  { text: '…che si gira e diventa ciano!', cells: { 19: 1, 27: 1, 28: 1, 35: 1, 36: 2 } },
-  { text: 'Vince chi ha più pedine quando nessuno può più muovere.', cells: { 19: 1, 27: 1, 28: 1, 35: 1, 36: 2, 18: 2 } },
-]
-
-function OthelloDemo() {
-  const [i, setI] = useState(0)
-  useEffect(() => {
-    const id = setInterval(() => setI((x) => (x + 1) % OTH_STEPS.length), 2000)
-    return () => clearInterval(id)
-  }, [])
-  const st = OTH_STEPS[i]
-  const cell = 30
-  return (
-    <div className="flex flex-col items-center gap-3">
-      <div className="grid grid-cols-8 gap-[1px] rounded-xl border-2 border-[#2de6b5] bg-[#072019] p-1" style={{ perspective: 600 }}>
-        {Array.from({ length: 64 }, (_, k) => (
-          <div key={k} className="relative bg-[#0f3b33]" style={{ width: cell, height: cell }}>
-            {st.cells[k] && (
-              <motion.span className="absolute inset-[12%] rounded-full" animate={{ rotateY: st.cells[k] === 2 ? 180 : 0, backgroundColor: st.cells[k] === 2 ? '#ff2bd6' : '#3ff0ff' }} transition={{ duration: 0.4 }} style={{ boxShadow: `0 0 8px ${st.cells[k] === 2 ? '#ff2bd6' : '#3ff0ff'}` }} />
-            )}
-          </div>
-        ))}
-      </div>
-      <p className="min-h-[2.5rem] text-center text-sm text-muted">{st.text}</p>
-    </div>
-  )
-}
-
-function OthelloRules() {
-  return (
-    <Section title="Come si gioca">
-      <TwoCol
-        text={
-          <List
-            items={[
-              'Scacchiera 8×8 e pedine a due facce: ciano e magenta. Si parte con 4 pedine al centro.',
-              'A turno posi una pedina chiudendo in mezzo una o più pedine avversarie, in orizzontale, verticale o diagonale.',
-              'Tutte le pedine chiuse si girano e diventano del tuo colore.',
-              'Se non puoi chiudere niente passi il turno. Quando nessuno può più muovere vince chi ha più pedine.',
-              'Consiglio: gli angoli valgono oro, perché lì una pedina non si può più girare.',
-            ]}
-          />
-        }
-        demo={<OthelloDemo />}
-      />
-    </Section>
-  )
-}
