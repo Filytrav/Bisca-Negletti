@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
 import { memo, useId } from 'react'
 import { cardName, rankOf, suitOf, type CardId, type Rank, type Suit } from '../core/cards'
-import { backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
+import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
 import { NegFace } from './NegFace'
 
@@ -53,7 +53,7 @@ function Face({ card }: { card: CardId }) {
   const deck = decks.find((d) => d.id === deckId) ?? builtinDeck
   const url = faceUrl(deck, card)
   if (url) return <img src={url} alt="" draggable={false} className="h-full w-full rounded-[inherit] bg-white object-cover" />
-  return deck.faces === 'builtin-neon' ? <NeonFace card={card} /> : <NegFace card={card} variant={cardStyle} />
+  return deck.faces === 'builtin-neon' ? <NeonFace card={card} /> : <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} />
 }
 
 function Back({ kind }: { kind?: CardBack }) {

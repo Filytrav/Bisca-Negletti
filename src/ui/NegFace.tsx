@@ -219,7 +219,7 @@ function Re({ suit }: { suit: Suit }) {
 
 /* ---------------- Carta completa ---------------- */
 
-export const NegFace = memo(function NegFace({ card, variant = 'flat' }: { card: CardId; variant?: CardStyle }) {
+export const NegFace = memo(function NegFace({ card, variant = 'flat', art }: { card: CardId; variant?: CardStyle; art?: string }) {
   const suit = suitOf(card)
   const rank = rankOf(card)
   const p = variant === 'retro' ? PAL_RETRO[suit] : PAL[suit]
@@ -260,7 +260,15 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat' }: { card:
         <g transform="translate(13 31) scale(0.32)"><SuitArt suit={suit} /></g>
       </g>
 
-      {rank === 1 && <Ace suit={suit} p={p} />}
+      {rank === 1 && !art && <Ace suit={suit} p={p} />}
+      {rank === 1 && art && (
+        <g>
+          <clipPath id={`ace-${card}`}><circle cx="50" cy="78" r="33" /></clipPath>
+          <circle cx="50" cy="78" r="34" fill="#0A0A1F" stroke={p.main} strokeWidth="1.2" />
+          <image href={art} x="17" y="45" width="66" height="66" clipPath={`url(#ace-${card})`} preserveAspectRatio="xMidYMid slice" />
+          {suit === 'D' && <Ribbon y={124} text="NEGLETTI" p={p} />}
+        </g>
+      )}
 
       {rank >= 2 && rank <= 7 &&
         PIPS[rank].map(([x, y], i) => (
@@ -272,7 +280,12 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat' }: { card:
 
       {isFigure && (
         <g>
-          <path d="M20 140 V62 C20 41 80 41 80 62 V140 Z" fill={p.tint} stroke={p.main} strokeOpacity="0.6" strokeWidth="1" />
+          <path d="M20 140 V62 C20 41 80 41 80 62 V140 Z" fill={art ? '#0A0A1F' : p.tint} stroke={p.main} strokeOpacity="0.6" strokeWidth="1" />
+          {art ? (
+            <g clipPath={`url(#${clip})`} className="art">
+              <image href={art} x="12" y="40" width="76" height="101.3" preserveAspectRatio="xMidYMin slice" />
+            </g>
+          ) : (
           <g clipPath={`url(#${clip})`}>
             {/* raggi di sfondo */}
             <g className="rays">{Array.from({ length: 10 }, (_, i) => (
@@ -284,6 +297,7 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat' }: { card:
               {rank === 10 && <Re suit={suit} />}
             </g>
           </g>
+          )}
           <path d="M20 140 V62 C20 41 80 41 80 62 V140 Z" fill="none" stroke={p.dark} strokeOpacity="0.5" strokeWidth="1" />
           <Ribbon y={147} text={title!} p={p} />
         </g>

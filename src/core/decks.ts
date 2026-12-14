@@ -22,6 +22,8 @@ export interface DeckManifest {
   credits?: string
   back?: string
   faces: string
+  /** illustrazioni che sostituiscono figure e assi disegnati dal codice, es. { "C8": "art/C8.webp" } */
+  art?: Record<string, string>
 }
 
 const BASE = `${import.meta.env.BASE_URL}decks/`
@@ -69,6 +71,11 @@ export function useDecks() {
 export function faceUrl(deck: DeckManifest, card: CardId): string | null {
   if (deck.faces.startsWith('builtin')) return null
   return BASE + deck.id + '/' + deck.faces.replace('{suit}', card[0]).replace('{rank}', card.slice(1))
+}
+
+export function artUrl(deck: DeckManifest, card: CardId): string | undefined {
+  const a = deck.art?.[card]
+  return a ? `${BASE}${deck.id}/${a}` : undefined
 }
 
 export function backUrl(deck: DeckManifest): string | null {

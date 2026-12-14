@@ -3,5 +3,9 @@
   "name": "Negletti",
   "credits": "Disegnato per la Bisca dei Negletti",
   "back": "back.png",
-  "faces": "builtin"
+  "faces": "builtin",
+  "art": {
+    "C8": "art/C8.webp",
+    "C9": "art/C9.webp"
+  }
 }
