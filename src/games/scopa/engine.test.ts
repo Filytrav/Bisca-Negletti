@@ -57,4 +57,36 @@ describe('Scopa', () => {
     const bd = s.lastRound!.breakdown
     expect(bd[0].cards + bd[1].cards).toBe(40)
   })
+
+  it('Scopone scientifico: tavolo vuoto e 10 carte a testa', () => {
+    const s = scopa.create(5, 4, { variant: 'scopone' })
+    expect(s.table).toEqual([])
+    expect(s.hands.map((h) => h.length)).toEqual([10, 10, 10, 10])
+    expect(s.deck.length).toBe(0)
+  })
+  it('Scopone si gioca solo in 4', () => {
+    expect(scopa.create(5, 2, { variant: 'scopone' }).variant).toBe('classica')
+  })
+  it("Scopa d'assi: l'asso prende tutto e non vale scopa", () => {
+    let s = base({ variant: 'assi', turn: 0, table: ['C5', 'D2', 'S9'], hands: [['B1', 'C3'], ['D9']], deck: ['S1', 'S2'], scope: [0, 0] })
+    expect(scopa.legalMoves(s).find((m) => m.card === 'B1')!.take).toEqual(['C5', 'D2', 'S9'])
+    s = scopa.apply(s, { card: 'B1', take: ['C5', 'D2', 'S9'] })
+    expect(s.table).toEqual([])
+    expect(s.scope[0]).toBe(0)
+  })
+  it("Scopa d'assi: se in tavola c'è un asso, l'asso prende solo quello", () => {
+    const s = base({ variant: 'assi', turn: 0, table: ['C1', 'D2'], hands: [['B1'], ['D9']], deck: ['S1'] })
+    expect(scopa.legalMoves(s)).toEqual([{ card: 'B1', take: ['C1'] }])
+  })
+  for (const variant of ['scopone', 'assi'] as const) {
+    it(`20 partite bot vs bot in variante ${variant}`, () => {
+      for (let g = 0; g < 20; g++) {
+        const rand = createRng(g)
+        let s = scopa.create(g, 4, { variant })
+        let guard = 0
+        while (!scopa.isOver(s) && guard++ < 5000) s = scopa.apply(s, scopaBot(s, 'medio', rand))
+        expect(scopa.isOver(s)).toBe(true)
+      }
+    })
+  }
 })

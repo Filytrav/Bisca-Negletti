@@ -13,10 +13,17 @@
           }
         },
         "presence": {
-          "$uid": { ".write": "auth != null && auth.uid === $uid" }
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
         },
         "reactions": {
-          "$r": { ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid" }
+          "$r": {
+            ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid"
+          }
+        },
+        "host": {
+          ".write": "auth != null && newData.val() === auth.uid && data.parent().child('presence').child(auth.uid).exists()"
         }
       }
     }

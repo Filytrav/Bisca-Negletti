@@ -19,8 +19,12 @@ export interface TeamBreakdown {
   points: { carte: number; denari: number; settebello: number; primiera: number; scope: number; total: number }
 }
 
+/** classica · scopone scientifico (4 giocatori, 10 carte a testa, tavolo vuoto) · d'assi (l'asso prende tutto) */
+export type ScopaVariant = 'classica' | 'scopone' | 'assi'
+
 export interface ScopaState {
   n: 2 | 4
+  variant: ScopaVariant
   target: number
   seed: number
   round: number
@@ -42,9 +46,11 @@ export interface ScopaState {
 function deal(base: Omit<ScopaState, 'deck' | 'table' | 'hands' | 'taken' | 'scope' | 'lastCapturer' | 'turn'>): ScopaState {
   const rand = createRng(base.seed + base.round * 7919)
   const deck = shuffle(fullDeck(), rand)
-  const table = deck.splice(0, 4)
+  const scopone = base.variant === 'scopone'
+  const table = scopone ? [] : deck.splice(0, 4)
   const hands: CardId[][] = Array.from({ length: base.n }, () => [])
-  for (let r = 0; r < 3; r++) for (let k = 1; k <= base.n; k++) hands[(base.dealer + k) % base.n].push(deck.shift()!)
+  const perHand = scopone ? 10 : 3
+  for (let r = 0; r < perHand; r++) for (let k = 1; k <= base.n; k++) hands[(base.dealer + k) % base.n].push(deck.shift()!)
   return { ...base, deck, table, hands, taken: [[], []], scope: [0, 0], lastCapturer: null, turn: (base.dealer + 1) % base.n }
 }
 
@@ -99,8 +105,10 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
   create(seed, numPlayers, opts) {
     const n = (numPlayers === 4 ? 4 : 2) as 2 | 4
     const target = Number(opts?.target ?? 11)
+    let variant = (opts?.variant as ScopaVariant) ?? 'classica'
+    if (variant === 'scopone' && n !== 4) variant = 'classica'
     const dealer = Math.floor(createRng(seed ^ 0x5eed)() * n)
-    return deal({ n, target, seed, round: 0, dealer, totals: [0, 0], lastMove: null, lastRound: null, over: false })
+    return deal({ n, variant, target, seed, round: 0, dealer, totals: [0, 0], lastMove: null, lastRound: null, over: false })
   },
 
   current: (s) => s.turn,
@@ -112,6 +120,11 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
     for (const card of s.hands[s.turn]) {
       const r = rankOf(card)
       const equal = s.table.filter((t) => rankOf(t) === r)
+      // Scopa d'assi: l'asso prende tutto il tavolo (se in tavola non c'è già un asso)
+      if (s.variant === 'assi' && r === 1 && !equal.length && s.table.length) {
+        moves.push({ card, take: s.table.slice() })
+        continue
+      }
       if (equal.length) {
         for (const e of equal) moves.push({ card, take: [e] })
         continue
@@ -140,7 +153,8 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
       taken = s.taken.map((t, i) => (i === team ? [...t, m.card, ...m.take] : t))
       lastCapturer = team
       const lastPlayOfRound = s.deck.length === 0 && hands.every((h) => h.length === 0)
-      if (table.length === 0 && !lastPlayOfRound) {
+      const aceSweep = s.variant === 'assi' && rankOf(m.card) === 1 && !m.take.some((c) => rankOf(c) === 1)
+      if (table.length === 0 && !lastPlayOfRound && !aceSweep) {
         isScopa = true
         scope = scope.map((v, i) => (i === team ? v + 1 : v))
       }

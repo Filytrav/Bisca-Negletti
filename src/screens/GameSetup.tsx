@@ -7,8 +7,7 @@ import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
-import { firebaseEnabled } from '../online/firebase'
-import { createRoom } from '../online/rooms'
+import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -24,6 +23,7 @@ export default function GameSetup() {
   const [players, setPlayers] = useState<2 | 4>(2)
   const [level, setLevel] = useState<BotLevel>('medio')
   const [target, setTarget] = useState(11)
+  const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
@@ -31,13 +31,15 @@ export default function GameSetup() {
   const game = gameId as GameId
   const cards = game !== 'dama'
   const n = cards ? players : 2
-  const opts = game === 'scopa' ? { target } : undefined
+  const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
+  const opts = game === 'scopa' ? { target, variant: effVariant } : undefined
 
   const start = async () => {
     setError(null)
     if (mode === 'online') {
       setBusy(true)
       try {
+        const { createRoom } = await import('../online/rooms')
         const code = await createRoom(game, n, nickname, opts)
         navigate(`/stanza/${code}`)
       } catch (e) {
@@ -94,6 +96,15 @@ export default function GameSetup() {
           {cards && (
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [4, '4 a coppie']]} value={players} onChange={(v) => setPlayers(v as 2 | 4)} />
+            </Field>
+          )}
+          {game === 'scopa' && (
+            <Field label="Variante">
+              <Seg
+                options={[['classica', 'Classica'], ['assi', "D'assi"], ...(n === 4 ? [['scopone', 'Scopone'] as ['scopone', string]] : [])]}
+                value={effVariant}
+                onChange={(v) => setVariant(v as typeof variant)}
+              />
             </Field>
           )}
           {game === 'scopa' && (

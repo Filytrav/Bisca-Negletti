@@ -5,7 +5,6 @@ import { speedFactor } from '../core/settings'
 import { briscola, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
-import { pushMove } from '../online/rooms'
 import { askBot } from './botClient'
 
 export type SeatKind = 'human' | 'bot' | 'remote'
@@ -154,7 +153,11 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[]) {
     (move: M) => {
       if (cfg.mode === 'online' && cfg.roomCode) {
         setWaitingEcho(true)
-        pushMove(cfg.roomCode, enqueuedRef.current, move).catch(() => setWaitingEcho(false))
+        const index = enqueuedRef.current
+        const code = cfg.roomCode
+        import('../online/rooms')
+          .then(({ pushMove }) => pushMove(code, index, move))
+          .catch(() => setWaitingEcho(false))
       } else setQueue((q) => [...q, move])
     },
     [cfg.mode, cfg.roomCode],

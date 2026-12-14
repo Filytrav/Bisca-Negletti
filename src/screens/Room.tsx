@@ -9,7 +9,7 @@ import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
-import { joinRoom, rematchRoom, sendReaction, setSeat, shareLink, startRoom, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, sendReaction, setSeat, shareLink, startRoom, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
 import { GameView } from '../play/GameView'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar } from '../ui/Avatar'
@@ -49,6 +49,29 @@ export default function Room() {
     }
   }, [code, nickname])
 
+  // uscendo dalla lobby: l'host rimasto solo chiude la stanza, gli altri liberano il posto
+  const latest = useRef<{ room: RoomT | null | undefined; uid: string | null }>({ room: undefined, uid: null })
+  latest.current = { room, uid }
+  useEffect(
+    () => () => {
+      const { room: r, uid: me } = latest.current
+      if (!r || !me || r.status !== 'lobby') return
+      const seat = r.seats.findIndex((s) => s?.uid === me)
+      const others = r.seats.some((s) => s?.kind === 'human' && s.uid !== me)
+      if (r.host === me && !others) deleteRoom(r.code).catch(() => {})
+      else if (seat >= 0 && r.host !== me) leaveSeat(r.code, seat).catch(() => {})
+    },
+    [],
+  )
+
+  // se l'host sparisce per più di 8 secondi, il primo giocatore presente prende il suo posto
+  const hostNow = room ? effectiveHost(room) : null
+  useEffect(() => {
+    if (!room || !uid || hostNow !== uid || room.host === uid) return
+    const t = setTimeout(() => claimHost(room.code).catch(() => {}), 8000)
+    return () => clearTimeout(t)
+  }, [room, uid, hostNow])
+
   if (!firebaseEnabled) return <Message title="Online non attivo" text="Per giocare online va configurato Firebase: trovi i passaggi nel README del progetto." />
   if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
   if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
@@ -71,7 +94,7 @@ function Message({ title, text }: { title: string; text: string }) {
 }
 
 function Lobby({ room, uid }: { room: RoomT; uid: string }) {
-  const isHost = room.host === uid
+  const isHost = effectiveHost(room) === uid
   const [copied, setCopied] = useState(false)
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
   const full = room.seats.every(Boolean)
@@ -176,7 +199,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
 }
 
 function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: number }) {
-  const isHost = room.host === uid
+  // chi muove i bot: l'host se c'è, altrimenti il primo giocatore collegato
+  const isHost = effectiveHost(room) === uid
   const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
   const recordedSeed = useRef<number | null>(null)
 
@@ -194,7 +218,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       mySeat,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room.seed, JSON.stringify(room.seats), room.host, uid],
+    [room.seed, JSON.stringify(room.seats), isHost, uid],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
 

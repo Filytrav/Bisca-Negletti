@@ -24,7 +24,8 @@ export function scoreMove(s: ScopaState, m: ScopaMove) {
   if (m.take.length) {
     const remaining = s.table.filter((c) => !m.take.includes(c))
     let v = value(m.card) + m.take.reduce((t, c) => t + value(c), 0)
-    if (remaining.length === 0 && !lastPlay) v += 12
+    const aceSweep = s.variant === 'assi' && rankOf(m.card) === 1 && !m.take.some((c) => rankOf(c) === 1)
+    if (remaining.length === 0 && !lastPlay && !aceSweep) v += 12
     else if (remaining.length && tableSum(remaining) <= 10) v -= 4
     return v
   }

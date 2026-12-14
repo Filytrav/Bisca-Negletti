@@ -31,8 +31,13 @@ const newCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.r
 
 const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path}`)
 
+const LAST_ROOM = 'bisca-negletti:lastRoom'
+
 export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>) {
   const user = await ensureUser()
+  // pulizia: la stanza creata l'ultima volta non serve più
+  const prev = localStorage.getItem(LAST_ROOM)
+  if (prev) await deleteRoom(prev).catch(() => {})
   for (let attempt = 0; attempt < 5; attempt++) {
     const code = newCode()
     const res = await runTransaction(roomRef(code), (cur) => {
@@ -41,7 +46,10 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
       seats[0] = { kind: 'human', name, uid: user.uid }
       return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp() }
     })
-    if (res.committed) return code
+    if (res.committed) {
+      localStorage.setItem(LAST_ROOM, code)
+      return code
+    }
   }
   throw new Error('Impossibile creare la stanza, riprova')
 }
@@ -128,6 +136,25 @@ export function subscribeReactions(code: string, cb: (r: Reaction) => void) {
     const last = all.at(-1)
     if (last && last.t >= since) cb(last)
   })
+}
+
+/** Cancella la stanza (le regole lo permettono solo all'host). */
+export const deleteRoom = (code: string) => remove(roomRef(code))
+
+/** Diventa host: le regole lo permettono a chi è presente nella stanza. */
+export async function claimHost(code: string) {
+  const user = await ensureUser()
+  await set(roomRef(code, '/host'), user.uid)
+}
+
+/**
+ * Host "effettivo": l'host se è collegato, altrimenti il primo giocatore umano presente.
+ * È lui a muovere i bot e a sostituire chi si disconnette.
+ */
+export function effectiveHost(room: Room): string | null {
+  if (room.presence[room.host]) return room.host
+  const next = room.seats.find((s) => s?.kind === 'human' && s.uid && room.presence[s.uid])
+  return next?.uid ?? null
 }
 
 export const shareLink = (code: string) => `${location.origin}${location.pathname}#/stanza/${code}`

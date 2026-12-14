@@ -169,7 +169,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
             <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />
           </div>
           <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
-            <AnimatePresence>
+            <>
               {hand(viewer).map((c, i, arr) => {
                 const mid = (arr.length - 1) / 2
                 return (
@@ -188,7 +188,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                   />
                 )
               })}
-            </AnimatePresence>
+            </>
           </div>
         </div>
       </LayoutGroup>

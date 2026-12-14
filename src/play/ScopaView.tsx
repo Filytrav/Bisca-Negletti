@@ -112,6 +112,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="scopa">
+        {s.variant !== 'classica' && <span className="hidden rounded-full border border-neon-gold/60 px-2.5 py-1 font-tech text-[10px] text-neon-gold sm:inline">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
         <ScoreChip label="Noi" value={s.totals[myTeam]} />
         <ScoreChip label="Loro" value={s.totals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
@@ -144,7 +145,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
           {/* tavolo */}
           <div className="absolute inset-x-[14%] top-1/2 flex -translate-y-1/2 flex-wrap items-center justify-center gap-2 sm:gap-3">
-            <AnimatePresence>
+            <>
               {s.table.map((c) => {
                 const takenNow = pend?.take.includes(c)
                 const option = selected && options.some((o) => o.take.includes(c))
@@ -163,7 +164,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
               {pend && (
                 <CardView key={pend.card} layoutId={pend.card} card={pend.card} width={W * 0.9} transition={spring} highlight="pink" style={{ zIndex: 5 }} />
               )}
-            </AnimatePresence>
+            </>
           </div>
 
           {/* mazzetti */}
@@ -213,6 +214,10 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
             {hand(viewer).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const sel = selected === c
+              // con tante carte (Scopone) si sovrappongono per stare nello schermo
+              const avail = Math.min(window.innerWidth - 24, 900)
+              const overlap = arr.length * W > avail ? Math.ceil((arr.length * W - avail) / Math.max(1, arr.length - 1)) : 8
+              const tilt = arr.length > 5 ? 2.5 : 6
               return (
                 <CardView
                   key={c}
@@ -220,8 +225,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   card={c}
                   width={W}
                   transition={spring}
-                  className={clsx('mx-[-4px]', canPlay && 'cursor-pointer')}
-                  style={{ rotate: (i - mid) * 6, transformOrigin: 'bottom center' }}
+                  className={clsx(canPlay && 'cursor-pointer')}
+                  style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center', marginLeft: i ? -overlap : 0, zIndex: i }}
                   animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
                   whileHover={canPlay ? { y: -16 } : undefined}
                   highlight={sel ? 'pink' : canPlay ? 'blue' : null}

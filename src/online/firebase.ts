@@ -3,19 +3,9 @@ import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, sig
 import { getDatabase, type Database } from 'firebase/database'
 import { getFirestore, type Firestore } from 'firebase/firestore'
 
-const env = import.meta.env
-const config = {
-  apiKey: env.VITE_FIREBASE_API_KEY,
-  authDomain: env.VITE_FIREBASE_AUTH_DOMAIN,
-  databaseURL: env.VITE_FIREBASE_DATABASE_URL,
-  projectId: env.VITE_FIREBASE_PROJECT_ID,
-  storageBucket: env.VITE_FIREBASE_STORAGE_BUCKET,
-  messagingSenderId: env.VITE_FIREBASE_MESSAGING_SENDER_ID,
-  appId: env.VITE_FIREBASE_APP_ID,
-}
+import { firebaseConfig as config, firebaseEnabled } from './config'
 
-/** L'online si attiva solo se la config Firebase è presente (.env.local o GitHub Secrets). */
-export const firebaseEnabled = Boolean(config.apiKey && config.databaseURL && config.projectId)
+export { firebaseEnabled }
 
 let app: FirebaseApp | null = null
 let auth: Auth | null = null
