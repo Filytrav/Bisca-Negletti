@@ -1,5 +1,5 @@
 import { motion, type Variants } from 'motion/react'
-import { Settings, Trophy, User, Users } from 'lucide-react'
+import { BookOpen, Settings, Trophy, User, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { BRAND, GAME_NAMES } from '../core/brand'
@@ -30,6 +30,7 @@ export default function Home() {
           {nickname || 'Ospite'}
         </Link>
         <div className="flex gap-2">
+          <IconLink to="/regole" label="Regolamento"><BookOpen size={20} /></IconLink>
           <IconLink to="/classifiche" label="Classifiche"><Trophy size={20} /></IconLink>
           <IconLink to="/profilo" label="Profilo"><User size={20} /></IconLink>
           <IconLink to="/impostazioni" label="Impostazioni"><Settings size={20} /></IconLink>

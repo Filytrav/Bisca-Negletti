@@ -11,6 +11,7 @@ const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Profile = lazy(() => import('./screens/Profile'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
+const Rules = lazy(() => import('./screens/Rules'))
 
 export default function App() {
   const location = useLocation()
@@ -34,6 +35,8 @@ export default function App() {
               <Route path="/profilo" element={<Profile />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
               <Route path="/mazzo" element={<DeckGallery />} />
+              <Route path="/regole" element={<Rules />} />
+              <Route path="/regole/:gameId" element={<Rules />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AnimatePresence>

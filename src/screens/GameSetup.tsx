@@ -1,8 +1,8 @@
 import clsx from 'clsx'
-import { Bot, Globe, Smartphone } from 'lucide-react'
+import { BookOpen, Bot, Globe, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useState } from 'react'
-import { Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { randomSeed } from '../core/rng'
@@ -67,7 +67,12 @@ export default function GameSetup() {
 
   return (
     <Screen title={GAME_NAMES[game].name} back="/">
-      <p className="-mt-4 mb-6 text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
+      <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
+        <Link to={`/regole/${game}`} className="flex items-center gap-1.5 rounded-full border border-neon-blue/50 px-3 py-1.5 text-sm text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
+          <BookOpen size={16} /> Regole
+        </Link>
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
         {modes.map((m, i) => (
