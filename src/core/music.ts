@@ -22,6 +22,7 @@ export const SCENE_OF: Record<string, Scene> = {
   rubamazzo: 'bisca',
   chiamata: 'bisca',
   navale: 'mente',
+  memory: 'mente',
 }
 
 interface Track {

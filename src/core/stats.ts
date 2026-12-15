@@ -39,6 +39,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   bugie: [['faccia-bronzo', 'Faccia di bronzo', 'Bluffa 3 volte senza farti scoprire in una partita'], ['bugie-intatto', 'Senza un graffio', 'Vinci senza perdere nemmeno una vita']],
   rubamazzo: [['rubamazzo-ladro', 'Ladro di mazzi', 'Ruba 3 mazzetti nella stessa partita'], ['rubamazzo-gigante', 'Mazzo gigante', 'Finisci con almeno 26 carte']],
   chiamata: [['chiamata-chiamante', 'Chiamata vincente', 'Vinci l’asta e vinci la mano col tuo compagno'], ['chiamata-socio', 'Socio segreto', 'Vinci da compagno segreto del chiamante']],
+  memory: [['memory-filotto', 'Filotto', 'Trova 4 coppie di fila nello stesso turno'], ['memory-elefante', 'Memoria d’elefante', 'Vinci prendendo almeno due terzi delle coppie']],
   navale: [['navale-intatta', 'Flotta intatta', 'Vinci senza perdere nemmeno una nave'], ['navale-cecchino', 'Cecchino', 'Vinci sparando al massimo 45 colpi']],
 }
 
@@ -255,6 +256,8 @@ export const useStats = create<StatsState>()(
         check('rubamazzo-gigante', m.game === 'rubamazzo' && sc >= 26)
         check('chiamata-chiamante', win && m.game === 'chiamata' && flag('chiamante'))
         check('chiamata-socio', win && m.game === 'chiamata' && flag('socio'))
+        check('memory-filotto', m.game === 'memory' && flag('filotto'))
+        check('memory-elefante', win && m.game === 'memory' && flag('elefante'))
         check('navale-intatta', win && m.game === 'navale' && flag('flotta-intatta'))
         check('navale-cecchino', win && m.game === 'navale' && flag('cecchino'))
         // medaglie comuni a tutti i giochi (contano bot, amici e partite in locale)

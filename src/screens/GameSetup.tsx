@@ -34,6 +34,7 @@ export default function GameSetup() {
   }, [gameId])
   const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(2)
   const [giri, setGiri] = useState(3)
+  const [pairs, setPairs] = useState(12)
   const [tTarget, setTTarget] = useState(21)
   const [level, setLevel] = useState<BotLevel>('medio')
   const [target, setTarget] = useState(11)
@@ -45,9 +46,9 @@ export default function GameSetup() {
 
   if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo'].includes(game)
+  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory'].includes(game)
   const multi = game === 'dadi' || game === 'bugie'
-  const n = game === 'chiamata' ? 5 : game === 'rubamazzo' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
+  const n = game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const opts =
     game === 'scopa'
@@ -56,6 +57,8 @@ export default function GameSetup() {
         ? { target: tTarget }
         : game === 'settemezzo'
           ? { giri }
+          : game === 'memory'
+            ? { pairs }
           : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
 
   const start = async () => {
@@ -131,6 +134,16 @@ export default function GameSetup() {
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
             </Field>
+          )}
+          {game === 'memory' && (
+            <>
+              <Field label="Giocatori">
+                <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+              </Field>
+              <Field label="Coppie">
+                <Seg options={[[8, '8'], [12, '12'], [18, '18']]} value={pairs} onChange={(v) => setPairs(v as number)} />
+              </Field>
+            </>
           )}
           {game === 'rubamazzo' && (
             <Field label="Giocatori">

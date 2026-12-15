@@ -8,6 +8,7 @@ import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
 import { chiamata, type ChiamataMove } from '../games/chiamata/engine'
 import { navale, type NavaleMove } from '../games/navale/engine'
+import { memory, type MemoryState } from '../games/memory/engine'
 import { dadi, type DadiMove } from '../games/dadi/engine'
 import { bugie, type BugieMove } from '../games/bugie/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
@@ -42,7 +43,7 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
@@ -72,6 +73,12 @@ function postMs(game: GameId, state: unknown, move: unknown) {
     if (mv.t === 'call' || mv.t === 'pass') return 700
     if (mv.t === 'suit') return 1800
     return (state as { table: unknown[] }).table.length === 0 ? 1700 : 650
+  }
+  if (game === 'memory') {
+    const s = state as MemoryState
+    if (s.open === null) return 250
+    // seconda carta: si guarda la coppia (se è sbagliata un po' di più)
+    return s.cards[s.open] === s.cards[move as number] ? 900 : 1500
   }
   if (game === 'navale') return (move as NavaleMove).t === 'place' ? 300 : 1300
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito

@@ -27,6 +27,7 @@ const GAMES: { id: GameId; players: string }[] = [
   { id: 'rubamazzo', players: '2-4' },
   { id: 'chiamata', players: '5' },
   { id: 'navale', players: '2' },
+  { id: 'memory', players: '2-4' },
 ]
 
 export default function Home() {

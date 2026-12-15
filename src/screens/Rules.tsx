@@ -43,6 +43,7 @@ export default function Rules() {
       {game === 'rubamazzo' && <RubamazzoRules />}
       {game === 'chiamata' && <ChiamataRules />}
       {game === 'navale' && <NavaleRules />}
+      {game === 'memory' && <MemoryRules />}
     </Screen>
   )
 }
@@ -828,7 +829,7 @@ function NavaleRules() {
       <List
         items={[
           'Griglia 10×10 a testa. Flotta: Portaerei (5), Corazzata (4), due Incrociatori (3) e Cacciatorpediniere (2).',
-          'Prima schieri le navi: te le dispongo io, e puoi rimescolarle finché non ti piacciono.',
+          'Prima schieri le navi: trascinale dove vuoi e tocca una nave due volte per ruotarla, oppure rimescolale a caso.',
           'Poi si spara un colpo a testa, a turno, nelle acque nemiche: “Acqua”, “Colpito” o “Affondato”.',
           'Vince chi affonda per primo tutta la flotta avversaria.',
           'Consiglio: quando colpisci, prova le caselle accanto; le navi sono dritte, in orizzontale o in verticale.',
@@ -840,3 +841,60 @@ function NavaleRules() {
   )
 }
 
+
+/* ---------------- Memory ---------------- */
+
+const MEM_CARDS: CardId[] = ['C10', 'S1', 'D8', 'S1', 'C10', 'B9']
+// passi: [carte scoperte, coppie prese, testo]
+const MEM_STEPS: [number[], number[], string][] = [
+  [[], [], 'Le carte sono coperte, a coppie uguali.'],
+  [[0], [], 'Giri una carta…'],
+  [[0, 1], [], '…e un’altra: non sono uguali.'],
+  [[], [], 'Si ricoprono e tocca al prossimo. Ricordati dov’erano!'],
+  [[1, 3], [], 'Il prossimo trova la coppia…'],
+  [[], [1, 3], 'Coppia presa: la tiene e rigioca.'],
+  [[0, 4], [1, 3], 'E con la memoria arriva anche la seconda!'],
+  [[], [0, 1, 3, 4], 'Vince chi a fine partita ha più coppie.'],
+]
+
+function MemoryDemo() {
+  const [i, setI] = useState(0)
+  useEffect(() => {
+    const id = setInterval(() => setI((x) => (x + 1) % MEM_STEPS.length), 1700)
+    return () => clearInterval(id)
+  }, [])
+  const [up, taken, text] = MEM_STEPS[i]
+  return (
+    <div className="flex flex-col items-center gap-3">
+      <div className="grid grid-cols-3 gap-2">
+        {MEM_CARDS.map((c, k) => (
+          <motion.div key={k} animate={{ opacity: taken.includes(k) ? 0.45 : 1, scale: taken.includes(k) ? 0.9 : 1 }} className="relative rounded-[10%/6.25%]" style={taken.includes(k) ? { boxShadow: `0 0 0 2px ${SEAT_COLORS[k === 0 || k === 4 ? 0 : 1]}` } : undefined}>
+            <CardView card={c} faceUp={up.includes(k) || taken.includes(k)} width={58} />
+          </motion.div>
+        ))}
+      </div>
+      <p className="min-h-10 max-w-[16rem] text-center text-sm text-muted">{text}</p>
+    </div>
+  )
+}
+
+function MemoryRules() {
+  return (
+    <Section title="Come si gioca">
+      <TwoCol
+        demo={<MemoryDemo />}
+        text={
+          <List
+            items={[
+              'Da 2 a 4 giocatori, contro i bot, online o passandovi il telefono. Si sceglie quante coppie: 8, 12 o 18.',
+              'Al tuo turno giri due carte. Tutti le vedono.',
+              'Se sono uguali prendi la coppia e giochi ancora; se sono diverse si ricoprono e tocca al prossimo.',
+              'Vince chi ha più coppie quando il tavolo è vuoto.',
+              'I bot ricordano più o meno: Zio Lag si scorda quasi tutto, il Professore non dimentica niente.',
+            ]}
+          />
+        }
+      />
+    </Section>
+  )
+}
