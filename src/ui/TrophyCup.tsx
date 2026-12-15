@@ -1,6 +1,5 @@
 import { useId } from 'react'
-import { coverUrl } from '../core/art'
-import type { GameId } from '../core/engine'
+import { EmblemSvg } from './Emblem'
 import type { TrophyColor } from '../core/stats'
 
 /** colori delle coppe: chiaro, medio, scuro */
@@ -47,7 +46,7 @@ export function TintFilter({ id, color }: { id: string; color: TrophyColor }) {
  * Coppa, coppa evento (con le ali) o targa: una sola illustrazione argento per tipo,
  * colorata dal codice e con l'emblema del gioco sul medaglione. Così ogni torneo ha la sua coppa.
  */
-export function TrophyCup({ color = 'oro', emblem, size = 96, kind = 'coppa', shine = true }: { color?: TrophyColor; emblem?: GameId; size?: number; kind?: 'coppa' | 'targa' | 'evento'; shine?: boolean }) {
+export function TrophyCup({ color = 'oro', emblem, emblemBg, size = 96, kind = 'coppa', shine = true }: { color?: TrophyColor; emblem?: string; emblemBg?: string; size?: number; kind?: 'coppa' | 'targa' | 'evento'; shine?: boolean }) {
   const id = useId().replace(/:/g, '')
   const b = BASES[kind]
   const H = size * 1.1
@@ -62,12 +61,10 @@ export function TrophyCup({ color = 'oro', emblem, size = 96, kind = 'coppa', sh
         </clipPath>
       </defs>
       <image href={`${import.meta.env.BASE_URL}art/trophies/${kind}.webp`} width={b.w} height={b.h} filter={color !== 'argento' ? `url(#t${id})` : undefined} />
-      {emblem && (
-        <>
-          <image href={coverUrl(emblem)} x={b.cx - b.r * 1.35} y={b.cy - b.r} width={b.r * 2.7} height={b.r * 2} preserveAspectRatio="xMidYMid slice" clipPath={`url(#c${id})`} />
-          <circle cx={b.cx} cy={b.cy} r={b.r * 0.94} fill="none" stroke={mid} strokeWidth={b.r * 0.08} />
-        </>
-      )}
+      <g clipPath={`url(#c${id})`}>
+        <EmblemSvg emblem={emblem} bg={emblemBg} cx={b.cx} cy={b.cy} r={b.r * 0.94} />
+      </g>
+      <circle cx={b.cx} cy={b.cy} r={b.r * 0.94} fill="none" stroke={mid} strokeWidth={b.r * 0.08} />
     </svg>
   )
 }

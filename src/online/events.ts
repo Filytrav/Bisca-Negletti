@@ -1,6 +1,5 @@
 import { collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, where, limit } from 'firebase/firestore'
 import { makeBracket, report, sizeFor, championOf, type Bracket } from '../core/bracket'
-import type { GameId } from '../core/engine'
 import { hashString } from '../core/rng'
 import type { TrophyColor } from '../core/stats'
 import type { TourMatch } from '../core/tournament'
@@ -14,7 +13,9 @@ import { ensureUser, getFs } from './firebase'
  */
 export interface EventPrize {
   color: TrophyColor
-  emblem: GameId
+  /** emblema del medaglione (vedi ui/Emblem) */
+  emblem: string
+  emblemBg?: string
   /** il vincitore riceve anche una cornice dell'avatar dell'evento */
   frame: boolean
 }

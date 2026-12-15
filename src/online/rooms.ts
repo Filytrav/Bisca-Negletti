@@ -41,6 +41,7 @@ export interface Room {
 
 export interface RoomTour {
   name?: string
+  prize?: { color: import('../core/stats').TrophyColor; emblem: string; emblemBg?: string }
   /** torneo nato da un evento: dove scrivere il risultato */
   event?: { id: string; match: string }
   seq: TourMatch[]

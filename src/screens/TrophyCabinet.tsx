@@ -50,7 +50,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   transition={{ delay: (r * 4 + i) * 0.05, type: 'spring', stiffness: 300, damping: 18 }}
                   whileHover={{ y: -4 }}
                 >
-                  {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} size={62} kind={it.t.place === 1 ? (it.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
+                  {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={it.t.place === 1 ? (it.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
                   <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
@@ -65,7 +65,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
       <Modal open={!!sel} onClose={() => setSel(null)} title={sel ? (sel.type === 'coppa' ? sel.t.name : `Platino: ${GAME_NAMES[sel.game].classic}`) : ''}>
         {sel?.type === 'coppa' && (
           <div className="flex flex-col items-center text-center">
-            <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} size={130} kind={sel.t.place === 1 ? (sel.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} />
+            <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={130} kind={sel.t.place === 1 ? (sel.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} />
             <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-neon-gold' : 'text-text')}>{placeText(sel.t.place, sel.t.of)}</p>
             <p className="text-sm text-muted">
               {sel.t.kind === 'evento' ? 'Evento' : 'Torneo'} · {day(sel.t.date)}

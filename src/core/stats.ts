@@ -159,7 +159,9 @@ export interface Trophy {
   /** colore della coppa scelto dall'organizzatore */
   color?: TrophyColor
   /** gioco il cui simbolo va sul medaglione */
-  emblem?: GameId
+  /** emblema del medaglione (vedi ui/Emblem): simbolo, sigla, foto, logo o gioco */
+  emblem?: string
+  emblemBg?: string
   vs?: string
   /** cornice dell'avatar vinta con la coppa (es. "ev-oro") */
   frame?: string

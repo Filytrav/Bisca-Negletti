@@ -8,16 +8,17 @@ import { GAME_NAMES } from '../core/brand'
 import { championOf, key as bKey, myMatch, placeOf, PENDING, roundName } from '../core/bracket'
 import { describeOpts } from '../core/gameOptions'
 import { useSettings } from '../core/settings'
-import { useStats, type TrophyColor } from '../core/stats'
+import { useStats } from '../core/stats'
 import { buildSequence, PRESETS, TOUR_GAMES, type TourCounts, type TourGame } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import type { NegEvent } from '../online/events'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
-import { TROPHY_COLORS, TrophyCup } from '../ui/TrophyCup'
+import { TrophyCup } from '../ui/TrophyCup'
 import { Seg } from './GameSetup'
 import { ScalettaEditor } from './Tournament'
+import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { PlayerProfileModal } from './ProfileStats'
 
 /* ——— utilità ——— */
@@ -115,7 +116,7 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
       <Link to={`/evento/${e.id}`} className={clsx('neon-panel flex items-center gap-3 rounded-3xl p-4 transition hover:-translate-y-0.5', e.status === 'running' && 'neon-panel-pink')}>
-        <TrophyCup color={e.prize.color} emblem={e.prize.emblem} size={56} kind="evento" />
+        <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={56} kind="evento" />
         <div className="min-w-0 flex-1">
           <p className={clsx('font-tech text-[10px] uppercase tracking-widest', e.status === 'running' ? 'text-neon-pink' : e.status === 'done' ? 'text-muted' : 'text-neon-gold')}>{statusOf(e, now)}</p>
           <h2 className="truncate font-display text-lg">{e.name}</h2>
@@ -155,7 +156,7 @@ function EventsBannerInner() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      {next ? <TrophyCup color={next.prize.color} emblem={next.prize.emblem} size={46} kind="evento" /> : <CalendarClock size={34} className="mx-1 text-neon-gold" />}
+      {next ? <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={46} kind="evento" /> : <CalendarClock size={34} className="mx-1 text-neon-gold" />}
       <div className="min-w-0 flex-1">
         <p className={clsx('font-tech text-[10px] uppercase tracking-widest', live ? 'text-neon-pink' : 'text-neon-gold')}>{live ? 'Tocca a te: il torneo è iniziato' : next ? 'Prossimo evento' : 'Eventi'}</p>
         <p className="truncate font-display text-lg">{next ? next.name : 'Crea un torneo a data fissa'}</p>
@@ -173,7 +174,6 @@ function EventsBannerInner() {
 
 /* ——— crea ——— */
 
-const COLORS = Object.keys(TROPHY_COLORS) as TrophyColor[]
 const pad = (n: number) => String(n).padStart(2, '0')
 const localInput = (t: number) => {
   const d = new Date(t)
@@ -190,8 +190,7 @@ export function EventCreate() {
   const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
   const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
   const [shuffled, setShuffled] = useState(false)
-  const [color, setColor] = useState<TrophyColor>('oro')
-  const [emblem, setEmblem] = useState<TourGame>('briscola')
+  const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
   const [frame, setFrame] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -208,7 +207,7 @@ export function EventCreate() {
       const m = await import('../online/events')
       const seq = buildSequence(counts, shuffled, startAt, gameOpts)
       const id = await m.createEvent(
-        { name: name.trim().slice(0, 40), createdByName: nickname, startAt, maxPlayers, seq, prize: { color, emblem, frame } },
+        { name: name.trim().slice(0, 40), createdByName: nickname, startAt, maxPlayers, seq, prize: { ...prize, frame } },
         { name: nickname, avatar, at: Date.now() },
       )
       navigate(`/evento/${id}`, { replace: true })
@@ -245,36 +244,13 @@ export function EventCreate() {
 
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Premio</h2>
-        <div className="flex flex-wrap items-center gap-6">
-          <motion.div key={`${color}${emblem}`} initial={{ scale: 0.8, rotate: -6 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
-            <TrophyCup color={color} emblem={emblem} size={110} kind="evento" />
-          </motion.div>
-          <div className="min-w-0 flex-1 space-y-4">
-            <div>
-              <p className="mb-2 text-xs text-muted">Colore della coppa</p>
-              <div className="flex flex-wrap gap-2">
-                {COLORS.map((c) => (
-                  <button key={c} onClick={() => setColor(c)} aria-pressed={color === c} aria-label={TROPHY_COLORS[c].name} className={clsx('h-9 w-9 rounded-full border-2 transition', color === c ? 'scale-110 border-white' : 'border-transparent')} style={{ background: `linear-gradient(135deg, ${TROPHY_COLORS[c].c.join(',')})` }} />
-                ))}
-              </div>
-            </div>
-            <div>
-              <p className="mb-2 text-xs text-muted">Emblema sul medaglione</p>
-              <div className="flex flex-wrap gap-1.5">
-                {TOUR_GAMES.map((g) => (
-                  <button key={g} onClick={() => setEmblem(g)} aria-pressed={emblem === g} aria-label={GAME_NAMES[g].classic} className={clsx('overflow-hidden rounded-lg border-2 transition', emblem === g ? 'border-neon-cyan' : 'border-transparent opacity-60')}>
-                    <img src={coverUrl(g)} alt="" className="h-8 w-11 object-cover" />
-                  </button>
-                ))}
-              </div>
-            </div>
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
-              Il vincitore riceve anche la cornice dell’evento
-              <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${color}`} size={28} />
-            </label>
-          </div>
-        </div>
+        <PrizeEditor value={prize} onChange={setPrize} kind="evento">
+          <label className="flex items-center gap-2 text-sm">
+            <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
+            Il vincitore riceve anche la cornice dell’evento
+            <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} />
+          </label>
+        </PrizeEditor>
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
         <div className="mt-6 flex justify-end">
           <Button size="lg" onClick={create} disabled={busy}>
@@ -334,6 +310,7 @@ export function EventPage() {
       games: [...new Set(e.seq.map((m) => m.game))],
       color: place === 1 ? e.prize.color : place === 2 ? 'argento' : 'bronzo',
       emblem: e.prize.emblem,
+      ...(e.prize.emblemBg ? { emblemBg: e.prize.emblemBg } : {}),
       ...(place === 1 && e.prize.frame ? { frame: `ev-${e.prize.color}` } : {}),
     })
   }, [e, uid, addTrophy])
@@ -380,7 +357,7 @@ export function EventPage() {
     <Screen title="Evento" back="/eventi">
       <div className="mb-6 flex flex-col items-center text-center">
         <motion.div initial={{ scale: 0.6, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 13 }}>
-          <TrophyCup color={e.prize.color} emblem={e.prize.emblem} size={130} kind="evento" />
+          <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={130} kind="evento" />
         </motion.div>
         <p className="mt-2 font-tech text-[11px] uppercase tracking-widest text-neon-gold">{statusOf(e, now)}</p>
         <h1 className="font-display text-3xl neon-text">{e.name}</h1>

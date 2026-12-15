@@ -14,6 +14,7 @@ import { useTourCtx } from '../play/common'
 import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, TOUR_OPTS, type TourCounts, type TourGame, type TourMatch, type TourResult } from '../core/tournament'
 import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { Seg } from './GameSetup'
+import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
@@ -27,6 +28,8 @@ type Mode = 'bot' | 'online' | 'local'
 export interface LocalTour {
   /** nome scelto per il torneo */
   name?: string
+  /** coppa personalizzata */
+  prize?: Prize
   seq: TourMatch[]
   seats: Seat[]
   mode: 'bot' | 'local'
@@ -42,6 +45,7 @@ export default function TournamentSetup() {
   const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
   const [shuffled, setShuffled] = useState(false)
   const [name, setName] = useState('')
+  const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
   /** regole scelte per ogni gioco (partono da quelle da torneo) */
   const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
   const tourName = name.trim() || 'Torneo dei Negletti'
@@ -59,7 +63,7 @@ export default function TournamentSetup() {
       setBusy(true)
       try {
         const { createRoom } = await import('../online/rooms')
-        const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, seq, idx: 0, phase: 'board', results: {} } })
+        const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, prize, seq, idx: 0, phase: 'board', results: {} } })
         navigate(`/stanza/${code}`)
       } catch (e) {
         setError((e as Error).message)
@@ -72,7 +76,7 @@ export default function TournamentSetup() {
       mode === 'bot'
         ? [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` }]
         : [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: 'Giocatore 2', kind: 'human', avatar: avatarId(5) }]
-    const tour: LocalTour = { name: tourName, seq, seats, mode, seed }
+    const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }
     navigate('/torneo/gioco', { state: tour })
   }
 
@@ -92,6 +96,11 @@ export default function TournamentSetup() {
       </label>
 
       <ScalettaEditor counts={counts} setCounts={setCounts} gameOpts={gameOpts} setGameOpts={setGameOpts} shuffled={shuffled} setShuffled={setShuffled} />
+
+      <Panel className="mt-6">
+        <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">La coppa in palio</h2>
+        <PrizeEditor value={prize} onChange={setPrize} />
+      </Panel>
 
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Avversario</h2>
@@ -163,6 +172,7 @@ export function TournamentPlay() {
     return (
       <TournamentBoard
         name={tour.name}
+        prize={tour.prize}
         seq={tour.seq}
         results={results}
         players={players}

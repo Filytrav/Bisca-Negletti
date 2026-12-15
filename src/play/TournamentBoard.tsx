@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
-import { useStats, type Achievement } from '../core/stats'
+import { useStats, type Achievement, type TrophyColor } from '../core/stats'
+import { TrophyCup } from '../ui/TrophyCup'
 import { BONUS_TEXT, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -22,6 +23,8 @@ export interface TourPlayer {
 interface Props {
   /** nome del torneo (o dell'evento) */
   name?: string
+  /** coppa personalizzata del torneo */
+  prize?: { color: TrophyColor; emblem: string; emblemBg?: string }
   seq: TourMatch[]
   results: (TourResult | null | undefined)[]
   players: TourPlayer[]
@@ -38,7 +41,7 @@ function GameIcon({ game }: { game: TourMatch['game'] }) {
 }
 
 /** Tabellone del torneo: classifica, partite giocate e prossima sfida. A fine torneo diventa il podio. */
-export function TournamentBoard({ name, seq, results, players, viewer, onNext, onRestart }: Props) {
+export function TournamentBoard({ name, prize, seq, results, players, viewer, onNext, onRestart }: Props) {
   const navigate = useNavigate()
   const st = standings(results)
   const played = results.filter(Boolean).length
@@ -58,12 +61,13 @@ export function TournamentBoard({ name, seq, results, players, viewer, onNext, o
       </div>
 
       {done ? (
-        <Podium players={players} st={st} viewer={viewer} name={name || 'Torneo dei Negletti'} games={seq.map((m) => m.game)} />
+        <Podium players={players} st={st} viewer={viewer} name={name || 'Torneo dei Negletti'} games={seq.map((m) => m.game)} prize={prize} />
       ) : (
         <>
-          <motion.h1 className="text-center font-display text-3xl neon-text" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-            {name || 'Torneo dei Negletti'}
-          </motion.h1>
+          <motion.div className="flex items-center justify-center gap-3" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
+            <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={48} />
+            <h1 className="font-display text-3xl neon-text">{name || 'Torneo dei Negletti'}</h1>
+          </motion.div>
           <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             {order.map((seat, k) => (
               <motion.div
@@ -147,7 +151,7 @@ export function TournamentBoard({ name, seq, results, players, viewer, onNext, o
   )
 }
 
-function Podium({ players, st, viewer, name, games }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][] }) {
+function Podium({ players, st, viewer, name, games, prize }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][]; prize?: Props['prize'] }) {
   const winner = st.leader
   const recordTournament = useStats((s) => s.recordTournament)
   const [earned, setEarned] = useState<Achievement[]>([])
@@ -168,8 +172,9 @@ function Podium({ players, st, viewer, name, games }: { players: TourPlayer[]; s
         of: players.length,
         date: Date.now(),
         games: [...new Set(games)],
-        color: 'oro',
-        emblem,
+        color: prize?.color ?? 'oro',
+        emblem: prize?.emblem ?? emblem,
+        ...(prize?.emblemBg ? { emblemBg: prize.emblemBg } : {}),
         vs: players[1 - viewer]?.name,
       }),
     )
@@ -185,7 +190,13 @@ function Podium({ players, st, viewer, name, games }: { players: TourPlayer[]; s
   return (
     <div className="flex flex-col items-center text-center">
       <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 12 }}>
-        {winner === null ? <Trophy size={64} className="text-neon-gold drop-shadow-[0_0_18px_#ffd166]" /> : <img src={endUrl(winner === viewer)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />}
+        {winner === viewer ? (
+          <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={150} />
+        ) : winner === null ? (
+          <Trophy size={64} className="text-neon-gold drop-shadow-[0_0_18px_#ffd166]" />
+        ) : (
+          <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />
+        )}
       </motion.div>
       <h1 className="mt-2 font-display text-4xl neon-text">{winner === null ? 'Pareggio!' : winner === viewer ? 'Re della Bisca!' : 'Torneo perso'}</h1>
       <p className="mt-1 text-muted">{winner === null ? 'Nessun re stasera.' : `${winner === viewer ? 'Hai' : `${players[winner].name} ha`} vinto il torneo`}</p>

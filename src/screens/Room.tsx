@@ -372,6 +372,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       <>
         <TournamentBoard
           name={tour.name}
+          prize={tour.prize}
           seq={tour.seq.map((m) => ({ ...m, opts: m.opts ?? {} }))}
           results={tourResults}
           players={room.seats.map((s, i) => ({ name: s?.name ?? `Giocatore ${i + 1}`, avatar: s?.avatar ?? (s?.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined), bot: s?.kind === 'bot' }))}
