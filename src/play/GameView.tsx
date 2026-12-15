@@ -51,7 +51,7 @@ export function GameView(props: GameViewProps) {
   const resuming = !!props.cfg.resume
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
-  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && !resuming
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   const viewCfg = useMemo(

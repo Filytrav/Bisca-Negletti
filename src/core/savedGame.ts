@@ -30,6 +30,12 @@ export function saveGame(g: Omit<SavedGame, 't'>) {
     // la serie la scrive GameView, le mosse useMatch: si tengono insieme
     const series = g.series ?? (prev && prev.cfg.seed === g.cfg.seed ? prev.series : undefined)
     localStorage.setItem(KEY, JSON.stringify({ ...g, series, t: Date.now() }))
+    // sfida del giorno: da qui in poi il tentativo è iniziato davvero
+    const daily = g.cfg.opts?.daily
+    if (daily) {
+      const a = JSON.parse(localStorage.getItem('bisca-negletti:sfida') ?? 'null')
+      if (a && a.date === daily && !a.done && !a.started) localStorage.setItem('bisca-negletti:sfida', JSON.stringify({ ...a, started: true }))
+    }
   } catch {
     /* spazio pieno o modalità privata: pazienza */
   }

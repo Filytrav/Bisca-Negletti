@@ -25,7 +25,15 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'prof', title: 'Bocciato il Professore', text: 'Batti il bot difficile' },
   { id: 'online', title: 'La crew è servita', text: 'Vinci una partita online' },
   { id: 'torneo', title: 'Re della Bisca', text: 'Vinci un torneo' },
+  { id: 'sfida-1', title: 'Sfidante', text: 'Vinci una sfida del giorno' },
+  { id: 'sfida-7', title: 'Una settimana da re', text: 'Vinci 7 sfide del giorno' },
 ]
+
+/** sfida del giorno in corso (la imposta la partita): serve a contarla tra le vittorie */
+let currentDaily: string | null = null
+export const setCurrentDaily = (d: string | null) => {
+  currentDaily = d
+}
 
 /** le due medaglie speciali di ogni gioco */
 const SPECIAL: Record<GameId, [string, string, string][]> = {
@@ -130,6 +138,8 @@ export interface StatsSnapshot {
   bestCapture: number
   unlocked: Record<string, number>
   tournamentsWon?: number
+  /** sfide del giorno vinte */
+  dailyWins?: number
 }
 
 interface StatsState extends StatsSnapshot {
@@ -149,6 +159,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   bestCapture: s.bestCapture,
   unlocked: s.unlocked,
   tournamentsWon: s.tournamentsWon ?? 0,
+  dailyWins: s.dailyWins ?? 0,
 })
 
 
@@ -181,6 +192,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
     bestCapture: Math.max(...all.map((x) => x.bestCapture ?? 0)),
     unlocked: Object.assign({}, ...all.map((x) => x.unlocked ?? {})),
     tournamentsWon: sum(all.map((x) => x.tournamentsWon ?? 0)),
+    dailyWins: sum(all.map((x) => x.dailyWins ?? 0)),
   }
 }
 const sum = (a: number[]) => a.reduce((t, v) => t + v, 0)
@@ -261,6 +273,10 @@ export const useStats = create<StatsState>()(
         check('navale-intatta', win && m.game === 'navale' && flag('flotta-intatta'))
         check('navale-cecchino', win && m.game === 'navale' && flag('cecchino'))
         // medaglie comuni a tutti i giochi (contano bot, amici e partite in locale)
+        // sfida del giorno
+        const dailyWins = (s.dailyWins ?? 0) + (currentDaily && win ? 1 : 0)
+        check('sfida-1', dailyWins >= 1)
+        check('sfida-7', dailyWins >= 7)
         check(`${m.game}-veterano`, g.won >= 15)
         check(`${m.game}-serie`, g.streak >= 5)
         check(`${m.game}-prof`, win && m.vsBotLevel === 'difficile')
@@ -273,6 +289,7 @@ export const useStats = create<StatsState>()(
         const now = Date.now()
         const entry: HistoryEntry = { g: m.game, o: m.outcome, t: now, ...(m.online ? { online: true } : {}), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}) }
         set({
+          dailyWins,
           history: [entry, ...(s.history ?? [])].slice(0, 60),
           games: { ...s.games, [m.game]: g },
           streak,

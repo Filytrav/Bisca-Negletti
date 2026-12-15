@@ -112,3 +112,27 @@ export function overall(p: Profile) {
   const elo = rated.length ? Math.round(rated.reduce((t, g) => t + p.elo[g], 0) / rated.length) : START_ELO
   return { played, won, elo, games: rated.length }
 }
+
+/* ---------- Sfida del giorno ---------- */
+export interface DailyEntry {
+  uid: string
+  name: string
+  avatar?: string
+  score: number
+  won: boolean
+}
+
+/** risultato della sfida di oggi nel proprio profilo (un campo solo: si sovrascrive ogni giorno) */
+export async function saveDaily(date: string, game: GameId, score: number, won: boolean) {
+  const u = await ensureUser()
+  const se = useSettings.getState()
+  await setDoc(doc(getFs(), 'users', u.uid), { name: se.nickname || 'Negletto', avatar: myAvatarId(), daily: { date, game, score, won, at: Date.now() } }, { merge: true })
+}
+
+export async function dailyBoard(date: string): Promise<DailyEntry[]> {
+  const q = query(collection(getFs(), 'users'), where('daily.date', '==', date), limit(200))
+  return (await getDocs(q)).docs.map((d) => {
+    const x = d.data()
+    return { uid: d.id, name: x.name ?? 'Negletto', avatar: x.avatar, score: Number(x.daily?.score ?? 0), won: !!x.daily?.won }
+  })
+}

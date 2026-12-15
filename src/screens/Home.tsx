@@ -1,11 +1,14 @@
+import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, Globe, KeyRound, Play, Settings, Trophy, User } from 'lucide-react'
+import { BookOpen, CalendarDays, Globe, KeyRound, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { BRAND, GAME_NAMES } from '../core/brand'
+import { BOTS, BRAND, GAME_NAMES } from '../core/brand'
+import { clearAttempt, dailyChallenge, dailyRank, getAttempt, setAttempt } from '../core/daily'
+import { firebaseEnabled } from '../online/config'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
@@ -61,6 +64,8 @@ export default function Home() {
       </motion.div>
 
       <ResumeBanner />
+
+      <DailyBanner />
 
       <TournamentBanner />
 
@@ -626,5 +631,128 @@ function ResumeBanner() {
         </div>
       </motion.div>
     </AnimatePresence>
+  )
+}
+
+/** Sfida del giorno: stessa partita per tutti contro il Professore, un tentativo valido, classifica del giorno */
+function DailyBanner() {
+  const navigate = useNavigate()
+  const nickname = useSettings((x) => x.nickname)
+  const avatar = useMyAvatar()
+  const ch = dailyChallenge()
+  const [attempt, setAtt] = useState(() => getAttempt(ch.date))
+  const [board, setBoard] = useState(false)
+  const saved = loadSaved()
+  const inProgress = attempt && !attempt.done && saved?.cfg.opts?.daily === ch.date
+  // iniziata ma senza nemmeno una mossa salvata: si può ricominciare (stesse carte, nessun vantaggio).
+  // Se invece la partita salvata è stata scartata, conta come persa.
+  useEffect(() => {
+    if (attempt && !attempt.done && !inProgress) {
+      if (attempt.started) {
+        const a = { date: ch.date, done: true, won: false, score: 0 }
+        setAttempt(a)
+        setAtt(a)
+      } else {
+        clearAttempt()
+        setAtt(null)
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const start = () =>
+    navigate('/partita', {
+      state: {
+        game: ch.game,
+        mode: 'bot',
+        mySeat: 0,
+        seed: ch.seed,
+        opts: ch.opts,
+        seats: [
+          { name: nickname || 'Tu', kind: 'human', avatar },
+          { name: BOTS.difficile.name, kind: 'bot', level: 'difficile', avatar: 'bot-difficile' },
+        ],
+      },
+    })
+  const resume = () => saved && navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })
+  return (
+    <>
+      <motion.div className="neon-panel neon-panel-pink relative mb-4 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+        <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
+        <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/40" />
+        <div className="relative flex items-center gap-3">
+          <motion.div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-neon-gold bg-night-950/80 text-neon-gold shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
+            <CalendarDays size={18} />
+            <span className="font-display text-sm leading-none">{Number(ch.date.slice(8))}</span>
+          </motion.div>
+          <div className="min-w-0 flex-1">
+            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>
+            <p className="truncate font-display">{GAME_NAMES[ch.game].classic} contro il Professore</p>
+            <p className="truncate text-xs text-muted">
+              {attempt?.done
+                ? `${attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
+                : inProgress
+                  ? 'In corso: finiscila per entrare in classifica'
+                  : 'Stesse carte per tutti, un solo tentativo'}
+            </p>
+          </div>
+          <div className="flex shrink-0 flex-col gap-1.5">
+            {!attempt?.done && (
+              <Button size="sm" icon={<Play size={14} />} onClick={inProgress ? resume : start}>
+                {inProgress ? 'Continua' : 'Gioca'}
+              </Button>
+            )}
+            {firebaseEnabled && (
+              <button className="text-xs text-neon-cyan underline-offset-2 hover:underline" onClick={() => setBoard(true)}>
+                Classifica
+              </button>
+            )}
+          </div>
+        </div>
+      </motion.div>
+      <DailyBoardModal open={board} onClose={() => setBoard(false)} date={ch.date} label={ch.scoreLabel} />
+    </>
+  )
+}
+
+function untilTomorrow() {
+  const now = new Date()
+  const rome = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Rome' }))
+  const mins = 24 * 60 - (rome.getHours() * 60 + rome.getMinutes())
+  return mins > 60 ? `tra ${Math.floor(mins / 60)} h` : `tra ${mins} min`
+}
+
+function DailyBoardModal({ open, onClose, date, label }: { open: boolean; onClose: () => void; date: string; label: string }) {
+  const [list, setList] = useState<{ uid: string; name: string; avatar?: string; score: number; won: boolean }[] | null>(null)
+  const [me, setMe] = useState<string | null>(null)
+  useEffect(() => {
+    if (!open) return
+    setList(null)
+    import('../online/profiles')
+      .then(async ({ dailyBoard }) => {
+        const { ensureUser } = await import('../online/firebase')
+        setMe((await ensureUser()).uid)
+        setList((await dailyBoard(date)).sort(dailyRank))
+      })
+      .catch(() => setList([]))
+  }, [open, date])
+  return (
+    <Modal open={open} onClose={onClose} title={`Sfida del ${date.slice(8)}/${date.slice(5, 7)}`}>
+      {list === null && <p className="py-6 text-center text-muted">Carico…</p>}
+      {list?.length === 0 && <p className="py-6 text-center text-muted">Nessuno l’ha ancora giocata: fatti sotto.</p>}
+      <ol className="max-h-[60vh] space-y-1.5 overflow-y-auto">
+        {list?.map((e, i) => (
+          <motion.li key={e.uid} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', e.uid === me ? 'bg-neon-cyan/15' : 'bg-night-950/50')}>
+            <span className={clsx('w-6 text-center font-display', i === 0 ? 'text-neon-gold' : 'text-muted')}>{i + 1}</span>
+            <Avatar name={e.name} avatar={e.avatar} size={32} />
+            <span className="min-w-0 flex-1 truncate">{e.name}</span>
+            <span className={clsx('text-xs', e.won ? 'text-neon-cyan' : 'text-neon-pink')}>{e.won ? 'vinta' : 'persa'}</span>
+            <span className="tabular w-16 text-right font-display">
+              {e.score} <span className="text-[10px] text-muted">{label}</span>
+            </span>
+          </motion.li>
+        ))}
+      </ol>
+      <p className="mt-3 text-center text-xs text-muted">Prima chi ha battuto il Professore, poi chi ha fatto più {label}.</p>
+    </Modal>
   )
 }
