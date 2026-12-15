@@ -7,6 +7,7 @@ import { speedFactor } from '../core/settings'
 import { isDark, rc, type DamaMove, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
+import { replayClock, serverNow } from '../online/clock'
 import { useMatch } from './useMatch'
 
 interface Piece {
@@ -91,12 +92,23 @@ function CrownDrop({ left, top }: { left: string; top: string }) {
 
 const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
 
-export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
-  // orologio (solo partite offline): minuti a testa, chi arriva a zero perde
+export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
+  // orologio: minuti a testa, chi arriva a zero perde
   const clockMs = Number(cfg.opts?.clock ?? 0) * 60_000
+  const online = cfg.mode === 'online'
   const [left, setLeft] = useState([clockMs, clockMs])
   const [flag, setFlag] = useState<number | null>(null)
-  const m = useMatch<DamaState, DamaMove>(cfg, remoteMoves, flag !== null)
+
+  // online: il tempo si calcola dalle ore del server delle mosse, così è uguale su tutti i telefoni.
+  // Una mossa arrivata dopo lo scadere non conta: chi era di turno ha perso per tempo.
+  const timed = online && clockMs > 0 && startedAt !== undefined
+  const onlineClock = useMemo(() => {
+    if (!timed || !remoteMoves) return null
+    return replayClock(remoteTimes ?? [], remoteMoves.length, startedAt!, clockMs, Number(cfg.opts?.first ?? 0) % 2)
+  }, [timed, remoteMoves, remoteTimes, startedAt, clockMs, cfg.opts?.first])
+  const movesForMatch = onlineClock ? remoteMoves!.slice(0, onlineClock.valid) : remoteMoves
+
+  const m = useMatch<DamaState, DamaMove>(cfg, movesForMatch, flag !== null)
   const s = m.state
   const pieces = usePieces(s)
 
@@ -106,8 +118,9 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
   }, [cfg.seed, clockMs])
   const currentRef = useRef(m.current)
   currentRef.current = m.current
+  // offline: si scala il tempo di chi è di turno
   useEffect(() => {
-    if (!clockMs || m.over) return
+    if (!clockMs || m.over || timed) return
     let last = performance.now()
     const id = setInterval(() => {
       const now = performance.now()
@@ -122,7 +135,26 @@ export default function DamaView({ cfg, remoteMoves, onRematch, elo, onOver, off
       })
     }, 200)
     return () => clearInterval(id)
-  }, [clockMs, m.over])
+  }, [clockMs, m.over, timed])
+  // online: tempo residuo = tempo totale − tempo usato − (adesso − ultima mossa) per chi è di turno
+  useEffect(() => {
+    if (!onlineClock) return
+    if (onlineClock.flagged !== null) {
+      setFlag(onlineClock.flagged)
+      return
+    }
+    if (m.over) return
+    const tick = () => {
+      const run = Math.max(0, serverNow() - onlineClock.last)
+      const next = [clockMs - onlineClock.used[0], clockMs - onlineClock.used[1]]
+      next[onlineClock.turn] = Math.max(0, next[onlineClock.turn] - run)
+      setLeft(next)
+      if (next[onlineClock.turn] === 0) setFlag(onlineClock.turn)
+    }
+    tick()
+    const id = setInterval(tick, 200)
+    return () => clearInterval(id)
+  }, [onlineClock, clockMs, m.over])
   // ultimi 10 secondi: tic-tac
   const secs = Math.ceil(left[m.current] / 1000)
   useEffect(() => {

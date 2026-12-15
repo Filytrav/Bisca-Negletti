@@ -12,6 +12,9 @@ import { SCENE_OF, setMusicScene } from '../core/music'
 export interface GameViewProps {
   cfg: MatchConfig
   remoteMoves?: string[]
+  /** online: ora del server di ogni mossa e dell'inizio (orologio della Dama) */
+  remoteTimes?: (number | undefined)[]
+  startedAt?: number
   onRematch?: () => void
   /** variazione ELO a fine partita online */
   elo?: { delta: number; elo: number } | null

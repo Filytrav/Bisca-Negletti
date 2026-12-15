@@ -56,7 +56,7 @@ export default function GameSetup() {
         ? { target: tTarget }
         : game === 'settemezzo'
           ? { giri }
-          : { bestOf, ...(game === 'dama' && mode !== 'online' && clock ? { clock } : {}) }
+          : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
 
   const start = async () => {
     setError(null)
@@ -158,7 +158,7 @@ export default function GameSetup() {
               <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
             </Field>
           )}
-          {game === 'dama' && mode !== 'online' && (
+          {game === 'dama' && (
             <Field label="Tempo a testa">
               <Seg options={[[0, 'Senza'], [5, '5 min'], [10, '10 min']]} value={clock} onChange={(v) => setClock(v as number)} />
             </Field>

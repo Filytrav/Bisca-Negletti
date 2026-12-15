@@ -1,4 +1,5 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
+import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
@@ -23,7 +24,9 @@ export interface Room {
   seed: number
   seats: (RoomSeat | null)[]
   /** mosse serializzate in JSON, indicizzate in ordine */
-  moves: { m: string; by: string }[]
+  moves: { m: string; by: string; /** ora del server della mossa */ t?: number }[]
+  /** ora del server di inizio partita (orologio della Dama) */
+  startedAt?: number
   presence: Record<string, boolean>
   rematch?: number
   /** rivincita veloce: chi è pronto (uid → true) */
@@ -105,9 +108,9 @@ export async function joinRoom(code: string, name: string, avatar?: string): Pro
 }
 
 export const setSeat = (code: string, i: number, seat: RoomSeat | null) => set(roomRef(code, `/seats/${i}`), seat)
-export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null })
+export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, startedAt: serverTimestamp() })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
-export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed(), rematchVotes: null })
+export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp() })
 /** rivincita veloce: dico che sono pronto (o ci ripenso) */
 export async function voteRematch(code: string, on: boolean) {
   const user = await ensureUser()
@@ -121,16 +124,18 @@ export const saveTourResult = (code: string, idx: number, r: TourResult) => set(
 export const showTourBoard = (code: string) => set(roomRef(code, '/tour/phase'), 'board')
 /** Torneo: fa partire la partita numero idx della scaletta. */
 export const startTourMatch = (code: string, idx: number, m: TourMatch) =>
-  update(roomRef(code), { game: m.game, opts: m.opts, seed: randomSeed(), moves: null, status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
+  update(roomRef(code), { game: m.game, opts: m.opts, seed: randomSeed(), moves: null, startedAt: serverTimestamp(), status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
 export const leaveSeat = async (code: string, i: number) => remove(roomRef(code, `/seats/${i}`))
 
 /** Scrive la mossa numero `index` solo se nessuno l'ha già scritta (le regole lo impongono). */
 export async function pushMove(code: string, index: number, move: unknown) {
   const user = await ensureUser()
-  await runTransaction(roomRef(code, `/moves/${index}`), (cur) => (cur ? undefined : { m: JSON.stringify(move), by: user.uid }))
+  await runTransaction(roomRef(code, `/moves/${index}`), (cur) => (cur ? undefined : { m: JSON.stringify(move), by: user.uid, t: serverTimestamp() }))
 }
 
 export function subscribeRoom(code: string, cb: (room: Room | null) => void) {
+  // differenza tra il nostro orologio e quello del server (per il tempo della Dama)
+  onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (serverClock.offset = Number(s.val()) || 0), { onlyOnce: false })
   return onValue(roomRef(code), (snap) => {
     const v = snap.val()
     if (!v) return cb(null)

@@ -266,6 +266,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
+  const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])
   const tour = room.tour
   const tourResults: (TourResult | null)[] = tour
     ? tour.seq.map((_, i) => {
@@ -364,6 +365,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         nextLabel={tour ? 'Tabellone' : undefined}
         key={tour ? `t-${tour.idx}-${room.seed}` : undefined}
         remoteMoves={remoteMoves}
+        remoteTimes={remoteTimes}
+        startedAt={room.startedAt}
         elo={elo}
         onOver={onOver}
         offline={offline}
