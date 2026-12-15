@@ -1,3 +1,4 @@
+import { hashString } from './rng'
 import type { GameId } from './engine'
 
 /**
@@ -28,11 +29,7 @@ const ROTATION: { game: GameId; opts: Record<string, unknown>; scoreLabel: strin
   { game: 'tressette', opts: { target: 21 }, scoreLabel: 'punti' },
 ]
 
-function hash(s: string) {
-  let h = 2166136261
-  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0
-  return h
-}
+const hash = hashString
 
 export function dailyChallenge(date = todayKey()): DailyChallenge {
   const day = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86_400_000)

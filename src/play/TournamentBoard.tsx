@@ -1,3 +1,4 @@
+import { describeOpts } from '../core/gameOptions'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, ChevronDown, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
@@ -19,6 +20,8 @@ export interface TourPlayer {
 }
 
 interface Props {
+  /** nome del torneo (o dell'evento) */
+  name?: string
   seq: TourMatch[]
   results: (TourResult | null | undefined)[]
   players: TourPlayer[]
@@ -35,7 +38,7 @@ function GameIcon({ game }: { game: TourMatch['game'] }) {
 }
 
 /** Tabellone del torneo: classifica, partite giocate e prossima sfida. A fine torneo diventa il podio. */
-export function TournamentBoard({ seq, results, players, viewer, onNext, onRestart }: Props) {
+export function TournamentBoard({ name, seq, results, players, viewer, onNext, onRestart }: Props) {
   const navigate = useNavigate()
   const st = standings(results)
   const played = results.filter(Boolean).length
@@ -55,11 +58,11 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
       </div>
 
       {done ? (
-        <Podium players={players} st={st} viewer={viewer} />
+        <Podium players={players} st={st} viewer={viewer} name={name || 'Torneo dei Negletti'} games={seq.map((m) => m.game)} />
       ) : (
         <>
           <motion.h1 className="text-center font-display text-3xl neon-text" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
-            Torneo dei Negletti
+            {name || 'Torneo dei Negletti'}
           </motion.h1>
           <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
             {order.map((seat, k) => (
@@ -103,6 +106,7 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
               <div className="min-w-0 flex-1">
                 <p className="truncate text-sm font-semibold">
                   {i + 1}. {GAME_NAMES[m.game].classic}
+                  {describeOpts(m.game, m.opts) && <span className="ml-1.5 text-[11px] font-normal text-neon-cyan">{describeOpts(m.game, m.opts)}</span>}
                 </p>
                 {r && (
                   <p className="truncate text-xs text-muted">
@@ -143,7 +147,7 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
   )
 }
 
-function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number }) {
+function Podium({ players, st, viewer, name, games }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][] }) {
   const winner = st.leader
   const recordTournament = useStats((s) => s.recordTournament)
   const [earned, setEarned] = useState<Achievement[]>([])
@@ -151,7 +155,24 @@ function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType
   useEffect(() => {
     if (once.current) return
     once.current = true
-    setEarned(recordTournament(winner === viewer))
+    // la coppa va in bacheca con il nome del torneo, il gioco più giocato come emblema e l'avversario
+    const count = new Map<string, number>()
+    games.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1))
+    const emblem = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] as TourMatch['game'] | undefined
+    setEarned(
+      recordTournament(winner === viewer, {
+        id: `torneo-${Date.now()}`,
+        name,
+        kind: 'torneo',
+        place: 1,
+        of: players.length,
+        date: Date.now(),
+        games: [...new Set(games)],
+        color: 'oro',
+        emblem,
+        vs: players[1 - viewer]?.name,
+      }),
+    )
     if (winner === viewer) {
       sfx('win')
       victoryConfetti()

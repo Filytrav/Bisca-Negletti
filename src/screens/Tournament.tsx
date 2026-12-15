@@ -1,7 +1,7 @@
 import { setMusicScene } from '../core/music'
 import { CoinToss } from '../play/CoinToss'
 import clsx from 'clsx'
-import { Bot, Globe, Minus, Plus, Shuffle, Smartphone, Zap } from 'lucide-react'
+import { Bot, Globe, Minus, Plus, Shuffle, SlidersHorizontal, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
@@ -11,7 +11,9 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { coverUrl } from '../core/art'
 import { useTourCtx } from '../play/common'
-import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, type TourCounts, type TourMatch, type TourResult } from '../core/tournament'
+import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, TOUR_OPTS, type TourCounts, type TourGame, type TourMatch, type TourResult } from '../core/tournament'
+import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
+import { Seg } from './GameSetup'
 import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
@@ -23,6 +25,8 @@ import { Panel, Screen } from '../ui/Screen'
 type Mode = 'bot' | 'online' | 'local'
 
 export interface LocalTour {
+  /** nome scelto per il torneo */
+  name?: string
   seq: TourMatch[]
   seats: Seat[]
   mode: 'bot' | 'local'
@@ -37,29 +41,25 @@ export default function TournamentSetup() {
   const myAvatar = useMyAvatar()
   const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
   const [shuffled, setShuffled] = useState(false)
+  const [name, setName] = useState('')
+  /** regole scelte per ogni gioco (partono da quelle da torneo) */
+  const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
+  const tourName = name.trim() || 'Torneo dei Negletti'
   const [mode, setMode] = useState<Mode>('bot')
   const [level, setLevel] = useState<BotLevel>('medio')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
-  const preset = PRESETS.find((p) => TOUR_GAMES.every((g) => p.counts[g] === counts[g]))?.id
-
-  const change = (g: keyof TourCounts, d: number) =>
-    setCounts((c) => {
-      const v = Math.max(0, Math.min(3, c[g] + d))
-      const next = { ...c, [g]: v }
-      return TOUR_GAMES.reduce((t, k) => t + next[k], 0) > MAX_MATCHES ? c : next
-    })
 
   const start = async () => {
     setError(null)
     const seed = randomSeed()
-    const seq = buildSequence(counts, shuffled, seed)
+    const seq = buildSequence(counts, shuffled, seed, gameOpts)
     if (mode === 'online') {
       setBusy(true)
       try {
         const { createRoom } = await import('../online/rooms')
-        const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { seq, idx: 0, phase: 'board', results: {} } })
+        const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, seq, idx: 0, phase: 'board', results: {} } })
         navigate(`/stanza/${code}`)
       } catch (e) {
         setError((e as Error).message)
@@ -72,7 +72,7 @@ export default function TournamentSetup() {
       mode === 'bot'
         ? [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` }]
         : [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: 'Giocatore 2', kind: 'human', avatar: avatarId(5) }]
-    const tour: LocalTour = { seq, seats, mode, seed }
+    const tour: LocalTour = { name: tourName, seq, seats, mode, seed }
     navigate('/torneo/gioco', { state: tour })
   }
 
@@ -86,59 +86,12 @@ export default function TournamentSetup() {
     <Screen title="Torneo" back="/">
       <p className="-mt-4 mb-6 text-muted">Una sfida uno contro uno su più giochi. Chi fa più punti torneo diventa il Re della Bisca.</p>
 
-      <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Scaletta pronta</h2>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {PRESETS.map((p, i) => (
-          <motion.button
-            key={p.id}
-            onClick={() => setCounts(p.counts)}
-            aria-pressed={preset === p.id}
-            initial={{ opacity: 0, y: 16 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.05 }}
-            className={clsx('neon-panel rounded-2xl p-4 text-left transition', preset === p.id && 'neon-panel-pink shadow-[0_0_24px_rgb(255_43_214/0.4)]')}
-          >
-            <p className="font-display text-lg">{p.name}</p>
-            <p className="text-sm text-muted">{p.text}</p>
-          </motion.button>
-        ))}
-      </div>
+      <label className="mb-6 block">
+        <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome del torneo</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Torneo dei Negletti" className="h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none" />
+      </label>
 
-      <Panel className="mt-6">
-        <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-tech text-[11px] uppercase tracking-widest text-muted">La tua scaletta</h2>
-          <span className="font-tech text-xs text-neon-cyan">{total} partite</span>
-        </div>
-        <ul className="divide-y divide-white/10">
-          {TOUR_GAMES.map((g) => (
-            <li key={g} className="flex items-center gap-3 py-2.5">
-              <img src={coverUrl(g)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
-              <div className="min-w-0 flex-1">
-                <p className="font-semibold">{GAME_NAMES[g].classic}</p>
-                <p className="flex items-center gap-1 text-[11px] text-muted">
-                  <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[g]}
-                  {g === 'scopa' && ' · a 11'}
-                  {g === 'tressette' && ' · a 11'}
-                  {g === 'settemezzo' && ' · 2 giri di banco'}
-                  {g === 'memory' && ' · 8 coppie'}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan disabled:opacity-30">
-                  <Minus size={14} />
-                </button>
-                <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
-                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-pink/50 p-1.5 text-neon-pink disabled:opacity-30">
-                  <Plus size={14} />
-                </button>
-              </div>
-            </li>
-          ))}
-        </ul>
-        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-neon-pink bg-neon-pink/10 text-neon-pink' : 'border-white/15 text-muted')}>
-          <Shuffle size={16} /> Ordine a sorpresa
-        </button>
-      </Panel>
+      <ScalettaEditor counts={counts} setCounts={setCounts} gameOpts={gameOpts} setGameOpts={setGameOpts} shuffled={shuffled} setShuffled={setShuffled} />
 
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Avversario</h2>
@@ -209,6 +162,7 @@ export function TournamentPlay() {
   if (playing === null) {
     return (
       <TournamentBoard
+        name={tour.name}
         seq={tour.seq}
         results={results}
         players={players}
@@ -249,6 +203,98 @@ export function TournamentPlay() {
       nextLabel="Tabellone"
       onRematch={() => setPlaying(null)}
     />
+    </>
+  )
+}
+
+/** Scaletta del torneo: preset, quante partite per gioco e regole di ciascun gioco. La usano tornei ed eventi. */
+export function ScalettaEditor({ counts, setCounts, gameOpts, setGameOpts, shuffled, setShuffled }: {
+  counts: TourCounts
+  setCounts: React.Dispatch<React.SetStateAction<TourCounts>>
+  gameOpts: Partial<Record<TourGame, Record<string, unknown>>>
+  setGameOpts: React.Dispatch<React.SetStateAction<Partial<Record<TourGame, Record<string, unknown>>>>>
+  shuffled: boolean
+  setShuffled: React.Dispatch<React.SetStateAction<boolean>>
+}) {
+  const [openOpts, setOpenOpts] = useState<TourGame | null>(null)
+  const optsOf = (g: TourGame) => ({ ...TOUR_OPTS[g], ...(gameOpts[g] ?? {}) })
+  const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
+  const preset = PRESETS.find((p) => TOUR_GAMES.every((g) => p.counts[g] === counts[g]))?.id
+  const change = (g: keyof TourCounts, d: number) =>
+    setCounts((c) => {
+      const v = Math.max(0, Math.min(3, c[g] + d))
+      const next = { ...c, [g]: v }
+      return TOUR_GAMES.reduce((t, k) => t + next[k], 0) > MAX_MATCHES ? c : next
+    })
+  return (
+    <>
+      <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Scaletta pronta</h2>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        {PRESETS.map((p, i) => (
+          <motion.button
+            key={p.id}
+            onClick={() => setCounts(p.counts)}
+            aria-pressed={preset === p.id}
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.05 }}
+            className={clsx('neon-panel rounded-2xl p-4 text-left transition', preset === p.id && 'neon-panel-pink shadow-[0_0_24px_rgb(255_43_214/0.4)]')}
+          >
+            <p className="font-display text-lg">{p.name}</p>
+            <p className="text-sm text-muted">{p.text}</p>
+          </motion.button>
+        ))}
+      </div>
+
+      <Panel className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-tech text-[11px] uppercase tracking-widest text-muted">La tua scaletta</h2>
+          <span className="font-tech text-xs text-neon-cyan">{total} partite</span>
+        </div>
+        <ul className="divide-y divide-white/10">
+          {TOUR_GAMES.map((g) => (
+            <li key={g} className="py-2.5">
+              <div className="flex items-center gap-3">
+              <img src={coverUrl(g)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="font-semibold">{GAME_NAMES[g].classic}</p>
+                <p className="flex items-center gap-1 text-[11px] text-muted">
+                  <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[g]}
+                </p>
+                {describeOpts(g, optsOf(g)) && <p className="text-[11px] text-neon-cyan">{describeOpts(g, optsOf(g))}</p>}
+              </div>
+              {OPTION_FIELDS[g].length > 0 && (
+                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${GAME_NAMES[g].classic}`} aria-expanded={openOpts === g} className={clsx('rounded-full border p-1.5 transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
+                  <SlidersHorizontal size={14} />
+                </button>
+              )}
+              <div className="flex items-center gap-2">
+                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan disabled:opacity-30">
+                  <Minus size={14} />
+                </button>
+                <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
+                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-pink/50 p-1.5 text-neon-pink disabled:opacity-30">
+                  <Plus size={14} />
+                </button>
+              </div>
+              </div>
+              {openOpts === g && (
+                <motion.div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-night-950/50 p-3" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+                  {OPTION_FIELDS[g].map((f) => (
+                    <div key={f.key}>
+                      <p className="mb-1.5 font-tech text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
+                      <Seg options={f.choices} value={optsOf(g)[f.key] as string | number} onChange={(v) => setGameOpts((o) => ({ ...o, [g]: { ...(o[g] ?? {}), [f.key]: v } }))} />
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+            </li>
+          ))}
+        </ul>
+        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-neon-pink bg-neon-pink/10 text-neon-pink' : 'border-white/15 text-muted')}>
+          <Shuffle size={16} /> Ordine a sorpresa
+        </button>
+      </Panel>
     </>
   )
 }

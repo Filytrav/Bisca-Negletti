@@ -40,6 +40,9 @@ export interface Room {
 }
 
 export interface RoomTour {
+  name?: string
+  /** torneo nato da un evento: dove scrivere il risultato */
+  event?: { id: string; match: string }
   seq: TourMatch[]
   idx: number
   /** board = tabellone tra una partita e l'altra */

@@ -14,6 +14,7 @@ import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
+import { TrophyCabinet } from './TrophyCabinet'
 
 export default function Profile() {
   const { nickname, set, avatar, frame } = useSettings()
@@ -102,8 +103,17 @@ export default function Profile() {
             </div>
           )
         })}
+        {/* cornici vinte agli eventi */}
+        {[...new Set((all.trophies ?? []).map((t) => t.frame).filter(Boolean) as string[])].map((f) => (
+          <button key={f} onClick={() => set({ frame: f })} aria-pressed={frame === f} className={clsx('flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'opacity-90 hover:opacity-100')}>
+            <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
+            <span className="w-full truncate text-center text-[10px]">Evento</span>
+          </button>
+        ))}
       </div>
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
+
+      <TrophyCabinet />
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <ProfileStats />

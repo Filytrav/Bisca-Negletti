@@ -20,3 +20,10 @@ export function shuffle<T>(arr: readonly T[], rand: () => number): T[] {
 }
 
 export const randomSeed = () => Math.floor(Math.random() * 2 ** 31)
+
+/** hash FNV-1a di una stringa: un seme stabile a partire da un testo (data, id…) */
+export function hashString(s: string) {
+  let h = 2166136261
+  for (const ch of s) h = Math.imul(h ^ ch.charCodeAt(0), 16777619) >>> 0
+  return h
+}

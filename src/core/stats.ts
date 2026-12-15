@@ -140,7 +140,31 @@ export interface StatsSnapshot {
   tournamentsWon?: number
   /** sfide del giorno vinte */
   dailyWins?: number
+  /** coppe e targhe di tornei ed eventi (bacheca trofei) */
+  trophies?: Trophy[]
 }
+
+/** Una coppa (o targa) vinta in un torneo o in un evento. */
+export interface Trophy {
+  /** unico: per un evento è l'id dell'evento, così non si conta due volte */
+  id: string
+  name: string
+  kind: 'torneo' | 'evento'
+  /** 1 = vinto; per gli eventi anche 2, 3… (targa) */
+  place: number
+  /** quanti partecipanti */
+  of: number
+  date: number
+  games: GameId[]
+  /** colore della coppa scelto dall'organizzatore */
+  color?: TrophyColor
+  /** gioco il cui simbolo va sul medaglione */
+  emblem?: GameId
+  vs?: string
+  /** cornice dell'avatar vinta con la coppa (es. "ev-oro") */
+  frame?: string
+}
+export type TrophyColor = 'oro' | 'argento' | 'bronzo' | 'neon' | 'rubino' | 'smeraldo'
 
 interface StatsState extends StatsSnapshot {
   /** statistiche degli altri dispositivi dello stesso account, per id dispositivo */
@@ -148,7 +172,9 @@ interface StatsState extends StatsSnapshot {
   history: HistoryEntry[]
   record: (m: MatchSummary) => Achievement[]
   /** fine torneo: restituisce gli obiettivi sbloccati */
-  recordTournament: (won: boolean) => Achievement[]
+  recordTournament: (won: boolean, trophy?: Trophy) => Achievement[]
+  /** aggiunge una coppa/targa alla bacheca (una volta sola per id) */
+  addTrophy: (t: Trophy) => void
 }
 
 export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
@@ -160,6 +186,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   unlocked: s.unlocked,
   tournamentsWon: s.tournamentsWon ?? 0,
   dailyWins: s.dailyWins ?? 0,
+  trophies: s.trophies ?? [],
 })
 
 
@@ -193,6 +220,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
     unlocked: Object.assign({}, ...all.map((x) => x.unlocked ?? {})),
     tournamentsWon: sum(all.map((x) => x.tournamentsWon ?? 0)),
     dailyWins: sum(all.map((x) => x.dailyWins ?? 0)),
+    trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
   }
 }
 const sum = (a: number[]) => a.reduce((t, v) => t + v, 0)
@@ -211,7 +239,13 @@ export const useStats = create<StatsState>()(
       remote: {},
       history: [],
       tournamentsWon: 0,
-      recordTournament(won) {
+      addTrophy(t) {
+        const s = get()
+        if (totalsOf(s).trophies?.some((x) => x.id === t.id)) return
+        set({ trophies: [...(s.trophies ?? []), t] })
+      },
+      recordTournament(won, trophy) {
+        if (trophy && won) get().addTrophy(trophy)
         if (!won) return []
         const s = get()
         const first = !totalsOf(s).unlocked.torneo
@@ -301,6 +335,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, ...rest }) => rest },
   ),
 )

@@ -17,6 +17,9 @@ import { CardView } from '../ui/CardView'
 import { Cup, Die } from '../ui/Dice'
 import { Modal } from '../ui/Modal'
 import { WelcomeModal } from './WelcomeModal'
+import { lazy, Suspense } from 'react'
+// il riquadro eventi si carica a parte (con Firebase), dopo che la Home è già pronta
+const EventsBanner = lazy(() => import('./Events').then((m) => ({ default: m.EventsBanner })))
 import { Screen } from '../ui/Screen'
 
 const GAMES: { id: GameId; players: string }[] = [
@@ -67,6 +70,10 @@ export default function Home() {
       <ResumeBanner />
 
       <DailyBanner />
+
+      <Suspense fallback={null}>
+        <EventsBanner />
+      </Suspense>
 
       <TournamentBanner />
 

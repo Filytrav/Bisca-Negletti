@@ -112,6 +112,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const m = useMatch<DamaState, DamaMove>(cfg, movesForMatch, flag !== null)
   const s = m.state
   const pieces = usePieces(s)
+  // pedine mangiate da ciascuno: 12 meno quelle dell'avversario ancora in gioco
+  const alive = [s.board.filter((v) => v > 0).length, s.board.filter((v) => v < 0).length]
+  const captured = [12 - alive[1], 12 - alive[0]]
 
   useEffect(() => {
     setLeft([clockMs, clockMs])
@@ -290,7 +293,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} />
+        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} captured={captured[top]} />
 
         <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[900px]">
           {/* cornice */}
@@ -356,7 +359,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>
 
-        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} />
+        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} captured={captured[bottom]} />
       </div>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
@@ -365,14 +368,54 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   )
 }
 
-function SeatRow({ seat, active, color, hint, offline, clock }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean; clock?: { ms: number; total: number } }) {
+function SeatRow({ seat, active, color, hint, offline, clock, captured = 0 }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean; clock?: { ms: number; total: number }; captured?: number }) {
   return (
     <div className="flex w-full max-w-[900px] items-center gap-3">
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
-      <span className={clsx('h-4 w-4 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
+      <span className={clsx('h-4 w-4 shrink-0 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
+      <CapturedTray n={captured} color={color === 'cyan' ? 'pink' : 'cyan'} />
       {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}
       {clock && !hint && <span className="ml-auto" />}
       {clock && <Clock {...clock} active={active} color={color} />}
+    </div>
+  )
+}
+
+/** Vassoio delle pedine mangiate all'avversario: le pedine si impilano e ognuna nuova arriva con un rimbalzo e un «+1». */
+function CapturedTray({ n, color }: { n: number; color: 'cyan' | 'pink' }) {
+  const prev = useRef(n)
+  const [plus, setPlus] = useState(0)
+  useEffect(() => {
+    if (n > prev.current) setPlus((p) => p + 1)
+    prev.current = n
+  }, [n])
+  if (!n) return null
+  const src = color === 'cyan' ? PIECE_IMG.cyan : PIECE_IMG.pink
+  return (
+    <div className="relative flex items-center" aria-label={`${n} pedine mangiate`}>
+      <div className="flex items-center">
+        {Array.from({ length: Math.min(n, 8) }, (_, i) => (
+          <motion.img
+            key={i}
+            src={src}
+            alt=""
+            draggable={false}
+            className="h-5 w-5 rounded-full sm:h-6 sm:w-6"
+            style={{ marginLeft: i ? -10 : 0, zIndex: i }}
+            initial={{ scale: 0, y: -24, rotate: -40 }}
+            animate={{ scale: 1, y: 0, rotate: 0 }}
+            transition={{ type: 'spring', stiffness: 420, damping: 14 }}
+          />
+        ))}
+      </div>
+      <span className={clsx('ml-1.5 font-display text-sm tabular sm:text-base', color === 'cyan' ? 'text-neon-cyan' : 'text-neon-pink')}>×{n}</span>
+      <AnimatePresence>
+        {plus > 0 && (
+          <motion.span key={plus} className="pointer-events-none absolute -top-4 right-0 font-display text-xs text-neon-gold" initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -14 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
+            +1
+          </motion.span>
+        )}
+      </AnimatePresence>
     </div>
   )
 }

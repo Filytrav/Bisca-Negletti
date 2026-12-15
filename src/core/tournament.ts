@@ -53,8 +53,8 @@ export const PRESETS: { id: string; name: string; text: string; counts: TourCoun
   { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: tourCounts({ briscola: 3 }) },
 ]
 
-export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number): TourMatch[] {
-  const list = TOUR_GAMES.flatMap((g) => Array.from({ length: counts[g] }, () => ({ game: g, opts: TOUR_OPTS[g] })))
+export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number, opts?: Partial<Record<TourGame, Record<string, unknown>>>): TourMatch[] {
+  const list = TOUR_GAMES.flatMap((g) => Array.from({ length: counts[g] }, () => ({ game: g, opts: { ...TOUR_OPTS[g], ...(opts?.[g] ?? {}) } })))
   return shuffled ? shuffle(list, createRng(seed ^ 0x70)) : list
 }
 
@@ -74,7 +74,8 @@ export function isCrushing(game: GameId, r: GameResult): boolean {
   if (game === 'settemezzo') return win >= 150
   if (game === 'dadi') return win >= 3
   if (game === 'bugie') return win >= 3
-  if (game === 'memory') return win >= 6
+  // Memory: almeno tre quarti delle coppie (6 su 8, 9 su 12, 14 su 18)
+  if (game === 'memory') return win >= Math.ceil((win + lose) * 0.75)
   return false
 }
 
@@ -89,7 +90,7 @@ export const BONUS_TEXT: Record<TourGame, string> = {
   settemezzo: 'almeno 150 fiches',
   dadi: 'vinci con 3 dadi o più',
   bugie: 'vinci senza perdere gettoni',
-  memory: 'almeno 6 coppie su 8',
+  memory: 'almeno 3/4 delle coppie (6 su 8)',
 }
 
 export function toResult(game: GameId, r: GameResult): TourResult {

@@ -19,6 +19,7 @@ import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
+import { standings } from '../core/tournament'
 import { Panel, Screen } from '../ui/Screen'
 
 const BOT_REPLACE_MS = 60_000
@@ -338,6 +339,21 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     return () => clearInterval(t)
   }, [isHost, offline, room.code, room.seats])
 
+  // sfida di un evento: a torneo finito chi ospita scrive il vincitore nel tabellone dell'evento
+  const tourDone = !!tour && tourResults.filter(Boolean).length >= tour.seq.length
+  const reported = useRef(false)
+  useEffect(() => {
+    if (!tour?.event || !tourDone || !isHost || reported.current) return
+    reported.current = true
+    const st = standings(tourResults)
+    const tot = [0, 1].map((p) => tourResults.reduce((t, r) => t + (r?.scores?.[p] ?? 0), 0))
+    // a pari punti e vittorie passa chi ha fatto più punti in totale; se anche lì pari, il primo posto
+    const winSeat = st.leader ?? (tot[1] > tot[0] ? 1 : 0)
+    const idOf = (i: number) => room.seats[i]?.uid ?? `bot:${room.seats[i]?.name ?? i}`
+    const winner = idOf(winSeat)
+    import('../online/events').then((m) => m.reportEventMatch(tour.event!.id, tour.event!.match, winner, { [idOf(0)]: st.points[0], [idOf(1)]: st.points[1] }))
+  }, [tourDone, isHost, tour, tourResults, room.seats])
+
   // il riepilogo di fine partita sa di essere in un torneo (e se è l'ultima)
   const tourActive = !!tour && tour.phase === 'match'
   const tourLast = !!tour && tour.idx === tour.seq.length - 1
@@ -355,6 +371,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     return (
       <>
         <TournamentBoard
+          name={tour.name}
           seq={tour.seq.map((m) => ({ ...m, opts: m.opts ?? {} }))}
           results={tourResults}
           players={room.seats.map((s, i) => ({ name: s?.name ?? `Giocatore ${i + 1}`, avatar: s?.avatar ?? (s?.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined), bot: s?.kind === 'bot' }))}
