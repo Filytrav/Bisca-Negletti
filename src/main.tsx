@@ -1,3 +1,4 @@
+import './resetEpoch'
 import '@fontsource/russo-one'
 import '@fontsource/orbitron/600.css'
 import '@fontsource/orbitron/800.css'
