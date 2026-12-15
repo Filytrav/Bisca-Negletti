@@ -10,7 +10,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
-import { Avatar, avatarId } from '../ui/Avatar'
+import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 
@@ -20,7 +20,7 @@ export default function GameSetup() {
   const { gameId } = useParams()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
-  const myAvatar = avatarId(useSettings((s) => s.avatar))
+  const myAvatar = useMyAvatar()
   const [mode, setMode] = useState<Mode>('bot')
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {

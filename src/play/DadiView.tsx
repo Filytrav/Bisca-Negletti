@@ -6,7 +6,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
-import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
+import { Cup, Die, Die3D, SEAT_COLORS } from '../ui/Dice'
 import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
@@ -222,14 +222,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 {diceOf(viewer).map((d, i) => {
                   const ok = shown && (d === shown.bid.v || d === 1)
                   return (
-                    <motion.div
-                      key={`${s.round}-${i}`}
-                      initial={{ y: 40, opacity: 0, rotate: -180, scale: 0.5 }}
-                      animate={{ y: 0, opacity: 1, rotate: 0, scale: 1 }}
-                      exit={{ y: 60, opacity: 0, rotate: 90 }}
-                      transition={{ delay: rolling ? 0.6 + i * 0.07 : 0, type: 'spring', stiffness: 260, damping: 15 }}
-                    >
-                      <Die v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} />
+                    <motion.div key={`${s.round}-${i}`} exit={{ y: 60, opacity: 0, rotate: 90 }}>
+                      <Die3D v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} roll={rolling} delay={0.55 + i * 0.08} seed={(s.round * 7 + i * 13 + cfg.seed) >>> 0} />
                     </motion.div>
                   )
                 })}

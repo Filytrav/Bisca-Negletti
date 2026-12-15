@@ -2,15 +2,16 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, Flame, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl, endUrl, medalUrl, MEDALS } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
-import { sfx, victoryConfetti, vibrate } from '../core/fx'
+import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings } from '../core/settings'
 import { CardView } from '../ui/CardView'
 import { achievementOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import type { Seat } from './useMatch'
@@ -245,6 +246,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
+  const [party, setParty] = useState<Achievement | null>(null)
   const recorded = useRef<EndInfo | null>(null)
 
   const outcome: MatchSummary['outcome'] | null = info ? (info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
@@ -254,7 +256,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (!open || !info || recorded.current === info) return
     recorded.current = info
     const sc = info.result.teamScores
-    setEarned(record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) }))
+    const got = record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    setEarned(got)
+    const plat = got.find((a) => a.tier === 'platino')
+    if (plat) setTimeout(() => setParty(plat), 1300)
     if (outcome === 'win') {
       sfx('win')
       victoryConfetti()
@@ -270,6 +275,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const title = outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
 
   return (
+    <>
+    <PlatinumParty a={party} onClose={() => setParty(null)} />
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -388,6 +395,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
         </motion.div>
       )}
     </AnimatePresence>
+    </>
   )
 }
 
@@ -619,5 +627,73 @@ export function TableSpotlight() {
         />
       )}
     </AnimatePresence>
+  )
+}
+
+/** Festa a schermo intero quando platini un gioco: trofeo che scende, raggi di luce, coriandoli, cornice da indossare. */
+export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: () => void }) {
+  const { set, frame, avatar, nickname } = useSettings()
+  useEffect(() => {
+    if (!a) return
+    sfx('win')
+    vibrate([80, 50, 80, 50, 160])
+    const shots = [0, 500, 1000, 1600].map((t, i) => setTimeout(() => burst(i % 2 ? 0.25 : 0.75, 0.45, 80), 700 + t))
+    const big = setTimeout(() => victoryConfetti(), 900)
+    return () => {
+      shots.forEach(clearTimeout)
+      clearTimeout(big)
+    }
+  }, [a])
+  const g = a?.game
+  return createPortal(
+    <AnimatePresence>
+      {a && g && (
+        <motion.div className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-night-950/92 p-6 text-center backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+          {/* raggi di luce che girano */}
+          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, rgb(63 240 255 / 0.16) 0deg 8deg, transparent 8deg 20deg, rgb(255 43 214 / 0.12) 20deg 28deg, transparent 28deg 40deg)', WebkitMask: 'radial-gradient(circle, #000 0%, transparent 55%)', mask: 'radial-gradient(circle, #000 0%, transparent 55%)' }} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, rotate: 360 }} transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.8 }, rotate: { repeat: Infinity, duration: 30, ease: 'linear' } }} />
+          {/* bagliore */}
+          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neon-cyan/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
+          <motion.p className="relative font-tech text-xs uppercase tracking-[0.4em] text-neon-cyan" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
+            Categoria platinata
+          </motion.p>
+          {/* il trofeo cade dall'alto e rimbalza */}
+          <motion.div className="relative my-5" initial={{ y: '-70vh', rotate: -25, scale: 0.6 }} animate={{ y: 0, rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 11, delay: 0.25 }}>
+            <motion.div animate={{ y: [0, -8, 0] }} transition={{ repeat: Infinity, duration: 2.6, delay: 1.6, ease: 'easeInOut' }}>
+              <Medal id={a.id} size={190} />
+            </motion.div>
+          </motion.div>
+          <motion.h2 className="relative font-display text-5xl text-white sm:text-6xl" style={{ textShadow: '0 0 18px #3ff0ff, 0 0 36px #ff2bd6' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 14 }}>
+            PLATINO!
+          </motion.h2>
+          <motion.p className="relative mt-1 font-display text-xl text-neon-cyan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>
+            {GAME_NAMES[g].classic}
+          </motion.p>
+          <motion.div className="relative mt-6 flex flex-col items-center gap-3" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }} onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center gap-4 rounded-2xl border border-neon-cyan/50 bg-night-900/80 px-5 py-3">
+              <Avatar name={nickname || 'Tu'} avatar={`${avatarId(avatar)}~${g}`} size={52} />
+              <p className="text-left text-sm">
+                Hai sbloccato la <b className="text-neon-cyan">cornice di {GAME_NAMES[g].classic}</b>
+              </p>
+            </div>
+            <div className="flex gap-3">
+              {frame !== g && (
+                <Button
+                  onClick={() => {
+                    set({ frame: g })
+                    onClose()
+                  }}
+                >
+                  Indossala
+                </Button>
+              )}
+              <Button variant="ghost" onClick={onClose}>
+                Continua
+              </Button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>,
+    document.body,
   )
 }

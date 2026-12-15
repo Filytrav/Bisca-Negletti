@@ -86,3 +86,43 @@ export function Cup({ color, lifted, n, size: baseSize = 64, shaking }: { color:
     </div>
   )
 }
+
+/** orientamento del cubo per mostrare davanti la faccia v (1 davanti, 6 dietro, 2 destra, 5 sinistra, 3 sopra, 4 sotto) */
+const FACE_ROT: Record<number, { x: number; y: number }> = { 1: { x: 0, y: 0 }, 2: { x: 0, y: -90 }, 3: { x: -90, y: 0 }, 4: { x: 90, y: 0 }, 5: { x: 0, y: 90 }, 6: { x: 0, y: 180 } }
+const FACE_POS: [number, string][] = [
+  [1, 'rotateY(0deg)'],
+  [6, 'rotateY(180deg)'],
+  [2, 'rotateY(90deg)'],
+  [5, 'rotateY(-90deg)'],
+  [3, 'rotateX(90deg)'],
+  [4, 'rotateX(-90deg)'],
+]
+
+/** Dado vero in 3D: quando appare rotola e si ferma sulla faccia v. `seed` cambia il lancio. */
+export function Die3D({ v, size: baseSize = 44, color = '#3ff0ff', hit, dim, roll = true, delay = 0, seed = 0 }: { v: number; size?: number; color?: string; hit?: boolean; dim?: boolean; roll?: boolean; delay?: number; seed?: number }) {
+  const size = Math.round(baseSize * useUiScale())
+  const end = FACE_ROT[v] ?? FACE_ROT[1]
+  // giri in più diversi per ogni dado, sempre multipli di 360 così si ferma giusto
+  const sx = 360 * (2 + (seed % 2))
+  const sy = 360 * (1 + ((seed >> 1) % 2)) * (seed % 3 === 0 ? -1 : 1)
+  const half = size / 2
+  const reduce = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+  const animated = roll && !reduce
+  return (
+    <div className={clsx('shrink-0', dim && 'opacity-35')} style={{ width: size, height: size, perspective: size * 5 }}>
+      <motion.div
+        className="relative h-full w-full"
+        style={{ transformStyle: 'preserve-3d' }}
+        initial={animated ? { rotateX: end.x + sx, rotateY: end.y + sy, y: -size * 1.6, scale: 0.6, opacity: 0 } : false}
+        animate={animated ? { rotateX: end.x, rotateY: end.y, y: [-size * 1.6, 0, -size * 0.35, 0, -size * 0.08, 0], scale: 1, opacity: 1 } : { rotateX: end.x, rotateY: end.y, y: 0, scale: 1, opacity: 1 }}
+        transition={{ delay, rotateX: { delay, duration: 0.95, ease: [0.2, 0.7, 0.3, 1] }, rotateY: { delay, duration: 0.95, ease: [0.2, 0.7, 0.3, 1] }, y: { delay, duration: 0.95, times: [0, 0.4, 0.6, 0.78, 0.9, 1] }, scale: { delay, duration: 0.3 }, opacity: { delay, duration: 0.1 } }}
+      >
+        {FACE_POS.map(([face, rot]) => (
+          <div key={face} className="absolute inset-0" style={{ transform: `${rot} translateZ(${half - 0.5}px)`, backfaceVisibility: 'hidden' }}>
+            <Die v={face} size={baseSize} color={color} hit={hit && face === v} />
+          </div>
+        ))}
+      </motion.div>
+    </div>
+  )
+}

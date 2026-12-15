@@ -15,7 +15,7 @@ import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
-import { Avatar, avatarId } from '../ui/Avatar'
+import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd } from '../play/common'
@@ -26,7 +26,7 @@ const BOT_REPLACE_MS = 60_000
 export default function Room() {
   const { code = '' } = useParams()
   const nickname = useSettings((s) => s.nickname) || 'Negletto'
-  const myAvatar = avatarId(useSettings((s) => s.avatar))
+  const myAvatar = useMyAvatar()
   const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
   const [uid, setUid] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)

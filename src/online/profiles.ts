@@ -1,6 +1,6 @@
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where, increment, type DocumentData } from 'firebase/firestore'
 import type { GameId } from '../core/engine'
-import { useSettings } from '../core/settings'
+import { myAvatarId, useSettings } from '../core/settings'
 import { ensureUser, getFs } from './firebase'
 
 export interface Profile {
@@ -68,7 +68,7 @@ export async function recordOnlineResult(game: GameId, opponents: { uid: string;
     doc(getFs(), 'users', u.uid),
     {
       name: useSettings.getState().nickname || me.name,
-      avatar: `a${(useSettings.getState().avatar % 12) + 1}`,
+      avatar: myAvatarId(),
       elo: { ...me.elo, [game]: me.elo[game] + delta },
       played: { ...me.played, [game]: me.played[game] + 1 },
       won: { ...me.won, [game]: me.won[game] + (score === 1 ? 1 : 0) },

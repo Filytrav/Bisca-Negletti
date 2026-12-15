@@ -7,7 +7,7 @@ import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
-import { Avatar, avatarId } from '../ui/Avatar'
+import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { Cup, Die } from '../ui/Dice'
@@ -30,7 +30,7 @@ const GAMES: { id: GameId; players: string }[] = [
 
 export default function Home() {
   const nickname = useSettings((s) => s.nickname)
-  const avatar = avatarId(useSettings((s) => s.avatar))
+  const avatar = useMyAvatar()
   const [askName, setAskName] = useState(!nickname)
   const [join, setJoin] = useState(false)
   const [pub, setPub] = useState(false)

@@ -1,8 +1,11 @@
 import clsx from 'clsx'
-import { Cloud, LogIn, RefreshCw } from 'lucide-react'
+import { Cloud, Lock, LogIn, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
-import { totalsOf, useStats } from '../core/stats'
+import { PLATINUM, totalsOf, useStats } from '../core/stats'
+import { GAME_IDS } from '../core/engine'
+import { GAME_NAMES } from '../core/brand'
+import { myAvatarId } from '../core/settings'
 import { ensureUser, firebaseEnabled, signInWithGoogle } from '../online/firebase'
 import { getProfile, saveMyProfile } from '../online/profiles'
 import { startSync, syncNow, useSyncStatus } from '../online/sync'
@@ -12,7 +15,7 @@ import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
 
 export default function Profile() {
-  const { nickname, set, avatar } = useSettings()
+  const { nickname, set, avatar, frame } = useSettings()
   const all = totalsOf(useStats())
   const unlocked = all.unlocked
   const [crew, setCrew] = useState('')
@@ -32,7 +35,7 @@ export default function Profile() {
 
   const save = async () => {
     if (!firebaseEnabled) return
-    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null, avatar: avatarId(avatar) })
+    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null, avatar: myAvatarId() })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }
@@ -41,7 +44,7 @@ export default function Profile() {
     <Screen title="Profilo" back="/">
       <Panel pink>
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-          <Avatar name={nickname || 'Ospite'} avatar={avatarId(avatar)} size={96} />
+          <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame })} size={96} />
           <div className="w-full flex-1 space-y-3">
             <label className="block text-sm text-muted">
               Nickname
@@ -71,6 +74,25 @@ export default function Profile() {
             <Avatar name={nickname || 'Ospite'} avatar={avatarId(i)} size={48} />
           </button>
         ))}
+      </div>
+
+      <h2 className="mb-1 mt-8 font-display text-xl neon-text">Cornice</h2>
+      <p className="mb-3 text-xs text-muted">Platina un gioco per sbloccare la sua cornice. La vedono tutti, anche online.</p>
+      <div className="grid grid-cols-4 gap-x-3 gap-y-4 sm:grid-cols-6 lg:grid-cols-12">
+        <button onClick={() => set({ frame: null })} aria-pressed={!frame} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2 transition', !frame ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'opacity-70')}>
+          <Avatar name={nickname || 'Ospite'} avatar={avatarId(avatar)} size={44} />
+          <span className="text-[10px]">Nessuna</span>
+        </button>
+        {GAME_IDS.map((g) => {
+          const ok = !!unlocked[PLATINUM[g].id]
+          return (
+            <button key={g} disabled={!ok} onClick={() => set({ frame: g })} aria-pressed={frame === g} className={clsx('relative flex flex-col items-center gap-2 rounded-2xl p-2 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
+              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
+              <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
+              {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}
+            </button>
+          )
+        })}
       </div>
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>

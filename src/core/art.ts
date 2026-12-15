@@ -20,3 +20,7 @@ export const STICKERS: Record<string, string> = {
   scopa: 'Scopa!',
 }
 export const stickerUrl = (id: string) => `${base}stickers/${id}.webp`
+
+/** cornici dell'avatar illustrate (sblocco col platino); quelle che mancano le disegna il codice */
+export const FRAMES = new Set<string>([])
+export const frameUrl = (g: string) => `${base}frames/frame-${g}.webp`

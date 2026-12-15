@@ -32,6 +32,8 @@ interface SettingsState {
   lite: boolean
   cardBack: CardBack
   deckId: string
+  /** cornice dell'avatar (gioco platinato) */
+  frame: string | null
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
   updatedAt: number
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
@@ -49,6 +51,7 @@ export const useSettings = create<SettingsState>()(
     (set) => ({
       nickname: '',
       avatar: 0,
+      frame: null,
       theme: 'soft',
       cardStyle: 'pop',
       artLayout: 'full',
@@ -75,3 +78,6 @@ export function useDuration() {
   const speed = useSettings((s) => s.animSpeed)
   return (seconds: number) => seconds * SPEED_FACTOR[speed]
 }
+
+/** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
+export const myAvatarId = (s: { avatar: number; frame: string | null } = useSettings.getState()) => `a${(((s.avatar % 12) + 12) % 12) + 1}` + (s.frame ? `~${s.frame}` : '')

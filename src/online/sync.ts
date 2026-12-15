@@ -1,7 +1,7 @@
 import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
-import { useSettings } from '../core/settings'
+import { myAvatarId, useSettings } from '../core/settings'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { ensureUser, getFbAuth, getFs } from './firebase'
 
@@ -22,7 +22,7 @@ export function deviceId() {
   return id
 }
 
-const SYNCED = ['nickname', 'avatar', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId'] as const
+const SYNCED = ['nickname', 'avatar', 'frame', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId'] as const
 
 export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null }>(() => ({ state: 'off', at: null, email: null }))
 
@@ -54,7 +54,7 @@ async function push() {
     doc(getFs(), 'users', uid),
     {
       name: se.nickname || 'Negletto',
-      avatar: `a${(se.avatar % 12) + 1}`,
+      avatar: myAvatarId(se),
       progress: { devices: { [deviceId()]: { ...snapshotOf(st), updatedAt: Date.now() } }, settings: { ...settings, updatedAt: se.updatedAt } },
     },
     { merge: true },

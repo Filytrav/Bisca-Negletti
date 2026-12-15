@@ -75,22 +75,65 @@ function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?:
 }
 
 /** un colpo sulla griglia: spruzzo blu se acqua, fuoco se colpito */
+/** scintille e detriti attorno al punto colpito (posizioni fisse per indice, niente casualità a ogni render) */
+const SPARKS = Array.from({ length: 16 }, (_, i) => {
+  const a = (i / 16) * Math.PI * 2 + (i % 3) * 0.3
+  const d = 70 + ((i * 37) % 60)
+  return { x: Math.cos(a) * d, y: Math.sin(a) * d, s: 0.5 + ((i * 13) % 10) / 12, c: ['#fff6c2', '#ffd166', '#ff9a3b', '#ff5d3b'][i % 4] }
+})
+const DROPS = Array.from({ length: 8 }, (_, i) => ({ x: (i - 3.5) * 16 + ((i * 7) % 5), h: 50 + ((i * 29) % 45), s: 0.6 + ((i * 11) % 6) / 10 }))
+
 function Mark({ shot, fresh, small }: { shot: Shot; fresh: boolean; small?: boolean }) {
+  const sunk = shot.sunk !== null
+  const k = small ? 0.45 : sunk ? 1.5 : 1
+  const D = 0.42 // il missile arriva
   return (
-    <div className="pointer-events-none absolute flex items-center justify-center" style={pct(shot.cell)}>
+    <div className="pointer-events-none absolute flex items-center justify-center overflow-visible" style={pct(shot.cell)}>
       {fresh && (
-        // il missile scende dall'alto
-        <motion.span className="absolute h-[70%] w-[18%] rounded-full bg-gradient-to-b from-transparent via-white to-neon-gold" initial={{ y: small ? -60 : -220, opacity: 1 }} animate={{ y: 0, opacity: 0 }} transition={{ duration: 0.45, ease: 'easeIn' }} />
+        // il missile scende dall'alto con la scia
+        <motion.span className="absolute h-[70%] w-[18%] rounded-full bg-gradient-to-b from-transparent via-white to-neon-gold" style={{ boxShadow: '0 0 8px #ffd166' }} initial={{ y: small ? -60 : -220, opacity: 1 }} animate={{ y: 0, opacity: [1, 1, 0] }} transition={{ duration: 0.45, ease: 'easeIn' }} />
       )}
       {shot.hit ? (
         <>
-          {fresh && <motion.span className="absolute inset-[-40%] rounded-full" style={{ background: 'radial-gradient(circle, #fff6c2, #ff9a3b 35%, #ff3b3b 55%, transparent 70%)' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.4, 1.8], opacity: [0, 1, 0] }} transition={{ delay: 0.4, duration: 0.6 }} />}
-          <motion.span className="h-[60%] w-[60%] rounded-full" style={{ background: 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)', boxShadow: '0 0 10px #ff5d3b' }} initial={fresh ? { scale: 0 } : false} animate={{ scale: [1, 1.12, 1] }} transition={{ delay: fresh ? 0.4 : 0, scale: { repeat: Infinity, duration: 0.9 } }} />
+          {fresh && (
+            <>
+              {/* lampo */}
+              <motion.span className="absolute rounded-full bg-white" style={{ width: `${220 * k}%`, height: `${220 * k}%` }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1, 1.2], opacity: [0, 0.9, 0] }} transition={{ delay: D, duration: 0.25 }} />
+              {/* palla di fuoco */}
+              <motion.span className="absolute rounded-full" style={{ width: `${200 * k}%`, height: `${200 * k}%`, background: 'radial-gradient(circle, #fff6c2, #ffd166 25%, #ff9a3b 45%, #ff3b3b 62%, transparent 72%)' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.15, 1.5], opacity: [0, 1, 0] }} transition={{ delay: D, duration: sunk ? 0.9 : 0.65, ease: 'easeOut' }} />
+              {/* onda d'urto */}
+              <motion.span className="absolute rounded-full border-[3px] border-[#ffd166]" style={{ width: `${160 * k}%`, height: `${160 * k}%` }} initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: sunk ? 3.2 : 2.2, opacity: [0, 1, 0] }} transition={{ delay: D + 0.05, duration: 0.6, ease: 'easeOut' }} />
+              {/* scintille e detriti */}
+              {!small &&
+                SPARKS.slice(0, sunk ? 16 : 10).map((p, i) => (
+                  <motion.span key={i} className="absolute rounded-full" style={{ width: 6 * p.s * k, height: 6 * p.s * k, background: p.c, boxShadow: `0 0 6px ${p.c}` }} initial={{ x: 0, y: 0, opacity: 0 }} animate={{ x: p.x * k * 0.5, y: [0, p.y * k * 0.5, p.y * k * 0.5 + 30], opacity: [0, 1, 0] }} transition={{ delay: D, duration: 0.8 + p.s * 0.3, ease: 'easeOut' }} />
+                ))}
+              {/* fumo che sale */}
+              {!small &&
+                [0, 1, 2].map((i) => (
+                  <motion.span key={`f${i}`} className="absolute rounded-full bg-[#2a2d3a]" style={{ width: `${70 * k}%`, height: `${70 * k}%`, filter: 'blur(3px)' }} initial={{ y: 0, x: 0, scale: 0.3, opacity: 0 }} animate={{ y: -50 - i * 18, x: (i - 1) * 10, scale: 1.6, opacity: [0, 0.7, 0] }} transition={{ delay: D + 0.25 + i * 0.12, duration: 1.3, ease: 'easeOut' }} />
+                ))}
+            </>
+          )}
+          {/* brace che resta accesa */}
+          <motion.span className="h-[60%] w-[60%] rounded-full" style={{ background: 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)', boxShadow: '0 0 10px #ff5d3b' }} initial={fresh ? { scale: 0 } : false} animate={{ scale: [1, 1.12, 1] }} transition={{ delay: fresh ? D + 0.2 : 0, scale: { repeat: Infinity, duration: 0.9 } }} />
         </>
       ) : (
         <>
-          {fresh && [0, 1].map((k) => <motion.span key={k} className="absolute inset-[10%] rounded-full border-2 border-neon-cyan" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1.6, opacity: [0, 1, 0] }} transition={{ delay: 0.42 + k * 0.15, duration: 0.7 }} />)}
-          <motion.span className="h-[26%] w-[26%] rounded-full bg-neon-cyan/70" initial={fresh ? { scale: 0 } : false} animate={{ scale: 1 }} transition={{ delay: fresh ? 0.45 : 0 }} />
+          {fresh && (
+            <>
+              {/* colonna d'acqua */}
+              <motion.span className="absolute bottom-1/2 w-[46%] origin-bottom rounded-t-full" style={{ background: 'linear-gradient(to top, #3ff0ffcc, #bff9ffaa, transparent)', height: small ? '120%' : '260%' }} initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: [0, 1, 0.2], opacity: [0, 1, 0] }} transition={{ delay: D, duration: 0.7, ease: 'easeOut' }} />
+              {/* gocce */}
+              {!small &&
+                DROPS.map((p, i) => (
+                  <motion.span key={i} className="absolute rounded-full bg-[#bff9ff]" style={{ width: 5 * p.s, height: 7 * p.s, boxShadow: '0 0 4px #3ff0ff' }} initial={{ x: 0, y: 0, opacity: 0 }} animate={{ x: p.x, y: [0, -p.h, 10], opacity: [0, 1, 0] }} transition={{ delay: D + 0.05, duration: 0.85, ease: 'easeOut', times: [0, 0.45, 1] }} />
+                ))}
+              {/* cerchi nell'acqua */}
+              {[0, 1, 2].map((j) => <motion.span key={`r${j}`} className="absolute inset-[10%] rounded-full border-2 border-neon-cyan" initial={{ scale: 0.2, opacity: 0 }} animate={{ scale: 1.6 + j * 0.4, opacity: [0, 1, 0] }} transition={{ delay: D + j * 0.15, duration: 0.8 }} />)}
+            </>
+          )}
+          <motion.span className="h-[26%] w-[26%] rounded-full bg-neon-cyan/70" initial={fresh ? { scale: 0 } : false} animate={{ scale: 1 }} transition={{ delay: fresh ? D + 0.1 : 0 }} />
         </>
       )}
     </div>
@@ -204,6 +247,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   // effetti del colpo appena sparato
   const [stamp, setStamp] = useState<{ text: string; color: 'gold' | 'pink' | 'blue' } | null>(null)
+  const [boom, setBoom] = useState(0)
   const shotsKey = s.shots[0].length + s.shots[1].length
   useEffect(() => {
     if (!s.last) return
@@ -215,6 +259,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         sfx('capture')
         vibrate(shot.sunk !== null ? [60, 40, 90] : 40)
         if (shot.sunk !== null) {
+          setBoom((b) => b + 1)
           const size = s.ships[1 - by]![shot.sunk].length
           setStamp({ text: `${SHIP_NAMES[size].toUpperCase()} AFFONDATA!`, color: 'pink' })
           cheer(cfg.seats[by])
@@ -302,7 +347,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           )}
         </div>
       ) : (
-        <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3 lg:flex-row lg:gap-10">
+        <motion.div key={`boom${boom}`} animate={boom ? { x: [0, -10, 9, -7, 5, -2, 0], y: [0, 4, -4, 3, -1, 0] } : {}} transition={{ duration: 0.5 }} className="flex flex-1 flex-col items-center justify-center gap-3 p-3 lg:flex-row lg:gap-10">
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <PlayerTag seat={cfg.seats[enemy]} active={m.current === enemy && !m.over} align="left" offline={offline?.includes(enemy)} />
@@ -331,7 +376,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
               {myTurn && <motion.span className="font-display text-sm text-neon-cyan glow-blue" animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>Fuoco! Scegli dove sparare</motion.span>}
             </div>
           </div>
-        </div>
+        </motion.div>
       )}
 
       <div className="pointer-events-none fixed inset-0 z-30">

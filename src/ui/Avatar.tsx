@@ -4,6 +4,9 @@ import { motion } from 'motion/react'
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AvatarArt } from './NegFace'
+import { myAvatarId, useSettings } from '../core/settings'
+import { coverUrl, FRAMES, frameUrl } from '../core/art'
+import { GAME_IDS, type GameId } from '../core/engine'
 
 const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
 
@@ -28,6 +31,8 @@ function useAvatarImages() {
 }
 
 export const avatarId = (n: number) => `a${(((n % 12) + 12) % 12) + 1}`
+/** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
+export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avatar), frame: useSettings((s) => s.frame) })
 
 export function colorFor(name: string) {
   let h = 0
@@ -47,9 +52,11 @@ interface AvatarProps {
   avatar?: string
 }
 
-export function Avatar({ name, size: baseSize = 56, active, bot, offline, className, avatar }: AvatarProps) {
+export function Avatar({ name, size: baseSize = 56, active, bot, offline, className, avatar: full }: AvatarProps) {
   const size = Math.round(baseSize * useUiScale())
   const images = useAvatarImages()
+  // "a3~dama" = avatar a3 con la cornice del platino di Dama
+  const [avatar, frame] = (full ?? '').split('~') as [string | undefined, string | undefined]
   const img = avatar && images.has(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
   const initials = name
     .split(/\s+/)
@@ -96,6 +103,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
       >
         {img ? <img src={img} alt="" className="h-full w-full object-cover" draggable={false} /> : avatar ? <AvatarArt id={avatar} /> : initials || '?'}
       </div>
+      {frame && !offline && <AvatarFrame game={frame} size={size} />}
       {bot && (
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">
           <Bot size={12} />
@@ -110,4 +118,23 @@ function seedOf(name: string) {
   let h = 7
   for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
   return h
+}
+
+/** cornice del platino attorno all'avatar: illustrata se c'è, altrimenti anello di platino con la copertina del gioco */
+export function AvatarFrame({ game, size }: { game: string; size: number }) {
+  if (!(GAME_IDS as readonly string[]).includes(game)) return null
+  if (FRAMES.has(game)) return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: -size * 0.24, top: -size * 0.24, width: size * 1.48, height: size * 1.48 }} draggable={false} />
+  const t = Math.max(3, size * 0.09)
+  return (
+    <>
+      <motion.span
+        aria-hidden
+        className="pointer-events-none absolute rounded-full"
+        style={{ inset: -t, background: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, filter: 'drop-shadow(0 0 4px #3ff0ff)' }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+      />
+      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#e5f6ff] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
+    </>
+  )
 }

@@ -14,7 +14,7 @@ import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
-import { Avatar, avatarId } from '../ui/Avatar'
+import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { Panel, Screen } from '../ui/Screen'
@@ -33,7 +33,7 @@ const MAX_MATCHES = 9
 export default function TournamentSetup() {
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
-  const myAvatar = avatarId(useSettings((s) => s.avatar))
+  const myAvatar = useMyAvatar()
   const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
   const [shuffled, setShuffled] = useState(false)
   const [mode, setMode] = useState<Mode>('bot')
