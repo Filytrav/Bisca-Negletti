@@ -9,7 +9,6 @@ import { useStats, type Achievement } from '../core/stats'
 import { matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { CardView } from '../ui/CardView'
 import { coverUrl, endUrl } from '../core/art'
 import { CountUp, Medal } from './common'
 
@@ -30,13 +29,9 @@ interface Props {
   onRestart?: () => void
 }
 
-const GAME_CARD = { briscola: 'B1', scopa: 'D7', tressette: 'C3', rubamazzo: 'S5' } as const
-
+/** icona del gioco: la sua copertina in miniatura (vale anche per i giochi futuri) */
 function GameIcon({ game }: { game: TourMatch['game'] }) {
-  if (game === 'navale') return <span className="h-5 w-5 rounded-md border-2 border-neon-blue bg-[#0e3a66] shadow-[0_0_8px_#2f7bff]" />
-  if (game === 'forza4') return <span className="h-5 w-5 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]" />
-  if (game === 'dama') return <span className="h-5 w-5 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]" />
-  return <CardView card={GAME_CARD[game]} width={22} />
+  return <img src={coverUrl(game)} alt="" loading="lazy" className="h-6 w-8 shrink-0 rounded-md object-cover" />
 }
 
 /** Tabellone del torneo: classifica, partite giocate e prossima sfida. A fine torneo diventa il podio. */
@@ -216,7 +211,7 @@ export function MatchSplash({ index, total, game }: { index: number; total: numb
         <motion.div
           className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-night-950"
           initial={{ opacity: 1 }}
-          exit={{ opacity: 0, scale: 1.08, filter: 'blur(6px)' }}
+          exit={{ opacity: 0, scale: 1.08 }}
           transition={{ duration: 0.45 }}
         >
           <motion.img

@@ -729,10 +729,11 @@ export function TableSpotlight() {
     <AnimatePresence>
       {pos && (
         <motion.div
-          className="pointer-events-none fixed z-[11] h-[340px] w-[340px] rounded-full mix-blend-screen"
-          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, rgb(63 240 255 / 0.22), rgb(155 48 255 / 0.1) 40%, transparent 70%)' }}
-          initial={{ opacity: 0, left: pos.x, top: pos.y }}
-          animate={{ opacity: 1, left: pos.x, top: pos.y }}
+          // si sposta con transform (niente ricalcolo del layout) e senza fusione dei colori, più leggera
+          className="pointer-events-none fixed left-0 top-0 z-[11] h-[340px] w-[340px] rounded-full will-change-transform"
+          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, rgb(63 240 255 / 0.16), rgb(155 48 255 / 0.07) 40%, transparent 70%)' }}
+          initial={{ opacity: 0, x: pos.x, y: pos.y }}
+          animate={{ opacity: 1, x: pos.x, y: pos.y }}
           exit={{ opacity: 0 }}
           transition={{ type: 'spring', stiffness: 90, damping: 18 }}
         />

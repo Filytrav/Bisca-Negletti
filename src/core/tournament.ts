@@ -1,19 +1,31 @@
 import type { GameId, GameResult } from './engine'
 import { createRng, shuffle } from './rng'
 
-/** giochi ammessi nel torneo uno contro uno */
-export type TourGame = 'briscola' | 'scopa' | 'tressette' | 'rubamazzo' | 'dama' | 'forza4' | 'navale'
-export const TOUR_GAMES: TourGame[] = ['briscola', 'scopa', 'tressette', 'rubamazzo', 'dama', 'forza4', 'navale']
+import { GAME_IDS } from './engine'
+
+/**
+ * Giochi del torneo uno contro uno: tutti quelli che si giocano in due.
+ * Fuori solo i giochi che richiedono più giocatori (Briscola chiamata, sempre in 5).
+ * Quando si aggiunge un gioco, TypeScript obbliga a dargli opzioni e bonus qui sotto
+ * (oppure ad aggiungerlo a NOT_IN_TOUR), così il torneo resta sempre aggiornato.
+ */
+export const NOT_IN_TOUR = ['chiamata'] as const
+export type TourGame = Exclude<GameId, (typeof NOT_IN_TOUR)[number]>
+export const TOUR_GAMES = GAME_IDS.filter((g): g is TourGame => !(NOT_IN_TOUR as readonly string[]).includes(g))
 
 /** opzioni delle singole partite: versioni "da torneo", più corte */
 export const TOUR_OPTS: Record<TourGame, Record<string, unknown>> = {
   briscola: {},
   scopa: { target: 11, variant: 'classica' },
   tressette: { target: 11 },
-  rubamazzo: {},
+  settemezzo: { giri: 2 },
   dama: {},
   forza4: {},
+  dadi: {},
+  bugie: {},
+  rubamazzo: {},
   navale: {},
+  memory: { pairs: 8 },
 }
 
 export interface TourMatch {
@@ -30,10 +42,14 @@ export interface TourResult {
 
 export type TourCounts = Record<TourGame, number>
 
+/** conteggi a zero per tutti i giochi, più quelli indicati */
+export const tourCounts = (c: Partial<TourCounts> = {}): TourCounts => Object.fromEntries(TOUR_GAMES.map((g) => [g, c[g] ?? 0])) as TourCounts
+
 export const PRESETS: { id: string; name: string; text: string; counts: TourCounts }[] = [
-  { id: 'classica', name: 'Classica', text: 'Briscola, Scopa e Tressette', counts: { briscola: 1, scopa: 1, tressette: 1, dama: 0, forza4: 0, rubamazzo: 0, navale: 0 } },
-  { id: 'bar', name: 'Tutto il bar', text: 'Due Briscole e un po’ di tutto', counts: { briscola: 2, scopa: 1, tressette: 1, dama: 1, forza4: 1, rubamazzo: 0, navale: 0 } },
-  { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: { briscola: 3, scopa: 0, tressette: 0, dama: 0, forza4: 0, rubamazzo: 0, navale: 0 } },
+  { id: 'classica', name: 'Classica', text: 'Briscola, Scopa e Tressette', counts: tourCounts({ briscola: 1, scopa: 1, tressette: 1 }) },
+  { id: 'bar', name: 'Tutto il bar', text: 'Due Briscole e un po’ di tutto', counts: tourCounts({ briscola: 2, scopa: 1, tressette: 1, dama: 1, forza4: 1, dadi: 1 }) },
+  { id: 'giochi', name: 'Sala giochi', text: 'Forza 4, Battaglia navale, Memory e Dadi', counts: tourCounts({ forza4: 1, navale: 1, memory: 1, dadi: 1 }) },
+  { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: tourCounts({ briscola: 3 }) },
 ]
 
 export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number): TourMatch[] {
@@ -54,6 +70,10 @@ export function isCrushing(game: GameId, r: GameResult): boolean {
   if (game === 'forza4') return win >= 12
   if (game === 'rubamazzo') return lose <= 8
   if (game === 'navale') return lose <= 8
+  if (game === 'settemezzo') return win >= 150
+  if (game === 'dadi') return win >= 3
+  if (game === 'bugie') return win >= 3
+  if (game === 'memory') return win >= 6
   return false
 }
 
@@ -65,6 +85,10 @@ export const BONUS_TEXT: Record<TourGame, string> = {
   forza4: 'quaterna entro 9 gettoni',
   rubamazzo: 'avversario con 8 carte o meno',
   navale: 'avversario a 8 colpi o meno',
+  settemezzo: 'almeno 150 fiches',
+  dadi: 'vinci con 3 dadi o più',
+  bugie: 'vinci senza perdere gettoni',
+  memory: 'almeno 6 coppie su 8',
 }
 
 export function toResult(game: GameId, r: GameResult): TourResult {

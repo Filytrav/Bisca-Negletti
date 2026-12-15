@@ -60,8 +60,9 @@ body {
   left: -50%;
   right: -50%;
   bottom: -10%;
-  height: 55%;
+  height: calc(55% + 60px);
   pointer-events: none;
+  will-change: transform;
   background-image:
     linear-gradient(rgb(255 43 214 / 0.28) 1px, transparent 1px),
     linear-gradient(90deg, rgb(47 123 255 / 0.28) 1px, transparent 1px);
@@ -73,9 +74,8 @@ body {
 }
 
 @keyframes grid-scroll {
-  to {
-    background-position: 0 60px, 0 0;
-  }
+  from { transform: perspective(420px) rotateX(62deg) translateY(-60px); }
+  to { transform: perspective(420px) rotateX(62deg) translateY(0); }
 }
 
 /* Scanline leggerissime */
@@ -89,10 +89,10 @@ body {
 
 /* Pannello: vetro scuro con bordo neon */
 .neon-panel {
-  background: linear-gradient(180deg, rgb(27 27 82 / 0.72), rgb(10 10 31 / 0.82));
+  /* niente backdrop-filter: con sfondi animati dietro costringe a ridisegnare ogni fotogramma */
+  background: linear-gradient(180deg, rgb(27 27 82 / 0.86), rgb(10 10 31 / 0.92));
   border: 1.5px solid rgb(47 123 255 / 0.55);
   box-shadow: 0 0 18px rgb(47 123 255 / 0.25), inset 0 0 22px rgb(155 48 255 / 0.12);
-  backdrop-filter: blur(8px);
 }
 
 .neon-panel-pink {
@@ -429,18 +429,18 @@ html[data-theme="light"] .f4-ring { stroke: rgb(255 255 255 / 0.4); }
 
 /* ---- avatar "vivi": respirano piano e ogni tanto gli occhi si accendono ---- */
 .avatar-alive {
-  animation: avatarBreath var(--alive-dur, 5s) ease-in-out var(--alive-delay, 0s) infinite, avatarEyes calc(var(--alive-dur, 5s) * 1.7) linear var(--alive-delay, 0s) infinite;
+  animation: avatarBreath var(--alive-dur, 5s) ease-in-out var(--alive-delay, 0s) infinite;
+  will-change: transform;
 }
 @keyframes avatarBreath { 50% { transform: scale(1.035) translateY(-1px); } }
-@keyframes avatarEyes { 0%, 93%, 100% { filter: none; } 95% { filter: brightness(1.45) saturate(1.4); } 96.5% { filter: brightness(0.85); } }
 html.lite .avatar-alive { animation: none; }
 @media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }
 
 /* ---- Battaglia navale: mare a onde e griglia ---- */
 .navale-sea { background: linear-gradient(rgb(2 6 20 / 0.62), rgb(2 6 20 / 0.62)), url('/art/tables/mare.webp') center / cover, radial-gradient(ellipse at 50% 30%, #0e3a66, #061a33 70%); border: 2px solid var(--color-neon-blue); box-shadow: 0 0 24px rgb(47 123 255 / 0.4), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
-.navale-sea::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(115deg, rgb(63 240 255 / 0.03) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }
+.navale-sea::before { content: ''; position: absolute; inset: 0 0 0 -88px; will-change: transform; background: repeating-linear-gradient(115deg, rgb(63 240 255 / 0.03) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }
 .navale-grid { background-image: linear-gradient(rgb(63 240 255 / 0.18) 1px, transparent 1px), linear-gradient(90deg, rgb(63 240 255 / 0.18) 1px, transparent 1px); background-size: 10% 10%; border: 1px solid rgb(63 240 255 / 0.25); }
-@keyframes navaleWaves { to { background-position: 88px 0; } }
+@keyframes navaleWaves { to { transform: translateX(88px); } }
 html.lite .navale-sea::before { animation: none; }
 html[data-theme="bar"] .navale-sea { border-color: #d9a441; }
 
@@ -497,8 +497,8 @@ html[data-table="salaoro"] .neon-table:not(.table-swatch), html[data-table="sala
 }
 
 /* momento clou: il tavolo zooma piano (vedi Clutch.tsx) */
-.neon-table { transition: transform 0.6s cubic-bezier(.2,.8,.2,1), filter 0.6s; }
-html.clutch-zoom .neon-table { transform: scale(1.04); filter: saturate(1.3) brightness(1.08); }
+.neon-table { transition: transform 0.6s cubic-bezier(.2,.8,.2,1); }
+html.clutch-zoom .neon-table { transform: scale(1.04); }
 @media (prefers-reduced-motion: reduce) { html.clutch-zoom .neon-table { transform: none; } }
 
 /* Home: copertine che respirano e riflesso di luce */
@@ -510,3 +510,7 @@ html.clutch-zoom .neon-table { transform: scale(1.04); filter: saturate(1.3) bri
 @keyframes cover-sheen { 0%, 80% { transform: translateX(-120%); } 95%, 100% { transform: translateX(120%); } }
 html.lite .cover-drift, html.lite .cover-sheen { animation: none; }
 @media (prefers-reduced-motion: reduce) { .cover-drift, .cover-sheen { animation: none; } }
+
+/* animazioni ferme quando l'elemento è fuori dallo schermo (vedi useInView in Home) */
+.offscreen .cover-drift, .offscreen .cover-sheen { animation-play-state: paused; }
+.cover-drift { will-change: transform; }

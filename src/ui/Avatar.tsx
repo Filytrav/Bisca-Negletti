@@ -74,7 +74,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           {/* anello del turno: luce che gira attorno all'avatar */}
           <motion.span
             className="absolute -inset-[5px] rounded-full"
-            style={{ background: `conic-gradient(from 0deg, transparent 0deg, ${c} 90deg, #fff 120deg, ${c} 150deg, transparent 260deg)`, WebkitMask: 'radial-gradient(circle, transparent 62%, #000 64%)', mask: 'radial-gradient(circle, transparent 62%, #000 64%)', filter: `drop-shadow(0 0 6px ${c})` }}
+            style={{ background: `conic-gradient(from 0deg, transparent 0deg, ${c} 90deg, #fff 120deg, ${c} 150deg, transparent 260deg)`, WebkitMask: 'radial-gradient(circle, transparent 62%, #000 64%)', mask: 'radial-gradient(circle, transparent 62%, #000 64%)' }}
             animate={{ rotate: 360 }}
             transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
             aria-hidden
@@ -135,7 +135,7 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
       <motion.span
         aria-hidden
         className="pointer-events-none absolute rounded-full"
-        style={{ inset: -t, background: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, filter: 'drop-shadow(0 0 4px #3ff0ff)' }}
+        style={{ inset: -t, background: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)` }}
         animate={{ rotate: 360 }}
         transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
       />

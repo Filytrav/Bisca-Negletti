@@ -142,9 +142,11 @@ function Hero() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   const text = g < 0 ? null : (g === 0 ? GREETINGS[0] : GREETINGS[1 + ((g - 1) % (GREETINGS.length - 1))]).replace('{n}', nickname || 'Negletto')
+  const headRef = useRef<HTMLElement>(null)
+  const headVisible = useInView(headRef)
   return (
-    <header className="relative my-8 flex flex-col items-center text-center sm:my-10">
-      {!lite && <NeonParticles />}
+    <header ref={headRef} className="relative my-8 flex flex-col items-center text-center sm:my-10">
+      {!lite && headVisible && <NeonParticles />}
       <div className="relative">
         <motion.div
           initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
@@ -195,10 +197,23 @@ function Hero() {
   )
 }
 
+/** true quando l'elemento è (quasi) sullo schermo: serve a fermare le animazioni che non si vedono */
+function useInView(ref: React.RefObject<HTMLElement | null>) {
+  const [v, setV] = useState(true)
+  useEffect(() => {
+    const el = ref.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const io = new IntersectionObserver(([e]) => setV(e.isIntersecting), { rootMargin: '120px' })
+    io.observe(el)
+    return () => io.disconnect()
+  }, [ref])
+  return v
+}
+
 /** particelle neon che salgono piano dietro al logo */
 function NeonParticles() {
   const [parts] = useState(() =>
-    Array.from({ length: 22 }, (_, i) => ({
+    Array.from({ length: 14 }, (_, i) => ({
       left: Math.random() * 100,
       size: 2 + Math.random() * 4,
       dur: 7 + Math.random() * 8,
@@ -230,6 +245,7 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
   const d = useDuration()
   const g = GAME_NAMES[id]
   const coverRef = useRef<HTMLDivElement>(null)
+  const visible = useInView(coverRef)
   const [zoom, setZoom] = useState<DOMRect | null>(null)
   // la copertina si allarga fino a riempire lo schermo e diventa la pagina del gioco
   const open = () => {
@@ -254,7 +270,7 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
         transition={{ type: 'spring', stiffness: 260, damping: 18 }}
         aria-label={`Gioca a ${g.name}`}
       >
-        <div ref={coverRef} className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
+        <div ref={coverRef} className={clsx('neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]', !visible && 'offscreen')}>
           <CoverArt id={id} index={index} />
           {/* riflesso di luce che passa ogni tanto sulla copertina */}
           <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
@@ -275,7 +291,8 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
             animate={{ left: 0, top: 0, width: window.innerWidth, height: window.innerHeight, borderRadius: 0 }}
             transition={{ duration: d(0.42), ease: [0.65, 0, 0.35, 1] }}
           >
-            <motion.img src={coverUrl(id)} alt="" className="h-full w-full object-cover" initial={{ filter: 'brightness(1) blur(0px)' }} animate={{ filter: 'brightness(0.35) blur(6px)' }} transition={{ duration: d(0.42) }} />
+            <img src={coverUrl(id)} alt="" className="h-full w-full object-cover" />
+            <motion.div className="absolute inset-0 bg-night-950" initial={{ opacity: 0 }} animate={{ opacity: 0.7 }} transition={{ duration: d(0.42) }} />
           </motion.div>,
           document.body,
         )}

@@ -9,6 +9,7 @@ import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameResult } from '../core/engine'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
+import { coverUrl } from '../core/art'
 import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, type TourCounts, type TourMatch, type TourResult } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
@@ -16,7 +17,6 @@ import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/Tournamen
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { CardView } from '../ui/CardView'
 import { Panel, Screen } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local'
@@ -111,17 +111,15 @@ export default function TournamentSetup() {
         <ul className="divide-y divide-white/10">
           {TOUR_GAMES.map((g) => (
             <li key={g} className="flex items-center gap-3 py-2.5">
-              {g === 'dama' || g === 'forza4' || g === 'navale' ? (
-                <span className={g === 'dama' ? 'mx-1 h-6 w-6 rounded-full border-2 border-neon-cyan shadow-[0_0_8px_#3ff0ff]' : g === 'forza4' ? 'mx-1 h-6 w-6 rounded-full bg-neon-pink shadow-[0_0_8px_#ff2bd6]' : 'mx-1 h-6 w-6 rounded-md border-2 border-neon-blue bg-[#0e3a66]'} />
-              ) : (
-                <CardView card={g === 'briscola' ? 'B1' : g === 'scopa' ? 'D7' : g === 'rubamazzo' ? 'S5' : 'C3'} width={26} />
-              )}
+              <img src={coverUrl(g)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="font-semibold">{GAME_NAMES[g].classic}</p>
                 <p className="flex items-center gap-1 text-[11px] text-muted">
                   <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[g]}
                   {g === 'scopa' && ' · a 11'}
                   {g === 'tressette' && ' · a 11'}
+                  {g === 'settemezzo' && ' · 2 giri di banco'}
+                  {g === 'memory' && ' · 8 coppie'}
                 </p>
               </div>
               <div className="flex items-center gap-2">

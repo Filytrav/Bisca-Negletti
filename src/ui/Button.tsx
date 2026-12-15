@@ -14,7 +14,7 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
 const VARIANTS: Record<Variant, string> = {
   neon: 'neon-btn font-display tracking-wide',
   outline: 'border-2 border-neon-cyan/70 text-neon-cyan bg-night-900/60 shadow-[0_0_12px_rgb(63_240_255/0.35)] font-display tracking-wide',
-  ghost: 'bg-white/5 text-text border border-white/15 hover:bg-white/10 backdrop-blur-sm',
+  ghost: 'bg-white/5 text-text border border-white/15 hover:bg-white/10',
   danger: 'bg-[#ff2b5e] text-white font-semibold shadow-[0_0_12px_rgb(255_43_94/0.5)]',
 }
 

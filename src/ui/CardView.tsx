@@ -1,7 +1,7 @@
 import { BACK_ART } from '../core/cosmetics'
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
-import { memo, useId, useRef } from 'react'
+import { memo, useId, useRef, useState } from 'react'
 import { cardName, rankOf, suitOf, type CardId, type Rank, type Suit } from '../core/cards'
 import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
@@ -80,7 +80,7 @@ function Face({ card }: { card: CardId }) {
   const decks = useDecks()
   const deck = decks.find((d) => d.id === deckId) ?? builtinDeck
   const url = faceUrl(deck, card)
-  if (url) return <img src={url} alt="" draggable={false} className="h-full w-full rounded-[inherit] bg-white object-cover" />
+  if (url) return <img src={url} alt="" draggable={false} decoding="async" className="h-full w-full rounded-[inherit] bg-white object-cover" />
   return deck.faces === 'builtin-neon' ? <NeonFace card={card} /> : <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} full={artLayout === 'full'} />
 }
 
@@ -98,16 +98,25 @@ function Back({ kind }: { kind?: CardBack }) {
   return <ImgBack url={url} />
 }
 
+/** url delle immagini che non si sono caricate: per quelle si usa il retro disegnato */
+const brokenBacks = new Set<string>()
+
 function ImgBack({ url }: { url: string }) {
+  // il retro disegnato (SVG con filtri, costoso) si mostra solo se l'immagine manca
+  const [broken, setBroken] = useState(() => brokenBacks.has(url))
+  if (broken) return <NeonBack />
   return (
     <div className="relative h-full w-full overflow-hidden rounded-[inherit] bg-night-900">
-      <NeonBack />
       <img
         src={url}
         alt=""
         draggable={false}
+        decoding="async"
         className="absolute inset-0 h-full w-full rounded-[inherit] object-cover"
-        onError={(e) => ((e.currentTarget as HTMLImageElement).style.display = 'none')}
+        onError={() => {
+          brokenBacks.add(url)
+          setBroken(true)
+        }}
       />
     </div>
   )
