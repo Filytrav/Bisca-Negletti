@@ -32,3 +32,19 @@ try {
 } catch {
   /* niente */
 }
+
+/**
+ * Azzeramento delle sole statistiche (15/12, partite contate più volte per un bug del riepilogo).
+ * Le statistiche online di altri dispositivi con un'epoca diversa vengono ignorate (vedi sync.ts).
+ */
+export const STATS_EPOCH = '2026-12-15b'
+const STATS_KEY = 'bisca-negletti:stats-epoch'
+try {
+  if (localStorage.getItem(STATS_KEY) !== STATS_EPOCH) {
+    localStorage.removeItem('bisca-negletti:stats')
+    localStorage.removeItem('bisca-negletti:sfida')
+    localStorage.setItem(STATS_KEY, STATS_EPOCH)
+  }
+} catch {
+  /* niente */
+}

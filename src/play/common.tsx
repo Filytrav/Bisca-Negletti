@@ -249,14 +249,18 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
   const [newCos, setNewCos] = useState<string[]>([])
-  const recorded = useRef<EndInfo | null>(null)
+  // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
+  const recorded = useRef(false)
 
   const outcome: MatchSummary['outcome'] | null = info ? (info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
   const [line] = useState(() => Math.random())
 
   useEffect(() => {
-    if (!open || !info || recorded.current === info) return
-    recorded.current = info
+    if (!wanted) recorded.current = false
+  }, [wanted])
+  useEffect(() => {
+    if (!open || !info || recorded.current) return
+    recorded.current = true
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
     const got = record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })

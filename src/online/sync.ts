@@ -3,6 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { myAvatarId, useSettings } from '../core/settings'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
+import { STATS_EPOCH } from '../resetEpoch'
 import { ensureUser, getFbAuth, getFs, isAccountUser } from './firebase'
 
 /**
@@ -36,7 +37,8 @@ async function pull() {
   const snap = await getDoc(doc(getFs(), 'users', uid))
   const progress = snap.exists() ? (snap.data().progress as { devices?: Record<string, StatsSnapshot>; settings?: Record<string, unknown> & { updatedAt?: number } } | undefined) : undefined
   const me = deviceId()
-  const remote = Object.fromEntries(Object.entries(progress?.devices ?? {}).filter(([id]) => id !== me))
+  // i dispositivi con statistiche di prima dell'ultimo azzeramento non contano
+  const remote = Object.fromEntries(Object.entries(progress?.devices ?? {}).filter(([id, d]) => id !== me && (d as { epoch?: string }).epoch === STATS_EPOCH))
   applyingRemote = true
   useStats.setState({ remote })
   const rs = progress?.settings
@@ -61,7 +63,7 @@ async function push() {
     {
       name: se.nickname || 'Negletto',
       avatar: myAvatarId(se),
-      progress: { devices: { [deviceId()]: { ...snapshotOf(st), updatedAt: Date.now() } }, settings: { ...settings, updatedAt: se.updatedAt } },
+      progress: { devices: { [deviceId()]: { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() } }, settings: { ...settings, updatedAt: se.updatedAt } },
     },
     { merge: true },
   )
