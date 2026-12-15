@@ -12,7 +12,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { coverUrl } from '../core/art'
 import { useTourCtx } from '../play/common'
-import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, TOUR_OPTS, type TourCounts, type TourGame, type TourMatch, type TourResult } from '../core/tournament'
+import { BONUS_TEXT, buildSequence, presetFits, PRESETS, toResult, TOUR_GAMES, TOUR_OPTS, TOUR_SIZES, tourGamesFor, type TourCounts, type TourGame, type TourMatch, type TourResult } from '../core/tournament'
 import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { Seg } from './GameSetup'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
@@ -51,6 +51,17 @@ export default function TournamentSetup() {
   const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
   const tourName = name.trim() || 'Torneo dei Negletti'
   const [mode, setMode] = useState<Mode>('bot')
+  /** quanti giocatori (2–4) */
+  const [players, setPlayers] = useState(2)
+  const changePlayers = (n: number) => {
+    setPlayers(n)
+    // via i giochi che non si fanno in n; se non resta niente, la prima scaletta pronta che va bene
+    setCounts((c) => {
+      const ok = tourGamesFor(n)
+      const next = Object.fromEntries(TOUR_GAMES.map((g) => [g, ok.includes(g) ? c[g] : 0])) as TourCounts
+      return TOUR_GAMES.some((g) => next[g]) ? next : (PRESETS.find((p) => presetFits(p, n))?.counts ?? next)
+    })
+  }
   const [level, setLevel] = useState<BotLevel>('medio')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -64,7 +75,7 @@ export default function TournamentSetup() {
       setBusy(true)
       try {
         const { createRoom } = await import('../online/rooms')
-        const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, prize, seq, idx: 0, phase: 'board', results: {} } })
+        const code = await createRoom(seq[0].game, players, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, prize, seq, idx: 0, phase: 'board', results: {} } })
         navigate(`/stanza/${code}`)
       } catch (e) {
         setError(staleOrMessage(e))
@@ -73,30 +84,39 @@ export default function TournamentSetup() {
       }
       return
     }
-    const seats: Seat[] =
-      mode === 'bot'
-        ? [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` }]
-        : [{ name: nickname, kind: 'human', avatar: myAvatar }, { name: 'Giocatore 2', kind: 'human', avatar: avatarId(5) }]
+    const seats: Seat[] = Array.from({ length: players }, (_, i): Seat =>
+      i === 0
+        ? { name: nickname, kind: 'human', avatar: myAvatar }
+        : mode === 'bot'
+          ? { name: players > 2 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` }
+          : { name: `Giocatore ${i + 1}`, kind: 'human', avatar: avatarId(4 + i) },
+    )
     const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }
     navigate('/torneo/gioco', { state: tour })
   }
 
   const modes: { id: Mode; icon: React.ReactNode; title: string; disabled?: boolean }[] = [
-    { id: 'bot', icon: <Bot size={20} />, title: 'Contro un bot' },
+    { id: 'bot', icon: <Bot size={20} />, title: players > 2 ? 'Contro i bot' : 'Contro un bot' },
     { id: 'online', icon: <Globe size={20} />, title: 'Online', disabled: !firebaseEnabled },
     { id: 'local', icon: <Smartphone size={20} />, title: 'Passa il telefono' },
   ]
 
   return (
     <Screen title="Torneo" back="/">
-      <p className="-mt-4 mb-6 text-muted">Una sfida uno contro uno su più giochi. Chi fa più punti torneo diventa il Re della Bisca.</p>
+      <p className="-mt-4 mb-6 text-muted">Una sfida su più giochi, da 2 a 4 giocatori. Chi fa più punti torneo diventa il Re della Bisca.</p>
+
+      <div className="mb-6">
+        <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
+        <Seg options={TOUR_SIZES.map((n): [number, string] => [n, `${n}`])} value={players} onChange={(v) => changePlayers(Number(v))} />
+        {players > 2 && <p className="mt-2 text-xs text-muted">{players === 4 ? 'In quattro Briscola, Scopa e Tressette si giocano a coppie (tu col giocatore di fronte): i compagni prendono gli stessi punti. ' : ''}Dama, Forza 4 e Battaglia navale restano solo per il torneo a due.</p>}
+      </div>
 
       <label className="mb-6 block">
         <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome del torneo</span>
         <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Torneo dei Negletti" className="h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none" />
       </label>
 
-      <ScalettaEditor counts={counts} setCounts={setCounts} gameOpts={gameOpts} setGameOpts={setGameOpts} shuffled={shuffled} setShuffled={setShuffled} />
+      <ScalettaEditor players={players} counts={counts} setCounts={setCounts} gameOpts={gameOpts} setGameOpts={setGameOpts} shuffled={shuffled} setShuffled={setShuffled} />
 
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">La coppa in palio</h2>
@@ -133,7 +153,7 @@ export default function TournamentSetup() {
             ))}
           </div>
         )}
-        {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: l’amico entra con il codice, oppure ci metti un bot.</p>}
+        {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: {players > 2 ? 'gli amici entrano' : 'l’amico entra'} con il codice, oppure ci metti {players > 2 ? 'dei bot' : 'un bot'}.</p>}
         {error && <p className="mt-3 text-sm text-neon-pink">{error}</p>}
         <div className="mt-6 flex justify-end">
           <Button size="lg" onClick={start} disabled={busy || total < 2}>
@@ -152,6 +172,7 @@ export function TournamentPlay() {
   const initial = location.state as LocalTour | null
   const [tour, setTour] = useState(initial)
   const [results, setResults] = useState<TourResult[]>([])
+  const n = tour?.seats.length ?? 2
   useEffect(() => {
     setMusicScene('torneo')
     return () => setMusicScene('menu')
@@ -202,7 +223,8 @@ export function TournamentPlay() {
       />
     )
   }
-  const opts = first === null ? match.opts : { ...match.opts, first: (first + idx) % 2 }
+  // in due si alterna chi ha vinto la moneta; in più si gira il tavolo una partita alla volta
+  const opts = n > 2 ? { ...match.opts, first: idx % n } : first === null ? match.opts : { ...match.opts, first: (first + idx) % 2 }
   const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts, mode: tour.mode, mySeat: 0 }
   return (
     <>
@@ -210,7 +232,7 @@ export function TournamentPlay() {
     <GameView
       key={`${tour.seed}-${idx}`}
       cfg={cfg}
-      onOver={(r: GameResult) => setResults((prev) => (prev.length === idx ? [...prev, toResult(match.game, r)] : prev))}
+      onOver={(r: GameResult) => setResults((prev) => (prev.length === idx ? [...prev, toResult(match.game, r, n)] : prev))}
       nextLabel="Tabellone"
       onRematch={() => setPlaying(null)}
     />
@@ -219,7 +241,9 @@ export function TournamentPlay() {
 }
 
 /** Scaletta del torneo: preset, quante partite per gioco e regole di ciascun gioco. La usano tornei ed eventi. */
-export function ScalettaEditor({ counts, setCounts, gameOpts, setGameOpts, shuffled, setShuffled }: {
+export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGameOpts, shuffled, setShuffled }: {
+  /** giocatori del torneo: in più di due si vedono solo i giochi che si fanno tutti insieme */
+  players?: number
   counts: TourCounts
   setCounts: React.Dispatch<React.SetStateAction<TourCounts>>
   gameOpts: Partial<Record<TourGame, Record<string, unknown>>>
@@ -230,7 +254,9 @@ export function ScalettaEditor({ counts, setCounts, gameOpts, setGameOpts, shuff
   const [openOpts, setOpenOpts] = useState<TourGame | null>(null)
   const optsOf = (g: TourGame) => ({ ...TOUR_OPTS[g], ...(gameOpts[g] ?? {}) })
   const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
-  const preset = PRESETS.find((p) => TOUR_GAMES.every((g) => p.counts[g] === counts[g]))?.id
+  const presets = PRESETS.filter((p) => presetFits(p, players))
+  const preset = presets.find((p) => TOUR_GAMES.every((g) => p.counts[g] === counts[g]))?.id
+  const games = tourGamesFor(players)
   const change = (g: keyof TourCounts, d: number) =>
     setCounts((c) => {
       const v = Math.max(0, Math.min(3, c[g] + d))
@@ -241,7 +267,7 @@ export function ScalettaEditor({ counts, setCounts, gameOpts, setGameOpts, shuff
     <>
       <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Scaletta pronta</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-        {PRESETS.map((p, i) => (
+        {presets.map((p, i) => (
           <motion.button
             key={p.id}
             onClick={() => setCounts(p.counts)}
@@ -263,7 +289,7 @@ export function ScalettaEditor({ counts, setCounts, gameOpts, setGameOpts, shuff
           <span className="font-tech text-xs text-neon-cyan">{total} partite</span>
         </div>
         <ul className="divide-y divide-white/10">
-          {TOUR_GAMES.map((g) => (
+          {games.map((g) => (
             <li key={g} className="py-2.5">
               <div className="flex items-center gap-3">
               <img src={coverUrl(g)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />

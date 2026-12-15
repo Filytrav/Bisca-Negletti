@@ -10,7 +10,7 @@ import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
 import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListResult, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeRoom, trackPresence, type Room as RoomT } from '../online/rooms'
-import { toResult, type TourResult } from '../core/tournament'
+import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
@@ -270,7 +270,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       }),
       seed: room.seed,
       // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
-      opts: room.tour && room.n === 2 ? { ...room.opts, first: ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 } : room.opts,
+      // torneo: in due comincia chi ha vinto il lancio della moneta e poi si alterna; in più si gira il tavolo
+      opts: room.tour ? { ...room.opts, first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.opts,
       mode: 'online',
       roomCode: room.code,
       isHost,
@@ -286,10 +287,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const playlist = room.playlist
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => playlist.results?.[i] ?? null) : []
   const tourResults: (TourResult | null)[] = tour
-    ? tour.seq.map((_, i) => {
-        const r = tour.results?.[i]
-        return r ? { winner: r.winner ?? null, scores: r.scores ?? [0, 0], bonus: !!r.bonus } : null
-      })
+    ? tour.seq.map((_, i) => normalizeResult(tour.results?.[i]))
     : []
 
   useEffect(() => setElo(null), [room.seed])
@@ -300,7 +298,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     if (recordedSeed.current === room.seed) return
     recordedSeed.current = room.seed
     // torneo: il risultato lo salva l'host, uguale per tutti
-    if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result)).catch(console.error)
+    if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result, room.n)).catch(console.error)
     // serata: l'host salva chi ha vinto questo gioco
     if (playlist && isHost && !playlist.results?.[playlist.idx])
       saveListResult(room.code, playlist.idx, {
@@ -369,7 +367,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   useEffect(() => {
     if (!tour?.event || !tourDone || !isHost || reported.current) return
     reported.current = true
-    const st = standings(tourResults)
+    const st = standings(tourResults, 2)
     const tot = [0, 1].map((p) => tourResults.reduce((t, r) => t + (r?.scores?.[p] ?? 0), 0))
     // a pari punti e vittorie passa chi ha fatto più punti in totale; se anche lì pari, il primo posto
     const winSeat = st.leader ?? (tot[1] > tot[0] ? 1 : 0)

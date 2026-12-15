@@ -8,7 +8,7 @@ import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '.
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { useReplayRun } from '../core/replays'
-import { BONUS_TEXT, isTourGame, matchPoints, toResult } from '../core/tournament'
+import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { CardView } from '../ui/CardView'
@@ -235,8 +235,9 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
 /** nel torneo: quanti punti vale la partita appena finita (con il bonus, se c'è) */
 function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameResult; viewerTeam: number }) {
   if (!isTourGame(game)) return null
-  const r = toResult(game, result)
-  const pts = matchPoints(r, viewerTeam)
+  const pts = teamPoints(game, result, viewerTeam)
+  const bonus = isCrushing(game, result)
+  const iWon = result.winners.includes(viewerTeam)
   return (
     <motion.div className="mt-4 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 300, damping: 16 }}>
       <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Punti torneo</p>
@@ -245,7 +246,7 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
       </p>
       <p className="flex items-center justify-center gap-1 text-[11px] text-muted">
         <Zap size={11} className="text-neon-gold" />
-        {r.bonus && r.winner !== null ? (r.winner === viewerTeam ? 'Bonus preso: ' : 'Bonus all’avversario: ') : 'Bonus: '}
+        {bonus ? (iWon ? 'Bonus preso: ' : 'Bonus a chi ha vinto: ') : 'Bonus: '}
         {BONUS_TEXT[game]}
       </p>
     </motion.div>

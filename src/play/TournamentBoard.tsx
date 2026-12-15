@@ -29,7 +29,7 @@ interface Props {
   seq: TourMatch[]
   results: (TourResult | null | undefined)[]
   players: TourPlayer[]
-  /** posto di chi guarda (0 o 1) */
+  /** posto di chi guarda */
   viewer: number
   /** prossima partita: se manca, si aspetta l'host */
   onNext?: () => void
@@ -44,11 +44,21 @@ function GameIcon({ game }: { game: TourMatch['game'] }) {
 /** Tabellone del torneo: classifica, partite giocate e prossima sfida. A fine torneo diventa il podio. */
 export function TournamentBoard({ name, prize, seq, results, players, viewer, onNext, onRestart }: Props) {
   const navigate = useNavigate()
-  const st = standings(results)
+  const n = players.length
+  const st = standings(results, n)
   const played = results.filter(Boolean).length
   const done = played >= seq.length
   const next = done ? null : seq[played]
   const order = [viewer, 1 - viewer]
+  const nameOf = (seat: number) => (seat === viewer ? 'tu' : players[seat]?.name ?? '?')
+  /** riga del risultato di una partita */
+  const resultText = (r: TourResult) => {
+    if (r.winners.length === 0 || r.winners.length >= n) return 'Pareggio'
+    const who = r.winners.map(nameOf)
+    const head = who.length > 1 ? `Vincono ${who.join(' e ')}` : `Vince ${who[0]}`
+    // in due si vede il risultato; in più giocatori il punteggio di chi ha vinto
+    return n === 2 ? `${head} · ${r.scores[viewer]}–${r.scores[1 - viewer]}` : `${head} · ${r.scores[r.winners[0]]}`
+  }
 
   return (
     <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
@@ -69,26 +79,30 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
             <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={48} />
             <h1 className="font-display text-3xl neon-text">{name || 'Torneo dei Negletti'}</h1>
           </motion.div>
+          {n === 2 ? (
           <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            {order.map((seat, k) => (
-              <motion.div
-                key={seat}
-                className={clsx('neon-panel flex flex-col items-center gap-2 rounded-3xl p-4', k === 1 && 'col-start-3', st.leader === seat && 'neon-panel-pink')}
-                initial={{ opacity: 0, x: k ? 40 : -40 }}
-                animate={{ opacity: 1, x: 0 }}
-                transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.1 }}
-              >
-                <div className="relative">
-                  <Avatar name={players[seat].name} avatar={players[seat].avatar} size={60} bot={players[seat].bot} />
-                  {st.leader === seat && played > 0 && <Crown size={22} className="absolute -top-4 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_8px_#ffd166]" />}
-                </div>
-                <p className="max-w-full truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
-                <CountUp to={st.points[seat]} className={clsx('font-display text-4xl', seat === viewer ? 'text-neon-cyan' : 'text-neon-pink')} />
-                <p className="text-[11px] text-muted">{st.wins[seat]} vinte</p>
-              </motion.div>
-            ))}
-            <span className="col-start-2 row-start-1 font-display text-xl text-muted">VS</span>
-          </div>
+              {order.map((seat, k) => (
+                <motion.div
+                  key={seat}
+                  className={clsx('neon-panel flex flex-col items-center gap-2 rounded-3xl p-4', k === 1 && 'col-start-3', st.leader === seat && 'neon-panel-pink')}
+                  initial={{ opacity: 0, x: k ? 40 : -40 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ type: 'spring', stiffness: 200, damping: 18, delay: 0.1 }}
+                >
+                  <div className="relative">
+                    <Avatar name={players[seat].name} avatar={players[seat].avatar} size={60} bot={players[seat].bot} />
+                    {st.leader === seat && played > 0 && <Crown size={22} className="absolute -top-4 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_8px_#ffd166]" />}
+                  </div>
+                  <p className="max-w-full truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
+                  <CountUp to={st.points[seat]} className={clsx('font-display text-4xl', seat === viewer ? 'text-neon-cyan' : 'text-neon-pink')} />
+                  <p className="text-[11px] text-muted">{st.wins[seat]} vinte</p>
+                </motion.div>
+              ))}
+              <span className="col-start-2 row-start-1 font-display text-xl text-muted">VS</span>
+            </div>
+          ) : (
+            <Ranking players={players} st={st} viewer={viewer} played={played} />
+          )}
         </>
       )}
 
@@ -115,7 +129,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
                 </p>
                 {r && (
                   <p className="truncate text-xs text-muted">
-                    {r.winner === null ? 'Pareggio' : `Vince ${r.winner === viewer ? 'tu' : players[r.winner].name}`} · {r.scores[viewer]}–{r.scores[1 - viewer]}
+                    {resultText(r)}
                   </p>
                 )}
                 {current && !r && <p className="text-xs text-neon-pink">Prossima</p>}
@@ -123,8 +137,8 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
               {r ? (
                 <span className="flex items-center gap-1 font-tech text-xs">
                   {r.bonus && <Zap size={13} className="text-neon-gold" />}
-                  {r.winner === null ? <Minus size={14} className="text-muted" /> : <Check size={14} className={r.winner === viewer ? 'text-neon-cyan' : 'text-neon-pink'} />}
-                  <span className={r.winner === viewer ? 'text-neon-cyan' : r.winner === null ? 'text-muted' : 'text-neon-pink'}>+{matchPoints(r, r.winner ?? viewer)}</span>
+                  {matchPoints(r, viewer, n) === 1 ? <Minus size={14} className="text-muted" /> : <Check size={14} className={r.winners.includes(viewer) ? 'text-neon-cyan' : 'text-neon-pink'} />}
+                  <span className={r.winners.includes(viewer) ? 'text-neon-cyan' : matchPoints(r, viewer, n) === 1 ? 'text-muted' : 'text-neon-pink'}>+{matchPoints(r, viewer, n)}</span>
                 </span>
               ) : null}
             </motion.li>
@@ -154,6 +168,9 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
 
 function Podium({ players, st, viewer, name, games, prize }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][]; prize?: Props['prize'] }) {
   const winner = st.leader
+  const champs = st.champions
+  const iWon = champs.includes(viewer)
+  const champNames = champs.map((c) => (c === viewer ? 'tu' : players[c].name))
   const recordTournament = useStats((s) => s.recordTournament)
   const [earned, setEarned] = useState<Achievement[]>([])
   const once = useRef(false)
@@ -165,57 +182,70 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
     games.forEach((g) => count.set(g, (count.get(g) ?? 0) + 1))
     const emblem = [...count.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] as TourMatch['game'] | undefined
     setEarned(
-      recordTournament(winner === viewer, {
+      recordTournament(iWon, {
         id: `torneo-${Date.now()}`,
         name,
         kind: 'torneo',
-        place: 1,
+        place: st.ranking.indexOf(viewer) + 1,
         of: players.length,
         date: Date.now(),
         games: [...new Set(games)],
         color: prize?.color ?? 'oro',
         emblem: prize?.emblem ?? emblem,
         ...(prize?.emblemBg ? { emblemBg: prize.emblemBg } : {}),
-        vs: players[1 - viewer]?.name,
+        vs: players.filter((_, i) => i !== viewer).map((p) => p.name).join(', '),
       }),
     )
-    if (winner === viewer) {
+    if (iWon) {
       sfx('win')
       victoryConfetti()
       vibrate([60, 40, 120])
-    } else if (winner !== null) sfx('lose')
+    } else if (champs.length) sfx('lose')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const order = winner === null ? [viewer, 1 - viewer] : [winner, 1 - winner]
+  // sul podio i primi tre: secondo a sinistra, primo al centro, terzo a destra (in due: primo e secondo)
+  const top = st.ranking.slice(0, 3)
+  const order = players.length === 2 ? (winner === null ? [viewer, 1 - viewer] : [winner, 1 - winner]) : top.length === 3 ? [top[1], top[0], top[2]] : top
+  const placeOf = (seat: number) => st.ranking.indexOf(seat)
+  const others = st.ranking.slice(3)
   return (
     <div className="flex flex-col items-center text-center">
       <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 260, damping: 12 }}>
-        {winner === viewer ? (
+        {iWon ? (
           <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={150} />
-        ) : winner === null ? (
+        ) : !champs.length ? (
           <Trophy size={64} className="text-neon-gold drop-shadow-[0_0_18px_#ffd166]" />
         ) : (
           <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />
         )}
       </motion.div>
-      <h1 className="mt-2 font-display text-4xl neon-text">{winner === null ? 'Pareggio!' : winner === viewer ? 'Re della Bisca!' : 'Torneo perso'}</h1>
-      <p className="mt-1 text-muted">{winner === null ? 'Nessun re stasera.' : `${winner === viewer ? 'Hai' : `${players[winner].name} ha`} vinto il torneo`}</p>
+      <h1 className="mt-2 font-display text-4xl neon-text">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? 'Re della Bisca, in coppia!' : 'Re della Bisca!') : 'Torneo perso'}</h1>
+      <p className="mt-1 text-muted">{!champs.length ? 'Nessun re stasera.' : champs.length > 1 ? `Vincono ${champNames.join(' e ')}` : `${iWon ? 'Hai' : `${players[champs[0]].name} ha`} vinto il torneo`}</p>
       <div className="mt-8 flex items-end justify-center gap-4">
-        {order.map((seat, k) => (
-          <motion.div key={seat} className="flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 + k * 0.2, type: 'spring', stiffness: 180, damping: 16 }}>
+        {order.map((seat, k) => {
+          const pl = players.length === 2 ? k : placeOf(seat)
+          const gold = champs.length ? champs.includes(seat) : pl === 0
+          return (
+          <motion.div key={seat} className="flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 + (2 - Math.min(pl, 2)) * 0.25, type: 'spring', stiffness: 180, damping: 16 }}>
             <div className="relative">
-              {k === 0 && winner !== null && <Crown size={30} className="absolute -top-7 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_10px_#ffd166]" />}
-              <Avatar name={players[seat].name} avatar={players[seat].avatar} size={k === 0 ? 84 : 60} bot={players[seat].bot} />
+              {champs.includes(seat) && <Crown size={30} className="absolute -top-7 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_10px_#ffd166]" />}
+              <Avatar name={players[seat].name} avatar={players[seat].avatar} size={gold ? 84 : 60} bot={players[seat].bot} />
             </div>
-            <p className="text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
-            <div className={clsx('flex w-24 flex-col items-center justify-center rounded-t-2xl border border-b-0', k === 0 ? 'h-28 border-neon-gold/70 bg-neon-gold/15' : 'h-16 border-white/15 bg-night-900/60')}>
-              <span className={clsx('font-display text-3xl', k === 0 ? 'text-neon-gold' : 'text-muted')}>{st.points[seat]}</span>
+            <p className="max-w-24 truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
+            <div className={clsx('flex w-24 flex-col items-center justify-center rounded-t-2xl border border-b-0', gold ? 'h-28 border-neon-gold/70 bg-neon-gold/15' : pl <= 1 ? 'h-16 border-white/15 bg-night-900/60' : 'h-11 border-white/10 bg-night-900/40')}>
+              <span className={clsx('font-display text-3xl', gold ? 'text-neon-gold' : 'text-muted')}>{st.points[seat]}</span>
               <span className="text-[10px] text-muted">punti</span>
             </div>
           </motion.div>
-        ))}
+          )
+        })}
       </div>
+      {others.map((seat) => (
+        <p key={seat} className="mt-3 text-sm text-muted">
+          {placeOf(seat) + 1}° {seat === viewer ? 'Tu' : players[seat].name} · {st.points[seat]} punti
+        </p>
+      ))}
       {earned.map((a) => (
         <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
           <Medal id={a.id} size={40} />
@@ -226,6 +256,35 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
         </motion.div>
       ))}
     </div>
+  )
+}
+
+/** Classifica del torneo da 3 o 4: tutti in fila, chi guarda evidenziato. */
+function Ranking({ players, st, viewer, played }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; played: number }) {
+  return (
+    <ol className="mt-6 space-y-2">
+      {st.ranking.map((seat, k) => (
+        <motion.li
+          key={seat}
+          layout
+          className={clsx('neon-panel flex items-center gap-3 rounded-2xl px-3 py-2', st.leader === seat && played > 0 && 'neon-panel-pink')}
+          initial={{ opacity: 0, x: -30 }}
+          animate={{ opacity: 1, x: 0 }}
+          transition={{ type: 'spring', stiffness: 220, damping: 20, delay: 0.08 * k }}
+        >
+          <span className="w-6 text-center font-display text-lg text-muted">{k + 1}</span>
+          <div className="relative">
+            <Avatar name={players[seat].name} avatar={players[seat].avatar} size={40} bot={players[seat].bot} />
+            {st.leader === seat && played > 0 && <Crown size={16} className="absolute -top-3 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_8px_#ffd166]" />}
+          </div>
+          <div className="min-w-0 flex-1">
+            <p className={clsx('truncate text-sm font-semibold', seat === viewer && 'text-neon-cyan')}>{seat === viewer ? 'Tu' : players[seat].name}</p>
+            <p className="text-[11px] text-muted">{st.wins[seat]} vinte</p>
+          </div>
+          <CountUp to={st.points[seat]} className={clsx('font-display text-3xl', seat === viewer ? 'text-neon-cyan' : 'text-neon-pink')} />
+        </motion.li>
+      ))}
+    </ol>
   )
 }
 

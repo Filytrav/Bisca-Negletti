@@ -12,7 +12,7 @@ import { settemezzo } from '../games/settemezzo/engine'
 import { tressette } from '../games/tressette/engine'
 import type { Engine } from './engine'
 import { GAME_IDS } from './engine'
-import { BONUS_TEXT, buildSequence, isCrushing, NOT_IN_TOUR, PRESETS, TOUR_GAMES, TOUR_OPTS, tourCounts, type TourGame } from './tournament'
+import { BONUS_TEXT, buildSequence, isCrushing, matchPoints, normalizeResult, NOT_IN_TOUR, presetFits, PRESETS, standings, toResult, TOUR_GAMES, TOUR_OPTS, tourCounts, tourGamesFor, type TourGame } from './tournament'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ENG: Record<TourGame, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, navale, memory }
@@ -44,5 +44,52 @@ describe('torneo', () => {
     const r = e.result(s)
     expect(r.teamScores.length).toBeGreaterThanOrEqual(2)
     expect(typeof isCrushing(g, r)).toBe('boolean')
+  })
+
+  it.each([3, 4])('in %i si gioca fino in fondo con tutti i giochi ammessi', (n) => {
+    const games = tourGamesFor(n)
+    expect(games).not.toContain('dama')
+    expect(games).toContain('memory')
+    if (n === 4) expect(games).toContain('briscola')
+    else expect(games).not.toContain('briscola')
+    for (const g of games) {
+      const e = ENG[g]
+      let s = e.create(77, n, { ...TOUR_OPTS[g], first: n - 1 })
+      let steps = 0
+      while (!e.isOver(s) && steps < 8000) {
+        const moves = e.legalMoves(s)
+        s = e.apply(s, moves[(steps * 7919) % moves.length])
+        steps++
+      }
+      expect(e.isOver(s)).toBe(true)
+      const r = toResult(g, e.result(s), n)
+      expect(r.scores).toHaveLength(n)
+      expect(r.winners.every((w) => w >= 0 && w < n)).toBe(true)
+    }
+    expect(PRESETS.some((p) => presetFits(p, n))).toBe(true)
+  })
+
+  it('in quattro a coppie i compagni prendono gli stessi punti e vincono insieme', () => {
+    const r = toResult('briscola', { teamScores: [95, 25], winners: [0] }, 4)
+    expect(r.winners).toEqual([0, 2])
+    expect(r.bonus).toBe(true)
+    expect([0, 1, 2, 3].map((s) => matchPoints(r, s, 4))).toEqual([4, 0, 4, 0])
+    const st = standings([r, r], 4)
+    expect(st.champions).toEqual([0, 2])
+  })
+
+  it('classifica a tre: punti, poi vittorie, poi chi ha vinto per ultimo', () => {
+    const w = (winners: number[]) => ({ winners, scores: [0, 0, 0], bonus: false })
+    const st = standings([w([1]), w([2]), w([]), w([0])], 3)
+    // tutti 3 vinte da una e un pareggio: 4 punti a testa, decide l'ultima vittoria
+    expect(st.points).toEqual([4, 4, 4])
+    expect(st.ranking).toEqual([0, 2, 1])
+    expect(st.champions).toEqual([0])
+  })
+
+  it('i risultati vecchi (a due, con winner) si leggono ancora', () => {
+    expect(normalizeResult({ winner: 1, scores: [3, 9], bonus: true })).toEqual({ winners: [1], scores: [3, 9], bonus: true })
+    expect(normalizeResult({ winner: null, scores: [5, 5] })?.winners).toEqual([])
+    expect(standings([normalizeResult({ winner: 0, scores: [1, 0] })]).leader).toBe(0)
   })
 })

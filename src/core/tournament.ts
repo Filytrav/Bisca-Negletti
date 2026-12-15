@@ -1,7 +1,8 @@
 import type { GameId, GameResult } from './engine'
 import { createRng, shuffle } from './rng'
 
-import { GAME_IDS } from './engine'
+import { GAME_IDS, teamOfIn } from './engine'
+import { PLAYERS } from './playlist'
 
 /**
  * Giochi del torneo uno contro uno: tutti quelli che si giocano in due.
@@ -35,8 +36,9 @@ export interface TourMatch {
 }
 
 export interface TourResult {
-  /** vincitore (posto 0 o 1), null = pareggio */
-  winner: number | null
+  /** posti dei vincitori (in coppia sono due); vuoto = pareggio */
+  winners: number[]
+  /** punteggio di ogni posto */
   scores: number[]
   bonus: boolean
 }
@@ -51,7 +53,14 @@ export const PRESETS: { id: string; name: string; text: string; counts: TourCoun
   { id: 'bar', name: 'Tutto il bar', text: 'Due Briscole e un po’ di tutto', counts: tourCounts({ briscola: 2, scopa: 1, tressette: 1, dama: 1, forza4: 1, dadi: 1 }) },
   { id: 'giochi', name: 'Sala giochi', text: 'Forza 4, Battaglia navale, Memory e Dadi', counts: tourCounts({ forza4: 1, navale: 1, memory: 1, dadi: 1 }) },
   { id: 'lampo', name: 'Lampo', text: 'Tre Briscole veloci', counts: tourCounts({ briscola: 3 }) },
+  { id: 'tavolata', name: 'Tavolata', text: 'Sette e mezzo, Dadi, Rubamazzo e Memory: va bene da 2 a 4', counts: tourCounts({ settemezzo: 1, dadi: 1, rubamazzo: 1, memory: 1 }) },
 ]
+
+/** Il torneo si fa da 2 a 4: in più di due entrano solo i giochi che si giocano tutti insieme in quel numero. */
+export const TOUR_SIZES = [2, 3, 4] as const
+export const tourGamesFor = (n: number) => TOUR_GAMES.filter((g) => PLAYERS[g].includes(n))
+/** il preset va bene per n giocatori? */
+export const presetFits = (p: { counts: TourCounts }, n: number) => TOUR_GAMES.every((g) => !p.counts[g] || PLAYERS[g].includes(n))
 
 export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number, opts?: Partial<Record<TourGame, Record<string, unknown>>>): TourMatch[] {
   const list = TOUR_GAMES.flatMap((g) => Array.from({ length: counts[g] }, () => ({ game: g, opts: { ...TOUR_OPTS[g], ...(opts?.[g] ?? {}) } })))
@@ -63,7 +72,8 @@ export function isCrushing(game: GameId, r: GameResult): boolean {
   if (r.winners.length !== 1) return false
   const w = r.winners[0]
   const win = r.teamScores[w]
-  const lose = r.teamScores[1 - w]
+  // con più avversari conta il migliore di loro
+  const lose = Math.max(...r.teamScores.filter((_, i) => i !== w))
   if (game === 'briscola') return win >= 91
   if (game === 'scopa') return lose <= 2
   if (game === 'tressette') return lose <= 3
@@ -75,7 +85,7 @@ export function isCrushing(game: GameId, r: GameResult): boolean {
   if (game === 'dadi') return win >= 3
   if (game === 'bugie') return win >= 3
   // Memory: almeno tre quarti delle coppie (6 su 8, 9 su 12, 14 su 18)
-  if (game === 'memory') return win >= Math.ceil((win + lose) * 0.75)
+  if (game === 'memory') return win >= Math.ceil(r.teamScores.reduce((a, b) => a + b, 0) * 0.75)
   return false
 }
 
@@ -93,31 +103,59 @@ export const BONUS_TEXT: Record<TourGame, string> = {
   memory: 'almeno 3/4 delle coppie (6 su 8)',
 }
 
-export function toResult(game: GameId, r: GameResult): TourResult {
-  return { winner: r.winners.length === 1 ? r.winners[0] : null, scores: r.teamScores.slice(0, 2), bonus: isCrushing(game, r) }
+/** Risultato della partita per posto (n giocatori): in coppia vincono tutti e due i compagni. */
+export function toResult(game: GameId, r: GameResult, n = 2): TourResult {
+  const team = (i: number) => teamOfIn(game, i, n)
+  return {
+    winners: Array.from({ length: n }, (_, i) => i).filter((i) => r.winners.includes(team(i))),
+    scores: Array.from({ length: n }, (_, i) => r.teamScores[team(i)] ?? 0),
+    bonus: isCrushing(game, r),
+  }
 }
 
-export const matchPoints = (r: TourResult, seat: number) => (r.winner === null ? 1 : r.winner === seat ? 3 + (r.bonus ? 1 : 0) : 0)
+/** Risultati salvati con la versione a due (campo winner): si leggono ancora. */
+export function normalizeResult(r: unknown): TourResult | null {
+  if (!r || typeof r !== 'object') return null
+  const o = r as { winner?: number | null; winners?: number[]; scores?: number[]; bonus?: boolean }
+  const winners = Array.isArray(o.winners) ? o.winners : o.winner === null || o.winner === undefined ? [] : [o.winner]
+  return { winners, scores: o.scores ?? [], bonus: !!o.bonus }
+}
+
+const isDraw = (r: TourResult, n: number) => r.winners.length === 0 || r.winners.length >= n
+
+/** Vittoria 3 (+1 bonus), pareggio 1, sconfitta 0. */
+export const matchPoints = (r: TourResult, seat: number, n = 2) => (isDraw(r, n) ? 1 : r.winners.includes(seat) ? 3 + (r.bonus ? 1 : 0) : 0)
+
+/** Punti torneo della squadra/giocatore che guarda, direttamente dal risultato del gioco. */
+export function teamPoints(game: GameId, r: GameResult, team: number) {
+  if (!r.winners.length || r.winners.length >= r.teamScores.length) return 1
+  return r.winners.includes(team) ? 3 + (isCrushing(game, r) ? 1 : 0) : 0
+}
 
 export interface Standing {
   points: number[]
   wins: number[]
   /** chi è in testa (null = pari anche agli spareggi) */
   leader: number | null
+  /** posti dal primo all'ultimo */
+  ranking: number[]
+  /** chi vince il torneo: di solito uno, due se compagni di coppia appaiati; vuoto se sono pari tutti */
+  champions: number[]
 }
 
-export function standings(results: (TourResult | null | undefined)[]): Standing {
-  const points = [0, 0]
-  const wins = [0, 0]
-  let lastWinner: number | null = null
-  for (const r of results) {
-    if (!r) continue
-    for (const s of [0, 1]) points[s] += matchPoints(r, s)
-    if (r.winner !== null) {
-      wins[r.winner]++
-      lastWinner = r.winner
-    }
-  }
-  const leader = points[0] !== points[1] ? (points[0] > points[1] ? 0 : 1) : wins[0] !== wins[1] ? (wins[0] > wins[1] ? 0 : 1) : lastWinner
-  return { points, wins, leader }
+export function standings(results: (TourResult | null | undefined)[], n = 2): Standing {
+  const points = Array.from({ length: n }, () => 0)
+  const wins = Array.from({ length: n }, () => 0)
+  /** ultima partita vinta da ciascuno (spareggio finale) */
+  const lastWin = Array.from({ length: n }, () => -1)
+  results.forEach((r, k) => {
+    if (!r) return
+    for (let s = 0; s < n; s++) points[s] += matchPoints(r, s, n)
+    if (!isDraw(r, n)) for (const w of r.winners) if (w < n) { wins[w]++; lastWin[w] = k }
+  })
+  const cmp = (a: number, b: number) => points[b] - points[a] || wins[b] - wins[a] || lastWin[b] - lastWin[a]
+  const ranking = Array.from({ length: n }, (_, i) => i).sort((a, b) => cmp(a, b) || a - b)
+  const leader = ranking.length > 1 && cmp(ranking[0], ranking[1]) === 0 ? null : ranking[0]
+  const tied = ranking.filter((s) => cmp(s, ranking[0]) === 0)
+  return { points, wins, leader, ranking, champions: tied.length >= n ? [] : tied }
 }
