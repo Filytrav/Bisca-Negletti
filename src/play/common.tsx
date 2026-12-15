@@ -191,7 +191,7 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
 /** partita di un torneo: il riepilogo mostra i punti torneo e porta al tabellone invece della rivincita */
-export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torneo' | 'lista' }>(() => ({ active: false, last: false, kind: 'torneo' }))
+export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torneo' | 'lista'; spectator?: boolean }>(() => ({ active: false, last: false, kind: 'torneo', spectator: false }))
 
 /** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
 export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
@@ -299,7 +299,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
   const recorded = useRef(false)
 
-  const outcome: MatchSummary['outcome'] | null = info ? (info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
+  // nella serata chi guarda non vince né perde
+  const outcome: MatchSummary['outcome'] | null = info ? (tour.spectator || info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
   const [line] = useState(() => Math.random())
 
   useEffect(() => {
@@ -308,6 +309,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (!open || !info || recorded.current) return
     recorded.current = true
+    if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
     const got = record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
@@ -331,7 +333,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const seriesDone = series ? Math.max(...series.wins) >= series.target : false
   const seriesWon = series ? series.wins[info.viewerTeam] >= series.target : false
   const label = rematchLabel ?? (series ? (seriesDone ? 'Nuova serie' : `Partita ${series.game + 1}`) : 'Rivincita')
-  const title = outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
+  const title = tour.spectator ? 'Fine partita' : outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
 
   return (
     <>

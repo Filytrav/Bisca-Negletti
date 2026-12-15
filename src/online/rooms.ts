@@ -3,7 +3,7 @@ import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
-import type { ListMatch, ListResult, RoomPlaylist } from '../core/playlist'
+import { lineupFor, type ListMatch, type ListResult, type RoomPlaylist } from '../core/playlist'
 import { randomSeed } from '../core/rng'
 import { ensureUser, getRtdb } from './firebase'
 
@@ -255,7 +255,9 @@ export const saveListResult = (code: string, idx: number, r: ListResult) => set(
 /** Serata: torna alla lista (tutti la vedono). */
 export const showListBoard = (code: string) => set(roomRef(code, '/playlist/phase'), 'board')
 /** Serata: fa partire il gioco numero idx. In due si alterna chi comincia. */
-export const startListMatch = (code: string, idx: number, m: ListMatch, n: number) =>
-  update(roomRef(code), { game: m.game, opts: n === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match' })
+export function startListMatch(code: string, idx: number, m: ListMatch, n: number) {
+  const lineup = lineupFor(m.game, n, idx)
+  return update(roomRef(code), { game: m.game, opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
+}
 /** Serata: si ricomincia la stessa lista da capo. */
 export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/idx': 0, 'playlist/phase': 'board' })

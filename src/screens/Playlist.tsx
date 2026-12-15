@@ -8,7 +8,8 @@ import { GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { sfx, victoryConfetti } from '../core/fx'
 import { describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
-import { gamesFor, listStandings, type ListMatch, type ListResult } from '../core/playlist'
+import { lineupFor, lineupText, listStandings, type ListMatch, type ListResult } from '../core/playlist'
+import { GAME_IDS } from '../core/engine'
 import { useSettings } from '../core/settings'
 import { TOUR_OPTS, type TourGame } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
@@ -23,7 +24,7 @@ const MAX = 10
 function fieldsFor(game: GameId, n: number): OptField[] {
   if (game === 'chiamata') return []
   const f = OPTION_FIELDS[game as TourGame]
-  if (game === 'scopa' && n === 4) return f.map((x) => (x.key === 'variant' ? { ...x, choices: [...x.choices, ['scopone', 'Scopone']] } : x))
+  if (game === 'scopa' && lineupFor(game, n, 0).length === 4) return f.map((x) => (x.key === 'variant' ? { ...x, choices: [...x.choices, ['scopone', 'Scopone']] } : x))
   return f
 }
 const defaults = (g: GameId) => (g === 'chiamata' ? {} : { ...TOUR_OPTS[g as TourGame] })
@@ -43,8 +44,9 @@ export default function PlaylistSetup() {
   const [open, setOpen] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const ok = gamesFor(n)
-  const valid = list.filter((m) => ok.includes(m.game))
+  // tutti i giochi: se il numero non torna si gioca a turno (gli altri guardano) o si aggiungono bot
+  const ok = GAME_IDS
+  const valid = list
 
   const move = (i: number, d: number) =>
     setList((l) => {
@@ -83,7 +85,7 @@ export default function PlaylistSetup() {
         <div className="mt-4">
           <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
           <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setN(v as number)} />
-          <p className="mt-2 text-xs text-muted">I posti vuoti si possono riempire con i bot nella stanza. In 4 Briscola, Scopa e Tressette sono a coppie.</p>
+          <p className="mt-2 text-xs text-muted">Ci sono tutti i giochi: quelli a due (Dama, Forza 4, Battaglia navale…) si giocano a turno mentre gli altri guardano, la Briscola chiamata si completa con i bot. In 4 Briscola, Scopa e Tressette sono a coppie. I posti vuoti della stanza si riempiono con i bot.</p>
         </div>
       </Panel>
 
@@ -95,7 +97,8 @@ export default function PlaylistSetup() {
         <ul className="space-y-2">
           <AnimatePresence initial={false}>
             {list.map((m, i) => {
-              const good = ok.includes(m.game)
+              const good = true
+              const how = lineupText(m.game, n)
               const fields = fieldsFor(m.game, n)
               return (
                 <motion.li key={`${m.game}-${i}`} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className={clsx('rounded-2xl border p-2', good ? 'border-white/10 bg-night-950/40' : 'border-neon-pink/40 opacity-60')}>
@@ -104,7 +107,7 @@ export default function PlaylistSetup() {
                     <img src={coverUrl(m.game)} alt="" className="h-9 w-12 rounded-lg object-cover" />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{GAME_NAMES[m.game].classic}</p>
-                      <p className="truncate text-[11px] text-muted">{good ? describeOpts(m.game as TourGame, m.opts) || 'regole base' : `non si gioca in ${n}: verrà saltato`}</p>
+                      <p className="text-[11px] leading-tight text-muted">{[m.game === 'chiamata' ? null : describeOpts(m.game as TourGame, m.opts) || 'regole base', how].filter(Boolean).join(' · ')}</p>
                     </div>
                     {fields.length > 0 && good && (
                       <button onClick={() => setOpen((o) => (o === i ? null : i))} aria-label="Regole" className={clsx('rounded-full border p-1.5', open === i ? 'border-neon-cyan text-neon-cyan' : 'border-white/15 text-muted')}>
@@ -139,7 +142,7 @@ export default function PlaylistSetup() {
         {list.length < MAX && (
           <>
             <p className="mb-2 mt-4 flex items-center gap-1.5 text-xs text-muted">
-              <Plus size={12} /> Aggiungi un gioco (in {n})
+              <Plus size={12} /> Aggiungi un gioco
             </p>
             <div className="flex flex-wrap gap-2">
               {ok.map((g) => (

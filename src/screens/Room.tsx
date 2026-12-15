@@ -256,22 +256,29 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
   const recordedSeed = useRef<number | null>(null)
 
+  // serata: un gioco può usare solo alcuni posti (gli altri guardano) o aggiungere dei bot
+  const lineup = room.playlist?.phase === 'match' && room.playlist.lineup ? room.playlist.lineup : room.seats.map((_, i) => i)
+  const gameSeat = lineup.indexOf(mySeat)
+  const spectator = gameSeat < 0
   const cfg: MatchConfig = useMemo(
     () => ({
       game: room.game,
-      seats: room.seats.map((s, i) =>
-        s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar } : { name: s?.name ?? `Giocatore ${i + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar },
-      ),
+      seats: lineup.map((ri, i) => {
+        if (ri < 0) return { name: `Bot ${i + 1}`, kind: 'bot', level: 'medio', avatar: 'bot-medio' }
+        const s = room.seats[ri]
+        return s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar } : { name: s?.name ?? `Giocatore ${ri + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar }
+      }),
       seed: room.seed,
       // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
       opts: room.tour && room.n === 2 ? { ...room.opts, first: ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 } : room.opts,
       mode: 'online',
       roomCode: room.code,
       isHost,
-      mySeat,
+      // chi guarda vede il tavolo dal primo posto, senza poter giocare
+      mySeat: spectator ? 0 : gameSeat,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx],
+    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup)],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])
@@ -297,14 +304,15 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     // serata: l'host salva chi ha vinto questo gioco
     if (playlist && isHost && !playlist.results?.[playlist.idx])
       saveListResult(room.code, playlist.idx, {
-        winners: room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : [])),
-        scores: room.seats.map((_, i) => result.teamScores[teamOfIn(room.game, i, room.n)] ?? 0),
+        winners: lineup.flatMap((ri, i) => (ri >= 0 && result.winners.includes(teamOfIn(room.game, i, lineup.length)) ? [ri] : [])),
+        scores: room.seats.map((_, ri) => (lineup.includes(ri) ? (result.teamScores[teamOfIn(room.game, lineup.indexOf(ri), lineup.length)] ?? 0) : 0)),
       }).catch(console.error)
+    if (spectator) return // chi ha solo guardato non muove l'ELO
     // vittorie della stanza: le conta l'host
     if (isHost && !tour && !playlist && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
-    const n = room.n
-    const opponents = room.seats
-      .map((s, i) => ({ s, i }))
+    const n = lineup.length
+    const opponents = lineup
+      .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))
       .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOfIn(room.game, i, n) !== viewerTeam)
       .map(({ s }) => ({ uid: s!.uid!, name: s!.name }))
     if (!opponents.length) return // contro soli bot non si muove l'ELO
@@ -374,9 +382,9 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const tourLast = tour ? tour.idx === tour.seq.length - 1 : !!playlist && playlist.idx === playlist.seq.length - 1
   const kind = playlist ? 'lista' : 'torneo'
   useEffect(() => {
-    useTourCtx.setState({ active: tourActive, last: tourLast, kind })
-    return () => useTourCtx.setState({ active: false, last: false, kind: 'torneo' })
-  }, [tourActive, tourLast, kind])
+    useTourCtx.setState({ active: tourActive, last: tourLast, kind, spectator: tourActive && spectator })
+    return () => useTourCtx.setState({ active: false, last: false, kind: 'torneo', spectator: false })
+  }, [tourActive, tourLast, kind, spectator])
 
   if (tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
     return <CoinToss cfg={{ ...cfg, seed: codeSeed(room.code) }} subtitle="Chi vince inizia la prima partita, poi si alterna" onDone={() => setTossSeen(true)} />
@@ -429,10 +437,10 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         startedAt={room.startedAt}
         elo={elo}
         onOver={onOver}
-        offline={offline}
+        offline={offline.map((ri) => lineup.indexOf(ri)).filter((i) => i >= 0)}
         onRematch={isHost ? () => (tour ? showTourBoard(room.code) : playlist ? showListBoard(room.code) : rematchRoom(room.code)) : undefined}
       />
-      {playlist && <MatchSplash key={`s-${playlist.idx}-${room.seed}`} index={playlist.idx} total={playlist.seq.length} game={playlist.seq[playlist.idx].game} serata />}
+      {playlist && <MatchSplash key={`s-${playlist.idx}-${room.seed}`} index={playlist.idx} total={playlist.seq.length} game={playlist.seq[playlist.idx].game} serata players={lineup.map((ri, i) => (ri < 0 ? `Bot ${i + 1}` : ri === mySeat ? 'Tu' : (room.seats[ri]?.name ?? `Giocatore ${ri + 1}`)))} watching={spectator} />}
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} />}
       <RoomChat code={room.code} room={room} uid={uid} />
     </>

@@ -19,6 +19,8 @@ export interface RoomPlaylist {
   seq: ListMatch[]
   idx: number
   phase: 'board' | 'match'
+  /** chi gioca il gioco in corso: posti della stanza, -1 = bot aggiunto per arrivare al numero giusto */
+  lineup?: number[]
   results?: Record<number, ListResult>
 }
 
@@ -47,4 +49,33 @@ export function listStandings(results: (ListResult | null | undefined)[], n: num
   const best = Math.max(...wins)
   const leaders = wins.flatMap((w, i) => (w === best && best > 0 ? [i] : []))
   return { wins, leaders }
+}
+
+/**
+ * Chi gioca il gioco numero idx in una stanza da n: tutti se il gioco va bene in n;
+ * se ne servono meno (Dama, Battaglia navale…) si gioca a turno e gli altri guardano;
+ * se ne servono di più (Briscola chiamata in 5) si aggiungono dei bot.
+ */
+export function lineupFor(game: GameId, n: number, idx: number): number[] {
+  const ok = PLAYERS[game]
+  if (ok.includes(n)) return Array.from({ length: n }, (_, i) => i)
+  const fewer = ok.filter((k) => k < n)
+  if (fewer.length) {
+    const k = Math.max(...fewer)
+    // a rotazione: ogni gioco parte da un posto diverso
+    const start = (idx * k) % n
+    return Array.from({ length: k }, (_, j) => (start + j) % n)
+  }
+  const k = Math.min(...ok)
+  return [...Array.from({ length: n }, (_, i) => i), ...Array.from({ length: k - n }, () => -1)]
+}
+
+/** come si gioca un gioco in n: tutti, a turno in k, oppure con k−n bot in più */
+export function lineupText(game: GameId, n: number): string | null {
+  const ok = PLAYERS[game]
+  if (ok.includes(n)) return null
+  const fewer = ok.filter((k) => k < n)
+  if (fewer.length) return `in ${Math.max(...fewer)} a turno, gli altri guardano`
+  const k = Math.min(...ok)
+  return `si gioca in ${k}: +${k - n} bot`
 }

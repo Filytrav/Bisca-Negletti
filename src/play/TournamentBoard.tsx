@@ -269,7 +269,7 @@ function BonusLegend({ seq, current }: { seq: TourMatch[]; current: TourMatch['g
 }
 
 /** Schermata di passaggio dal tabellone alla partita: copertina del gioco e numero della sfida. */
-export function MatchSplash({ index, total, game, serata }: { index: number; total: number; game: GameId; serata?: boolean }) {
+export function MatchSplash({ index, total, game, serata, players, watching }: { index: number; total: number; game: GameId; serata?: boolean; players?: string[]; watching?: boolean }) {
   const [show, setShow] = useState(true)
   useEffect(() => {
     const t = setTimeout(() => setShow(false), 2200)
@@ -306,6 +306,12 @@ export function MatchSplash({ index, total, game, serata }: { index: number; tot
               {GAME_NAMES[game].classic}
             </motion.h2>
             <motion.div className="mx-auto mt-4 h-0.5 w-40 bg-gradient-to-r from-transparent via-neon-pink to-transparent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.45, duration: 0.5 }} />
+            {players && (
+              <motion.p className="mt-4 text-sm text-text" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+                {players.join(' · ')}
+                {watching && <span className="mt-1 block text-xs text-neon-cyan">Questo lo guardi: tocca agli altri</span>}
+              </motion.p>
+            )}
             {!serata && isTourGame(game) && (
               <motion.p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-neon-gold" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
                 <Zap size={14} /> Bonus: {BONUS_TEXT[game]}
