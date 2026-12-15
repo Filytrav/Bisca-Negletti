@@ -1,0 +1,250 @@
+import clsx from 'clsx'
+import { ArrowDown, ArrowUp, Crown, Home, ListMusic, Play, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { coverUrl } from '../core/art'
+import { GAME_NAMES } from '../core/brand'
+import type { GameId } from '../core/engine'
+import { sfx, victoryConfetti } from '../core/fx'
+import { describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
+import { gamesFor, listStandings, type ListMatch, type ListResult } from '../core/playlist'
+import { useSettings } from '../core/settings'
+import { TOUR_OPTS, type TourGame } from '../core/tournament'
+import { firebaseEnabled } from '../online/config'
+import { Avatar, useMyAvatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
+import { Panel, Screen } from '../ui/Screen'
+import { Seg } from './GameSetup'
+
+const MAX = 10
+
+/** regole di un gioco per la serata (a 4 la Scopa può essere anche Scopone) */
+function fieldsFor(game: GameId, n: number): OptField[] {
+  if (game === 'chiamata') return []
+  const f = OPTION_FIELDS[game as TourGame]
+  if (game === 'scopa' && n === 4) return f.map((x) => (x.key === 'variant' ? { ...x, choices: [...x.choices, ['scopone', 'Scopone']] } : x))
+  return f
+}
+const defaults = (g: GameId) => (g === 'chiamata' ? {} : { ...TOUR_OPTS[g as TourGame] })
+
+/** Crea una serata: nome, quanti giocatori, la lista dei giochi (con le loro regole). Poi si apre la stanza online. */
+export default function PlaylistSetup() {
+  const navigate = useNavigate()
+  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const avatar = useMyAvatar()
+  const [name, setName] = useState('')
+  const [n, setN] = useState(2)
+  const [list, setList] = useState<ListMatch[]>([
+    { game: 'briscola', opts: defaults('briscola') },
+    { game: 'scopa', opts: defaults('scopa') },
+    { game: 'dadi', opts: defaults('dadi') },
+  ])
+  const [open, setOpen] = useState<number | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+  const ok = gamesFor(n)
+  const valid = list.filter((m) => ok.includes(m.game))
+
+  const move = (i: number, d: number) =>
+    setList((l) => {
+      const j = i + d
+      if (j < 0 || j >= l.length) return l
+      const c = [...l]
+      ;[c[i], c[j]] = [c[j], c[i]]
+      return c
+    })
+
+  const create = async () => {
+    setError(null)
+    if (valid.length < 1) return setError('Metti almeno un gioco nella lista')
+    setBusy(true)
+    try {
+      const { createRoom } = await import('../online/rooms')
+      const seq = valid.map((m) => ({ game: m.game, opts: m.opts }))
+      const code = await createRoom(seq[0].game, n, nickname, seq[0].opts, avatar, { playlist: { name: name.trim().slice(0, 40) || 'Serata dei Negletti', seq, idx: 0, phase: 'board', results: {} } })
+      navigate(`/stanza/${code}`)
+    } catch (e) {
+      setError((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Screen title="Serata" back="/">
+      <p className="-mt-4 mb-5 text-muted">Una lista di giochi da fare uno dopo l’altro nella stessa stanza online, con gli stessi amici. Niente punti torneo né coppe: alla fine si vede solo chi ne ha vinti di più.</p>
+      {!firebaseEnabled && <p className="mb-4 text-neon-pink">La serata si gioca online: serve Firebase configurato.</p>}
+      <Panel>
+        <label className="block">
+          <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Serata dei Negletti" className="h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none" />
+        </label>
+        <div className="mt-4">
+          <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
+          <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setN(v as number)} />
+          <p className="mt-2 text-xs text-muted">I posti vuoti si possono riempire con i bot nella stanza. In 4 Briscola, Scopa e Tressette sono a coppie.</p>
+        </div>
+      </Panel>
+
+      <Panel className="mt-6">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="font-tech text-[11px] uppercase tracking-widest text-muted">La lista</h2>
+          <span className="font-tech text-xs text-neon-cyan">{valid.length} giochi</span>
+        </div>
+        <ul className="space-y-2">
+          <AnimatePresence initial={false}>
+            {list.map((m, i) => {
+              const good = ok.includes(m.game)
+              const fields = fieldsFor(m.game, n)
+              return (
+                <motion.li key={`${m.game}-${i}`} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className={clsx('rounded-2xl border p-2', good ? 'border-white/10 bg-night-950/40' : 'border-neon-pink/40 opacity-60')}>
+                  <div className="flex items-center gap-2">
+                    <span className="w-5 text-center font-display text-sm text-muted">{i + 1}</span>
+                    <img src={coverUrl(m.game)} alt="" className="h-9 w-12 rounded-lg object-cover" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{GAME_NAMES[m.game].classic}</p>
+                      <p className="truncate text-[11px] text-muted">{good ? describeOpts(m.game as TourGame, m.opts) || 'regole base' : `non si gioca in ${n}: verrà saltato`}</p>
+                    </div>
+                    {fields.length > 0 && good && (
+                      <button onClick={() => setOpen((o) => (o === i ? null : i))} aria-label="Regole" className={clsx('rounded-full border p-1.5', open === i ? 'border-neon-cyan text-neon-cyan' : 'border-white/15 text-muted')}>
+                        <SlidersHorizontal size={14} />
+                      </button>
+                    )}
+                    <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Su" className="rounded-full p-1.5 text-muted disabled:opacity-25">
+                      <ArrowUp size={15} />
+                    </button>
+                    <button onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Giù" className="rounded-full p-1.5 text-muted disabled:opacity-25">
+                      <ArrowDown size={15} />
+                    </button>
+                    <button onClick={() => setList((l) => l.filter((_, k) => k !== i))} aria-label="Togli" className="rounded-full p-1.5 text-neon-pink">
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
+                  {open === i && good && (
+                    <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3 rounded-xl bg-night-950/50 p-3">
+                      {fields.map((f) => (
+                        <div key={f.key}>
+                          <p className="mb-1.5 font-tech text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
+                          <Seg options={f.choices} value={m.opts[f.key] as string | number} onChange={(v) => setList((l) => l.map((x, k) => (k === i ? { ...x, opts: { ...x.opts, [f.key]: v } } : x)))} />
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </motion.li>
+              )
+            })}
+          </AnimatePresence>
+        </ul>
+        {list.length < MAX && (
+          <>
+            <p className="mb-2 mt-4 flex items-center gap-1.5 text-xs text-muted">
+              <Plus size={12} /> Aggiungi un gioco (in {n})
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {ok.map((g) => (
+                <button key={g} onClick={() => setList((l) => [...l, { game: g, opts: defaults(g) }])} className="flex items-center gap-2 rounded-xl border border-neon-blue/40 bg-night-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-neon-cyan">
+                  <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
+                  {GAME_NAMES[g].classic}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+        {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
+        <div className="mt-6 flex justify-end">
+          <Button size="lg" icon={<ListMusic size={18} />} onClick={create} disabled={busy || !firebaseEnabled || !valid.length}>
+            {busy ? 'Creo la stanza…' : 'Crea la stanza'}
+          </Button>
+        </div>
+      </Panel>
+    </Screen>
+  )
+}
+
+export interface ListPlayer {
+  name: string
+  avatar?: string
+  bot?: boolean
+}
+
+/** Tra un gioco e l'altro: la lista con i vincitori, le vittorie di ognuno e il prossimo gioco. Alla fine, chi ne ha vinti di più. */
+export function PlaylistBoard({ name, seq, results, players, viewer, onNext, onRestart }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void }) {
+  const navigate = useNavigate()
+  const played = results.filter(Boolean).length
+  const done = played >= seq.length
+  const st = listStandings(results, players.length)
+  const order = players.map((_, i) => i).sort((a, b) => st.wins[b] - st.wins[a])
+  const once = useRef(false)
+  useEffect(() => {
+    if (!done || once.current) return
+    once.current = true
+    if (st.leaders.includes(viewer)) {
+      sfx('win')
+      victoryConfetti()
+    } else sfx('medal')
+  }, [done, st.leaders, viewer])
+  const who = (i: number) => (i === viewer ? 'Tu' : players[i]?.name ?? `Giocatore ${i + 1}`)
+
+  return (
+    <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
+      <div className="mb-4 flex items-center justify-between">
+        <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-neon-blue/40 bg-night-900/60 p-2.5 text-neon-cyan">
+          <Home size={18} />
+        </button>
+        <span className="font-tech text-[11px] uppercase tracking-widest text-muted">
+          Serata · {Math.min(played + (done ? 0 : 1), seq.length)}/{seq.length}
+        </span>
+      </div>
+      <h1 className="text-center font-display text-3xl neon-text">{done ? 'Serata finita!' : name}</h1>
+      {done && (
+        <p className="mt-1 text-center text-sm text-muted">
+          {st.leaders.length === 1 ? `${who(st.leaders[0])} ${st.leaders[0] === viewer ? 'hai' : 'ha'} vinto più giochi` : st.leaders.length ? `Pari in testa: ${st.leaders.map(who).join(', ')}` : 'Nessun vincitore'}
+        </p>
+      )}
+
+      {/* vittorie di ognuno */}
+      <div className="mt-5 flex flex-wrap justify-center gap-3">
+        {order.map((i, k) => (
+          <motion.div key={i} className={clsx('neon-panel flex w-24 flex-col items-center gap-1 rounded-2xl p-3', st.leaders.includes(i) && 'neon-panel-pink')} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.06 }}>
+            <div className="relative">
+              <Avatar name={players[i]?.name ?? ''} avatar={players[i]?.avatar} size={44} bot={players[i]?.bot} />
+              {st.leaders.includes(i) && <Crown size={18} className="absolute -top-3 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_8px_#ffd166]" />}
+            </div>
+            <p className="w-full truncate text-center text-xs font-semibold">{who(i)}</p>
+            <p className={clsx('font-display text-2xl', i === viewer ? 'text-neon-cyan' : 'text-neon-pink')}>{st.wins[i]}</p>
+            <p className="text-[10px] text-muted">vint{st.wins[i] === 1 ? 'o' : 'i'}</p>
+          </motion.div>
+        ))}
+      </div>
+
+      <ul className="mt-6 space-y-2">
+        {seq.map((m, i) => {
+          const r = results[i]
+          const current = i === played
+          return (
+            <motion.li key={i} className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5', current ? 'border-neon-pink/70 bg-neon-pink/10' : 'border-white/10 bg-night-900/50')} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.1 + i * 0.04 }}>
+              <img src={coverUrl(m.game)} alt="" className="h-9 w-12 rounded-lg object-cover" />
+              <div className="min-w-0 flex-1">
+                <p className="truncate text-sm font-semibold">
+                  {i + 1}. {GAME_NAMES[m.game].classic}
+                </p>
+                <p className="truncate text-xs text-muted">{r ? (r.winners.length ? `Vince ${r.winners.map(who).join(' e ')}` : 'Pareggio') : current ? 'Si gioca adesso' : 'Da giocare'}</p>
+              </div>
+              {r && r.winners.includes(viewer) && <Crown size={16} className="text-neon-gold" />}
+            </motion.li>
+          )
+        })}
+      </ul>
+
+      <div className="mt-6 flex flex-col items-center gap-3">
+        {!done && (onNext ? <Button size="lg" icon={<Play size={18} />} onClick={onNext}>Gioca: {GAME_NAMES[seq[played].game].classic}</Button> : <p className="text-sm text-muted">L’host fa partire il prossimo gioco…</p>)}
+        {done && onRestart && (
+          <Button variant="ghost" icon={<RotateCcw size={16} />} onClick={onRestart}>
+            Rifacciamo la serata
+          </Button>
+        )}
+      </div>
+    </motion.main>
+  )
+}

@@ -3,6 +3,7 @@ import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
+import type { ListMatch, ListResult, RoomPlaylist } from '../core/playlist'
 import { randomSeed } from '../core/rng'
 import { ensureUser, getRtdb } from './firebase'
 
@@ -35,6 +36,8 @@ export interface Room {
   tally?: Record<number, number>
   /** torneo uno contro uno: scaletta, partita corrente, risultati (scritti dall'host) */
   tour?: RoomTour
+  /** serata: più giochi di fila nella stessa stanza, senza premi */
+  playlist?: RoomPlaylist
   /** stanza visibile nell'elenco delle stanze pubbliche */
   public?: boolean
 }
@@ -226,7 +229,7 @@ export async function setRoomPublic(room: Room, on: boolean) {
 export async function publishRoom(room: Room) {
   const user = await ensureUser()
   const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? 'Negletto'
-  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour, t: Date.now() }
+  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, t: Date.now() }
   await set(pubRef(room.code), entry)
   onDisconnect(pubRef(room.code)).remove()
 }
@@ -246,3 +249,13 @@ export function subscribePublicRooms(cb: (rooms: PublicRoom[]) => void) {
     )
   })
 }
+
+/** Serata: l'host salva chi ha vinto la partita appena finita. */
+export const saveListResult = (code: string, idx: number, r: ListResult) => set(roomRef(code, `/playlist/results/${idx}`), r)
+/** Serata: torna alla lista (tutti la vedono). */
+export const showListBoard = (code: string) => set(roomRef(code, '/playlist/phase'), 'board')
+/** Serata: fa partire il gioco numero idx. In due si alterna chi comincia. */
+export const startListMatch = (code: string, idx: number, m: ListMatch, n: number) =>
+  update(roomRef(code), { game: m.game, opts: n === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match' })
+/** Serata: si ricomincia la stessa lista da capo. */
+export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/idx': 0, 'playlist/phase': 'board' })

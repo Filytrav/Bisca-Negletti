@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, CalendarDays, Globe, KeyRound, Play, Settings, Trophy, User } from 'lucide-react'
+import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -77,6 +77,8 @@ export default function Home() {
 
       <TournamentBanner />
 
+      <SerataBanner />
+
       <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
         {GAMES.map((g, i) => (
           <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
@@ -89,6 +91,33 @@ export default function Home() {
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
     </Screen>
+  )
+}
+
+/** Serata: più giochi di fila nella stessa stanza online, senza premi */
+function SerataBanner() {
+  const navigate = useNavigate()
+  return (
+    <motion.button
+      onClick={() => navigate('/serata')}
+      className="neon-panel group relative -mt-6 mb-10 flex w-full items-center gap-4 overflow-hidden rounded-3xl p-4 text-left"
+      initial={{ opacity: 0, y: 16 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: 0.4 }}
+      whileTap={{ scale: 0.98 }}
+      aria-label="Serata tra amici"
+    >
+      <div className="flex shrink-0 -space-x-3">
+        {(['briscola', 'dadi', 'forza4'] as const).map((g, i) => (
+          <motion.img key={g} src={coverUrl(g)} alt="" className="h-11 w-11 rounded-full border-2 border-night-900 object-cover" animate={{ y: [0, -3, 0] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.25 }} />
+        ))}
+      </div>
+      <div className="min-w-0 flex-1">
+        <h2 className="font-display text-lg text-text">Serata tra amici</h2>
+        <p className="text-sm text-muted">Una lista di giochi nella stessa stanza, senza premi.</p>
+      </div>
+      <ListMusic size={24} className="shrink-0 text-neon-cyan transition group-hover:scale-110" />
+    </motion.button>
   )
 }
 

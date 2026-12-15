@@ -8,7 +8,8 @@ import { GAME_NAMES } from '../core/brand'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
 import { useStats, type Achievement, type TrophyColor } from '../core/stats'
 import { TrophyCup } from '../ui/TrophyCup'
-import { BONUS_TEXT, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
+import type { GameId } from '../core/engine'
+import { BONUS_TEXT, isTourGame, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { coverUrl, endUrl } from '../core/art'
@@ -268,7 +269,7 @@ function BonusLegend({ seq, current }: { seq: TourMatch[]; current: TourMatch['g
 }
 
 /** Schermata di passaggio dal tabellone alla partita: copertina del gioco e numero della sfida. */
-export function MatchSplash({ index, total, game }: { index: number; total: number; game: TourMatch['game'] }) {
+export function MatchSplash({ index, total, game, serata }: { index: number; total: number; game: GameId; serata?: boolean }) {
   const [show, setShow] = useState(true)
   useEffect(() => {
     const t = setTimeout(() => setShow(false), 2200)
@@ -294,7 +295,7 @@ export function MatchSplash({ index, total, game }: { index: number; total: numb
           <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/40 to-night-950/70" />
           <div className="relative text-center">
             <motion.p className="font-tech text-xs uppercase tracking-[0.4em] text-neon-gold" initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }}>
-              Partita {index + 1} di {total}
+              {serata ? 'Gioco' : 'Partita'} {index + 1} di {total}
             </motion.p>
             <motion.h2
               className="mt-2 font-display text-5xl neon-text sm:text-7xl"
@@ -305,9 +306,11 @@ export function MatchSplash({ index, total, game }: { index: number; total: numb
               {GAME_NAMES[game].classic}
             </motion.h2>
             <motion.div className="mx-auto mt-4 h-0.5 w-40 bg-gradient-to-r from-transparent via-neon-pink to-transparent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.45, duration: 0.5 }} />
-            <motion.p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-neon-gold" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
-              <Zap size={14} /> Bonus: {BONUS_TEXT[game]}
-            </motion.p>
+            {!serata && isTourGame(game) && (
+              <motion.p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-neon-gold" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+                <Zap size={14} /> Bonus: {BONUS_TEXT[game]}
+              </motion.p>
+            )}
           </div>
         </motion.div>
       )}

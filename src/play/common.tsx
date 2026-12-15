@@ -191,7 +191,7 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
 /** partita di un torneo: il riepilogo mostra i punti torneo e porta al tabellone invece della rivincita */
-export const useTourCtx = create<{ active: boolean; last: boolean }>(() => ({ active: false, last: false }))
+export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torneo' | 'lista' }>(() => ({ active: false, last: false, kind: 'torneo' }))
 
 /** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
 export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
@@ -431,7 +431,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 </span>
               </p>
             )}
-            {tour.active && (
+            {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
             {newCos.length > 0 && (
@@ -490,12 +490,12 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 onRematch ? (
                   <Button onClick={onRematch}>
                     <span className="flex items-center gap-2">
-                      {tour.last ? 'Classifica finale' : 'Vai al tabellone'}
+                      {tour.kind === 'lista' ? (tour.last ? 'Fine serata' : 'Prossimo gioco') : tour.last ? 'Classifica finale' : 'Vai al tabellone'}
                       {tour.last ? <Trophy size={18} /> : <ArrowRight size={18} />}
                     </span>
                   </Button>
                 ) : (
-                  <p className="self-center text-sm text-muted">L’host apre il tabellone…</p>
+                  <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'L’host fa partire il prossimo gioco…' : 'L’host apre il tabellone…'}</p>
                 )
               ) : online && !rematchLabel ? (
                 <Button variant={online.mine ? 'ghost' : undefined} icon={<RotateCcw size={18} />} onClick={() => online.onVote(!online.mine)}>

@@ -79,7 +79,7 @@ function useUid() {
   const [uid, setUid] = useState<string | null>(null)
   useEffect(() => {
     if (!firebaseEnabled) return
-    import('../online/firebase').then((m) => m.ensureUser().then((u) => setUid(u.uid)))
+    import('../online/firebase').then((m) => m.ensureUser().then((u) => setUid(u.uid))).catch(() => {})
   }, [])
   return uid
 }
