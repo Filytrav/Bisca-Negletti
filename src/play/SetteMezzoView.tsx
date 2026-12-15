@@ -8,6 +8,7 @@ import { cardValue, fmt, scoreOf, settemezzo, type SHandResult, type SetteMezzoS
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
+import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -41,8 +42,11 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     if (lh.reale[viewer] && !lh.bust[viewer]) gotReale.current = true
     lh.delta.forEach((x, p) => (x > 0 ? cheer(cfg.seats[p]) : lh.bust[p] ? cheer(cfg.seats[p], 'bad') : null))
     const d = lh.delta[viewer]
+    if (lh.reale.some((r, p) => r && !lh.bust[p])) clutch('SETTE E MEZZO REALE!', lh.reale[viewer] ? 'gold' : 'pink')
+    if (lh.reale[viewer] && !lh.bust[viewer]) sfx('sette')
+    else if (lh.bust[viewer]) sfx('bust')
     if (d > 0) {
-      sfx('take')
+      sfx('chips')
       burst(0.5, 0.75, Math.min(60, 10 + d))
     } else if (d < 0) sfx('lose')
     const hand = s.hand
@@ -69,7 +73,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     if (!histLen) return
     const last = m.history[histLen - 1]
     if (last.move.t === 'card') sfx('deal')
-    else if (last.move.t === 'bet') sfx('card')
+    else if (last.move.t === 'bet') sfx('chips')
     // sballato / sette e mezzo per chi ha appena giocato (nello stato dopo la mossa)
     const p = last.player
     const cards = s.cards[p] ?? []
@@ -225,7 +229,7 @@ function ChipFlow({ r }: { r: SHandResult }) {
       for (let i = 0; i < n; i++) out.push({ id: `${p}-${i}`, from: a, to: b, delay: 0.5 + i * 0.07 + p * 0.05 })
     })
     setFlights(out)
-    if (out.length) setTimeout(() => sfx('take'), 900)
+    if (out.length) setTimeout(() => sfx('chips'), 900)
   }, [r])
   return (
     <div className="pointer-events-none fixed inset-0 z-40">

@@ -53,7 +53,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   useEffect(() => {
     if (!s.last) return
     const L = s.last
-    sfx(L.take.kind === 'none' ? 'card' : 'capture')
+    sfx(L.take.kind === 'none' ? 'card' : L.take.kind === 'steal' ? 'steal' : 'take')
     if (L.take.kind === 'steal' && L.stolen > 0) {
       if (L.player === viewer) steals.current++
       setStamp(L.stolen >= 6 ? `RUBATI ${L.stolen + 1}!` : 'RUBATO!')

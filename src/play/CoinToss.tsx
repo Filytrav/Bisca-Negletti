@@ -50,10 +50,10 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
 
   useEffect(() => {
     if (!flipping) return
-    sfx('shuffle')
+    sfx('coin')
     const t1 = setTimeout(() => {
       setLanded(true)
-      sfx(first === me ? 'capture' : 'turn')
+      sfx('coinLand')
       vibrate(40)
     }, 1700 * f)
     const t2 = setTimeout(() => onDone(first), 3300 * f)

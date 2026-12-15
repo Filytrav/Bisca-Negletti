@@ -55,14 +55,14 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   useEffect(() => {
     const L = s.last
     if (!L || s.open !== null) {
-      if (s.open !== null) sfx('card')
+      if (s.open !== null) sfx('flip')
       return
     }
     const t: number[] = []
-    sfx('card')
+    sfx('flip')
     if (L.match) {
       t.push(window.setTimeout(() => {
-        sfx('capture')
+        sfx('match')
         vibrate(30)
         cheer(cfg.seats[L.by])
         if (L.by === viewer) {

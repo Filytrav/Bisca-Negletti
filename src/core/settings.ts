@@ -45,7 +45,8 @@ interface SettingsState {
 function slowDevice() {
   if (typeof navigator === 'undefined') return false
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
-  return (navigator.hardwareConcurrency ?? 8) <= 4 || (mem !== undefined && mem <= 3)
+  // iPhone e molti telefoni dichiarano 4 core anche se sono veloci: si considera lento solo sotto i 4
+  return (navigator.hardwareConcurrency ?? 8) < 4 || (mem !== undefined && mem <= 2)
 }
 
 export const useSettings = create<SettingsState>()(

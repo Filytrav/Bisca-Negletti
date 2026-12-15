@@ -8,6 +8,7 @@ import { speedFactor } from '../core/settings'
 import { FLEET, N, randomFleet, SHIP_NAMES, type NavaleMove, type NavaleState, type Shot } from '../games/navale/engine'
 import { Button } from '../ui/Button'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff } from './common'
+import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useMatch } from './useMatch'
 
@@ -253,13 +254,14 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     if (!s.last) return
     const { shot, by } = s.last
     const t: number[] = []
-    sfx('move')
+    sfx('missile')
     t.push(window.setTimeout(() => {
       if (shot.hit) {
-        sfx('capture')
+        sfx(shot.sunk !== null ? 'sink' : 'boom')
         vibrate(shot.sunk !== null ? [60, 40, 90] : 40)
         if (shot.sunk !== null) {
           setBoom((b) => b + 1)
+          if (s.winner !== null) clutch('FLOTTA AFFONDATA!', by === viewer ? 'gold' : 'pink')
           const size = s.ships[1 - by]![shot.sunk].length
           setStamp({ text: `${SHIP_NAMES[size].toUpperCase()} AFFONDATA!`, color: 'pink' })
           cheer(cfg.seats[by])
@@ -267,7 +269,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           if (by === viewer) burst(0.5, 0.45, 50)
         } else setStamp({ text: 'COLPITO!', color: 'gold' })
       } else {
-        sfx('card')
+        sfx('splash')
         setStamp({ text: 'ACQUA', color: 'blue' })
       }
     }, 420 * f))

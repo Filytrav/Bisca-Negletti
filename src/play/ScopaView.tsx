@@ -7,6 +7,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
 import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, useFlash } from './common'
+import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { useMatch } from './useMatch'
@@ -58,8 +59,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       cheer(cfg.seats[lm.player])
       burst(0.5, teamOf(lm.player, n) === myTeam ? 0.65 : 0.35, 90)
     } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
+      clutch('SETTEBELLO', 'gold')
       sfx('take')
-      setStamp('SETTEBELLO')
       cheer(cfg.seats[lm.player])
       burst(0.5, 0.5, 40)
     } else sfx(lm.take.length ? 'take' : 'card')

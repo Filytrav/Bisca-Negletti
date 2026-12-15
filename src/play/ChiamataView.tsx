@@ -44,7 +44,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
     if (s.revealed && !revealedRef.current) {
       revealedRef.current = true
-      sfx('capture')
+      sfx('reveal')
       vibrate([40, 30, 60])
       setStamp({ text: s.partner === s.caller ? 'SI È CHIAMATO DA SOLO!' : `IL COMPAGNO È ${cfg.seats[s.partner!].name.toUpperCase()}!`, color: 'pink' })
       cheer(cfg.seats[s.partner!])
@@ -58,7 +58,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   }, [cfg.seed])
   useEffect(() => {
     if (!s.lastTrick) return
-    sfx('capture')
+    sfx('take')
     if (s.lastTrick.points >= 20) {
       cheer(cfg.seats[s.lastTrick.winner])
       if (s.lastTrick.winner === viewer) burst(0.5, 0.5, 30)
@@ -89,6 +89,10 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
 
   const others = [1, 2, 3, 4].map((k) => (viewer + k) % 5)
   const spots = seatSpots(4)
+  // asta: un suono a ogni offerta
+  useEffect(() => {
+    if (s.bids.length) sfx(s.bids[s.bids.length - 1].rank ? 'bid' : 'click')
+  }, [s.bids.length])
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
   const iKnowPartner = s.revealed || s.hands[viewer].includes(s.called as CardId)
   const role = (p: number) => (p === s.caller ? 'chiamante' : s.revealed && p === s.partner ? 'compagno' : null)

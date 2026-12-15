@@ -6,6 +6,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { isDark, rc, type DamaMove, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { replayClock, serverNow } from '../online/clock'
 import { useMatch } from './useMatch'
@@ -158,7 +159,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   // ultimi 10 secondi: tic-tac
   const secs = Math.ceil(left[m.current] / 1000)
   useEffect(() => {
-    if (clockMs && !m.over && secs <= 10 && secs > 0) sfx('click')
+    if (clockMs && !m.over && secs <= 10 && secs > 0) sfx(secs <= 5 ? 'tickUrgent' : 'tick')
   }, [secs, clockMs, m.over])
 
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : 0) : (cfg.mySeat ?? 0)
@@ -195,7 +196,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     const mv = s.lastMove
     const f = speedFactor()
     const timers: number[] = []
-    mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'capture' : 'move'), i * 300 * f + 200 * f)))
+    mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'eat' : 'hop'), i * 300 * f + 200 * f)))
     const moverWhite = s.turn === 1 // il turno è già passato
     const moverSeat = moverWhite ? 0 : 1
     // ogni pezzo mangiato esplode quando la pedina ci passa sopra
@@ -209,7 +210,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       ),
     )
     if (mv.captures.length >= 2) cheer(cfg.seats[moverSeat])
-    if (mv.captures.length >= 2) {
+    if (mv.captures.length >= 3) timers.push(window.setTimeout(() => clutch(`PRESA MULTIPLA ×${mv.captures.length}`, moverSeat === viewer ? 'cyan' : 'pink'), 150))
+    else if (m.over && mv.captures.length) timers.push(window.setTimeout(() => clutch('ULTIMA PEDINA!', moverSeat === viewer ? 'gold' : 'pink'), 150))
+    if (mv.captures.length === 2) {
       timers.push(window.setTimeout(() => {
         setStamp(`COMBO ×${mv.captures.length}`)
         burst(0.5, 0.5, 50)

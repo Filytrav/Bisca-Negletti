@@ -5,6 +5,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { COLS, dropRow, ROWS, type Forza4State } from '../games/forza4/engine'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames, TopBar } from './common'
+import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useMatch } from './useMatch'
 
@@ -29,12 +30,12 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
   useEffect(() => {
     if (!s.last) return
     const t: number[] = []
-    t.push(window.setTimeout(() => sfx('move'), 280 * f))
+    sfx('drop')
     if (s.line) {
       const winner = s.winner!
       t.push(window.setTimeout(() => {
-        sfx('capture')
-        setStamp({ text: 'FORZA 4!', color: 'gold' })
+        sfx('win')
+        clutch('QUATERNA!', winner === viewer ? 'gold' : 'pink')
         burst(0.5, 0.45, 70)
         vibrate([40, 40, 80])
         cheer(cfg.seats[winner])

@@ -4,7 +4,7 @@
 export const BRAND = {
   siteName: 'La Bisca dei Negletti',
   shortName: 'Bisca Negletti',
-  tagline: 'Carte, dadi e dama per Negletti veri. Con la crew o contro i bot.',
+  tagline: 'Carte, dadi, dama e battaglie navali per Negletti veri. Con la crew o contro i bot.',
   logo: 'brand/negletti-512.png',
 }
 

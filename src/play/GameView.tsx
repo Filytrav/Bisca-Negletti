@@ -7,6 +7,7 @@ import type { MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence } from 'motion/react'
 import { VsIntro } from './VsIntro'
+import { ClutchLayer } from './Clutch'
 import { CoinToss } from './CoinToss'
 import { SCENE_OF, setMusicScene } from '../core/music'
 
@@ -118,6 +119,7 @@ export function GameView(props: GameViewProps) {
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
       <TableSpotlight />
+      <ClutchLayer />
     </Suspense>
   )
 }

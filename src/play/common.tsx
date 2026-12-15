@@ -154,7 +154,7 @@ export function TurnBanner({ show, text = 'Tocca a te' }: { show: boolean; text?
   const prev = useRef(false)
   useEffect(() => {
     if (show && !prev.current) {
-      sfx('turn')
+      sfx('myTurn')
       vibrate(30)
     }
     prev.current = show
@@ -188,13 +188,24 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 }
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
-export function Stamp({ text, show, color = 'pink', at = 'center' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
+/** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
+export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
+
+export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
+  const endOpen = useEndOpen((x) => x.open)
+  const show = wanted && !endOpen
+  // colpo sordo quando il timbro "batte" (solo all'arrivo di una scritta nuova)
+  useEffect(() => {
+    if (!show) return
+    const t = setTimeout(() => sfx('stamp'), 140)
+    return () => clearTimeout(t)
+  }, [show, text])
   const cls = color === 'pink' ? 'text-neon-pink glow-pink border-neon-pink' : color === 'gold' ? 'text-neon-gold border-neon-gold' : 'text-neon-cyan glow-blue border-neon-cyan'
-  return (
+  const node = (
     <AnimatePresence>
       {show && (
         <motion.div
-          className={clsx('pointer-events-none absolute inset-0 z-30 flex justify-center', at === 'top' ? 'items-start pt-[calc(env(safe-area-inset-top)+4.25rem)]' : 'items-center')}
+          className={clsx('pointer-events-none inset-0 z-[45] flex justify-center', at === 'top' ? 'fixed items-start pt-[calc(env(safe-area-inset-top)+4.25rem)]' : 'absolute items-center')}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
@@ -212,6 +223,8 @@ export function Stamp({ text, show, color = 'pink', at = 'center' }: { text: str
       )}
     </AnimatePresence>
   )
+  // in alto: sopra a tutto lo schermo (fuori dal tavolo, che può muoversi o essere tagliato)
+  return at === 'top' ? createPortal(node, document.body) : node
 }
 
 export interface EndInfo {
@@ -232,6 +245,7 @@ export interface SeriesInfo {
 }
 
 export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
+  const lite = useSettings((x) => x.lite)
   // il riepilogo aspetta che l'ultima mossa si veda (quaterna, presa, ecc.)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -243,6 +257,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     return () => clearTimeout(t)
   }, [wanted, delay])
   const open = wanted && ready
+  useEffect(() => {
+    if (!open) return
+    useEndOpen.setState({ open: true })
+    return () => useEndOpen.setState({ open: false })
+  }, [open])
   const online = useOnlineEnd((x) => x.end)
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
@@ -268,6 +287,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     setNewCos(unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id)))
     setEarned(got)
     const plat = got.find((a) => a.tier === 'platino')
+    // suoni delle novità, quando compaiono nel riepilogo
+    if (got.length && !plat) setTimeout(() => sfx('medal'), 1100)
+    if (unlockedIds(totalsOf(useStats.getState())).length > before.length) setTimeout(() => sfx('unlock'), 1250)
     if (plat) setTimeout(() => setParty(plat), 1300)
     if (outcome === 'win') {
       sfx('win')
@@ -300,10 +322,41 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
           >
-            <motion.div initial={{ scale: 0, rotate: -30 }} animate={{ scale: 1, rotate: 0 }} transition={{ type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }} className={clsx('mx-auto mb-3 flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40')}>
-              {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
-            </motion.div>
-            <h2 className="font-display text-4xl neon-text">{title}</h2>
+            <div className="relative mx-auto mb-3 flex items-center justify-center">
+              {/* vittoria: raggi di luce che girano dietro e corona che cade */}
+              {outcome === 'win' && !lite && (
+                <motion.div
+                  className="end-rays pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full"
+                  initial={{ opacity: 0, scale: 0.4 }}
+                  animate={{ opacity: 1, scale: 1, rotate: 360 }}
+                  transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.6 }, rotate: { duration: 18, repeat: Infinity, ease: 'linear' } }}
+                />
+              )}
+              <motion.div
+                initial={{ scale: 0, rotate: -30 }}
+                animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
+                transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40', outcome === 'lose' && 'end-glitch')}
+              >
+                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
+                {outcome === 'win' && (
+                  <motion.div className="absolute -top-7 left-1/2 -translate-x-1/2 text-neon-gold" style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
+                    <Crown size={40} fill="currentColor" />
+                  </motion.div>
+                )}
+              </motion.div>
+            </div>
+            {outcome === 'lose' ? (
+              <h2 className="end-glitch-text font-display text-4xl neon-text" data-text={title}>{title}</h2>
+            ) : (
+              <h2 className="font-display text-4xl neon-text" aria-label={title}>
+                {title.split('').map((ch, i) => (
+                  <motion.span key={i} className="inline-block" initial={{ y: -40, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.55 + i * 0.05, type: 'spring', stiffness: 500, damping: 14 }}>
+                    {ch === ' ' ? '\u00a0' : ch}
+                  </motion.span>
+                ))}
+              </h2>
+            )}
             <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
@@ -316,12 +369,29 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
 
             <div className="mt-5 grid grid-cols-2 gap-3">
-              {info.teamNames.map((n, i) => (
-                <div key={i} className={clsx('rounded-2xl border p-3', i === info.viewerTeam ? 'border-neon-cyan/60 bg-neon-blue/10' : 'border-neon-pink/50 bg-neon-pink/10')}>
-                  <p className="truncate text-xs text-muted">{n}</p>
-                  <CountUp to={info.result.teamScores[i]} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-neon-cyan' : 'text-neon-pink')} />
-                </div>
-              ))}
+              {info.teamNames.map((n, i) => {
+                const top = info.result.winners.includes(i)
+                const draw = info.result.winners.length === 0
+                return (
+                  // podio: chi vince sale, chi perde scende un po'
+                  <motion.div
+                    key={i}
+                    className={clsx('relative rounded-2xl border p-3', i === info.viewerTeam ? 'border-neon-cyan/60 bg-neon-blue/10' : 'border-neon-pink/50 bg-neon-pink/10')}
+                    initial={{ y: 20, opacity: 0 }}
+                    animate={{ y: draw ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
+                    transition={{ y: { delay: 2.1, type: 'spring', stiffness: 260, damping: 14 }, opacity: { delay: 0.7 }, scale: { delay: 2.1 } }}
+                    style={top && !draw ? { boxShadow: '0 0 22px rgb(255 209 102 / 0.35)' } : undefined}
+                  >
+                    {top && !draw && (
+                      <motion.span className="absolute -top-3 left-1/2 -translate-x-1/2 text-neon-gold" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.2, type: 'spring', stiffness: 400, damping: 12 }}>
+                        <Crown size={18} fill="currentColor" />
+                      </motion.span>
+                    )}
+                    <p className="truncate text-xs text-muted">{n}</p>
+                    <CountUp to={info.result.teamScores[i]} delay={0.8} ticks={i === info.viewerTeam} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-neon-cyan' : 'text-neon-pink')} />
+                  </motion.div>
+                )
+              })}
             </div>
             {info.details && <div className="mt-4 text-left text-sm">{info.details}</div>}
             {info.elo && (
@@ -463,19 +533,27 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
   )
 }
 
-export function CountUp({ to, className, duration = 1.2 }: { to: number; className?: string; duration?: number }) {
+export function CountUp({ to, className, duration = 1.2, delay = 0, ticks = false }: { to: number; className?: string; duration?: number; delay?: number; /** ticchettio mentre conta */ ticks?: boolean }) {
   const [v, setV] = useState(0)
   useEffect(() => {
     let raf = 0
-    const start = performance.now()
+    let last = 0
+    let lastTick = 0
+    const start = performance.now() + delay * 1000
     const step = (t: number) => {
-      const p = Math.min(1, (t - start) / (duration * 1000))
-      setV(Math.round(to * (1 - (1 - p) ** 3)))
+      const p = Math.max(0, Math.min(1, (t - start) / (duration * 1000)))
+      const nv = Math.round(to * (1 - (1 - p) ** 3))
+      if (ticks && nv !== last && t - lastTick > 55) {
+        sfx('count')
+        lastTick = t
+      }
+      last = nv
+      setV(nv)
       if (p < 1) raf = requestAnimationFrame(step)
     }
     raf = requestAnimationFrame(step)
     return () => cancelAnimationFrame(raf)
-  }, [to, duration])
+  }, [to, duration, delay, ticks])
   return <span className={clsx('tabular', className)}>{v}</span>
 }
 
@@ -668,7 +746,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
   const { set, frame, avatar, nickname } = useSettings()
   useEffect(() => {
     if (!a) return
-    sfx('win')
+    sfx('platinum')
     vibrate([80, 50, 80, 50, 160])
     const shots = [0, 500, 1000, 1600].map((t, i) => setTimeout(() => burst(i % 2 ? 0.25 : 0.75, 0.45, 80), 700 + t))
     const big = setTimeout(() => victoryConfetti(), 900)

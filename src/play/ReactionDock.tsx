@@ -64,7 +64,7 @@ export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: s
         const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
         const rect = el?.getBoundingClientRect()
         msg.at = rect && rect.width > 0 ? { x: rect.left + Math.min(rect.width, 48) / 2, y: rect.top } : null
-        if (r.uid !== uid) sfx(isText(r.emoji) ? 'card' : 'move')
+        if (r.uid !== uid) sfx('chat')
         setBubbles((b) => [...b, msg])
         setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), isText(r.emoji) ? 3600 : 2200)
       }),

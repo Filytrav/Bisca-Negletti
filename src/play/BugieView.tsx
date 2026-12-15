@@ -86,11 +86,12 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     seen.current = calls
     const r = s.last
     setReveal(r)
-    sfx('card')
+    sfx('liar')
     const t: number[] = []
     t.push(window.setTimeout(() => {
       setStamp(r.liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'SINCERO!', color: 'gold' })
-      sfx(r.loser === viewer ? 'lose' : 'capture')
+      sfx('reveal')
+      window.setTimeout(() => sfx(r.loser === viewer ? 'miss' : 'chips'), 500)
       vibrate(r.loser === viewer ? [60, 40, 60] : 30)
       cheer(cfg.seats[r.loser], 'bad')
       cheer(cfg.seats[r.loser === r.caller ? r.by : r.caller])

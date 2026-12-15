@@ -124,19 +124,61 @@ function IconLink({ to, label, children }: { to: string; label: string; children
   )
 }
 
+const GREETINGS = ['Ciao {n}!', 'Si gioca, {n}?', 'Bentornato, {n}!', 'Chi perde paga da bere', 'La bisca è aperta', 'Pronto a perdere?', 'Oggi si vince, {n}']
+
 function Hero() {
   const d = useDuration()
+  const nickname = useSettings((s) => s.nickname)
+  const lite = useSettings((s) => s.lite)
+  // i due Negletti salutano: fumetto che cambia ogni tanto
+  const [g, setG] = useState(-1)
+  useEffect(() => {
+    const t0 = setTimeout(() => setG(0), d(1300))
+    const t = setInterval(() => setG((x) => x + 1), 6500)
+    return () => {
+      clearTimeout(t0)
+      clearInterval(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const text = g < 0 ? null : (g === 0 ? GREETINGS[0] : GREETINGS[1 + ((g - 1) % (GREETINGS.length - 1))]).replace('{n}', nickname || 'Negletto')
   return (
-    <header className="my-8 flex flex-col items-center text-center sm:my-10">
-      <motion.img
-        src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
-        alt="Logo Negletti"
-        className="h-36 w-36 rounded-3xl sm:h-44 sm:w-44"
-        style={{ boxShadow: '0 0 40px rgb(155 48 255 / 0.55), 0 0 80px rgb(47 123 255 / 0.3)' }}
-        initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
-        animate={{ opacity: 1, scale: 1, rotate: 0 }}
-        transition={{ type: 'spring', stiffness: 160, damping: 14 }}
-      />
+    <header className="relative my-8 flex flex-col items-center text-center sm:my-10">
+      {!lite && <NeonParticles />}
+      <div className="relative">
+        <motion.div
+          initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
+          animate={{ opacity: 1, scale: 1, rotate: 0 }}
+          transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+        >
+          <motion.img
+            src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
+            alt="Logo Negletti"
+            className="h-36 w-36 rounded-3xl sm:h-44 sm:w-44"
+            style={{ boxShadow: '0 0 40px rgb(155 48 255 / 0.55), 0 0 80px rgb(47 123 255 / 0.3)' }}
+            animate={lite ? undefined : { y: [0, -6, 0], rotate: [0, -1.5, 0, 1.5, 0] }}
+            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+          />
+          {/* bagliore che pulsa come gli occhi del logo */}
+          {!lite && <motion.div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ boxShadow: '0 0 60px 6px rgb(63 240 255 / 0.45)' }} animate={{ opacity: [0.15, 0.7, 0.15] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
+        </motion.div>
+        <AnimatePresence mode="wait">
+          {text && (
+            <motion.div
+              key={g}
+              className="absolute left-full top-0 z-10 -ml-3 origin-bottom-left rounded-2xl rounded-bl-sm border border-neon-cyan/60 bg-night-950/90 px-3 py-1.5 text-left text-xs font-semibold text-neon-cyan shadow-[0_0_14px_rgb(63_240_255/0.35)] sm:text-sm"
+              style={{ width: 'max-content', maxWidth: 118 }}
+              initial={{ scale: 0, opacity: 0, rotate: -8 }}
+              animate={{ scale: 1, opacity: 1, rotate: 0 }}
+              exit={{ scale: 0.6, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
+            >
+              <motion.span className="mr-1 inline-block origin-[70%_70%]" animate={{ rotate: [0, 18, -8, 18, 0] }} transition={{ duration: 1, delay: 0.2 }}>👋</motion.span>
+              {text}
+            </motion.div>
+          )}
+        </AnimatePresence>
+      </div>
       <motion.h1
         className="mt-5 font-display text-4xl leading-none neon-text sm:text-6xl"
         initial={{ opacity: 0, y: 20 }}
@@ -150,6 +192,34 @@ function Hero() {
         {BRAND.tagline}
       </motion.p>
     </header>
+  )
+}
+
+/** particelle neon che salgono piano dietro al logo */
+function NeonParticles() {
+  const [parts] = useState(() =>
+    Array.from({ length: 22 }, (_, i) => ({
+      left: Math.random() * 100,
+      size: 2 + Math.random() * 4,
+      dur: 7 + Math.random() * 8,
+      delay: -Math.random() * 14,
+      drift: (Math.random() - 0.5) * 60,
+      color: ['#3ff0ff', '#ff2bd6', '#9b30ff', '#ffd166'][i % 4],
+    })),
+  )
+  return (
+    <div className="pointer-events-none absolute inset-x-[-20%] -top-10 bottom-[-30%] z-0 overflow-hidden" aria-hidden>
+      {parts.map((p, i) => (
+        <motion.span
+          key={i}
+          className="absolute bottom-0 rounded-full"
+          style={{ left: `${p.left}%`, width: p.size, height: p.size, background: p.color, boxShadow: `0 0 ${p.size * 3}px ${p.color}` }}
+          initial={{ y: 0, opacity: 0 }}
+          animate={{ y: [0, -420], x: [0, p.drift], opacity: [0, 0.9, 0] }}
+          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }}
+        />
+      ))}
+    </div>
   )
 }
 
@@ -185,7 +255,9 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
         aria-label={`Gioca a ${g.name}`}
       >
         <div ref={coverRef} className="neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]">
-          <CoverArt id={id} />
+          <CoverArt id={id} index={index} />
+          {/* riflesso di luce che passa ogni tanto sulla copertina */}
+          <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
         </div>
         <div className="mt-4 flex items-end justify-between gap-2 px-1">
           <div>
@@ -260,7 +332,7 @@ function ScopaPreview() {
 }
 
 /** Copertina illustrata; se l'immagine manca resta l'anteprima animata. */
-function CoverArt({ id }: { id: GameId }) {
+function CoverArt({ id, index = 0 }: { id: GameId; index?: number }) {
   const [ok, setOk] = useState(true)
   if (!ok)
     return (
@@ -278,16 +350,19 @@ function CoverArt({ id }: { id: GameId }) {
         {id === 'navale' && <NavalePreview />}
       </>
     )
+  // la copertina "respira": zoom e panoramica lentissimi, ognuna sfasata (stile Ken Burns)
   return (
-    <motion.img
-      src={coverUrl(id)}
-      alt=""
-      loading="lazy"
-      onError={() => setOk(false)}
-      className="absolute inset-0 h-full w-full object-cover"
-      variants={{ rest: { scale: 1 }, hover: { scale: 1.06 } }}
-      transition={{ type: 'spring', stiffness: 200, damping: 20 }}
-    />
+    <div className={clsx('cover-drift absolute inset-0', index % 2 && 'cover-drift-alt')} style={{ animationDelay: `${-index * 3.7}s` }}>
+      <motion.img
+        src={coverUrl(id)}
+        alt=""
+        loading="lazy"
+        onError={() => setOk(false)}
+        className="absolute inset-0 h-full w-full object-cover"
+        variants={{ rest: { scale: 1 }, hover: { scale: 1.06 } }}
+        transition={{ type: 'spring', stiffness: 200, damping: 20 }}
+      />
+    </div>
   )
 }
 

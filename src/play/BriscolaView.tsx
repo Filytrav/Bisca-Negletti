@@ -7,6 +7,7 @@ import { burst, sfx } from '../core/fx'
 import { cardPoints, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
+import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -47,7 +48,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!trickKey || !s.lastTrick) return
     sfx('take')
     if (s.lastTrick.points >= 10) cheer(cfg.seats[s.lastTrick.winner])
-    if (s.lastTrick.points >= 20) {
+    if (s.lastTrick.points >= 21) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
+    if (s.lastTrick.points >= 20 && s.lastTrick.points < 21) {
       setStamp(`+${s.lastTrick.points}`)
       burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 40)
       const t = setTimeout(() => setStamp(null), 1100)

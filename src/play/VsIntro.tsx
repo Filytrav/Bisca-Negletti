@@ -21,8 +21,8 @@ export function VsIntro({ cfg, onDone }: { cfg: MatchConfig; onDone: () => void 
   const right = solo ? idx.filter((i) => i !== me) : idx.filter((i) => teamOfIn(cfg.game, i, n) !== myTeam)
 
   useEffect(() => {
-    sfx('shuffle')
-    const t1 = setTimeout(() => sfx('turn'), 450 * f)
+    sfx('whoosh')
+    const t1 = setTimeout(() => sfx('stamp'), 450 * f)
     const t2 = setTimeout(onDone, VS_MS * f)
     return () => {
       clearTimeout(t1)

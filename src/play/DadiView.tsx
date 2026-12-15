@@ -8,6 +8,7 @@ import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type Da
 import { Button } from '../ui/Button'
 import { Cup, Die, Die3D, SEAT_COLORS } from '../ui/Dice'
 import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useMatch } from './useMatch'
@@ -39,12 +40,16 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     const r = s.last
     if (r.caller === viewer && r.loser === r.bid.by) caught.current++
     setReveal(r)
-    sfx('turn')
+    // ultimo dado in gioco: sfida decisiva
+    if (r.dice.filter((d) => d.length > 0).length <= 2 && r.dice.some((d) => d.length === 1)) clutch('SFIDA DECISIVA', 'pink')
+    sfx('liar')
+    window.setTimeout(() => sfx('cupSlam'), 250 * f)
     const t: number[] = []
     t.push(window.setTimeout(() => {
       const liar = r.count < r.bid.q
       setStamp(liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'ERA VERO!', color: 'gold' })
-      sfx(r.loser === viewer ? 'lose' : 'capture')
+      sfx('reveal')
+      window.setTimeout(() => sfx(r.loser === viewer ? 'miss' : 'chips'), 300)
       vibrate(r.loser === viewer ? [60, 40, 60] : 30)
       cheer(cfg.seats[r.loser], 'bad')
       cheer(cfg.seats[r.loser === r.caller ? r.bid.by : r.caller])
@@ -61,9 +66,13 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   // nuovo giro: i bicchieri si scuotono
   useEffect(() => {
     if (!rolling) return
-    sfx('shuffle')
+    sfx('diceShake')
+    const t0 = setTimeout(() => sfx('cupSlam'), 700 * f)
     const t = setTimeout(() => setRolling(false), 900 * f)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t0)
+      clearTimeout(t)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [rolling])
   useEffect(() => {
@@ -75,7 +84,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
   // ultima puntata: piccolo suono
   useEffect(() => {
-    if (s.bid) sfx('click')
+    if (s.bid) sfx('bid')
   }, [s.bids.length, s.bid])
 
   const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)
