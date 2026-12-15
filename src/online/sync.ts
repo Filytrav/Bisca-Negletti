@@ -22,7 +22,7 @@ export function deviceId() {
   return id
 }
 
-const SYNCED = ['nickname', 'avatar', 'frame', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId'] as const
+const SYNCED = ['nickname', 'avatar', 'frame', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId'] as const
 
 export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null; /** nick dell'account Negletti, se collegato */ account: string | null }>(() => ({ state: 'off', at: null, email: null, account: null }))
 

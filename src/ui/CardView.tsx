@@ -1,3 +1,4 @@
+import { BACK_ART } from '../core/cosmetics'
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
 import { memo, useId, useRef } from 'react'
@@ -89,6 +90,7 @@ function Back({ kind }: { kind?: CardBack }) {
   const decks = useDecks()
   const k = kind ?? setting
   if (k === 'neon') return <NeonBack />
+  if (k === 'oro' || k === 'arcade' || k === 'galassia' || k === 'leggenda') return BACK_ART.has(k) ? <ImgBack url={`${import.meta.env.BASE_URL}art/backs/${k}.webp`} /> : <SpecialBack kind={k} />
   if (k === 'logo') return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
   const deck = k === 'negletti' ? builtinDeck : (decks.find((d) => d.id === deckId) ?? builtinDeck)
   const url = backUrl(deck)
@@ -271,6 +273,81 @@ export function NeonBack() {
       <rect x="1" y="1" width="98" height="158" rx="9" fill={`url(#${pattern})`} stroke="#ff2bd6" strokeWidth="2.5" />
       <rect x="8" y="8" width="84" height="144" rx="6" fill="none" stroke="#2f7bff" strokeWidth="1.5" />
       <text x="50" y="88" textAnchor="middle" fontSize="22" fontFamily="Russo One, sans-serif" fill="#ff2bd6" style={{ filter: 'drop-shadow(0 0 4px #ff2bd6)' }}>N</text>
+    </svg>
+  )
+}
+
+/** retri sbloccabili, disegnati dal codice finché non c'è l'illustrazione */
+export function SpecialBack({ kind }: { kind: 'oro' | 'arcade' | 'galassia' | 'leggenda' }) {
+  const id = `sb-${useId().replace(/:/g, '')}`
+  if (kind === 'oro')
+    return (
+      <svg viewBox="0 0 100 160" className="h-full w-full rounded-[inherit]" aria-hidden>
+        <defs>
+          <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0" stopColor="#fff3b0" />
+            <stop offset=".45" stopColor="#d9a520" />
+            <stop offset="1" stopColor="#7a5508" />
+          </linearGradient>
+          <pattern id={`${id}p`} width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+            <path d="M0 6h12M6 0v12" stroke="#5a3d05" strokeOpacity=".35" strokeWidth="1" />
+          </pattern>
+        </defs>
+        <rect x="1" y="1" width="98" height="158" rx="9" fill={`url(#${id}g)`} stroke="#5a3d05" strokeWidth="2" />
+        <rect x="1" y="1" width="98" height="158" rx="9" fill={`url(#${id}p)`} />
+        <rect x="8" y="8" width="84" height="144" rx="6" fill="none" stroke="#fff3b0" strokeWidth="1.5" />
+        <circle cx="50" cy="80" r="20" fill="#7a5508" stroke="#fff3b0" strokeWidth="2" />
+        <text x="50" y="88" textAnchor="middle" fontSize="22" fontFamily="Russo One, sans-serif" fill="#fff3b0">N</text>
+      </svg>
+    )
+  if (kind === 'arcade')
+    return (
+      <svg viewBox="0 0 100 160" className="h-full w-full rounded-[inherit]" aria-hidden>
+        <defs>
+          <pattern id={`${id}p`} width="20" height="20" patternUnits="userSpaceOnUse">
+            <rect width="20" height="20" fill="#07071a" />
+            <path d="M6 5h2v2h-2zM12 5h2v2h-2zM5 7h10v2H5zM4 9h12v2H4zM5 11h2v2H5zM13 11h2v2h-2z" fill="#3ff0ff" opacity=".55" />
+          </pattern>
+        </defs>
+        <rect x="1" y="1" width="98" height="158" rx="9" fill={`url(#${id}p)`} stroke="#4dff88" strokeWidth="2.5" />
+        <rect x="8" y="8" width="84" height="144" rx="6" fill="none" stroke="#ff2bd6" strokeWidth="1.5" strokeDasharray="4 3" />
+        <rect x="26" y="64" width="48" height="32" rx="4" fill="#07071a" stroke="#4dff88" strokeWidth="2" />
+        <text x="50" y="86" textAnchor="middle" fontSize="18" fontFamily="Orbitron, sans-serif" fontWeight="800" fill="#4dff88">1UP</text>
+      </svg>
+    )
+  if (kind === 'galassia')
+    return (
+      <svg viewBox="0 0 100 160" className="h-full w-full rounded-[inherit]" aria-hidden>
+        <defs>
+          <radialGradient id={`${id}g`} cx="50%" cy="45%" r="75%">
+            <stop offset="0" stopColor="#7b3cff" />
+            <stop offset=".45" stopColor="#2a0f5c" />
+            <stop offset="1" stopColor="#05030f" />
+          </radialGradient>
+        </defs>
+        <rect x="1" y="1" width="98" height="158" rx="9" fill={`url(#${id}g)`} stroke="#c9a8ff" strokeWidth="2" />
+        {Array.from({ length: 40 }, (_, i) => (
+          <circle key={i} cx={(i * 37) % 96 + 2} cy={(i * 53) % 154 + 3} r={i % 5 === 0 ? 1.4 : 0.7} fill="#fff" opacity={0.4 + ((i * 7) % 6) / 10} />
+        ))}
+        <ellipse cx="50" cy="80" rx="30" ry="9" fill="none" stroke="#ff2bd6" strokeOpacity=".7" strokeWidth="2" transform="rotate(-20 50 80)" />
+        <circle cx="50" cy="80" r="12" fill="#3ff0ff" opacity=".85" />
+      </svg>
+    )
+  return (
+    <svg viewBox="0 0 100 160" className="h-full w-full rounded-[inherit]" aria-hidden>
+      <defs>
+        <linearGradient id={`${id}g`} x1="0" y1="0" x2="1" y2="1">
+          <stop offset="0" stopColor="#e5f6ff" />
+          <stop offset=".3" stopColor="#3ff0ff" />
+          <stop offset=".55" stopColor="#ffffff" />
+          <stop offset=".8" stopColor="#ff2bd6" />
+          <stop offset="1" stopColor="#9fb4c7" />
+        </linearGradient>
+      </defs>
+      <rect x="1" y="1" width="98" height="158" rx="9" fill="#0a0a1f" stroke={`url(#${id}g)`} strokeWidth="4" />
+      <rect x="9" y="9" width="82" height="142" rx="6" fill="none" stroke={`url(#${id}g)`} strokeWidth="1" />
+      <path d="M32 92l6-20 12 12 12-12 6 20z" fill={`url(#${id}g)`} />
+      <text x="50" y="114" textAnchor="middle" fontSize="11" fontFamily="Orbitron, sans-serif" fontWeight="800" fill={`url(#${id}g)`}>LEGGENDA</text>
     </svg>
   )
 }

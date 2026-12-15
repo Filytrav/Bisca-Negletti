@@ -22,6 +22,11 @@ export default function App() {
   const location = useLocation()
   const theme = useSettings((s) => s.theme)
   const lite = useSettings((s) => s.lite)
+  const table = useSettings((s) => s.table)
+  useEffect(() => {
+    if (table) document.documentElement.dataset.table = table
+    else delete document.documentElement.dataset.table
+  }, [table])
   useEffect(() => {
     document.documentElement.classList.toggle('lite', lite)
   }, [lite])

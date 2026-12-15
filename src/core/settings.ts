@@ -11,7 +11,7 @@ export type ArtLayout = 'full' | 'frame'
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
 /** negletti = retro illustrato, logo = logo del Discord, neon = disegnato dal codice, deck = retro del mazzo scelto */
-export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck'
+export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda'
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
@@ -34,6 +34,8 @@ interface SettingsState {
   deckId: string
   /** cornice dell'avatar (gioco platinato) */
   frame: string | null
+  /** tavolo sbloccato al posto di quello del tema (null = del tema) */
+  table: string | null
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
   updatedAt: number
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
@@ -52,6 +54,7 @@ export const useSettings = create<SettingsState>()(
       nickname: '',
       avatar: 0,
       frame: null,
+      table: null,
       theme: 'soft',
       cardStyle: 'pop',
       artLayout: 'full',

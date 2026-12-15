@@ -8,9 +8,10 @@ import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '.
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
-import { speedFactor, useSettings } from '../core/settings'
+import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { CardView } from '../ui/CardView'
-import { achievementOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
+import { unlockedIds, cosmetic } from '../core/cosmetics'
+import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -247,6 +248,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
+  const [newCos, setNewCos] = useState<string[]>([])
   const recorded = useRef<EndInfo | null>(null)
 
   const outcome: MatchSummary['outcome'] | null = info ? (info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
@@ -256,7 +258,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (!open || !info || recorded.current === info) return
     recorded.current = info
     const sc = info.result.teamScores
+    const before = unlockedIds(totalsOf(useStats.getState()))
     const got = record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    // retri e tavoli appena sbloccati
+    setNewCos(unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id)))
     setEarned(got)
     const plat = got.find((a) => a.tier === 'platino')
     if (plat) setTimeout(() => setParty(plat), 1300)
@@ -323,6 +328,23 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                   {info.elo.delta})
                 </span>
               </p>
+            )}
+            {newCos.length > 0 && (
+              <div className="mt-4 space-y-2">
+                {newCos.map((id, i) => {
+                  const c = cosmetic(id)!
+                  return (
+                    <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2 + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
+                      {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch neon-table felt h-10 w-14 rounded-lg" />}
+                      <div>
+                        <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">Sbloccato!</p>
+                        <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
+                        <p className="text-[11px] text-muted">Lo trovi in Impostazioni</p>
+                      </div>
+                    </motion.div>
+                  )
+                })}
+              </div>
             )}
             {earned.length > 0 && (
               <div className="mt-4 space-y-2">
