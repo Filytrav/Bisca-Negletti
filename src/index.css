@@ -514,3 +514,8 @@ html.lite .cover-drift, html.lite .cover-sheen { animation: none; }
 /* animazioni ferme quando l'elemento è fuori dallo schermo (vedi useInView in Home) */
 .offscreen .cover-drift, .offscreen .cover-sheen { animation-play-state: paused; }
 .cover-drift { will-change: transform; }
+
+/* tavoli illustrati (immagine sopra il colore di riserva) */
+html[data-table="velluto"] .neon-table:not(.table-swatch), html[data-table="velluto"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="velluto"] { background: url('/art/tables/velluto.webp') center / 100% 100%, #4a0818; }
+html[data-table="salaoro"] .neon-table:not(.table-swatch), html[data-table="salaoro"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="salaoro"] { background: url('/art/tables/salaoro.webp') center / 100% 100%, #0b0806; }
+html[data-table="pixel"] .neon-table:not(.table-swatch), html[data-table="pixel"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="pixel"] { background: url('/art/tables/pixel.webp') center / 100% 100%, #04060f; }

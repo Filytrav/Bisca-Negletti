@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { AvatarArt } from './NegFace'
 import { myAvatarId, useSettings } from '../core/settings'
 import type { TrophyColor } from '../core/stats'
-import { TROPHY_COLORS, TrophyCup } from './TrophyCup'
+import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
 import { GAME_IDS, type GameId } from '../core/engine'
 
@@ -126,17 +126,15 @@ function seedOf(name: string) {
 export function AvatarFrame({ game, size }: { game: string; size: number }) {
   // cornice vinta a un evento: "ev-oro", "ev-neon"… anello del colore della coppa con la coppa in alto
   if (game.startsWith('ev-') && game.slice(3) in TROPHY_COLORS) {
-    const [hi, mid, lo] = TROPHY_COLORS[game.slice(3) as TrophyColor].c
-    const t = Math.max(3, size * 0.1)
+    const color = game.slice(3) as TrophyColor
+    // il buco della cornice (65,6% del diametro) copre appena il bordo dell'avatar
+    const W = Math.min(size / 0.656, size * 1.6)
+    const fid = `ev${color}`
     return (
-      <>
-        <span aria-hidden className="pointer-events-none absolute rounded-full" style={{ inset: -t, background: `conic-gradient(from 210deg, ${hi}, ${mid}, ${lo}, ${mid}, ${hi}, ${mid}, ${lo}, ${mid}, ${hi})`, WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, boxShadow: `0 0 ${t * 2}px ${mid}88` }} />
-        {size >= 30 && (
-          <span aria-hidden className="pointer-events-none absolute" style={{ left: size / 2 - size * 0.2, top: -size * 0.36 }}>
-            <TrophyCup color={game.slice(3) as TrophyColor} size={size * 0.4} shine={false} />
-          </span>
-        )}
-      </>
+      <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 0 4px ${TROPHY_COLORS[color].c[1]}99)` }}>
+        <defs>{color !== 'argento' && <TintFilter id={fid} color={color} />}</defs>
+        <image href={`${import.meta.env.BASE_URL}art/frames/frame-evento.webp`} width="256" height="256" filter={color !== 'argento' ? `url(#${fid})` : undefined} />
+      </svg>
     )
   }
   if (!(GAME_IDS as readonly string[]).includes(game)) return null

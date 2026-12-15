@@ -33,5 +33,5 @@ export const unlockedIds = (t: StatsSnapshot) => COSMETICS.filter((c) => isUnloc
 export const cosmetic = (id: string) => COSMETICS.find((c) => c.id === id)
 
 /** illustrazioni presenti (quelle che mancano le disegna il codice) */
-export const BACK_ART = new Set<string>(['oro'])
-export const TABLE_ART = new Set<string>([])
+export const BACK_ART = new Set<string>(['oro', 'arcade', 'galassia', 'leggenda'])
+export const TABLE_ART = new Set<string>(['velluto', 'salaoro', 'pixel'])
