@@ -78,7 +78,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           Chiamante {names[s.caller!]}{s.partner !== s.caller ? ` e ${names[s.partner!]}` : ' (da solo)'}: {a} punti · altri: {b}
         </p>
       ),
-      summary: { game: 'chiamata' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'chiamata' as const, flags: s.caller === viewer && s.partner !== viewer ? ['chiamante'] : s.partner === viewer && s.caller !== viewer ? ['socio'] : [], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

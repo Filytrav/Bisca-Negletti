@@ -443,3 +443,8 @@ html.lite .avatar-alive { animation: none; }
 @keyframes navaleWaves { to { background-position: 88px 0; } }
 html.lite .navale-sea::before { animation: none; }
 html[data-theme="bar"] .navale-sea { border-color: #d9a441; }
+
+/* luccichio del platino */
+.medal-shine::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); animation: medalShine 2.8s ease-in-out infinite; }
+@keyframes medalShine { 0% { transform: translateX(-80%); } 60%, 100% { transform: translateX(80%); } }
+html.lite .medal-shine::after { animation: none; }

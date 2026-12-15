@@ -1,18 +1,15 @@
 import clsx from 'clsx'
-import { Cloud, Lock, LogIn, RefreshCw } from 'lucide-react'
-import { motion } from 'motion/react'
+import { Cloud, LogIn, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
-import { ACHIEVEMENTS, totalsOf, useStats } from '../core/stats'
-import { MEDALS } from '../core/art'
-import { Medal } from '../play/common'
+import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled, signInWithGoogle } from '../online/firebase'
 import { getProfile, saveMyProfile } from '../online/profiles'
 import { startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
-import { ProfileStats } from './ProfileStats'
+import { AchievementsSection, ProfileStats } from './ProfileStats'
 
 export default function Profile() {
   const { nickname, set, avatar } = useSettings()
@@ -79,21 +76,7 @@ export default function Profile() {
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <ProfileStats />
 
-      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Obiettivi <span className="text-sm text-muted">{ACHIEVEMENTS.filter((a) => unlocked[a.id]).length}/{ACHIEVEMENTS.length}</span></h2>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {ACHIEVEMENTS.map((a, i) => {
-          const got = !!unlocked[a.id]
-          return (
-            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3', got ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
-              <div className="flex items-center gap-2">
-                {got || MEDALS.has(a.id) ? <Medal id={a.id} size={44} locked={!got} /> : <Lock size={16} className="text-muted" />}
-                <p className={clsx('text-sm font-semibold', got ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
-              </div>
-              <p className="mt-1 text-xs text-muted">{a.text}</p>
-            </motion.div>
-          )
-        })}
-      </div>
+      <AchievementsSection unlocked={unlocked} />
     </Screen>
   )
 }

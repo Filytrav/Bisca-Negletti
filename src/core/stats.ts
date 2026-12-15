@@ -1,33 +1,70 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { GAME_NAMES } from './brand'
 import { GAME_IDS, type GameId } from './engine'
+
+export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
 
 export interface Achievement {
   id: string
   title: string
   text: string
+  /** medaglia di un gioco (le altre sono generali) */
+  game?: GameId
+  tier?: Tier
+  /** tipo, per l'icona della medaglia disegnata */
+  kind?: 'veterano' | 'serie' | 'prof' | 'speciale' | 'platino'
 }
 
-export const ACHIEVEMENTS: Achievement[] = [
+/** medaglie generali, valgono per tutti i giochi */
+export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'first-win', title: 'Primo sangue', text: 'Vinci la tua prima partita' },
-  { id: 'cappotto', title: 'Cappotto', text: 'Vinci a Briscola senza far prendere punti' },
-  { id: 'centoventi', title: 'Oltre i 90', text: 'Fai almeno 90 punti a Briscola' },
   { id: 'scopa-1', title: 'Prima scopa', text: 'Fai la tua prima scopa' },
-  { id: 'scopa-3', title: 'Spazzino', text: 'Fai 3 scope nella stessa partita' },
-  { id: 'settebello', title: 'Il bello dei sette', text: 'Prendi il settebello 10 volte' },
-  { id: 'presa-3', title: 'Combo x3', text: 'Mangia 3 pezzi in una mossa a Dama' },
-  { id: 'dama-5', title: 'Fabbrica di dame', text: 'Fai 5 dame in una partita' },
   { id: 'streak-5', title: 'In serie', text: 'Vinci 5 partite di fila' },
   { id: 'streak-10', title: 'Inarrestabile', text: 'Vinci 10 partite di fila' },
   { id: 'prof', title: 'Bocciato il Professore', text: 'Batti il bot difficile' },
   { id: 'online', title: 'La crew è servita', text: 'Vinci una partita online' },
   { id: 'torneo', title: 'Re della Bisca', text: 'Vinci un torneo' },
-  { id: 'reale', title: 'Sette e mezzo reale', text: 'Fai 7½ con due carte a Sette e mezzo' },
-  { id: 'napoli', title: 'Smazzata perfetta', text: 'Fai almeno 9 punti in una smazzata a Tressette' },
-  { id: 'forza4-lampo', title: 'Forza 4 lampo', text: 'Vinci a Forza 4 usando al massimo 6 gettoni' },
-  { id: 'occhio-falco', title: 'Occhio di falco', text: 'Smaschera 3 bugiardi in una partita a Dadi' },
-  { id: 'faccia-bronzo', title: 'Faccia di bronzo', text: 'Bluffa 3 volte senza farti scoprire in una partita a Carte bugiarde' },
 ]
+
+/** le due medaglie speciali di ogni gioco */
+const SPECIAL: Record<GameId, [string, string, string][]> = {
+  briscola: [['cappotto', 'Cappotto', 'Vinci senza far prendere punti'], ['centoventi', 'Oltre i 90', 'Fai almeno 90 punti in una partita']],
+  scopa: [['scopa-3', 'Spazzino', 'Fai 3 scope nella stessa partita'], ['settebello', 'Il bello dei sette', 'Prendi il settebello 10 volte']],
+  tressette: [['napoli', 'Smazzata perfetta', 'Fai almeno 9 punti in una smazzata'], ['tressette-lezione', 'Lezione di Tressette', 'Vinci facendo almeno il doppio dei punti dell’avversario']],
+  settemezzo: [['reale', 'Sette e mezzo reale', 'Fai 7½ con due carte'], ['settemezzo-raddoppio', 'Fiches raddoppiate', 'Vinci finendo con almeno 200 fiches']],
+  dama: [['presa-3', 'Combo x3', 'Mangia 3 pezzi in una mossa'], ['dama-5', 'Fabbrica di dame', 'Fai 5 dame in una partita']],
+  forza4: [['forza4-lampo', 'Forza 4 lampo', 'Vinci usando al massimo 6 gettoni'], ['forza4-diagonale', 'Colpo d’angolo', 'Vinci con un quattro in diagonale']],
+  dadi: [['occhio-falco', 'Occhio di falco', 'Smaschera 3 bugiardi in una partita'], ['dadi-ultimo', 'Ultimo dado', 'Vinci con un solo dado rimasto']],
+  bugie: [['faccia-bronzo', 'Faccia di bronzo', 'Bluffa 3 volte senza farti scoprire in una partita'], ['bugie-intatto', 'Senza un graffio', 'Vinci senza perdere nemmeno una vita']],
+  rubamazzo: [['rubamazzo-ladro', 'Ladro di mazzi', 'Ruba 3 mazzetti nella stessa partita'], ['rubamazzo-gigante', 'Mazzo gigante', 'Finisci con almeno 26 carte']],
+  chiamata: [['chiamata-chiamante', 'Chiamata vincente', 'Vinci l’asta e vinci la mano col tuo compagno'], ['chiamata-socio', 'Socio segreto', 'Vinci da compagno segreto del chiamante']],
+  navale: [['navale-intatta', 'Flotta intatta', 'Vinci senza perdere nemmeno una nave'], ['navale-cecchino', 'Cecchino', 'Vinci sparando al massimo 45 colpi']],
+}
+
+/** medaglie di ogni gioco: 15 vittorie, 5 di fila, le due speciali, il bot difficile */
+export const GAME_ACHIEVEMENTS: Record<GameId, Achievement[]> = Object.fromEntries(
+  GAME_IDS.map((g) => {
+    const name = GAME_NAMES[g].classic
+    return [
+      g,
+      [
+        { id: `${g}-veterano`, title: `Veterano di ${name}`, text: `Vinci 15 partite a ${name}`, game: g, tier: 'bronzo', kind: 'veterano' },
+        { id: `${g}-serie`, title: `${name} in serie`, text: `Vinci 5 partite di fila a ${name}`, game: g, tier: 'argento', kind: 'serie' },
+        ...SPECIAL[g].map(([id, title, text]) => ({ id, title, text, game: g, tier: 'oro' as Tier, kind: 'speciale' as const })),
+        { id: `${g}-prof`, title: `Professore di ${name}`, text: `Batti il bot difficile a ${name}`, game: g, tier: 'oro', kind: 'prof' },
+      ],
+    ]
+  }),
+) as Record<GameId, Achievement[]>
+
+/** il platino: tutte le medaglie del gioco */
+export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
+  GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
+) as Record<GameId, Achievement>
+
+export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
+export const achievementOf = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)
 
 export interface GameStats {
   played: number
@@ -79,6 +116,8 @@ export interface MatchSummary {
   /** punteggio finale: mio e del miglior avversario */
   myScore?: number
   oppScore?: number
+  /** fatti speciali della partita, per le medaglie (es. 'diagonale', 'ultimo-dado') */
+  flags?: string[]
 }
 
 /** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
@@ -205,6 +244,28 @@ export const useStats = create<StatsState>()(
         check('forza4-lampo', win && m.game === 'forza4' && (m.discsUsed ?? 99) <= 6)
         check('occhio-falco', (m.caught ?? 0) >= 3)
         check('faccia-bronzo', (m.bluffs ?? 0) >= 3)
+        const flag = (f: string) => !!m.flags?.includes(f)
+        const sc = m.myScore ?? 0
+        check('tressette-lezione', win && m.game === 'tressette' && sc >= 2 * (m.oppScore ?? 0))
+        check('settemezzo-raddoppio', win && m.game === 'settemezzo' && sc >= 200)
+        check('forza4-diagonale', win && m.game === 'forza4' && flag('diagonale'))
+        check('dadi-ultimo', win && m.game === 'dadi' && flag('ultimo-dado'))
+        check('bugie-intatto', win && m.game === 'bugie' && flag('vite-intatte'))
+        check('rubamazzo-ladro', m.game === 'rubamazzo' && flag('ladro'))
+        check('rubamazzo-gigante', m.game === 'rubamazzo' && sc >= 26)
+        check('chiamata-chiamante', win && m.game === 'chiamata' && flag('chiamante'))
+        check('chiamata-socio', win && m.game === 'chiamata' && flag('socio'))
+        check('navale-intatta', win && m.game === 'navale' && flag('flotta-intatta'))
+        check('navale-cecchino', win && m.game === 'navale' && flag('cecchino'))
+        // medaglie comuni a tutti i giochi (contano bot, amici e partite in locale)
+        check(`${m.game}-veterano`, g.won >= 15)
+        check(`${m.game}-serie`, g.streak >= 5)
+        check(`${m.game}-prof`, win && m.vsBotLevel === 'difficile')
+        // platino: tutte le medaglie del gioco (controllo tutti i giochi, alcune medaglie si sommano nel tempo)
+        for (const gid of GAME_IDS) {
+          const have = (id: string) => everywhere[id] || earned.includes(id)
+          check(`${gid}-platino`, GAME_ACHIEVEMENTS[gid].every((a) => have(a.id)))
+        }
 
         const now = Date.now()
         const entry: HistoryEntry = { g: m.game, o: m.outcome, t: now, ...(m.online ? { online: true } : {}), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}) }

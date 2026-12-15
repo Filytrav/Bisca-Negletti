@@ -152,7 +152,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Punti = gettoni rimasti{order.length ? ` · usciti: ${order.map((p) => names[p]).join(', ')}` : ''}</p>,
-      summary: { game: 'bugie' as const, bluffs: bluffs.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'bugie' as const, flags: s.lives[viewer] === 3 ? ['vite-intatte'] : [], bluffs: bluffs.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

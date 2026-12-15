@@ -1,15 +1,15 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, Home, LogOut, Music, RotateCcw, Smartphone, Trophy, VolumeX } from 'lucide-react'
+import { Crown, Flame, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { endUrl, medalUrl, MEDALS } from '../core/art'
+import { coverUrl, endUrl, medalUrl, MEDALS } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings } from '../core/settings'
 import { CardView } from '../ui/CardView'
-import { useStats, type Achievement, type MatchSummary } from '../core/stats'
+import { achievementOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -320,7 +320,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className="relative flex items-center gap-3 overflow-hidden rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
+                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className={clsx('relative flex items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
@@ -328,7 +328,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       transition={{ delay: 1.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
                       style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }}
                     >
-                      <Medal id={a.id} size={48} />
+                      <Medal id={a.id} size={a.tier === 'platino' ? 64 : 48} />
                     </motion.div>
                     <motion.span
                       className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
@@ -337,7 +337,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       transition={{ delay: 1.6 + i * 0.35, duration: 0.8 }}
                     />
                     <div>
-                      <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
+                      {a.tier === 'platino' && <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
+                      <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-neon-gold')}>{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
                     </div>
                   </motion.div>
@@ -391,9 +392,34 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
 }
 
 /** Medaglia di un obiettivo (immagine se c'è, altrimenti il trofeo). */
+const TIER_RING: Record<Tier, string> = {
+  bronzo: 'conic-gradient(from 200deg, #f0b27a, #8a4b1c, #e3955a, #6b3510, #f0b27a)',
+  argento: 'conic-gradient(from 200deg, #ffffff, #8d96a8, #e6e9f0, #6b7386, #ffffff)',
+  oro: 'conic-gradient(from 200deg, #fff3b0, #b8860b, #ffd166, #8a6508, #fff3b0)',
+  platino: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)',
+}
+const TIER_GLOW: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: '#ffd166', platino: '#3ff0ff' }
+const KIND_ICON = { veterano: Shield, serie: Flame, prof: GraduationCap, speciale: Star, platino: Crown } as const
+
+/** Medaglia di un obiettivo: illustrazione se c'è, altrimenti disegnata (copertina del gioco nell'anello del suo metallo). */
 export function Medal({ id, size = 40, locked }: { id: string; size?: number; locked?: boolean }) {
-  if (!MEDALS.has(id)) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-neon-gold'} />
-  return <img src={medalUrl(id)} alt="" width={size} height={size} loading="lazy" className={clsx('shrink-0', locked && 'opacity-40 grayscale')} />
+  const a = achievementOf(id)
+  if (MEDALS.has(id) && a?.tier !== 'platino') return <img src={medalUrl(id)} alt="" width={size} height={size} loading="lazy" className={clsx('shrink-0', locked && 'opacity-40 grayscale')} />
+  if (!a?.game || !a.tier) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-neon-gold'} />
+  const Icon = KIND_ICON[a.kind ?? 'speciale']
+  const plat = a.tier === 'platino'
+  return (
+    <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
+      {/* anello di metallo (il platino gira) */}
+      <motion.div className="absolute inset-0 rounded-full" style={{ background: TIER_RING[a.tier], boxShadow: locked ? 'none' : `0 0 ${size * 0.18}px ${TIER_GLOW[a.tier]}99` }} animate={plat && !locked ? { rotate: 360 } : undefined} transition={{ repeat: Infinity, duration: 6, ease: 'linear' }} />
+      <div className="absolute rounded-full bg-night-950" style={{ inset: size * 0.09 }} />
+      <img src={coverUrl(a.game)} alt="" loading="lazy" className="absolute rounded-full object-cover" style={{ inset: size * 0.12, width: size * 0.76, height: size * 0.76 }} />
+      {plat && !locked && <div className="medal-shine absolute overflow-hidden rounded-full" style={{ inset: size * 0.12 }} />}
+      <span className="absolute flex items-center justify-center rounded-full border border-night-950" style={{ right: -size * 0.02, bottom: -size * 0.02, width: size * 0.4, height: size * 0.4, background: TIER_RING[a.tier] }}>
+        <Icon size={size * 0.22} className="text-night-950" strokeWidth={2.6} />
+      </span>
+    </div>
+  )
 }
 
 export function CountUp({ to, className, duration = 1.2 }: { to: number; className?: string; duration?: number }) {

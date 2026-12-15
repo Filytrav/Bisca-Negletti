@@ -1,11 +1,12 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
-import { Bot, Flame, Globe, Trophy } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { Bot, ChevronDown, Flame, Globe, Lock, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { totalsOf, useStats, type GameStats, type HistoryEntry } from '../core/stats'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type GameStats, type HistoryEntry } from '../core/stats'
+import { Medal } from '../play/common'
 import { getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
@@ -292,3 +293,105 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
     </Modal>
   )
 }
+
+/** Obiettivi: generali e per gioco, con il platino quando un gioco è completo */
+export function AchievementsSection({ unlocked }: { unlocked: Record<string, number> }) {
+  const [open, setOpen] = useState<GameId | null>(null)
+  const plats = GAME_IDS.filter((g) => unlocked[PLATINUM[g].id]).length
+  const got = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length
+  const order = [...GAME_IDS].sort((a, b) => progress(b, unlocked) - progress(a, unlocked))
+  return (
+    <>
+      <div className="mb-3 mt-8 flex items-end justify-between gap-3">
+        <h2 className="font-display text-xl neon-text">Medaglie</h2>
+        <p className="text-sm text-muted">
+          {got}/{ACHIEVEMENTS.length} · <span className="text-neon-cyan">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
+        </p>
+      </div>
+
+      {/* trofei di platino, in fila */}
+      <div className="-mx-4 mb-4 flex gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-wrap lg:px-0">
+        {GAME_IDS.map((g) => (
+          <button key={g} onClick={() => setOpen(g)} className="flex w-16 shrink-0 flex-col items-center gap-1">
+            <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
+            <span className={clsx('w-full truncate text-center text-[10px]', unlocked[PLATINUM[g].id] ? 'text-neon-cyan' : 'text-muted')}>{short(g)}</span>
+          </button>
+        ))}
+      </div>
+
+      <div className="space-y-2">
+        {order.map((g) => {
+          const list = GAME_ACHIEVEMENTS[g]
+          const n = list.filter((a) => unlocked[a.id]).length
+          const plat = !!unlocked[PLATINUM[g].id]
+          const isOpen = open === g
+          return (
+            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-neon-cyan/70 shadow-[0_0_18px_rgb(63_240_255/0.25)]' : 'border-white/10')}>
+              <button onClick={() => setOpen(isOpen ? null : g)} className="relative flex w-full items-center gap-3 p-3 text-left">
+                <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
+                <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/60" />
+                <div className="relative flex min-w-0 flex-1 items-center gap-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-display">{short(g)}</p>
+                    <div className="mt-1.5 flex items-center gap-2">
+                      <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                        <motion.div className={clsx('h-full rounded-full', plat ? 'bg-gradient-to-r from-neon-cyan via-white to-neon-pink' : 'bg-gradient-to-r from-neon-blue to-neon-cyan')} initial={{ width: 0 }} animate={{ width: `${(n / list.length) * 100}%` }} transition={{ duration: 0.8 }} />
+                      </div>
+                      <span className="tabular text-xs text-muted">{n}/{list.length}</span>
+                    </div>
+                  </div>
+                  <div className="flex -space-x-2">
+                    {list.map((a) => (
+                      <div key={a.id} className="rounded-full ring-2 ring-night-950">
+                        <Medal id={a.id} size={26} locked={!unlocked[a.id]} />
+                      </div>
+                    ))}
+                  </div>
+                  <ChevronDown size={16} className={clsx('shrink-0 text-muted transition', isOpen && 'rotate-180')} />
+                </div>
+              </button>
+              <AnimatePresence initial={false}>
+                {isOpen && (
+                  <motion.div initial={{ height: 0 }} animate={{ height: 'auto' }} exit={{ height: 0 }} className="overflow-hidden">
+                    <div className="space-y-2 p-3 pt-0">
+                      {[...list, PLATINUM[g]].map((a, i) => {
+                        const ok = !!unlocked[a.id]
+                        return (
+                          <motion.div key={a.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', a.tier === 'platino' ? (ok ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-pink/20' : 'bg-night-950/60') : ok ? 'bg-neon-gold/10' : 'bg-night-950/50')}>
+                            <Medal id={a.id} size={a.tier === 'platino' ? 52 : 44} locked={!ok} />
+                            <div className="min-w-0 flex-1">
+                              <p className={clsx('text-sm font-semibold', ok ? (a.tier === 'platino' ? 'text-neon-cyan' : 'text-neon-gold') : 'text-text')}>{a.title}</p>
+                              <p className="text-xs text-muted">{a.text}</p>
+                            </div>
+                            {ok ? <span className="text-[10px] text-muted">{new Date(unlocked[a.id]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span> : <Lock size={14} className="shrink-0 text-muted" />}
+                          </motion.div>
+                        )
+                      })}
+                    </div>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          )
+        })}
+      </div>
+
+      <h3 className="mb-2 mt-6 font-display text-lg">Generali</h3>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+        {GENERAL_ACHIEVEMENTS.map((a, i) => {
+          const ok = !!unlocked[a.id]
+          return (
+            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
+              <div className="flex items-center gap-2">
+                <Medal id={a.id} size={44} locked={!ok} />
+                <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
+              </div>
+              <p className="mt-1 text-xs text-muted">{a.text}</p>
+            </motion.div>
+          )
+        })}
+      </div>
+    </>
+  )
+}
+const progress = (g: GameId, u: Record<string, number>) => GAME_ACHIEVEMENTS[g].filter((a) => u[a.id]).length + (u[PLATINUM[g].id] ? 1 : 0)

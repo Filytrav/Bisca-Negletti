@@ -43,6 +43,11 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const [choose, setChoose] = useState<{ card: CardId; options: Take[] } | null>(null)
   useEffect(() => setChoose(null), [s.last])
 
+  // furti fatti da me in questa partita (medaglia Ladro di mazzi)
+  const steals = useRef(0)
+  useEffect(() => {
+    steals.current = 0
+  }, [cfg.seed])
   // effetti: presa, furto
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
@@ -50,6 +55,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     const L = s.last
     sfx(L.take.kind === 'none' ? 'card' : 'capture')
     if (L.take.kind === 'steal' && L.stolen > 0) {
+      if (L.player === viewer) steals.current++
       setStamp(L.stolen >= 6 ? `RUBATI ${L.stolen + 1}!` : 'RUBATO!')
       vibrate([40, 30, 70])
       cheer(cfg.seats[L.player])
@@ -76,7 +82,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Punti = carte nel mazzetto</p>,
-      summary: { game: 'rubamazzo' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'rubamazzo' as const, flags: steals.current >= 3 ? ['ladro'] : [], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
