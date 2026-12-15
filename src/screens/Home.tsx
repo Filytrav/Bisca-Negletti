@@ -16,6 +16,7 @@ import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { Cup, Die } from '../ui/Dice'
 import { Modal } from '../ui/Modal'
+import { WelcomeModal } from './WelcomeModal'
 import { Screen } from '../ui/Screen'
 
 const GAMES: { id: GameId; players: string }[] = [
@@ -77,7 +78,7 @@ export default function Home() {
 
       <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">{BRAND.siteName.toUpperCase()} · v1.0</p>
 
-      <NicknameModal open={askName} onClose={() => setAskName(false)} />
+      <WelcomeModal open={askName} onClose={() => setAskName(false)} />
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
     </Screen>
@@ -365,45 +366,6 @@ function MiniPiece({ color }: { color: 'cyan' | 'pink' }) {
     <div className="h-full w-full p-[14%]">
       <div className="h-full w-full rounded-full" style={{ border: `2px solid ${c}`, boxShadow: `0 0 8px ${c}, inset 0 0 6px ${c}` }} />
     </div>
-  )
-}
-
-function NicknameModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const set = useSettings((s) => s.set)
-  const [value, setValue] = useState('')
-  const valid = value.trim().length >= 2
-  const save = () => {
-    if (!valid) return
-    set({ nickname: value.trim().slice(0, 20) })
-    onClose()
-  }
-  return (
-    <Modal
-      open={open}
-      onClose={onClose}
-      title="Benvenuto, Negletto"
-      footer={
-        <>
-          <Button variant="ghost" onClick={onClose}>Più tardi</Button>
-          <Button onClick={save} disabled={!valid}>Entra</Button>
-        </>
-      }
-    >
-      <label className="block text-sm text-muted" htmlFor="nick">Con che nome ti conosce la crew?</label>
-      <input
-        id="nick"
-        autoFocus
-        value={value}
-        maxLength={20}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => e.key === 'Enter' && save()}
-        placeholder="Il tuo nick Discord"
-        className="mt-2 h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-lg text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none"
-      />
-      <Link to="/profilo" onClick={onClose} className="mt-3 inline-block text-sm text-neon-cyan underline-offset-2 hover:underline">
-        Hai già un account? Entra con nick e password
-      </Link>
-    </Modal>
   )
 }
 
