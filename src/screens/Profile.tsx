@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { Cloud, Lock, LogIn, LogOut, RefreshCw } from 'lucide-react'
+import { Cloud, Info, Lock, LogIn, LogOut, RefreshCw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { PLATINUM, totalsOf, useStats } from '../core/stats'
@@ -13,9 +13,11 @@ import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
+import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 
 export default function Profile() {
   const { nickname, set, avatar, frame } = useSettings()
+  const [info, setInfo] = useState<UnlockTarget>(null)
   const account = useSyncStatus((x) => x.account)
   const all = totalsOf(useStats())
   const unlocked = all.unlocked
@@ -88,14 +90,20 @@ export default function Profile() {
         {GAME_IDS.map((g) => {
           const ok = !!unlocked[PLATINUM[g].id]
           return (
-            <button key={g} disabled={!ok} onClick={() => set({ frame: g })} aria-pressed={frame === g} className={clsx('relative flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
-              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
-              <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
-              {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}
-            </button>
+            <div key={g} className="relative">
+              {/* bloccata: tocchi e vedi come si sblocca; sbloccata: la indossi (la "i" mostra come l'hai presa) */}
+              <button onClick={() => (ok ? set({ frame: g }) : setInfo({ type: 'frame', game: g }))} aria-pressed={frame === g} className={clsx('flex w-full flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
+                <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
+                <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
+              </button>
+              <button onClick={() => setInfo({ type: 'frame', game: g })} aria-label={`Come si sblocca la cornice ${GAME_NAMES[g].classic}`} className={clsx('absolute right-0 top-0 rounded-full p-1', ok ? 'text-neon-cyan' : 'text-muted')}>
+                {ok ? <Info size={13} /> : <Lock size={12} />}
+              </button>
+            </div>
           )
         })}
       </div>
+      <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <ProfileStats />

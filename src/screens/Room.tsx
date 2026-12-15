@@ -18,7 +18,7 @@ import type { MatchConfig } from '../play/useMatch'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { RoomChat } from '../play/ReactionDock'
-import { useOnlineEnd } from '../play/common'
+import { useOnlineEnd, useTourCtx } from '../play/common'
 import { Panel, Screen } from '../ui/Screen'
 
 const BOT_REPLACE_MS = 60_000
@@ -337,6 +337,14 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     }, 5000)
     return () => clearInterval(t)
   }, [isHost, offline, room.code, room.seats])
+
+  // il riepilogo di fine partita sa di essere in un torneo (e se è l'ultima)
+  const tourActive = !!tour && tour.phase === 'match'
+  const tourLast = !!tour && tour.idx === tour.seq.length - 1
+  useEffect(() => {
+    useTourCtx.setState({ active: tourActive, last: tourLast })
+    return () => useTourCtx.setState({ active: false, last: false })
+  }, [tourActive, tourLast])
 
   if (tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
     return <CoinToss cfg={{ ...cfg, seed: codeSeed(room.code) }} subtitle="Chi vince inizia la prima partita, poi si alterna" onDone={() => setTossSeen(true)} />

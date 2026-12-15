@@ -1,12 +1,13 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, Flame, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
+import { ArrowRight, Crown, Flame, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
+import { BONUS_TEXT, isTourGame, matchPoints, toResult } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { CardView } from '../ui/CardView'
@@ -188,6 +189,9 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 }
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
+/** partita di un torneo: il riepilogo mostra i punti torneo e porta al tabellone invece della rivincita */
+export const useTourCtx = create<{ active: boolean; last: boolean }>(() => ({ active: false, last: false }))
+
 /** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
 export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
 
@@ -227,6 +231,26 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
   return at === 'top' ? createPortal(node, document.body) : node
 }
 
+/** nel torneo: quanti punti vale la partita appena finita (con il bonus, se c'è) */
+function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameResult; viewerTeam: number }) {
+  if (!isTourGame(game)) return null
+  const r = toResult(game, result)
+  const pts = matchPoints(r, viewerTeam)
+  return (
+    <motion.div className="mt-4 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 300, damping: 16 }}>
+      <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Punti torneo</p>
+      <p className="font-display text-2xl">
+        <span className={pts ? 'text-neon-cyan' : 'text-muted'}>+{pts}</span>
+      </p>
+      <p className="flex items-center justify-center gap-1 text-[11px] text-muted">
+        <Zap size={11} className="text-neon-gold" />
+        {r.bonus && r.winner !== null ? (r.winner === viewerTeam ? 'Bonus preso: ' : 'Bonus all’avversario: ') : 'Bonus: '}
+        {BONUS_TEXT[game]}
+      </p>
+    </motion.div>
+  )
+}
+
 export interface EndInfo {
   result: GameResult
   viewerTeam: number
@@ -246,6 +270,7 @@ export interface SeriesInfo {
 
 export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
   const lite = useSettings((x) => x.lite)
+  const tour = useTourCtx()
   // il riepilogo aspetta che l'ultima mossa si veda (quaterna, presa, ecc.)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -403,6 +428,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 </span>
               </p>
             )}
+            {tour.active && (
+              <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
+            )}
             {newCos.length > 0 && (
               <div className="mt-4 space-y-2">
                 {newCos.map((id, i) => {
@@ -413,7 +441,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       <div>
                         <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">Sbloccato!</p>
                         <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
-                        <p className="text-[11px] text-muted">Lo trovi in Impostazioni</p>
+                        <p className="text-[11px] text-muted">Sfida: {c.text} · lo trovi in Impostazioni</p>
                       </div>
                     </motion.div>
                   )
@@ -450,7 +478,18 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             <div className="mt-6 flex justify-center gap-3">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
-              {online && !rematchLabel ? (
+              {tour.active ? (
+                onRematch ? (
+                  <Button onClick={onRematch}>
+                    <span className="flex items-center gap-2">
+                      {tour.last ? 'Classifica finale' : 'Vai al tabellone'}
+                      {tour.last ? <Trophy size={18} /> : <ArrowRight size={18} />}
+                    </span>
+                  </Button>
+                ) : (
+                  <p className="self-center text-sm text-muted">L’host apre il tabellone…</p>
+                )
+              ) : online && !rematchLabel ? (
                 <Button variant={online.mine ? 'ghost' : undefined} icon={<RotateCcw size={18} />} onClick={() => online.onVote(!online.mine)}>
                   {online.mine ? 'Annulla' : 'Rivincita'}
                 </Button>

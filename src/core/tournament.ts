@@ -11,7 +11,8 @@ import { GAME_IDS } from './engine'
  */
 export const NOT_IN_TOUR = ['chiamata'] as const
 export type TourGame = Exclude<GameId, (typeof NOT_IN_TOUR)[number]>
-export const TOUR_GAMES = GAME_IDS.filter((g): g is TourGame => !(NOT_IN_TOUR as readonly string[]).includes(g))
+export const isTourGame = (g: GameId): g is TourGame => !(NOT_IN_TOUR as readonly string[]).includes(g)
+export const TOUR_GAMES = GAME_IDS.filter(isTourGame)
 
 /** opzioni delle singole partite: versioni "da torneo", più corte */
 export const TOUR_OPTS: Record<TourGame, Record<string, unknown>> = {

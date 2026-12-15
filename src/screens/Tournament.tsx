@@ -10,6 +10,7 @@ import type { GameResult } from '../core/engine'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { coverUrl } from '../core/art'
+import { useTourCtx } from '../play/common'
 import { BONUS_TEXT, buildSequence, PRESETS, toResult, TOUR_GAMES, type TourCounts, type TourMatch, type TourResult } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { GameView } from '../play/GameView'
@@ -196,6 +197,11 @@ export function TournamentPlay() {
   const [playing, setPlaying] = useState<number | null>(null)
   /** lancio della moneta a inizio torneo: chi vince inizia la prima partita, poi si alterna */
   const [first, setFirst] = useState<number | null>(null)
+  // il riepilogo di fine partita sa di essere in un torneo (e se è l'ultima)
+  useEffect(() => {
+    useTourCtx.setState({ active: playing !== null, last: playing !== null && !!tour && playing === tour.seq.length - 1 })
+    return () => useTourCtx.setState({ active: false, last: false })
+  }, [playing, tour])
   if (!tour) return <Navigate to="/torneo" replace />
 
   const players: TourPlayer[] = tour.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: s.kind === 'bot' }))
