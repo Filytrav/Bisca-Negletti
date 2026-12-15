@@ -10,6 +10,23 @@ import App from './App'
 import { initMusic } from './core/music'
 import './index.css'
 
+// Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
+// (es. "Failed to fetch dynamically imported module" quando crei una stanza): si ricarica da sola una volta.
+const reloadOnce = () => {
+  if (sessionStorage.getItem('bisca:reloaded')) return false
+  sessionStorage.setItem('bisca:reloaded', '1')
+  location.reload()
+  return true
+}
+window.addEventListener('vite:preloadError', (e) => {
+  if (reloadOnce()) e.preventDefault()
+})
+window.addEventListener('unhandledrejection', (e) => {
+  if (/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(String(e.reason?.message ?? e.reason))) reloadOnce()
+})
+setTimeout(() => sessionStorage.removeItem('bisca:reloaded'), 10_000)
+
+
 // HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { staleOrMessage } from '../core/lazy'
 import { ArrowDown, ArrowUp, Crown, Home, ListMusic, Play, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
@@ -67,7 +68,7 @@ export default function PlaylistSetup() {
       const code = await createRoom(seq[0].game, n, nickname, seq[0].opts, avatar, { playlist: { name: name.trim().slice(0, 40) || 'Serata dei Negletti', seq, idx: 0, phase: 'board', results: {} } })
       navigate(`/stanza/${code}`)
     } catch (e) {
-      setError((e as Error).message)
+      setError(staleOrMessage(e))
     } finally {
       setBusy(false)
     }

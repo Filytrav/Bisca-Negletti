@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { staleOrMessage } from '../core/lazy'
 import { CalendarClock, Crown, LogOut, Plus, Swords, Trash2, Trophy as TrophyIcon, UserPlus, Users } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -212,7 +213,7 @@ export function EventCreate() {
       )
       navigate(`/evento/${id}`, { replace: true })
     } catch (e) {
-      setError((e as Error).message)
+      setError(staleOrMessage(e))
     } finally {
       setBusy(false)
     }

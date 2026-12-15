@@ -1,5 +1,6 @@
 import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
+import { staleOrMessage } from '../core/lazy'
 import { BookOpen, Bot, Globe, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -70,7 +71,7 @@ export default function GameSetup() {
         const code = await createRoom(game, n, nickname, opts, myAvatar)
         navigate(`/stanza/${code}`)
       } catch (e) {
-        setError((e as Error).message)
+        setError(staleOrMessage(e))
       } finally {
         setBusy(false)
       }

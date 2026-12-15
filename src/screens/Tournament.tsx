@@ -1,6 +1,7 @@
 import { setMusicScene } from '../core/music'
 import { CoinToss } from '../play/CoinToss'
 import clsx from 'clsx'
+import { staleOrMessage } from '../core/lazy'
 import { Bot, Globe, Minus, Plus, Shuffle, SlidersHorizontal, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -66,7 +67,7 @@ export default function TournamentSetup() {
         const code = await createRoom(seq[0].game, 2, nickname, seq[0].opts, myAvatar, { tour: { name: tourName, prize, seq, idx: 0, phase: 'board', results: {} } })
         navigate(`/stanza/${code}`)
       } catch (e) {
-        setError((e as Error).message)
+        setError(staleOrMessage(e))
       } finally {
         setBusy(false)
       }
