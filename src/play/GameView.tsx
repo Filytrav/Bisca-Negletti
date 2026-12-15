@@ -49,7 +49,7 @@ export function GameView(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
-  const resuming = !!props.cfg.resume
+  const resuming = !!props.cfg.resume || props.cfg.mode === 'replay'
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && !resuming && !props.cfg.opts?.daily

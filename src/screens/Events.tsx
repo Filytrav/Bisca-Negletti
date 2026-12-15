@@ -18,6 +18,7 @@ import { Panel, Screen } from '../ui/Screen'
 import { TROPHY_COLORS, TrophyCup } from '../ui/TrophyCup'
 import { Seg } from './GameSetup'
 import { ScalettaEditor } from './Tournament'
+import { PlayerProfileModal } from './ProfileStats'
 
 /* ——— utilità ——— */
 
@@ -298,6 +299,7 @@ export function EventPage() {
   const [e, setE] = useState<NegEvent | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [profile, setProfile] = useState<string | null>(null)
 
   useEffect(() => {
     if (!firebaseEnabled || !id) return setE(null)
@@ -431,10 +433,10 @@ export function EventPage() {
         </div>
         <div className="flex flex-wrap gap-3">
           {players.map(([u, p]) => (
-            <div key={u} className="flex w-16 flex-col items-center gap-1">
+            <button key={u} onClick={() => setProfile(u)} className="flex w-16 flex-col items-center gap-1" aria-label={`Profilo di ${p.name}`}>
               <Avatar name={p.name} avatar={p.avatar} size={40} />
               <span className="w-full truncate text-center text-[11px]">{u === uid ? 'Tu' : p.name}</span>
-            </div>
+            </button>
           ))}
         </div>
         {e.status === 'open' && (
@@ -475,6 +477,7 @@ export function EventPage() {
           ))}
         </ul>
       </Panel>
+      <PlayerProfileModal uid={profile} me={uid} onClose={() => setProfile(null)} />
     </Screen>
   )
 }

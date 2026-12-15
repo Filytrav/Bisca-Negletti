@@ -1,12 +1,13 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Crown, Flame, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
+import { ArrowRight, Crown, Flame, Play, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
+import { useReplayRun } from '../core/replays'
 import { BONUS_TEXT, isTourGame, matchPoints, toResult } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
@@ -271,6 +272,8 @@ export interface SeriesInfo {
 export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
   const lite = useSettings((x) => x.lite)
   const tour = useTourCtx()
+  // nel replay niente riepilogo (e niente statistiche): la partita è già contata
+  const replaying = useReplayRun((x) => x.active)
   // il riepilogo aspetta che l'ultima mossa si veda (quaterna, presa, ecc.)
   const [ready, setReady] = useState(false)
   useEffect(() => {
@@ -281,7 +284,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const t = setTimeout(() => setReady(true), delay * speedFactor())
     return () => clearTimeout(t)
   }, [wanted, delay])
-  const open = wanted && ready
+  const open = wanted && ready && !replaying
   useEffect(() => {
     if (!open) return
     useEndOpen.setState({ open: true })
@@ -475,6 +478,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                   </motion.div>
                 ))}
               </div>
+            )}
+            {!online && !tour.active && (
+              <button onClick={() => navigate('/replay')} className="mt-4 inline-flex items-center gap-1.5 text-xs text-neon-cyan">
+                <Play size={12} /> Rivedi la partita
+              </button>
             )}
             <div className="mt-6 flex justify-center gap-3">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>

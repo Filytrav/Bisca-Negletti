@@ -19,6 +19,8 @@ const TournamentSetup = lazy(() => import('./screens/Tournament'))
 const EventsScreen = lazy(() => import('./screens/Events'))
 const EventCreate = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventCreate })))
 const EventPage = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventPage })))
+const ReplayList = lazy(() => import('./screens/Replay'))
+const ReplayPlayer = lazy(() => import('./screens/Replay').then((m) => ({ default: m.ReplayPlayer })))
 const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ default: m.TournamentPlay })))
 
 export default function App() {
@@ -64,6 +66,8 @@ export default function App() {
               <Route path="/eventi" element={<EventsScreen />} />
               <Route path="/evento/nuovo" element={<EventCreate />} />
               <Route path="/evento/:id" element={<EventPage />} />
+              <Route path="/replay" element={<ReplayList />} />
+              <Route path="/replay/:id" element={<ReplayPlayer />} />
               <Route path="/regole" element={<Rules />} />
               <Route path="/regole/:gameId" element={<Rules />} />
               <Route path="*" element={<NotFound />} />

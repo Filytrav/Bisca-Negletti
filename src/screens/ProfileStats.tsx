@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { TrophyCabinet } from './TrophyCabinet'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bot, ChevronDown, Flame, Globe, Lock, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
@@ -7,7 +8,7 @@ import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type GameStats, type HistoryEntry } from '../core/stats'
 import { Medal } from '../play/common'
-import { getProfile, overall, type Profile } from '../online/profiles'
+import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
 import { Panel } from '../ui/Screen'
@@ -274,7 +275,28 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
               )}
             </div>
           )}
-          <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Giochi</p>
+          {/* profilo pubblico: progressi di tutti i suoi dispositivi (bot, amici, tornei) */}
+          {(() => {
+            const t = profileTotals(p)
+            if (!t) return null
+            const played = GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.played ?? 0), 0)
+            const won = GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.won ?? 0), 0)
+            const medals = ACHIEVEMENTS.filter((m) => t.unlocked?.[m.id]).length
+            return (
+              <>
+                <div className="mt-4 grid grid-cols-4 gap-2 text-center">
+                  {[[played, 'Partite'], [won, 'Vinte'], [medals, 'Medaglie'], [t.tournamentsWon ?? 0, 'Tornei']].map(([v, l]) => (
+                    <div key={l} className="rounded-xl bg-night-950/50 py-2">
+                      <p className="font-display text-xl text-neon-cyan">{v}</p>
+                      <p className="text-[10px] text-muted">{l}</p>
+                    </div>
+                  ))}
+                </div>
+                <TrophyCabinet totals={t} title="Bacheca trofei" compact />
+              </>
+            )
+          })()}
+          <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Giochi online</p>
           {list.length === 0 && <p className="text-sm text-muted">Nessuna partita online.</p>}
           <div className="max-h-72 space-y-1.5 overflow-y-auto">
             {list.map((g) => (

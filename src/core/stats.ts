@@ -192,7 +192,11 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
 
 /** Totali su tutti i dispositivi: partite e vittorie si sommano, i record prendono il massimo. */
 export function totalsOf(s: StatsState): StatsSnapshot {
-  const all = [snapshotOf(s), ...Object.values(s.remote ?? {})]
+  return mergeSnapshots([snapshotOf(s), ...Object.values(s.remote ?? {})], s.streak)
+}
+
+/** Unisce i progressi di più dispositivi (anche quelli di un altro giocatore, letti dal suo profilo online). */
+export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 0): StatsSnapshot {
   const games = Object.fromEntries(
     GAME_IDS.map((g) => {
       const list = all.map((x) => x.games?.[g] ?? empty())
@@ -200,7 +204,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
       const st: GameStats = {
         played: sum(list.map((x) => x.played)),
         won: sum(list.map((x) => x.won)),
-        streak: s.games[g]?.streak ?? 0,
+        streak: all[0]?.games?.[g]?.streak ?? 0,
         bestStreak: Math.max(...list.map((x) => x.bestStreak)),
         lost: sum(list.map((x) => x.lost ?? 0)),
         draws: sum(list.map((x) => x.draws ?? 0)),
@@ -213,7 +217,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
   ) as Record<GameId, GameStats>
   return {
     games,
-    streak: s.streak,
+    streak,
     totalScope: sum(all.map((x) => x.totalScope ?? 0)),
     totalSettebelli: sum(all.map((x) => x.totalSettebelli ?? 0)),
     bestCapture: Math.max(...all.map((x) => x.bestCapture ?? 0)),

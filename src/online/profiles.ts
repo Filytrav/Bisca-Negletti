@@ -1,9 +1,18 @@
 import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where, increment, type DocumentData } from 'firebase/firestore'
 import type { GameId } from '../core/engine'
+import { mergeSnapshots, type StatsSnapshot } from '../core/stats'
+import { STATS_EPOCH } from '../resetEpoch'
 import { myAvatarId, useSettings } from '../core/settings'
 import { ensureUser, getFs } from './firebase'
 
+/** Progressi completi di un giocatore (tutti i suoi dispositivi), letti dal suo profilo online. */
+export function profileTotals(p: Profile): StatsSnapshot | null {
+  const devs = Object.values(p.progress?.devices ?? {}).filter((d) => (d as { epoch?: string }).epoch === STATS_EPOCH)
+  return devs.length ? mergeSnapshots(devs) : null
+}
+
 export interface Profile {
+  progress?: { devices?: Record<string, StatsSnapshot> }
   uid: string
   name: string
   crew?: string

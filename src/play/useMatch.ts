@@ -15,6 +15,7 @@ import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
 import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
+import { saveReplay, useReplayRun } from '../core/replays'
 
 export type SeatKind = 'human' | 'bot' | 'remote'
 export interface Seat {
@@ -31,7 +32,7 @@ export interface MatchConfig {
   seed: number
   opts?: Record<string, unknown>
   /** bot: tu contro bot · local: passa il telefono · online: stanza Firebase */
-  mode: 'bot' | 'local' | 'online'
+  mode: 'bot' | 'local' | 'online' | 'replay'
   roomCode?: string
   isHost?: boolean
   /** posto del giocatore su questo dispositivo (online e contro bot) */
@@ -169,7 +170,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   // online: le mosse arrivano dal database, nell'ordine
   useEffect(() => {
-    if (cfg.mode !== 'online' || !remoteMoves) return
+    if ((cfg.mode !== 'online' && cfg.mode !== 'replay') || !remoteMoves) return
     if (remoteMoves.length > enqueuedRef.current) {
       const fresh = remoteMoves.slice(enqueuedRef.current).map((j) => JSON.parse(j) as M)
       enqueuedRef.current = remoteMoves.length
@@ -284,6 +285,33 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   }, [history.length, cfg.seed])
 
   const result: GameResult | null = useMemo(() => (engineOver ? engine.result(state) : null), [engineOver, engine, state])
+
+  // replay: la schermata del replay sa quando il tavolo è fermo e quante mosse sono state giocate
+  useEffect(() => {
+    if (cfg.mode === 'replay') useReplayRun.setState({ busy: busy || queue.length > 0, applied: history.length })
+  }, [cfg.mode, busy, queue.length, history.length])
+
+  // a partita finita la si salva per rivederla (non i replay stessi)
+  const savedReplay = useRef<number | null>(null)
+  useEffect(() => {
+    if (!engineOver || cfg.mode === 'replay' || savedReplay.current === cfg.seed || !history.length) return
+    savedReplay.current = cfg.seed
+    const r = engine.result(state)
+    saveReplay({
+      id: `${cfg.seed}-${history.length}`,
+      at: Date.now(),
+      game: cfg.game,
+      seed: cfg.seed,
+      opts: cfg.opts,
+      seats: cfg.seats.map((x) => ({ name: x.name, avatar: x.avatar, bot: x.kind === 'bot' })),
+      mySeat: cfg.mySeat ?? 0,
+      moves: history.map((h) => JSON.stringify(h.move)),
+      scores: r.teamScores,
+      winners: r.winners,
+      online: cfg.mode === 'online',
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [engineOver])
 
   return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine, hold }
 }

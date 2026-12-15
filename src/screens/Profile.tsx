@@ -15,6 +15,9 @@ import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
+import { loadReplays } from '../core/replays'
+import { ReplayRow } from './Replay'
+import { Link } from 'react-router-dom'
 
 export default function Profile() {
   const { nickname, set, avatar, frame } = useSettings()
@@ -114,6 +117,8 @@ export default function Profile() {
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
 
       <TrophyCabinet />
+
+      <ReplaySection />
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <ProfileStats />
@@ -226,5 +231,27 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
         </div>
       </div>
     </Panel>
+  )
+}
+
+/** ultime partite da rivedere */
+function ReplaySection() {
+  const list = loadReplays().slice(0, 3)
+  return (
+    <>
+      <div className="mb-3 mt-8 flex items-end justify-between gap-3">
+        <h2 className="font-display text-xl neon-text">Replay</h2>
+        <Link to="/replay" className="text-sm text-neon-cyan">Tutte</Link>
+      </div>
+      {list.length ? (
+        <div className="space-y-2">
+          {list.map((r, i) => (
+            <ReplayRow key={r.id} r={r} index={i} />
+          ))}
+        </div>
+      ) : (
+        <p className="text-sm text-muted">Le partite che finisci si salvano qui: potrai rivederle mossa per mossa.</p>
+      )}
+    </>
   )
 }

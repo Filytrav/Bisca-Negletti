@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { PLATINUM, totalsOf, useStats, type Trophy } from '../core/stats'
+import { PLATINUM, totalsOf, useStats, type StatsSnapshot, type Trophy } from '../core/stats'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
 import { TrophyCup } from '../ui/TrophyCup'
@@ -15,8 +15,9 @@ const day = (t: number) => new Date(t).toLocaleDateString('it-IT', { day: 'numer
 const placeText = (p: number, of: number) => (p === 1 ? 'Vincitore' : p === 2 ? 'Finalista' : `${p}° posto`) + (of > 2 ? ` su ${of}` : '')
 
 /** Bacheca trofei: platini dei giochi e coppe/targhe di tornei ed eventi, su mensole al neon. */
-export function TrophyCabinet() {
-  const t = totalsOf(useStats())
+export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { totals?: StatsSnapshot; title?: string; compact?: boolean } = {}) {
+  const mine = totalsOf(useStats())
+  const t = totals ?? mine
   const [sel, setSel] = useState<Item | null>(null)
   const items: Item[] = [
     ...(t.trophies ?? []).map((x) => ({ type: 'coppa' as const, t: x })),
@@ -29,8 +30,8 @@ export function TrophyCabinet() {
 
   return (
     <>
-      <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-        <h2 className="font-display text-xl neon-text">Bacheca trofei</h2>
+      <div className={clsx('mb-3 flex items-end justify-between gap-3', compact ? 'mt-4' : 'mt-8')}>
+        <h2 className={clsx(compact ? 'text-xs font-semibold uppercase tracking-wider text-muted' : 'font-display text-xl neon-text')}>{title}</h2>
         <p className="text-sm text-muted">
           <span className="text-neon-gold">{cups} copp{cups === 1 ? 'a' : 'e'}</span> · {plats} platin{plats === 1 ? 'o' : 'i'}
         </p>
@@ -53,7 +54,7 @@ export function TrophyCabinet() {
                   <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
-              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">Vinci un torneo, un evento o platina un gioco per riempire la bacheca.</p>}
+              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o platina un gioco per riempire la bacheca.'}</p>}
             </div>
             {/* mensola */}
             <div className="h-2.5 rounded-full bg-gradient-to-b from-[#5b3a8c] to-[#241446] shadow-[0_4px_12px_rgb(155_48_255/0.35),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
