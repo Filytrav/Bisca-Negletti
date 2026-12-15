@@ -4,7 +4,7 @@ import { Crown, Flame, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Sm
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { coverUrl, endUrl, medalUrl, MEDALS } from '../core/art'
+import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -414,6 +414,13 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
   const a = achievementOf(id)
   if (MEDALS.has(id) && a?.tier !== 'platino') return <img src={medalUrl(id)} alt="" width={size} height={size} loading="lazy" className={clsx('shrink-0', locked && 'opacity-40 grayscale')} />
   if (!a?.game || !a.tier) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-neon-gold'} />
+  if (a.tier === 'platino' && PLATINUM_ART.has(a.game))
+    return (
+      <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
+        <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 0 ${size * 0.08}px #3ff0ffaa)` }} />
+        {!locked && <div className="medal-shine pointer-events-none absolute inset-[15%] overflow-hidden rounded-full opacity-60" />}
+      </div>
+    )
   const Icon = KIND_ICON[a.kind ?? 'speciale']
   const plat = a.tier === 'platino'
   return (

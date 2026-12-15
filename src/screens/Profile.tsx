@@ -78,7 +78,7 @@ export default function Profile() {
 
       <h2 className="mb-1 mt-8 font-display text-xl neon-text">Cornice</h2>
       <p className="mb-3 text-xs text-muted">Platina un gioco per sbloccare la sua cornice. La vedono tutti, anche online.</p>
-      <div className="grid grid-cols-4 gap-x-3 gap-y-4 sm:grid-cols-6 lg:grid-cols-12">
+      <div className="grid grid-cols-4 gap-x-3 gap-y-6 pt-2 sm:grid-cols-6 lg:grid-cols-12">
         <button onClick={() => set({ frame: null })} aria-pressed={!frame} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2 transition', !frame ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'opacity-70')}>
           <Avatar name={nickname || 'Ospite'} avatar={avatarId(avatar)} size={44} />
           <span className="text-[10px]">Nessuna</span>
@@ -86,7 +86,7 @@ export default function Profile() {
         {GAME_IDS.map((g) => {
           const ok = !!unlocked[PLATINUM[g].id]
           return (
-            <button key={g} disabled={!ok} onClick={() => set({ frame: g })} aria-pressed={frame === g} className={clsx('relative flex flex-col items-center gap-2 rounded-2xl p-2 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
+            <button key={g} disabled={!ok} onClick={() => set({ frame: g })} aria-pressed={frame === g} className={clsx('relative flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
               <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
               <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
               {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}

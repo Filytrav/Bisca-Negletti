@@ -68,7 +68,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
   const c = colorFor(name)
 
   return (
-    <div className={clsx('relative inline-flex shrink-0', className)} style={{ width: size, height: size }}>
+    <div className={clsx('relative inline-flex shrink-0', className)} style={{ width: size, height: size, ...(frame && !offline ? { margin: size * 0.2 } : {}) }}>
       {active && (
         <>
           {/* anello del turno: luce che gira attorno all'avatar */}
@@ -123,7 +123,12 @@ function seedOf(name: string) {
 /** cornice del platino attorno all'avatar: illustrata se c'è, altrimenti anello di platino con la copertina del gioco */
 export function AvatarFrame({ game, size }: { game: string; size: number }) {
   if (!(GAME_IDS as readonly string[]).includes(game)) return null
-  if (FRAMES.has(game)) return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: -size * 0.24, top: -size * 0.24, width: size * 1.48, height: size * 1.48 }} draggable={false} />
+  const ratio = FRAMES[game]
+  if (ratio) {
+    // il buco della cornice copre appena il bordo dell'avatar
+    const W = Math.min(size / ratio, size * 1.5)
+    return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, width: W, height: W, filter: 'drop-shadow(0 0 4px rgb(63 240 255 / 0.5))' }} draggable={false} />
+  }
   const t = Math.max(3, size * 0.09)
   return (
     <>
