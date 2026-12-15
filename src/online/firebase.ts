@@ -46,21 +46,28 @@ export const getFbAuth = () => (init(), auth!)
 
 let userPromise: Promise<User> | null = null
 
-/** Utente corrente; se non c'è, accesso anonimo. */
+/**
+ * Utente corrente; se non c'è, accesso anonimo.
+ * Prima si aspetta che Firebase ricarichi l'utente salvato ("Resta collegato"): prima l'accesso anonimo
+ * partiva subito e prendeva il posto dell'account, così la stanza aveva un utente e Firebase un altro
+ * (avatar grigio come disconnesso, mosse rifiutate, stanze pubbliche invisibili).
+ */
 export function ensureUser(): Promise<User> {
   if (!userPromise) {
     const a = getFbAuth()
-    userPromise = new Promise<User>((resolve, reject) => {
-      const off = onAuthStateChanged(a, (u) => {
-        if (u) {
-          off()
-          resolve(u)
-        }
-      })
-      if (!a.currentUser) signInAnonymously(a).catch((e) => {
+    userPromise = (async () => {
+      await a.authStateReady()
+      if (a.currentUser) return a.currentUser
+      try {
+        return (await signInAnonymously(a)).user
+      } catch (e) {
         userPromise = null
-        reject(e)
-      })
+        throw e
+      }
+    })()
+    // se l'utente cambia (accesso, uscita) la prossima richiesta legge quello nuovo
+    onAuthStateChanged(a, (u) => {
+      if (u) userPromise = Promise.resolve(u)
     })
   }
   return userPromise

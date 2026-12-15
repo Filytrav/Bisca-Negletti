@@ -1,0 +1,82 @@
+// @vitest-environment jsdom
+import { act, renderHook } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { createRng } from '../core/rng'
+import { lineupFor } from '../core/playlist'
+import { useMatch, type MatchConfig } from './useMatch'
+
+/**
+ * Simulazione dell'online: due (o più) client con useMatch, un "database" finto che accetta la mossa
+ * numero i solo se non c'è già (come le regole Firebase) e la rimanda a tutti. Ogni client gioca a caso
+ * quando tocca a lui. La partita deve finire ed essere identica per tutti.
+ */
+const server: { moves: string[] } = { moves: [] }
+vi.mock('../online/rooms', () => ({
+  pushMove: async (_code: string, index: number, move: unknown) => {
+    if (server.moves[index] === undefined) server.moves[index] = JSON.stringify(move)
+  },
+}))
+vi.mock('./botClient', () => ({ askBot: async () => 0 }))
+
+const OPTS: Partial<Record<GameId, Record<string, unknown>>> = { memory: { pairs: 8 }, settemezzo: { giri: 2 }, scopa: { target: 11 }, tressette: { target: 11 } }
+
+async function simulate(game: GameId, n: number, seed: number) {
+  server.moves = []
+  const rand = createRng(seed)
+  const seats = Array.from({ length: n }, (_, i) => ({ name: `P${i}`, kind: 'remote' as const, uid: `u${i}` }))
+  const cfgs: MatchConfig[] = seats.map((_, me) => ({ game, seed, opts: { ...(OPTS[game] ?? {}), first: 0 }, mode: 'online', roomCode: 'TEST', isHost: me === 0, mySeat: me, seats: seats.map((s, i) => (i === me ? { ...s, kind: 'human' } : s)) }))
+  const hooks = cfgs.map((cfg) => renderHook(({ moves }) => useMatch<unknown, unknown>(cfg, moves), { initialProps: { moves: [] as string[] } }))
+  let stuck = 0
+  for (let step = 0; step < 4000; step++) {
+    const sync = () => hooks.forEach((h) => h.rerender({ moves: [...server.moves] }))
+    let acted = false
+    for (const h of hooks) {
+      const m = h.result.current
+      if (m.canAct) {
+        const legal = m.engine.legalMoves(m.state)
+        const mv = legal[Math.floor(rand() * legal.length)]
+        await act(async () => {
+          m.submit(mv)
+        })
+        acted = true
+      }
+    }
+    await act(async () => {
+      await Promise.resolve()
+      await Promise.resolve()
+    })
+    await act(async () => sync())
+    await act(async () => {
+      vi.advanceTimersByTime(4000)
+    })
+    if (hooks.every((h) => h.result.current.over)) break
+    stuck = acted ? 0 : stuck + 1
+    if (stuck > 30) break
+  }
+  const states = hooks.map((h) => JSON.stringify(h.result.current.state))
+  const over = hooks.map((h) => h.result.current.over)
+  const turn = hooks.map((h) => ({ cur: h.result.current.current, canAct: h.result.current.canAct, busy: h.result.current.busy }))
+  hooks.forEach((h) => h.unmount())
+  return { states, over, turn, moves: server.moves.length }
+}
+
+describe('online simulato', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    localStorage.clear()
+  })
+  afterEach(() => vi.useRealTimers())
+
+  const cases: [GameId, number][] = GAME_IDS.flatMap((g) => (g === 'chiamata' ? [[g, 5]] : [[g, 2]]) as [GameId, number][])
+  cases.push(['briscola', 4], ['memory', 3], ['dadi', 4], ['rubamazzo', 3])
+  it.each(cases)('%s in %i: la partita finisce uguale per tutti', async (game, n) => {
+    const r = await simulate(game, n, 4242)
+    expect(r.over.every(Boolean), `bloccata: ${JSON.stringify(r.turn)} dopo ${r.moves} mosse`).toBe(true)
+    expect(new Set(r.states).size).toBe(1)
+  })
+
+  it('lineup della serata coerente', () => {
+    expect(lineupFor('memory', 2, 0)).toEqual([0, 1])
+  })
+})

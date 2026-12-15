@@ -343,7 +343,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   }, [isHost, tour, playlist, allReady, room.code])
 
   // giocatori disconnessi: dopo 60 secondi l'host li sostituisce con un bot
-  const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && !room.presence[s.uid] ? [i] : []))
+  // io sono qui per forza: non mi segno mai come disconnesso (né mi faccio sostituire da un bot)
+  const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && s.uid !== uid && !room.presence[s.uid] ? [i] : []))
   const since = useRef<Record<number, number>>({})
   useEffect(() => {
     if (!isHost) return
