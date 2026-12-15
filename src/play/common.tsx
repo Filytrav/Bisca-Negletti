@@ -13,6 +13,7 @@ import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { CardView } from '../ui/CardView'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
+import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -273,6 +274,8 @@ export interface SeriesInfo {
 export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
   const lite = useSettings((x) => x.lite)
   const tour = useTourCtx()
+  /** medaglia nuova aperta in grande */
+  const [medalOpen, setMedalOpen] = useState<string | null>(null)
   // nel replay niente riepilogo (e niente statistiche): la partita è già contata
   const replaying = useReplayRun((x) => x.active)
   // il riepilogo aspetta che l'ultima mossa si veda (quaterna, presa, ecc.)
@@ -454,10 +457,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 })}
               </div>
             )}
+            <MedalModal id={medalOpen} onClose={() => setMedalOpen(null)} onPick={setMedalOpen} />
             {earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.div key={a.id} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className={clsx('relative flex items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
+                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
@@ -477,8 +481,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       {a.tier === 'platino' && <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
                       <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-neon-gold')}>{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
+                      <p className="mt-0.5 text-[10px] text-neon-cyan">Tocca per vederla</p>
                     </div>
-                  </motion.div>
+                  </motion.button>
                 ))}
               </div>
             )}

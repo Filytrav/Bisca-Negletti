@@ -7,7 +7,9 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { PLATINUM, totalsOf, useStats, type StatsSnapshot, type Trophy } from '../core/stats'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
-import { TrophyCup } from '../ui/TrophyCup'
+import { TrophyCup, TROPHY_COLORS } from '../ui/TrophyCup'
+import { Showcase } from '../ui/Showcase'
+import { MedalModal } from './MedalModal'
 
 type Item = { type: 'platino'; game: GameId; date: number } | { type: 'coppa'; t: Trophy }
 
@@ -62,10 +64,13 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
         ))}
       </div>
 
-      <Modal open={!!sel} onClose={() => setSel(null)} title={sel ? (sel.type === 'coppa' ? sel.t.name : `Platino: ${GAME_NAMES[sel.game].classic}`) : ''}>
+      <MedalModal id={sel?.type === 'platino' ? PLATINUM[sel.game].id : null} onClose={() => setSel(null)} unlocked={t.unlocked} />
+      <Modal open={sel?.type === 'coppa'} onClose={() => setSel(null)} title={sel?.type === 'coppa' ? sel.t.name : ''}>
         {sel?.type === 'coppa' && (
           <div className="flex flex-col items-center text-center">
-            <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={130} kind={sel.t.place === 1 ? (sel.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} />
+            <Showcase color={TROPHY_COLORS[sel.t.color ?? 'oro']?.c[1] ?? '#ffd166'} size={150}>
+              <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={150} kind={sel.t.place === 1 ? (sel.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} />
+            </Showcase>
             <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-neon-gold' : 'text-text')}>{placeText(sel.t.place, sel.t.of)}</p>
             <p className="text-sm text-muted">
               {sel.t.kind === 'evento' ? 'Evento' : 'Torneo'} · {day(sel.t.date)}
@@ -80,13 +85,6 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
               ))}
             </div>
             {sel.t.frame && <p className="mt-3 text-xs text-neon-cyan">Hai vinto anche la cornice dell’evento: la trovi in Cornice.</p>}
-          </div>
-        )}
-        {sel?.type === 'platino' && (
-          <div className="flex flex-col items-center text-center">
-            <Medal id={PLATINUM[sel.game].id} size={130} />
-            <p className="mt-2 font-display text-xl text-neon-cyan">Tutte le medaglie di {GAME_NAMES[sel.game].classic}</p>
-            <p className="text-sm text-muted">{sel.date > 1 ? day(sel.date) : ''}</p>
           </div>
         )}
       </Modal>

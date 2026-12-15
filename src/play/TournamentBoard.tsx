@@ -8,6 +8,7 @@ import { GAME_NAMES } from '../core/brand'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
 import { useStats, type Achievement, type TrophyColor } from '../core/stats'
 import { TrophyCup } from '../ui/TrophyCup'
+import { MedalModal } from '../screens/MedalModal'
 import type { GameId } from '../core/engine'
 import { BONUS_TEXT, isTourGame, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
@@ -173,6 +174,7 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
   const champNames = champs.map((c) => (c === viewer ? 'tu' : players[c].name))
   const recordTournament = useStats((s) => s.recordTournament)
   const [earned, setEarned] = useState<Achievement[]>([])
+  const [medalOpen, setMedalOpen] = useState<string | null>(null)
   const once = useRef(false)
   useEffect(() => {
     if (once.current) return
@@ -246,14 +248,15 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
           {placeOf(seat) + 1}° {seat === viewer ? 'Tu' : players[seat].name} · {st.points[seat]} punti
         </p>
       ))}
+      <MedalModal id={medalOpen} onClose={() => setMedalOpen(null)} onPick={setMedalOpen} />
       {earned.map((a) => (
-        <motion.div key={a.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
+        <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.2 }} className="mt-5 flex items-center gap-3 rounded-xl border border-neon-gold/60 bg-neon-gold/10 px-3 py-2 text-left">
           <Medal id={a.id} size={40} />
           <div>
             <p className="text-sm font-semibold text-neon-gold">{a.title}</p>
             <p className="text-xs text-muted">{a.text}</p>
           </div>
-        </motion.div>
+        </motion.button>
       ))}
     </div>
   )

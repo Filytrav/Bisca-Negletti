@@ -9,6 +9,9 @@ import { Medal } from '../play/common'
 import { Avatar } from '../ui/Avatar'
 import { CardView } from '../ui/CardView'
 import { Modal } from '../ui/Modal'
+import { Showcase } from '../ui/Showcase'
+import { MedalModal } from './MedalModal'
+import { useState } from 'react'
 
 /** cosa si sta guardando: la cornice di un gioco, oppure un retro/tavolo sbloccabile */
 export type UnlockTarget = { type: 'frame'; game: GameId } | { type: 'cosmetic'; id: string } | null
@@ -46,17 +49,19 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
     const have = medals.filter((m) => u[m.id]).length
     return (
       <Modal open onClose={onClose} title={`Cornice ${GAME_NAMES[g].classic}`}>
-        <div className="flex items-center gap-4">
-          <div className={clsx(!got && 'opacity-40 grayscale')}>
-            <Avatar name={nickname || 'Ospite'} avatar={`${avatar}~${g}`} size={64} />
-          </div>
+        <div className="flex flex-col items-center gap-2 text-center">
+          <Showcase color="#3ff0ff" locked={!got} size={120}>
+            <div className={clsx(!got && 'opacity-40 grayscale')}>
+              <Avatar name={nickname || 'Ospite'} avatar={`${avatar}~${g}`} size={120} />
+            </div>
+          </Showcase>
           <div className="min-w-0">
             {got ? (
-              <p className="flex items-center gap-1.5 font-semibold text-neon-cyan">
+              <p className="flex items-center justify-center gap-1.5 font-semibold text-neon-cyan">
                 <Check size={16} /> Sbloccata{day(got) ? ` il ${day(got)}` : ''}
               </p>
             ) : (
-              <p className="flex items-center gap-1.5 font-semibold text-muted">
+              <p className="flex items-center justify-center gap-1.5 font-semibold text-muted">
                 <Lock size={14} /> Bloccata · {have}/{medals.length} medaglie
               </p>
             )}
@@ -76,11 +81,13 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
   const when = ok ? nthDate(contrib.map((x) => x.date), c.target) : undefined
   return (
     <Modal open onClose={onClose} title={`${c.kind === 'back' ? 'Retro' : 'Tavolo'} ${c.name}`}>
-      <div className="flex items-center gap-4">
-        <div className={clsx('shrink-0', !ok && 'opacity-40 grayscale')}>
-          {c.kind === 'back' ? <CardView faceUp={false} back={c.id as CardBack} width={60} /> : <div data-table-preview={c.id} className="table-swatch neon-table felt h-16 w-24 rounded-xl" />}
-        </div>
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-col gap-2">
+        <Showcase color={c.kind === 'back' ? '#ff2bd6' : '#3ff0ff'} locked={!ok} size={130}>
+          <div className={clsx(!ok && 'opacity-40 grayscale')}>
+            {c.kind === 'back' ? <CardView faceUp={false} back={c.id as CardBack} width={110} /> : <div data-table-preview={c.id} className="table-swatch neon-table felt h-32 w-52 rounded-2xl" />}
+          </div>
+        </Showcase>
+        <div className="min-w-0">
           {ok ? (
             <p className="flex items-center gap-1.5 font-semibold text-neon-cyan">
               <Check size={16} /> Sbloccato{when ? ` il ${day(when)}` : ''}
@@ -112,14 +119,17 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
 }
 
 function MedalList({ ids, unlocked }: { ids: string[]; unlocked: Record<string, number> }) {
+  const [open, setOpen] = useState<string | null>(null)
   return (
-    <ul className="mt-3 max-h-[45vh] space-y-2 overflow-y-auto pr-1">
+    <>
+    <MedalModal id={open} onClose={() => setOpen(null)} onPick={setOpen} unlocked={unlocked} />
+    <ul className="mt-3 max-h-[35vh] space-y-2 overflow-y-auto pr-1">
       {ids.map((id) => {
         const a = achievementOf(id)
         if (!a) return null
         const got = unlocked[id]
         return (
-          <li key={id} className={clsx('flex items-center gap-3 rounded-xl border px-3 py-2', got ? 'border-neon-gold/50 bg-neon-gold/5' : 'border-white/10')}>
+          <li key={id} role="button" tabIndex={0} onClick={() => setOpen(id)} className={clsx('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2', got ? 'border-neon-gold/50 bg-neon-gold/5' : 'border-white/10')}>
             <Medal id={id} size={36} locked={!got} />
             <div className="min-w-0 flex-1">
               <p className={clsx('text-sm font-semibold', got ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
@@ -130,5 +140,6 @@ function MedalList({ ids, unlocked }: { ids: string[]; unlocked: Record<string, 
         )
       })}
     </ul>
+    </>
   )
 }

@@ -11,6 +11,7 @@ import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
+import { MedalModal } from './MedalModal'
 import { Panel } from '../ui/Screen'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
@@ -319,6 +320,8 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
 /** Obiettivi: generali e per gioco, con il platino quando un gioco è completo */
 export function AchievementsSection({ unlocked }: { unlocked: Record<string, number> }) {
   const [open, setOpen] = useState<GameId | null>(null)
+  /** medaglia aperta nel pop-up */
+  const [medal, setMedal] = useState<string | null>(null)
   const plats = GAME_IDS.filter((g) => unlocked[PLATINUM[g].id]).length
   const got = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length
   const order = [...GAME_IDS].sort((a, b) => progress(b, unlocked) - progress(a, unlocked))
@@ -334,7 +337,7 @@ export function AchievementsSection({ unlocked }: { unlocked: Record<string, num
       {/* trofei di platino, in fila */}
       <div className="-mx-4 mb-4 flex gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-wrap lg:px-0">
         {GAME_IDS.map((g) => (
-          <button key={g} onClick={() => setOpen(g)} className="flex w-16 shrink-0 flex-col items-center gap-1">
+          <button key={g} onClick={() => setMedal(PLATINUM[g].id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
             <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
             <span className={clsx('w-full truncate text-center text-[10px]', unlocked[PLATINUM[g].id] ? 'text-neon-cyan' : 'text-muted')}>{short(g)}</span>
           </button>
@@ -379,14 +382,14 @@ export function AchievementsSection({ unlocked }: { unlocked: Record<string, num
                       {[...list, PLATINUM[g]].map((a, i) => {
                         const ok = !!unlocked[a.id]
                         return (
-                          <motion.div key={a.id} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', a.tier === 'platino' ? (ok ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-pink/20' : 'bg-night-950/60') : ok ? 'bg-neon-gold/10' : 'bg-night-950/50')}>
+                          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={clsx('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left', a.tier === 'platino' ? (ok ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-pink/20' : 'bg-night-950/60') : ok ? 'bg-neon-gold/10' : 'bg-night-950/50')}>
                             <Medal id={a.id} size={a.tier === 'platino' ? 52 : 44} locked={!ok} />
                             <div className="min-w-0 flex-1">
                               <p className={clsx('text-sm font-semibold', ok ? (a.tier === 'platino' ? 'text-neon-cyan' : 'text-neon-gold') : 'text-text')}>{a.title}</p>
                               <p className="text-xs text-muted">{a.text}</p>
                             </div>
                             {ok ? <span className="text-[10px] text-muted">{new Date(unlocked[a.id]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span> : <Lock size={14} className="shrink-0 text-muted" />}
-                          </motion.div>
+                          </motion.button>
                         )
                       })}
                     </div>
@@ -403,16 +406,17 @@ export function AchievementsSection({ unlocked }: { unlocked: Record<string, num
         {GENERAL_ACHIEVEMENTS.map((a, i) => {
           const ok = !!unlocked[a.id]
           return (
-            <motion.div key={a.id} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
+            <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
               <div className="flex items-center gap-2">
                 <Medal id={a.id} size={44} locked={!ok} />
                 <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
               </div>
               <p className="mt-1 text-xs text-muted">{a.text}</p>
-            </motion.div>
+            </motion.button>
           )
         })}
       </div>
+      <MedalModal id={medal} onClose={() => setMedal(null)} onPick={setMedal} unlocked={unlocked} />
     </>
   )
 }
