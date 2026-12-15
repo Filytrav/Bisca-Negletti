@@ -1,5 +1,23 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
-import { getAuth, onAuthStateChanged, signInAnonymously, GoogleAuthProvider, signInWithPopup, signInWithRedirect, linkWithPopup, type Auth, type User } from 'firebase/auth'
+import {
+  browserLocalPersistence,
+  browserSessionPersistence,
+  EmailAuthProvider,
+  getAuth,
+  linkWithCredential,
+  linkWithPopup,
+  onAuthStateChanged,
+  setPersistence,
+  signInAnonymously,
+  signInWithEmailAndPassword,
+  signInWithPopup,
+  signInWithRedirect,
+  signOut,
+  updateProfile,
+  GoogleAuthProvider,
+  type Auth,
+  type User,
+} from 'firebase/auth'
 import { getDatabase, type Database } from 'firebase/database'
 import { getFirestore, type Firestore } from 'firebase/firestore'
 
@@ -72,4 +90,89 @@ export async function signInWithGoogle() {
     }
     throw e
   }
+}
+
+/* ---------- Account Negletti: nick + password ----------
+ * Sotto c'è l'accesso email/password di Firebase con un'email inventata a partire dal nick
+ * (nessuna email vera, nessuna finestra o reindirizzamento: funziona anche con l'app installata su iPhone).
+ * Il nick è unico perché l'email lo è. */
+const ACCOUNT_DOMAIN = 'negletti.app'
+
+/** nick → parte prima della @ (minuscolo, senza accenti; i caratteri strani diventano codici) */
+export function nickKey(nick: string) {
+  const base = nick
+    .trim()
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+  return Array.from(base)
+    .map((ch) => (/[a-z0-9]/.test(ch) ? ch : ch === ' ' ? '_' : /[._-]/.test(ch) ? ch : `x${ch.codePointAt(0)!.toString(16)}`))
+    .join('')
+}
+export const accountEmail = (nick: string) => `${nickKey(nick)}@${ACCOUNT_DOMAIN}`
+export const isAccountUser = (u: User | null) => !!u?.email?.endsWith(`@${ACCOUNT_DOMAIN}`)
+
+export function validNick(nick: string): string | null {
+  const n = nick.trim()
+  if (n.length < 3) return 'Il nick deve avere almeno 3 caratteri'
+  if (n.length > 16) return 'Il nick può avere al massimo 16 caratteri'
+  return null
+}
+
+function authError(e: unknown): Error {
+  const code = (e as { code?: string }).code ?? ''
+  const msg: Record<string, string> = {
+    'auth/email-already-in-use': 'Questo nick è già preso',
+    'auth/credential-already-in-use': 'Questo nick è già preso',
+    'auth/invalid-credential': 'Nick o password sbagliati',
+    'auth/wrong-password': 'Nick o password sbagliati',
+    'auth/user-not-found': 'Nick o password sbagliati',
+    'auth/invalid-login-credentials': 'Nick o password sbagliati',
+    'auth/weak-password': 'La password deve avere almeno 6 caratteri',
+    'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto',
+    'auth/network-request-failed': 'Connessione assente',
+    'auth/operation-not-allowed': 'Gli account non sono ancora attivi (va acceso Email/Password in Firebase)',
+  }
+  return new Error(msg[code] ?? (e as Error).message ?? 'Errore')
+}
+
+/** Crea l'account. Se stai già giocando (profilo anonimo), i tuoi progressi passano all'account. */
+export async function registerAccount(nick: string, password: string, stay: boolean) {
+  const bad = validNick(nick)
+  if (bad) throw new Error(bad)
+  const a = getFbAuth()
+  try {
+    await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
+    await ensureUser()
+    const cred = EmailAuthProvider.credential(accountEmail(nick), password)
+    const u = a.currentUser?.isAnonymous ? (await linkWithCredential(a.currentUser, cred)).user : null
+    if (!u) throw Object.assign(new Error(), { code: 'auth/already-logged' })
+    await updateProfile(u, { displayName: nick.trim() })
+    userPromise = Promise.resolve(u)
+    return u
+  } catch (e) {
+    if ((e as { code?: string }).code === 'auth/already-logged') throw new Error('Esci prima dall\'account in uso')
+    throw authError(e)
+  }
+}
+
+/** Entra con nick e password (anche da un altro dispositivo). */
+export async function loginAccount(nick: string, password: string, stay: boolean) {
+  const a = getFbAuth()
+  try {
+    await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
+    const u = (await signInWithEmailAndPassword(a, accountEmail(nick), password)).user
+    userPromise = Promise.resolve(u)
+    return u
+  } catch (e) {
+    throw authError(e)
+  }
+}
+
+/** Esce dall'account e torna a un profilo anonimo nuovo. */
+export async function logout() {
+  const a = getFbAuth()
+  await signOut(a)
+  userPromise = null
+  return ensureUser()
 }

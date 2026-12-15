@@ -8,7 +8,7 @@ import type { MatchConfig } from '../play/useMatch'
 export default function Play() {
   const location = useLocation()
   const initial = location.state as MatchConfig | null
-  const [cfg, setCfg] = useState(initial)
+  const [cfg, setCfg] = useState(initial && { ...initial, saveable: true })
   if (!cfg) return <Navigate to="/" replace />
-  return <GameView cfg={cfg} onRematch={() => setCfg({ ...cfg, seed: randomSeed() })} />
+  return <GameView cfg={cfg} onRematch={() => setCfg({ ...cfg, resume: undefined, seed: randomSeed() })} />
 }

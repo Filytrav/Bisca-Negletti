@@ -1,0 +1,49 @@
+import type { MatchConfig } from '../play/useMatch'
+
+/** Partita contro i bot o "passa il telefono" lasciata a metà: si salva a ogni mossa e si riprende dalla Home. */
+export interface SavedGame {
+  cfg: MatchConfig
+  /** mosse giocate, in JSON */
+  moves: string[]
+  /** serie al meglio di N: vittorie e partita corrente */
+  series?: { wins: number[]; game: number }
+  t: number
+}
+
+const KEY = 'bisca-negletti:partita'
+/** dopo 7 giorni una partita lasciata lì non si propone più */
+const MAX_AGE = 7 * 86_400_000
+
+export function loadSaved(): SavedGame | null {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) ?? 'null') as SavedGame | null
+    if (!s || !s.cfg || !Array.isArray(s.moves) || Date.now() - s.t > MAX_AGE) return null
+    return s
+  } catch {
+    return null
+  }
+}
+
+export function saveGame(g: Omit<SavedGame, 't'>) {
+  try {
+    const prev = loadSaved()
+    // la serie la scrive GameView, le mosse useMatch: si tengono insieme
+    const series = g.series ?? (prev && prev.cfg.seed === g.cfg.seed ? prev.series : undefined)
+    localStorage.setItem(KEY, JSON.stringify({ ...g, series, t: Date.now() }))
+  } catch {
+    /* spazio pieno o modalità privata: pazienza */
+  }
+}
+
+export function saveSeries(seed: number, series: { wins: number[]; game: number }) {
+  const prev = loadSaved()
+  if (prev && prev.cfg.seed === seed) saveGame({ ...prev, series })
+}
+
+export function clearSaved() {
+  try {
+    localStorage.removeItem(KEY)
+  } catch {
+    /* niente */
+  }
+}

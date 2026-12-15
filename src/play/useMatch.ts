@@ -35,6 +35,10 @@ export interface MatchConfig {
   isHost?: boolean
   /** posto del giocatore su questo dispositivo (online e contro bot) */
   mySeat?: number
+  /** si salva a ogni mossa per poterla riprendere (partite contro i bot e passa il telefono) */
+  saveable?: boolean
+  /** partita ripresa: mosse già giocate (JSON) */
+  resume?: string[]
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -105,15 +109,31 @@ function postMs(game: GameId, state: unknown, move: unknown) {
 export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted = false) {
   const engine = ENGINES[cfg.game] as Engine<S, M>
   const create = useCallback(() => engine.create(cfg.seed, cfg.seats.length, cfg.opts), [engine, cfg.seed, cfg.seats.length, cfg.opts])
-  const [state, setState] = useState<S>(create)
+  // partita ripresa: si rigiocano subito le mosse salvate, senza animazioni
+  const [resumed] = useState(() => {
+    let s = create()
+    const hist: { player: number; move: M }[] = []
+    for (const j of cfg.resume ?? []) {
+      try {
+        const move = JSON.parse(j) as M
+        const player = engine.current(s)
+        s = engine.apply(s, move)
+        hist.push({ player, move })
+      } catch {
+        break
+      }
+    }
+    return { s, hist }
+  })
+  const [state, setState] = useState<S>(resumed.s)
   const [pending, setPending] = useState<{ move: M; player: number } | null>(null)
   const [queue, setQueue] = useState<M[]>([])
   const [locked, setLocked] = useState(false)
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
-  const [history, setHistory] = useState<{ player: number; move: M }[]>([])
+  const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
   const enqueuedRef = useRef(0)
-  const appliedRef = useRef(0)
+  const appliedRef = useRef(resumed.hist.length)
   const thinkingRef = useRef(false)
   const timers = useRef<number[]>([])
 
@@ -245,6 +265,16 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     later(() => setLocked(false), ms)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // salvataggio a ogni mossa; a partita finita la si toglie
+  useEffect(() => {
+    if (!cfg.saveable) return
+    import('../core/savedGame').then(({ saveGame, clearSaved }) => {
+      if (engine.isOver(state)) clearSaved()
+      else if (history.length) saveGame({ cfg: { ...cfg, resume: undefined }, moves: history.map((h) => JSON.stringify(h.move)) })
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [history.length, cfg.seed])
 
   const result: GameResult | null = useMemo(() => (engineOver ? engine.result(state) : null), [engineOver, engine, state])
 

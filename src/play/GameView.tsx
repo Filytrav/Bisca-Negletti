@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { loadSaved, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameResult } from '../core/engine'
 import { TableSpotlight, type SeriesInfo } from './common'
@@ -46,9 +47,10 @@ export function GameView(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
-  const [vs, setVs] = useState(props.nextLabel === undefined)
+  const resuming = !!props.cfg.resume
+  const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
-  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo'
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && !resuming
   const [tossing, setTossing] = useState(canToss)
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   const viewCfg = useMemo(
@@ -70,8 +72,14 @@ export function GameView(props: GameViewProps) {
   }, [])
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)
-  const [wins, setWins] = useState([0, 0])
-  const [game, setGame] = useState(1)
+  const saved = resuming ? loadSaved() : null
+  const [wins, setWins] = useState(saved?.series?.wins ?? [0, 0])
+  const [game, setGame] = useState(saved?.series?.game ?? 1)
+  // la serie si salva insieme alla partita
+  useEffect(() => {
+    if (props.cfg.saveable && bestOf > 1) saveSeries(props.cfg.seed, { wins, game })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wins, game])
   const counted = useRef<number | null>(null)
   const done = Math.max(...wins) >= target
 

@@ -3,7 +3,7 @@ import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { myAvatarId, useSettings } from '../core/settings'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
-import { ensureUser, getFbAuth, getFs } from './firebase'
+import { ensureUser, getFbAuth, getFs, isAccountUser } from './firebase'
 
 /**
  * Salvataggio online dei progressi.
@@ -24,10 +24,12 @@ export function deviceId() {
 
 const SYNCED = ['nickname', 'avatar', 'frame', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId'] as const
 
-export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null }>(() => ({ state: 'off', at: null, email: null }))
+export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null; /** nick dell'account Negletti, se collegato */ account: string | null }>(() => ({ state: 'off', at: null, email: null, account: null }))
 
 let uid: string | null = null
 let applyingRemote = false
+/** dopo un cambio di account le impostazioni online valgono più di quelle del dispositivo */
+let preferRemote = false
 
 async function pull() {
   if (!uid) return
@@ -38,10 +40,14 @@ async function pull() {
   applyingRemote = true
   useStats.setState({ remote })
   const rs = progress?.settings
-  if (rs && (rs.updatedAt ?? 0) > useSettings.getState().updatedAt) {
+  if (rs && (preferRemote || (rs.updatedAt ?? 0) > useSettings.getState().updatedAt)) {
     const patch = Object.fromEntries(SYNCED.filter((k) => k in rs).map((k) => [k, rs[k]]))
-    useSettings.setState({ ...patch, updatedAt: rs.updatedAt })
+    useSettings.setState({ ...patch, updatedAt: Math.max(rs.updatedAt ?? 0, useSettings.getState().updatedAt) })
   }
+  preferRemote = false
+  // con un account Negletti il nick è quello dell'account, sempre
+  const account = useSyncStatus.getState().account
+  if (account && useSettings.getState().nickname !== account) useSettings.setState({ nickname: account })
   applyingRemote = false
 }
 
@@ -82,8 +88,11 @@ export async function startSync() {
   // quando cambia account (es. accesso con Google) si riallinea tutto
   onAuthStateChanged(getFbAuth(), (u) => {
     if (!u || u.uid === uid) return
+    // passaggio a un account già esistente (altro dispositivo): valgono le sue impostazioni
+    if (uid !== null && !u.isAnonymous) preferRemote = true
     uid = u.uid
-    useSyncStatus.setState({ email: u.isAnonymous ? null : (u.email ?? 'Google') })
+    const account = isAccountUser(u) ? (u.displayName ?? u.email!.split('@')[0]) : null
+    useSyncStatus.setState({ email: u.isAnonymous || account ? null : (u.email ?? 'Google'), account })
     void syncNow()
   })
   // ogni modifica locale viene salvata dopo qualche secondo
@@ -98,4 +107,13 @@ export async function startSync() {
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) void syncNow()
   })
+}
+
+/** dopo aver creato l'account (stesso utente, solo collegato) si aggiorna lo stato e si salva subito */
+export async function refreshAccount() {
+  const u = getFbAuth().currentUser
+  const account = u && isAccountUser(u) ? (u.displayName ?? u.email!.split('@')[0]) : null
+  useSyncStatus.setState({ account, email: u && !u.isAnonymous && !account ? (u.email ?? 'Google') : null })
+  if (account) useSettings.setState({ nickname: account })
+  await syncNow()
 }

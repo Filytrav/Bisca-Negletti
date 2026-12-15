@@ -1,5 +1,6 @@
-import { motion, type Variants } from 'motion/react'
-import { BookOpen, Globe, KeyRound, Settings, Trophy, User } from 'lucide-react'
+import { clearSaved, loadSaved } from '../core/savedGame'
+import { AnimatePresence, motion, type Variants } from 'motion/react'
+import { BookOpen, Globe, KeyRound, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -57,6 +58,8 @@ export default function Home() {
         <QuickButton icon={<KeyRound size={22} />} title="Entra con codice" text="Hai un codice?" onClick={() => setJoin(true)} />
         <QuickButton icon={<Globe size={22} />} title="Stanze pubbliche" text="Chi cerca gente" onClick={() => setPub(true)} pink />
       </motion.div>
+
+      <ResumeBanner />
 
       <TournamentBanner />
 
@@ -391,6 +394,9 @@ function NicknameModal({ open, onClose }: { open: boolean; onClose: () => void }
         placeholder="Il tuo nick Discord"
         className="mt-2 h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-lg text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none"
       />
+      <Link to="/profilo" onClick={onClose} className="mt-3 inline-block text-sm text-neon-cyan underline-offset-2 hover:underline">
+        Hai già un account? Entra con nick e password
+      </Link>
     </Modal>
   )
 }
@@ -582,3 +588,42 @@ function NavalePreview() {
   )
 }
 
+
+/** partita lasciata a metà contro i bot o col telefono passato: si riprende da qui */
+function ResumeBanner() {
+  const navigate = useNavigate()
+  const [saved, setSaved] = useState(() => loadSaved())
+  if (!saved) return null
+  const g = saved.cfg.game
+  const others = saved.cfg.seats.filter((_, i) => i !== (saved.cfg.mySeat ?? 0)).map((x) => x.name)
+  const who = saved.cfg.mode === 'local' ? 'passa il telefono' : `contro ${others.join(', ')}`
+  const ago = Math.max(1, Math.round((Date.now() - saved.t) / 60_000))
+  return (
+    <AnimatePresence>
+      <motion.div className="neon-panel relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
+        <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
+        <div className="min-w-0 flex-1">
+          <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Partita in sospeso</p>
+          <p className="truncate font-display">{GAME_NAMES[g].classic}</p>
+          <p className="truncate text-xs text-muted">
+            {who} · {ago < 60 ? `${ago} min fa` : ago < 1440 ? `${Math.round(ago / 60)} h fa` : `${Math.round(ago / 1440)} g fa`}
+          </p>
+        </div>
+        <div className="flex shrink-0 flex-col gap-1.5">
+          <Button size="sm" icon={<Play size={14} />} onClick={() => navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })}>
+            Riprendi
+          </Button>
+          <button
+            className="text-xs text-muted underline-offset-2 hover:underline"
+            onClick={() => {
+              clearSaved()
+              setSaved(null)
+            }}
+          >
+            Lascia perdere
+          </button>
+        </div>
+      </motion.div>
+    </AnimatePresence>
+  )
+}
