@@ -1,12 +1,12 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
+import { Check, ChevronDown, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
 import { useStats, type Achievement } from '../core/stats'
-import { matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
+import { BONUS_TEXT, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { coverUrl, endUrl } from '../core/art'
@@ -123,9 +123,7 @@ export function TournamentBoard({ seq, results, players, viewer, onNext, onResta
         })}
       </ol>
 
-      <p className="mt-3 text-center text-[11px] text-muted">
-        Vittoria 3 punti · pareggio 1 · <Zap size={11} className="inline text-neon-gold" /> vittoria schiacciante +1
-      </p>
+      <BonusLegend seq={seq} current={next?.game ?? null} />
 
       <div className="mt-6 flex justify-center gap-3">
         {next && onNext && (
@@ -198,11 +196,50 @@ function Podium({ players, st, viewer }: { players: TourPlayer[]; st: ReturnType
   )
 }
 
+/** Legenda dei punti, uguale per tutti i giocatori: come si fanno i punti e cosa serve per il bonus in ogni gioco del torneo. */
+function BonusLegend({ seq, current }: { seq: TourMatch[]; current: TourMatch['game'] | null }) {
+  const [open, setOpen] = useState(true)
+  const games = [...new Set(seq.map((m) => m.game))]
+  return (
+    <section className="mt-5 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 p-3">
+      <button onClick={() => setOpen((o) => !o)} className="flex w-full items-center justify-between gap-2 text-left" aria-expanded={open}>
+        <span className="flex items-center gap-1.5 font-tech text-[11px] uppercase tracking-widest text-neon-gold">
+          <Zap size={13} /> Legenda punti
+        </span>
+        <ChevronDown size={16} className={clsx('text-neon-gold transition', open && 'rotate-180')} />
+      </button>
+      <div className="mt-2 flex flex-wrap gap-2 text-[11px]">
+        <span className="rounded-full border border-neon-cyan/40 px-2 py-0.5 text-neon-cyan">Vittoria 3</span>
+        <span className="rounded-full border border-white/20 px-2 py-0.5 text-muted">Pareggio 1</span>
+        <span className="rounded-full border border-neon-pink/40 px-2 py-0.5 text-neon-pink">Sconfitta 0</span>
+        <span className="rounded-full border border-neon-gold/60 px-2 py-0.5 text-neon-gold">Bonus +1 se vinci così ↓</span>
+      </div>
+      <AnimatePresence initial={false}>
+        {open && (
+          <motion.ul className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }}>
+            {games.map((g) => (
+              <li key={g} className={clsx('mt-2 flex items-center gap-3 rounded-xl px-2 py-1.5', g === current && 'bg-neon-pink/10 ring-1 ring-neon-pink/50')}>
+                <img src={coverUrl(g)} alt="" loading="lazy" className="h-7 w-9 shrink-0 rounded-md object-cover" />
+                <div className="min-w-0">
+                  <p className="text-xs font-semibold">{GAME_NAMES[g].classic}{g === current && <span className="ml-1.5 text-neon-pink">· prossima</span>}</p>
+                  <p className="flex items-center gap-1 text-[11px] text-muted">
+                    <Zap size={10} className="shrink-0 text-neon-gold" /> {BONUS_TEXT[g]}
+                  </p>
+                </div>
+              </li>
+            ))}
+          </motion.ul>
+        )}
+      </AnimatePresence>
+    </section>
+  )
+}
+
 /** Schermata di passaggio dal tabellone alla partita: copertina del gioco e numero della sfida. */
 export function MatchSplash({ index, total, game }: { index: number; total: number; game: TourMatch['game'] }) {
   const [show, setShow] = useState(true)
   useEffect(() => {
-    const t = setTimeout(() => setShow(false), 1500)
+    const t = setTimeout(() => setShow(false), 2200)
     return () => clearTimeout(t)
   }, [])
   return (
@@ -236,6 +273,9 @@ export function MatchSplash({ index, total, game }: { index: number; total: numb
               {GAME_NAMES[game].classic}
             </motion.h2>
             <motion.div className="mx-auto mt-4 h-0.5 w-40 bg-gradient-to-r from-transparent via-neon-pink to-transparent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.45, duration: 0.5 }} />
+            <motion.p className="mt-4 flex items-center justify-center gap-1.5 text-sm text-neon-gold" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
+              <Zap size={14} /> Bonus: {BONUS_TEXT[game]}
+            </motion.p>
           </div>
         </motion.div>
       )}
