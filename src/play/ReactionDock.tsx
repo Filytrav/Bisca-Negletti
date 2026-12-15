@@ -1,20 +1,137 @@
+import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { SmilePlus } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { MessageCircle, Send, SmilePlus } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
 import { STICKERS, stickerUrl } from '../core/art'
+import { sfx } from '../core/fx'
+import { sendReaction, subscribeReactions, type Reaction, type Room } from '../online/rooms'
 
 export const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
+
+/** frasi pronte della chat veloce */
+export const PHRASES = [
+  'Bel colpo! 👏',
+  'Sbrigati! ⏰',
+  'Ma come hai fatto?! 😱',
+  'Fortuna sfacciata 🍀',
+  'Questa la vinco io 😎',
+  'Che figuraccia 🙈',
+  'Ciao Negletti! 👋',
+  'Rivincita? 🔁',
+  'GG, bravi tutti 🤝',
+  'Non ci credo… 😤',
+  'Stai bluffando 🤨',
+  'Pensaci bene 🤔',
+]
+
+const MAX_TEXT = 80
 
 export function ReactionIcon({ r, size }: { r: string; size: number }) {
   if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
   return <span style={{ fontSize: size * 0.7 }}>{r}</span>
 }
+const isText = (e: string) => e.startsWith('t:')
 
-/** pulsante delle reazioni attaccato al tuo avatar sul tavolo (se non c'è, in basso al centro) */
-export function ReactionDock({ uid, open, setOpen, onSend }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void }) {
-  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+interface Msg extends Reaction {
+  key: number
+  name: string
+  at: { x: number; y: number } | null
+}
+
+/** Chat della stanza: sticker, frasi pronte e messaggi scritti. Escono dall'avatar di chi li manda. */
+export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: string | null }) {
+  const [open, setOpen] = useState(false)
+  const [bubbles, setBubbles] = useState<Msg[]>([])
+  const [log, setLog] = useState<Msg[]>([])
+  const [unread, setUnread] = useState(0)
+  const openRef = useRef(open)
+  openRef.current = open
+  const seatsRef = useRef(room.seats)
+  seatsRef.current = room.seats
+
+  useEffect(
+    () =>
+      subscribeReactions(code, (r, old) => {
+        const name = seatsRef.current.find((s) => s?.uid === r.uid)?.name ?? 'Negletto'
+        const key = Math.random()
+        const msg: Msg = { ...r, key, name, at: null }
+        if (isText(r.emoji)) {
+          setLog((l) => [...l.slice(-49), msg])
+          if (!old && r.uid !== uid && !openRef.current) setUnread((u) => u + 1)
+        }
+        if (old) return
+        // esce dall'avatar di chi l'ha mandata, se è sul tavolo
+        const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
+        const rect = el?.getBoundingClientRect()
+        msg.at = rect && rect.width > 0 ? { x: rect.left + Math.min(rect.width, 48) / 2, y: rect.top } : null
+        if (r.uid !== uid) sfx(isText(r.emoji) ? 'card' : 'move')
+        setBubbles((b) => [...b, msg])
+        setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), isText(r.emoji) ? 3600 : 2200)
+      }),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [code, uid],
+  )
   useEffect(() => {
-    let raf = 0
+    if (open) setUnread(0)
+  }, [open])
+
+  const placed = bubbles.filter((b) => b.at)
+  const loose = bubbles.filter((b) => !b.at)
+  return (
+    <>
+      <AnimatePresence>
+        {placed.map((b) => {
+          const right = b.at!.x > window.innerWidth / 2
+          return isText(b.emoji) ? (
+            <motion.div
+              key={b.key}
+              className="pointer-events-none fixed z-40 max-w-[min(70vw,260px)]"
+              style={{ top: b.at!.y - 8, ...(right ? { right: window.innerWidth - b.at!.x - 24 } : { left: b.at!.x - 24 }) }}
+              initial={{ y: 10, opacity: 0, scale: 0.6 }}
+              animate={{ y: -44, opacity: 1, scale: 1 }}
+              exit={{ y: -70, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+            >
+              <div className={clsx('relative rounded-2xl border border-neon-cyan/70 bg-night-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-neon-blue)]', right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{b.emoji.slice(2)}</div>
+            </motion.div>
+          ) : (
+            <motion.div
+              key={b.key}
+              className="pointer-events-none fixed z-40"
+              style={{ left: b.at!.x, top: b.at!.y, marginLeft: -36, marginTop: -60 }}
+              initial={{ y: 30, opacity: 0, scale: 0.3, rotate: -15 }}
+              animate={{ y: [30, -10, -20], opacity: [0, 1, 1], scale: [0.3, 1.25, 1], rotate: [-15, 8, 0] }}
+              exit={{ y: -70, opacity: 0, scale: 0.8 }}
+              transition={{ duration: 0.6 }}
+            >
+              <ReactionIcon r={b.emoji} size={72} />
+            </motion.div>
+          )
+        })}
+      </AnimatePresence>
+      <div className="pointer-events-none fixed right-3 top-20 z-40 flex max-w-[75vw] flex-col items-end gap-1.5">
+        <AnimatePresence>
+          {loose.map((b) => (
+            <motion.div key={b.key} className="flex items-center gap-2 rounded-2xl border border-neon-blue/40 bg-night-900/90 px-3 py-1.5 text-sm" initial={{ x: 40, opacity: 0, scale: 0.7 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
+              <span className="text-xs font-semibold text-neon-cyan">{b.name}</span>
+              {isText(b.emoji) ? <span>{b.emoji.slice(2)}</span> : <ReactionIcon r={b.emoji} size={44} />}
+            </motion.div>
+          ))}
+        </AnimatePresence>
+      </div>
+      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e)} log={log} unread={unread} myUid={uid} />
+    </>
+  )
+}
+
+/** pulsante della chat attaccato al tuo avatar sul tavolo (se non c'è, nell'angolo del tavolo o in basso) */
+export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null }) {
+  const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  const [tab, setTab] = useState<'sticker' | 'frasi' | 'chat'>('sticker')
+  const [text, setText] = useState('')
+  const logRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    let t = 0
     let last = ''
     const tick = () => {
       const tag = (uid && document.querySelector(`[data-player-tag][data-uid="${uid}"]`)) as HTMLElement | null
@@ -22,10 +139,10 @@ export function ReactionDock({ uid, open, setOpen, onSend }: { uid: string | nul
       let p: { x: number; y: number } | null = null
       if (tag && av) {
         const r = av.getBoundingClientRect()
-        const t = tag.getBoundingClientRect()
+        const tr = tag.getBoundingClientRect()
         if (r.width > 0) {
           // accanto al tuo avatar: a destra del nome, se non c'è spazio a sinistra
-          p = t.right + 64 < window.innerWidth ? { x: t.right + 30, y: r.top + r.height / 2 } : { x: Math.max(30, r.left - 30), y: r.top + r.height / 2 }
+          p = tr.right + 64 < window.innerWidth ? { x: tr.right + 30, y: r.top + r.height / 2 } : { x: Math.max(30, r.left - 30), y: r.top + r.height / 2 }
         }
       }
       if (!p) {
@@ -39,16 +156,34 @@ export function ReactionDock({ uid, open, setOpen, onSend }: { uid: string | nul
         last = k
         setPos(p)
       }
-      raf = window.setTimeout(tick, 300) as unknown as number
+      t = window.setTimeout(tick, 300)
     }
     tick()
-    return () => clearTimeout(raf)
+    return () => clearTimeout(t)
   }, [uid])
-  const W = 4 * 56
-  const x = pos ? pos.x : window.innerWidth / 2
+  useEffect(() => {
+    if (open && tab === 'chat') logRef.current?.scrollTo({ top: 1e6 })
+  }, [open, tab, log.length])
+  const send = (e: string) => {
+    onSend(e)
+    setOpen(false)
+  }
+  const submitText = () => {
+    const v = text.trim().slice(0, MAX_TEXT)
+    if (!v) return
+    onSend(`t:${v}`)
+    setText('')
+  }
+  const W = Math.min(300, window.innerWidth - 16)
+  const x = pos ? pos.x : window.innerWidth - 40
   const y = pos ? pos.y : window.innerHeight - 40
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, x - W / 2))
-  const above = y > 170
+  const above = y > window.innerHeight / 2
+  const tabs = [
+    ['sticker', 'Sticker'],
+    ['frasi', 'Frasi'],
+    ['chat', 'Chat'],
+  ] as const
   return (
     <>
       <AnimatePresence>
@@ -56,41 +191,81 @@ export function ReactionDock({ uid, open, setOpen, onSend }: { uid: string | nul
           <>
             <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.div
-              className="fixed z-50 grid grid-cols-4 gap-1 rounded-3xl border border-neon-pink/50 bg-night-900/95 p-2 shadow-[var(--shadow-neon-pink)] backdrop-blur"
-              style={{ left, width: W, ...(above ? { bottom: window.innerHeight - y + 30 } : { top: y + 30 }) }}
+              className="fixed z-50 rounded-3xl border border-neon-pink/50 bg-night-900/95 p-2 shadow-[var(--shadow-neon-pink)] backdrop-blur"
+              style={{ left, width: W, ...(above ? { bottom: Math.max(8, window.innerHeight - y + 30) } : { top: y + 30 }) }}
               initial={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
               transition={{ type: 'spring', stiffness: 400, damping: 26 }}
             >
-              {REACTIONS.map((e, i) => (
-                <motion.button
-                  key={e}
-                  initial={{ opacity: 0, scale: 0.4 }}
-                  animate={{ opacity: 1, scale: 1, transition: { delay: i * 0.025 } }}
-                  whileTap={{ scale: 0.85 }}
-                  onClick={() => {
-                    onSend(e)
-                    setOpen(false)
-                  }}
-                  className="flex items-center justify-center rounded-2xl p-1 hover:bg-white/10"
-                >
-                  <ReactionIcon r={e} size={44} />
-                </motion.button>
-              ))}
+              <div className="mb-2 flex gap-1 rounded-2xl bg-night-950/70 p-1">
+                {tabs.map(([k, l]) => (
+                  <button key={k} onClick={() => setTab(k)} className={clsx('relative flex-1 rounded-xl py-1.5 text-xs font-semibold transition', tab === k ? 'bg-neon-pink/25 text-neon-pink' : 'text-muted')}>
+                    {l}
+                    {k === 'chat' && unread > 0 && tab !== 'chat' && <span className="absolute right-1 top-0.5 h-2 w-2 rounded-full bg-neon-pink" />}
+                  </button>
+                ))}
+              </div>
+              {tab === 'sticker' && (
+                <div className="grid grid-cols-4 gap-1">
+                  {REACTIONS.map((e, i) => (
+                    <motion.button key={e} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, transition: { delay: i * 0.025 } }} whileTap={{ scale: 0.85 }} onClick={() => send(e)} className="flex items-center justify-center rounded-2xl p-1 hover:bg-white/10">
+                      <ReactionIcon r={e} size={48} />
+                    </motion.button>
+                  ))}
+                </div>
+              )}
+              {tab === 'frasi' && (
+                <div className="grid max-h-[46vh] grid-cols-2 gap-1.5 overflow-y-auto">
+                  {PHRASES.map((ph, i) => (
+                    <motion.button key={ph} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.02 } }} whileTap={{ scale: 0.92 }} onClick={() => send(`t:${ph}`)} className="rounded-xl border border-neon-blue/40 bg-night-950/60 px-2 py-2 text-left text-xs font-semibold leading-tight hover:border-neon-cyan">
+                      {ph}
+                    </motion.button>
+                  ))}
+                </div>
+              )}
+              {tab === 'chat' && (
+                <div>
+                  <div ref={logRef} className="mb-2 flex max-h-[38vh] min-h-24 flex-col gap-1.5 overflow-y-auto px-1">
+                    {log.length === 0 && <p className="py-6 text-center text-xs text-muted">Ancora nessun messaggio</p>}
+                    {log.map((m) => {
+                      const mine = m.uid === myUid
+                      return (
+                        <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-neon-pink/25' : 'self-start rounded-bl-sm bg-neon-blue/20')}>
+                          {!mine && <p className="text-[10px] font-semibold text-neon-cyan">{m.name}</p>}
+                          <p className="break-words">{m.emoji.slice(2)}</p>
+                        </div>
+                      )
+                    })}
+                  </div>
+                  <form
+                    className="flex gap-1.5"
+                    onSubmit={(e) => {
+                      e.preventDefault()
+                      submitText()
+                    }}
+                  >
+                    <input value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder="Scrivi ai Negletti…" className="h-10 min-w-0 flex-1 rounded-xl border border-neon-blue/50 bg-night-950/70 px-3 text-sm text-text focus:border-neon-cyan focus:outline-none" />
+                    <button type="submit" aria-label="Invia" className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-pink/80 text-white disabled:opacity-40" disabled={!text.trim()}>
+                      <Send size={16} />
+                    </button>
+                  </form>
+                </div>
+              )}
             </motion.div>
           </>
         )}
       </AnimatePresence>
       <motion.button
         onClick={() => setOpen(!open)}
-        aria-label="Reazioni"
+        aria-label="Chat e reazioni"
         className="fixed z-50 flex h-12 w-12 items-center justify-center rounded-full border-2 border-neon-pink bg-night-900/95 text-neon-pink shadow-[var(--shadow-neon-pink)]"
         style={{ left: x - 24, top: y - 24 }}
         animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: [1, 1.08, 1] }}
         transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 2.4 } }}
       >
-        <SmilePlus size={24} />
+        {unread > 0 ? <MessageCircle size={22} /> : <SmilePlus size={24} />}
+        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon-pink px-1 text-[11px] font-bold text-white">{unread}</span>}
       </motion.button>
     </>
   )

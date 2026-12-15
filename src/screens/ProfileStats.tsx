@@ -1,0 +1,294 @@
+import clsx from 'clsx'
+import { motion } from 'motion/react'
+import { Bot, Flame, Globe, Trophy } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { coverUrl } from '../core/art'
+import { GAME_NAMES } from '../core/brand'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { totalsOf, useStats, type GameStats, type HistoryEntry } from '../core/stats'
+import { getProfile, overall, type Profile } from '../online/profiles'
+import { Avatar } from '../ui/Avatar'
+import { Modal } from '../ui/Modal'
+import { Panel } from '../ui/Screen'
+
+const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
+const short = (g: GameId) => GAME_NAMES[g].classic
+
+/** anello con la percentuale di vittorie */
+export function WinRing({ pct, size = 64, stroke = 7, label = true }: { pct: number; size?: number; stroke?: number; label?: boolean }) {
+  const r = (size - stroke) / 2
+  const c = 2 * Math.PI * r
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <svg width={size} height={size} className="-rotate-90">
+        <circle cx={size / 2} cy={size / 2} r={r} stroke="rgb(255 255 255 / 0.1)" strokeWidth={stroke} fill="none" />
+        <motion.circle
+          cx={size / 2}
+          cy={size / 2}
+          r={r}
+          stroke="url(#ring-grad)"
+          strokeWidth={stroke}
+          strokeLinecap="round"
+          fill="none"
+          strokeDasharray={c}
+          initial={{ strokeDashoffset: c }}
+          animate={{ strokeDashoffset: c * (1 - pct / 100) }}
+          transition={{ duration: 1, ease: 'easeOut', delay: 0.15 }}
+          style={{ filter: 'drop-shadow(0 0 4px rgb(63 240 255 / 0.6))' }}
+        />
+        <defs>
+          <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stopColor="#3ff0ff" />
+            <stop offset="100%" stopColor="#ff2bd6" />
+          </linearGradient>
+        </defs>
+      </svg>
+      {label && <span className="absolute inset-0 flex items-center justify-center font-display tabular" style={{ fontSize: size * 0.24 }}>{pct}%</span>}
+    </div>
+  )
+}
+
+function when(t: number) {
+  const d = Date.now() - t
+  if (d < 60_000) return 'adesso'
+  if (d < 3_600_000) return `${Math.floor(d / 60_000)} min fa`
+  if (d < 86_400_000) return `${Math.floor(d / 3_600_000)} h fa`
+  if (d < 7 * 86_400_000) return `${Math.floor(d / 86_400_000)} g fa`
+  return new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
+}
+
+const OUT = { win: ['V', 'bg-neon-cyan/20 text-neon-cyan border-neon-cyan/60'], lose: ['S', 'bg-neon-pink/15 text-neon-pink border-neon-pink/50'], draw: ['P', 'bg-white/10 text-muted border-white/20'] } as const
+
+function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolean }) {
+  return (
+    <div className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+      <span className={clsx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-display text-sm', OUT[h.o][1])}>{OUT[h.o][0]}</span>
+      {showGame && <img src={coverUrl(h.g)} alt="" className="h-8 w-10 shrink-0 rounded-md object-cover" />}
+      <div className="min-w-0 flex-1">
+        {showGame && <p className="truncate text-sm font-semibold">{short(h.g)}</p>}
+        <p className="flex items-center gap-1 text-[11px] text-muted">
+          {h.online ? <><Globe size={11} /> online</> : h.bot ? <><Bot size={11} /> bot {h.bot}</> : 'in locale'}
+          <span>· {when(h.t)}</span>
+        </p>
+      </div>
+      {h.me !== undefined && (
+        <span className="tabular font-display text-sm">
+          <span className={h.o === 'win' ? 'text-neon-cyan' : 'text-text'}>{h.me}</span>
+          <span className="text-muted"> – </span>
+          <span className={h.o === 'lose' ? 'text-neon-pink' : 'text-text'}>{h.opp}</span>
+        </span>
+      )}
+    </div>
+  )
+}
+
+export function ProfileStats() {
+  const stats = useStats()
+  const all = totalsOf(stats)
+  const history = stats.history ?? []
+  const [open, setOpen] = useState<GameId | null>(null)
+  const games = GAME_IDS.map((g) => ({ g, st: all.games[g] }))
+  const played = games.reduce((t, x) => t + x.st.played, 0)
+  const won = games.reduce((t, x) => t + x.st.won, 0)
+  const best = Math.max(0, ...games.map((x) => x.st.bestStreak))
+  const fav = games.filter((x) => x.st.played).sort((a, b) => b.st.played - a.st.played)[0]
+  const sorted = [...games].sort((a, b) => b.st.played - a.st.played || (b.st.last ?? 0) - (a.st.last ?? 0))
+
+  return (
+    <>
+      <Panel pink className="!p-4">
+        <div className="flex items-center gap-4">
+          <WinRing pct={pctOf(won, played)} size={92} stroke={9} />
+          <div className="grid flex-1 grid-cols-3 gap-2 text-center">
+            {[
+              ['Partite', played, 'text-neon-cyan'],
+              ['Vinte', won, 'text-neon-pink'],
+              ['Tornei', all.tournamentsWon ?? 0, 'text-neon-gold'],
+            ].map(([k, v, c]) => (
+              <div key={k as string} className="rounded-xl bg-night-950/50 py-2">
+                <p className={clsx('tabular font-display text-2xl', c)}>{v}</p>
+                <p className="text-[10px] text-muted">{k}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+        <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
+          <div className="flex items-center gap-2 rounded-xl bg-night-950/50 px-3 py-2">
+            <Flame size={18} className="text-neon-gold" />
+            <div>
+              <p className="font-display">{all.streak} <span className="text-xs text-muted">di fila ora</span></p>
+              <p className="text-[11px] text-muted">record {best}</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-2 rounded-xl bg-night-950/50 px-3 py-2">
+            {fav ? <img src={coverUrl(fav.g)} alt="" className="h-8 w-10 rounded-md object-cover" /> : <Trophy size={18} className="text-muted" />}
+            <div className="min-w-0">
+              <p className="truncate font-display">{fav ? short(fav.g) : '—'}</p>
+              <p className="text-[11px] text-muted">gioco preferito</p>
+            </div>
+          </div>
+        </div>
+      </Panel>
+
+      <h3 className="mb-2 mt-6 font-display text-lg">Per gioco</h3>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+        {sorted.map(({ g, st }, i) => (
+          <motion.button
+            key={g}
+            onClick={() => setOpen(g)}
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: i * 0.03 }}
+            whileTap={{ scale: 0.96 }}
+            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left', st.played ? 'border-neon-blue/50' : 'border-white/10 opacity-60')}
+          >
+            <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+            <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/80 to-night-950/30" />
+            <div className="relative flex items-center gap-2">
+              <WinRing pct={pctOf(st.won, st.played)} size={44} stroke={5} />
+              <div className="min-w-0">
+                <p className="truncate font-display text-sm">{short(g)}</p>
+                <p className="text-[11px] text-muted">{st.played ? `${st.won} vinte su ${st.played}` : 'mai giocato'}</p>
+              </div>
+            </div>
+          </motion.button>
+        ))}
+      </div>
+
+      <h3 className="mb-2 mt-6 font-display text-lg">Ultime partite</h3>
+      {history.length === 0 ? (
+        <p className="rounded-xl bg-night-950/40 p-4 text-center text-sm text-muted">Le partite che giochi da qui compariranno in questa lista.</p>
+      ) : (
+        <div className="space-y-2">
+          {history.slice(0, 10).map((h, i) => <HistoryRow key={`${h.t}-${i}`} h={h} />)}
+        </div>
+      )}
+
+      <GameStatsModal game={open} st={open ? all.games[open] : null} history={history} extra={all} onClose={() => setOpen(null)} />
+    </>
+  )
+}
+
+function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | null; st: GameStats | null; history: HistoryEntry[]; extra: ReturnType<typeof totalsOf>; onClose: () => void }) {
+  if (!game || !st) return <Modal open={false} onClose={onClose} title=""><div /></Modal>
+  const lost = st.lost ?? Math.max(0, st.played - st.won - (st.draws ?? 0))
+  const draws = st.draws ?? 0
+  const mine = history.filter((h) => h.g === game)
+  const bar = (n: number, c: string) => <motion.div className={clsx('h-full', c)} initial={{ width: 0 }} animate={{ width: `${st.played ? (n / st.played) * 100 : 0}%` }} transition={{ duration: 0.8, delay: 0.2 }} />
+  const pair = (p?: [number, number]) => (p && p[0] ? `${p[1]}/${p[0]} · ${pctOf(p[1], p[0])}%` : '—')
+  const records: [string, string | number][] =
+    game === 'scopa' ? [['Scope totali', extra.totalScope], ['Settebelli', extra.totalSettebelli], ['Presa record', `${extra.bestCapture} carte`]] : []
+  const best = mine.filter((h) => h.o === 'win' && h.me !== undefined).sort((a, b) => b.me! - b.opp! - (a.me! - a.opp!))[0]
+  return (
+    <Modal open onClose={onClose} title={GAME_NAMES[game].name}>
+      <div className="relative -mx-1 mb-4 overflow-hidden rounded-2xl">
+        <img src={coverUrl(game)} alt="" className="h-28 w-full object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-night-900 to-transparent" />
+      </div>
+      <div className="flex items-center gap-4">
+        <WinRing pct={pctOf(st.won, st.played)} size={84} stroke={8} />
+        <div className="flex-1 space-y-1.5 text-sm">
+          <div className="flex h-3 overflow-hidden rounded-full bg-white/10">
+            {bar(st.won, 'bg-neon-cyan')}
+            {bar(draws, 'bg-white/40')}
+            {bar(lost, 'bg-neon-pink')}
+          </div>
+          <p className="flex justify-between text-xs">
+            <span className="text-neon-cyan">{st.won} vinte</span>
+            {draws > 0 && <span className="text-muted">{draws} pari</span>}
+            <span className="text-neon-pink">{lost} perse</span>
+          </p>
+          <p className="text-xs text-muted">
+            Serie: <b className="text-text">{st.streak}</b> ora · record <b className="text-neon-gold">{st.bestStreak}</b>
+          </p>
+        </div>
+      </div>
+      <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
+        {(['facile', 'medio', 'difficile'] as const).map((l) => (
+          <div key={l} className="flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+            <span className="flex items-center gap-1 text-muted"><Bot size={12} /> Bot {l}</span>
+            <span className="tabular font-semibold">{pair(st.bots?.[l])}</span>
+          </div>
+        ))}
+        <div className="flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+          <span className="flex items-center gap-1 text-muted"><Globe size={12} /> Online</span>
+          <span className="tabular font-semibold">{pair(st.online)}</span>
+        </div>
+      </div>
+      {(records.length > 0 || best) && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {records.map(([k, v]) => (
+            <span key={k} className="rounded-full border border-neon-gold/40 bg-neon-gold/10 px-3 py-1 text-xs">{k}: <b>{v}</b></span>
+          ))}
+          {best && <span className="rounded-full border border-neon-gold/40 bg-neon-gold/10 px-3 py-1 text-xs">Vittoria più larga: <b>{best.me}–{best.opp}</b></span>}
+        </div>
+      )}
+      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Ultime partite</p>
+      {mine.length ? (
+        <div className="max-h-56 space-y-1.5 overflow-y-auto">{mine.slice(0, 15).map((h, i) => <HistoryRow key={`${h.t}-${i}`} h={h} showGame={false} />)}</div>
+      ) : (
+        <p className="text-sm text-muted">{st.played ? 'Le partite giocate prima di questo aggiornamento non hanno la cronologia.' : 'Non ci hai ancora giocato.'}</p>
+      )}
+    </Modal>
+  )
+}
+
+/** Profilo di un altro Negletto (dati online): statistiche per gioco, ELO e scontri diretti con te. */
+export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; me: string | null; onClose: () => void }) {
+  const [p, setP] = useState<Profile | null | undefined>(undefined)
+  useEffect(() => {
+    if (!uid) return
+    setP(undefined)
+    getProfile(uid).then(setP).catch(() => setP(null))
+  }, [uid])
+  if (!uid) return <Modal open={false} onClose={onClose} title=""><div /></Modal>
+  const o = p ? overall(p) : null
+  const h2h = p && me ? p.h2h?.[me] : undefined
+  const list = p ? GAME_IDS.filter((g) => p.played[g] > 0).sort((a, b) => p.played[b] - p.played[a]) : []
+  return (
+    <Modal open onClose={onClose} title={p?.name ?? 'Profilo'}>
+      {p === undefined && <p className="py-6 text-center text-muted">Carico…</p>}
+      {p === null && <p className="py-6 text-center text-muted">Profilo non disponibile.</p>}
+      {p && o && (
+        <>
+          <div className="flex items-center gap-4">
+            <Avatar name={p.name} avatar={p.avatar} size={72} />
+            <div className="min-w-0 flex-1">
+              <p className="truncate font-display text-xl">{p.name}</p>
+              {p.crew && <p className="font-tech text-xs tracking-widest text-neon-cyan">CREW {p.crew}</p>}
+              <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'}</p>
+            </div>
+            <WinRing pct={pctOf(o.won, o.played)} size={64} stroke={6} />
+          </div>
+          {uid !== me && (
+            <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-4 py-3 text-center">
+              <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Tu contro {p.name}</p>
+              {h2h ? (
+                <p className="font-display text-3xl">
+                  {/* h2h è dal suo punto di vista: le sue vittorie sono le tue sconfitte */}
+                  <span className="text-neon-cyan">{h2h.l}</span> – <span className="text-neon-pink">{h2h.w}</span>
+                </p>
+              ) : (
+                <p className="text-sm text-muted">Non vi siete ancora sfidati online.</p>
+              )}
+            </div>
+          )}
+          <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Giochi</p>
+          {list.length === 0 && <p className="text-sm text-muted">Nessuna partita online.</p>}
+          <div className="max-h-72 space-y-1.5 overflow-y-auto">
+            {list.map((g) => (
+              <div key={g} className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+                <img src={coverUrl(g)} alt="" className="h-8 w-10 rounded-md object-cover" />
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-sm font-semibold">{short(g)}</p>
+                  <p className="text-[11px] text-muted">{p.won[g]}/{p.played[g]} vinte · {pctOf(p.won[g], p.played[g])}%</p>
+                </div>
+                <span className="tabular font-display text-sm text-neon-cyan">{p.elo[g]}</span>
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+    </Modal>
+  )
+}

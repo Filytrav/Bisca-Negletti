@@ -17,6 +17,11 @@
             ".write": "auth != null && auth.uid === $uid"
           }
         },
+        "rematchVotes": {
+          "$uid": {
+            ".write": "auth != null && auth.uid === $uid"
+          }
+        },
         "reactions": {
           "$r": {
             ".write": "auth != null && !data.exists() && newData.child('uid').val() === auth.uid"

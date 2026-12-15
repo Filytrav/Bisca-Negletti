@@ -14,6 +14,18 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import type { Seat } from './useMatch'
+import { create } from 'zustand'
+
+/** Partita online: rivincita veloce e vittorie della stanza (li imposta la stanza, li mostra il riepilogo). */
+export interface OnlineEnd {
+  /** giocatori umani con il loro stato "pronto" */
+  ready: { name: string; avatar?: string; ok: boolean; me: boolean }[]
+  mine: boolean
+  onVote: (on: boolean) => void
+  /** vittorie nella stanza, per giocatore */
+  tally: { name: string; wins: number; me: boolean }[]
+}
+export const useOnlineEnd = create<{ end: OnlineEnd | null; set: (e: OnlineEnd | null) => void }>((set) => ({ end: null, set: (end) => set({ end }) }))
 
 /* ---------------- Reazioni degli avatar ---------------- */
 
@@ -229,6 +241,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     return () => clearTimeout(t)
   }, [wanted, delay])
   const open = wanted && ready
+  const online = useOnlineEnd((x) => x.end)
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
@@ -240,7 +253,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (!open || !info || recorded.current === info) return
     recorded.current = info
-    setEarned(record({ ...info.summary, outcome: outcome! }))
+    const sc = info.result.teamScores
+    setEarned(record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) }))
     if (outcome === 'win') {
       sfx('win')
       victoryConfetti()
@@ -332,8 +346,43 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             <div className="mt-6 flex justify-center gap-3">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
-              {onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>}
+              {online && !rematchLabel ? (
+                <Button variant={online.mine ? 'ghost' : undefined} icon={<RotateCcw size={18} />} onClick={() => online.onVote(!online.mine)}>
+                  {online.mine ? 'Annulla' : 'Rivincita'}
+                </Button>
+              ) : (
+                onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>
+              )}
             </div>
+            {online && !rematchLabel && (
+              <div className="mt-4">
+                <p className="mb-2 text-xs text-muted">
+                  {online.ready.every((r) => r.ok) ? 'Tutti pronti, si riparte!' : `Pronti per la rivincita: ${online.ready.filter((r) => r.ok).length}/${online.ready.length}`}
+                </p>
+                <div className="flex flex-wrap justify-center gap-3">
+                  {online.ready.map((r, i) => (
+                    <motion.div key={i} className="flex flex-col items-center gap-1" animate={r.ok ? { y: [0, -6, 0] } : { y: 0 }} transition={{ duration: 0.4 }}>
+                      <div className={clsx('rounded-full transition', r.ok ? 'ring-2 ring-neon-cyan ring-offset-2 ring-offset-night-900' : 'opacity-50 grayscale')}>
+                        <Avatar name={r.name} avatar={r.avatar} size={36} />
+                      </div>
+                      <span className={clsx('max-w-16 truncate text-[10px]', r.ok ? 'text-neon-cyan' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
+                    </motion.div>
+                  ))}
+                </div>
+                {online.tally.some((t) => t.wins > 0) && (
+                  <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2">
+                    <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Vittorie in questa stanza</p>
+                    <div className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
+                      {online.tally.map((t, i) => (
+                        <span key={i} className={t.me ? 'text-neon-cyan' : 'text-text'}>
+                          {t.name} <b className="font-display">{t.wins}</b>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

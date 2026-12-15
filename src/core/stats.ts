@@ -34,6 +34,26 @@ export interface GameStats {
   won: number
   streak: number
   bestStreak: number
+  lost?: number
+  draws?: number
+  /** online: [giocate, vinte] */
+  online?: [number, number]
+  /** contro i bot per livello: [giocate, vinte] */
+  bots?: Partial<Record<'facile' | 'medio' | 'difficile', [number, number]>>
+  /** ultima partita (ms) */
+  last?: number
+}
+
+/** una riga della cronologia (solo su questo dispositivo) */
+export interface HistoryEntry {
+  g: GameId
+  o: 'win' | 'lose' | 'draw'
+  t: number
+  online?: boolean
+  bot?: 'facile' | 'medio' | 'difficile'
+  /** punti miei e migliore avversario */
+  me?: number
+  opp?: number
 }
 
 export interface MatchSummary {
@@ -56,6 +76,9 @@ export interface MatchSummary {
   caught?: number
   /** bluff passati lisci alle Carte bugiarde */
   bluffs?: number
+  /** punteggio finale: mio e del miglior avversario */
+  myScore?: number
+  oppScore?: number
 }
 
 /** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
@@ -72,6 +95,7 @@ export interface StatsSnapshot {
 interface StatsState extends StatsSnapshot {
   /** statistiche degli altri dispositivi dello stesso account, per id dispositivo */
   remote: Record<string, StatsSnapshot>
+  history: HistoryEntry[]
   record: (m: MatchSummary) => Achievement[]
   /** fine torneo: restituisce gli obiettivi sbloccati */
   recordTournament: (won: boolean) => Achievement[]
@@ -94,7 +118,19 @@ export function totalsOf(s: StatsState): StatsSnapshot {
   const games = Object.fromEntries(
     GAME_IDS.map((g) => {
       const list = all.map((x) => x.games?.[g] ?? empty())
-      return [g, { played: sum(list.map((x) => x.played)), won: sum(list.map((x) => x.won)), streak: s.games[g]?.streak ?? 0, bestStreak: Math.max(...list.map((x) => x.bestStreak)) }]
+      const pair = (f: (x: GameStats) => [number, number] | undefined): [number, number] => [sum(list.map((x) => f(x)?.[0] ?? 0)), sum(list.map((x) => f(x)?.[1] ?? 0))]
+      const st: GameStats = {
+        played: sum(list.map((x) => x.played)),
+        won: sum(list.map((x) => x.won)),
+        streak: s.games[g]?.streak ?? 0,
+        bestStreak: Math.max(...list.map((x) => x.bestStreak)),
+        lost: sum(list.map((x) => x.lost ?? 0)),
+        draws: sum(list.map((x) => x.draws ?? 0)),
+        online: pair((x) => x.online),
+        bots: { facile: pair((x) => x.bots?.facile), medio: pair((x) => x.bots?.medio), difficile: pair((x) => x.bots?.difficile) },
+        last: Math.max(0, ...list.map((x) => x.last ?? 0)),
+      }
+      return [g, st]
     }),
   ) as Record<GameId, GameStats>
   return {
@@ -121,6 +157,7 @@ export const useStats = create<StatsState>()(
       bestCapture: 0,
       unlocked: {},
       remote: {},
+      history: [],
       tournamentsWon: 0,
       recordTournament(won) {
         if (!won) return []
@@ -135,6 +172,12 @@ export const useStats = create<StatsState>()(
         const win = m.outcome === 'win'
         g.played++
         if (win) g.won++
+        if (m.outcome === 'lose') g.lost = (g.lost ?? 0) + 1
+        if (m.outcome === 'draw') g.draws = (g.draws ?? 0) + 1
+        const bump = (p?: [number, number]): [number, number] => [(p?.[0] ?? 0) + 1, (p?.[1] ?? 0) + (win ? 1 : 0)]
+        if (m.online) g.online = bump(g.online)
+        if (m.vsBotLevel) g.bots = { ...g.bots, [m.vsBotLevel]: bump(g.bots?.[m.vsBotLevel]) }
+        g.last = Date.now()
         g.streak = win ? g.streak + 1 : 0
         g.bestStreak = Math.max(g.bestStreak, g.streak)
         const streak = win ? s.streak + 1 : 0
@@ -164,7 +207,9 @@ export const useStats = create<StatsState>()(
         check('faccia-bronzo', (m.bluffs ?? 0) >= 3)
 
         const now = Date.now()
+        const entry: HistoryEntry = { g: m.game, o: m.outcome, t: now, ...(m.online ? { online: true } : {}), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}) }
         set({
+          history: [entry, ...(s.history ?? [])].slice(0, 60),
           games: { ...s.games, [m.game]: g },
           streak,
           totalScope,

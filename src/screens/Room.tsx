@@ -9,7 +9,7 @@ import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { recordOnlineResult } from '../online/profiles'
-import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, saveTourResult, sendReaction, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeReactions, subscribeRoom, trackPresence, type Reaction, type Room as RoomT } from '../online/rooms'
+import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeRoom, trackPresence, type Room as RoomT } from '../online/rooms'
 import { toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
@@ -17,7 +17,8 @@ import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { ReactionDock, ReactionIcon } from '../play/ReactionDock'
+import { RoomChat } from '../play/ReactionDock'
+import { useOnlineEnd } from '../play/common'
 import { Panel, Screen } from '../ui/Screen'
 
 const BOT_REPLACE_MS = 60_000
@@ -83,7 +84,13 @@ export default function Room() {
   const mySeat = room.seats.findIndex((s) => s?.uid === uid)
   if (mySeat < 0) return <Message title="Non puoi entrare" text={error ?? 'La stanza è piena o la partita è già iniziata.'} />
 
-  if (room.status === 'lobby') return <Lobby room={room} uid={uid} />
+  if (room.status === 'lobby')
+    return (
+      <>
+        <Lobby room={room} uid={uid} />
+        <RoomChat code={room.code} room={room} uid={uid} />
+      </>
+    )
   return <OnlineMatch room={room} uid={uid} mySeat={mySeat} />
 }
 
@@ -276,6 +283,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     recordedSeed.current = room.seed
     // torneo: il risultato lo salva l'host, uguale per tutti
     if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result)).catch(console.error)
+    // vittorie della stanza: le conta l'host
+    if (isHost && !tour && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
     const n = room.n
     const opponents = room.seats
       .map((s, i) => ({ s, i }))
@@ -285,6 +294,28 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     const score = result.winners.length === 0 ? 0.5 : result.winners.includes(viewerTeam) ? 1 : 0
     recordOnlineResult(room.game, opponents, score).then(setElo).catch(console.error)
   }
+
+  // rivincita veloce: ognuno dice "pronto", quando ci sono tutti l'host fa ripartire
+  const humans = room.seats.flatMap((s) => (s?.kind === 'human' && s.uid && room.presence[s.uid] ? [s] : []))
+  const votes = room.rematchVotes ?? {}
+  const allReady = humans.length > 0 && humans.every((s) => votes[s.uid!])
+  const setEnd = useOnlineEnd((x) => x.set)
+  useEffect(() => {
+    if (tour) return setEnd(null)
+    setEnd({
+      ready: humans.map((s) => ({ name: s.name, avatar: s.avatar, ok: !!votes[s.uid!], me: s.uid === uid })),
+      mine: !!votes[uid],
+      onVote: (on) => voteRematch(room.code, on).catch(console.error),
+      tally: room.seats.map((s, i) => ({ name: s?.uid === uid ? 'Tu' : (s?.name ?? `Giocatore ${i + 1}`), wins: room.tally?.[i] ?? 0, me: s?.uid === uid })),
+    })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [JSON.stringify(votes), JSON.stringify(room.tally), JSON.stringify(humans.map((h) => h.uid)), tour, uid])
+  useEffect(() => () => setEnd(null), [setEnd])
+  useEffect(() => {
+    if (!isHost || tour || !allReady) return
+    const t = setTimeout(() => rematchRoom(room.code).catch(console.error), 900)
+    return () => clearTimeout(t)
+  }, [isHost, tour, allReady, room.code])
 
   // giocatori disconnessi: dopo 60 secondi l'host li sostituisce con un bot
   const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && !room.presence[s.uid] ? [i] : []))
@@ -321,7 +352,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
           viewer={mySeat}
           onNext={isHost && next < tour.seq.length ? () => startTourMatch(room.code, next, { ...tour.seq[next], opts: tour.seq[next].opts ?? {} }) : undefined}
         />
-        <Reactions code={room.code} room={room} uid={uid} />
+        <RoomChat code={room.code} room={room} uid={uid} />
       </>
     )
   }
@@ -339,60 +370,9 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         onRematch={isHost ? () => (tour ? showTourBoard(room.code) : rematchRoom(room.code)) : undefined}
       />
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} />}
-      <Reactions code={room.code} room={room} uid={uid} />
+      <RoomChat code={room.code} room={room} uid={uid} />
     </>
   )
 }
 
-function Reactions({ code, room, uid }: { code: string; room: RoomT; uid: string | null }) {
-  const [open, setOpen] = useState(false)
-  const [bubbles, setBubbles] = useState<(Reaction & { key: number; name: string; at: { x: number; y: number } | null })[]>([])
-  useEffect(
-    () =>
-      subscribeReactions(code, (r) => {
-        const name = room.seats.find((s) => s?.uid === r.uid)?.name ?? ''
-        const key = Math.random()
-        // la reazione esce dall'avatar di chi l'ha mandata, se è sul tavolo
-        const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
-        const rect = el?.getBoundingClientRect()
-        const at = rect ? { x: rect.left + Math.min(rect.width, 48) / 2, y: rect.top } : null
-        setBubbles((b) => [...b, { ...r, key, name, at }])
-        setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), 2200)
-      }),
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-    [code],
-  )
-  return (
-    <>
-      <AnimatePresence>
-        {bubbles
-          .filter((b) => b.at)
-          .map((b) => (
-            <motion.div
-              key={b.key}
-              className="pointer-events-none fixed z-40"
-              style={{ left: b.at!.x, top: b.at!.y, marginLeft: -36, marginTop: -60 }}
-              initial={{ y: 30, opacity: 0, scale: 0.3, rotate: -15 }}
-              animate={{ y: [30, -10, -20], opacity: [0, 1, 1], scale: [0.3, 1.25, 1], rotate: [-15, 8, 0] }}
-              exit={{ y: -70, opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.6 }}
-            >
-              <ReactionIcon r={b.emoji} size={72} />
-            </motion.div>
-          ))}
-      </AnimatePresence>
-      <div className="pointer-events-none fixed bottom-24 right-4 z-40 flex flex-col items-end gap-1">
-        <AnimatePresence>
-          {bubbles.filter((b) => !b.at).map((b) => (
-            <motion.div key={b.key} className="flex items-center gap-1 rounded-full bg-night-900/80 px-2 py-1 text-sm" initial={{ y: 30, opacity: 0, scale: 0.5 }} animate={{ y: -40, opacity: 1, scale: 1.2 }} exit={{ y: -90, opacity: 0 }} transition={{ duration: 1.1 }}>
-              <ReactionIcon r={b.emoji} size={64} />
-              <span className="text-xs text-muted">{b.name}</span>
-            </motion.div>
-          ))}
-        </AnimatePresence>
-      </div>
-      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e)} />
-    </>
-  )
-}
 

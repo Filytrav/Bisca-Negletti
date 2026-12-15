@@ -9,6 +9,7 @@ import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { allProfiles, crewMembers, getProfile, overall, topByElo, topThisWeek, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
+import { PlayerProfileModal } from './ProfileStats'
 
 type Tab = 'generale' | 'gioco' | 'settimana' | 'crew' | 'h2h'
 type GameFilter = GameId | 'tutti'
@@ -29,6 +30,7 @@ export default function Leaderboard() {
   const [me, setMe] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [crewGame, setCrewGame] = useState<GameFilter>('tutti')
+  const [peek, setPeek] = useState<string | null>(null)
 
   useEffect(() => {
     if (!firebaseEnabled) return
@@ -127,7 +129,7 @@ export default function Leaderboard() {
             )}
             <ol className="divide-y divide-white/10">
               {rows?.map((r, i) => (
-                <motion.li key={r.uid} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className={clsx('flex items-center gap-3 py-3', r.uid === me && 'rounded-xl bg-neon-blue/10 px-2')}>
+                <motion.li key={r.uid} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} onClick={() => setPeek(r.uid)} className={clsx('flex cursor-pointer items-center gap-3 py-3 transition hover:bg-white/5', r.uid === me && 'rounded-xl bg-neon-blue/10 px-2')}>
                   <span className="w-7 text-center font-display text-lg">
                     {i === 0 ? <Crown size={20} className="mx-auto text-neon-gold drop-shadow-[0_0_6px_#ffd166]" /> : i < 3 ? <Medal size={18} className="mx-auto text-neon-cyan" /> : <span className="text-muted">{i + 1}</span>}
                   </span>
@@ -141,6 +143,8 @@ export default function Leaderboard() {
               ))}
             </ol>
           </Panel>
+          <p className="mt-3 text-center text-xs text-muted">Tocca un giocatore per vedere il suo profilo</p>
+          <PlayerProfileModal uid={peek} me={me} onClose={() => setPeek(null)} />
         </>
       )}
     </Screen>

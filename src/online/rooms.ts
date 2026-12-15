@@ -1,4 +1,4 @@
-import { get, onDisconnect, onValue, push, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
+import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
@@ -26,6 +26,10 @@ export interface Room {
   moves: { m: string; by: string }[]
   presence: Record<string, boolean>
   rematch?: number
+  /** rivincita veloce: chi è pronto (uid → true) */
+  rematchVotes?: Record<string, boolean>
+  /** vittorie in questa stanza, per posto */
+  tally?: Record<number, number>
   /** torneo uno contro uno: scaletta, partita corrente, risultati (scritti dall'host) */
   tour?: RoomTour
   /** stanza visibile nell'elenco delle stanze pubbliche */
@@ -103,7 +107,14 @@ export async function joinRoom(code: string, name: string, avatar?: string): Pro
 export const setSeat = (code: string, i: number, seat: RoomSeat | null) => set(roomRef(code, `/seats/${i}`), seat)
 export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
-export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed() })
+export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed(), rematchVotes: null })
+/** rivincita veloce: dico che sono pronto (o ci ripenso) */
+export async function voteRematch(code: string, on: boolean) {
+  const user = await ensureUser()
+  await set(roomRef(code, `/rematchVotes/${user.uid}`), on ? true : null)
+}
+/** l'host conta le vittorie della stanza (posti dei vincitori) */
+export const addTally = (code: string, seats: number[]) => update(roomRef(code), Object.fromEntries(seats.map((i) => [`tally/${i}`, increment(1)])))
 /** Torneo: l'host salva il risultato della partita appena finita. */
 export const saveTourResult = (code: string, idx: number, r: TourResult) => set(roomRef(code, `/tour/results/${idx}`), r)
 /** Torneo: torna al tabellone (tutti lo vedono). */
@@ -150,12 +161,12 @@ export async function sendReaction(code: string, emoji: string) {
   await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: Date.now() })
 }
 
-export function subscribeReactions(code: string, cb: (r: Reaction) => void) {
-  const since = Date.now()
-  return onValue(roomRef(code, '/reactions'), (snap) => {
-    const all = Object.values((snap.val() ?? {}) as Record<string, Reaction>)
-    const last = all.at(-1)
-    if (last && last.t >= since) cb(last)
+/** reazioni e messaggi: gli ultimi 30 (old = arrivati prima di entrare) e poi quelli nuovi */
+export function subscribeReactions(code: string, cb: (r: Reaction, old: boolean) => void) {
+  const since = Date.now() - 1000
+  return onChildAdded(query(roomRef(code, '/reactions'), limitToLast(30)), (snap) => {
+    const r = snap.val() as Reaction
+    if (r?.emoji) cb(r, r.t < since)
   })
 }
 

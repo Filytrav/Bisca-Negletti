@@ -12,13 +12,12 @@ import { startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
-import { LocalStats } from './Leaderboard'
+import { ProfileStats } from './ProfileStats'
 
 export default function Profile() {
   const { nickname, set, avatar } = useSettings()
   const all = totalsOf(useStats())
   const unlocked = all.unlocked
-  const totals = { scope: all.totalScope, sette: all.totalSettebelli, capture: all.bestCapture }
   const [crew, setCrew] = useState('')
   const [google, setGoogle] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -78,21 +77,9 @@ export default function Profile() {
       </div>
 
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
-      <LocalStats />
-      <div className="mt-4 grid grid-cols-3 gap-3 text-center">
-        {[
-          ['Scope totali', totals.scope],
-          ['Settebelli', totals.sette],
-          ['Presa record', totals.capture],
-        ].map(([k, v]) => (
-          <Panel key={k as string} className="!p-3">
-            <p className="tabular font-display text-2xl text-neon-pink">{v}</p>
-            <p className="text-[11px] text-muted">{k}</p>
-          </Panel>
-        ))}
-      </div>
+      <ProfileStats />
 
-      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Obiettivi</h2>
+      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Obiettivi <span className="text-sm text-muted">{ACHIEVEMENTS.filter((a) => unlocked[a.id]).length}/{ACHIEVEMENTS.length}</span></h2>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {ACHIEVEMENTS.map((a, i) => {
           const got = !!unlocked[a.id]
