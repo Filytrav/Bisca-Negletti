@@ -1,6 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { X } from 'lucide-react'
 import { useEffect, useId } from 'react'
+import { createPortal } from 'react-dom'
 
 interface ModalProps {
   open: boolean
@@ -10,6 +11,7 @@ interface ModalProps {
   footer?: React.ReactNode
 }
 
+/** Finestra sopra a tutto. Sta in fondo alla pagina (portale): dentro un riquadro animato finirebbe sotto ai riquadri vicini. */
 export function Modal({ open, onClose, title, children, footer }: ModalProps) {
   const titleId = useId()
 
@@ -20,7 +22,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
     return () => window.removeEventListener('keydown', onKey)
   }, [open, onClose])
 
-  return (
+  return createPortal(
     <AnimatePresence>
       {open && (
         <motion.div
@@ -55,6 +57,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
           </motion.div>
         </motion.div>
       )}
-    </AnimatePresence>
+    </AnimatePresence>,
+    document.body,
   )
 }
