@@ -215,7 +215,7 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
   const bar = (n: number, c: string) => <motion.div className={clsx('h-full', c)} initial={{ width: 0 }} animate={{ width: `${st.played ? (n / st.played) * 100 : 0}%` }} transition={{ duration: 0.8, delay: 0.2 }} />
   const pair = (p?: [number, number]) => (p && p[0] ? `${p[1]}/${p[0]} · ${pctOf(p[1], p[0])}%` : '—')
   const records: [string, string | number][] =
-    game === 'scopa' ? [['Scope totali', extra.totalScope], ['Settebelli', extra.totalSettebelli], ['Presa record', `${extra.bestCapture} carte`]] : []
+    game === 'scopa' ? [['Scope totali', extra.totalScope], ['Settebelli', extra.totalSettebelli]] : game === 'dama' ? [['Presa record', `${extra.bestCapture} pezzi`]] : []
   const best = mine.filter((h) => h.o === 'win' && h.me !== undefined).sort((a, b) => b.me! - b.opp! - (a.me! - a.opp!))[0]
   return (
     <Modal open onClose={onClose} title={GAME_NAMES[game].name}>

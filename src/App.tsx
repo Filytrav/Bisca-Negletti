@@ -10,6 +10,7 @@ import { isXmas, giftWaiting } from './core/natale'
 import { totalsOf, useStats } from './core/stats'
 
 const Natale = lazy(() => import('./screens/Natale'))
+const MedalToast = lazy(() => import('./screens/MedalToast'))
 const NataleGate = lazy(() => import('./screens/NataleGate'))
 const GameSetup = lazy(() => import('./screens/GameSetup'))
 const Play = lazy(() => import('./screens/Play'))
@@ -84,6 +85,9 @@ export default function App() {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AnimatePresence>
+        </Suspense>
+        <Suspense fallback={null}>
+          <MedalToast />
         </Suspense>
         {xmas && (
           <Suspense fallback={null}>

@@ -213,6 +213,8 @@ interface StatsState extends StatsSnapshot {
   recordTournament: (won: boolean, trophy?: Trophy) => Achievement[]
   /** aggiunge una coppa/targa alla bacheca (una volta sola per id) */
   addTrophy: (t: Trophy) => void
+  /** assegna le medaglie raggiunte sommando i dispositivi; restituisce quelle nuove */
+  claimOwed: () => string[]
   /** segna sfide o regali di Natale; restituisce solo quelli nuovi */
   markXmas: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
@@ -288,6 +290,32 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
 /** quanto manca, da 0 a 1 */
 export const progressRatio = (p: Progress) => (p.lower ? (p.cur <= p.goal ? 1 : p.goal / p.cur || 0) : Math.min(1, p.cur / p.goal))
 
+
+/**
+ * Medaglie già raggiunte ma mai assegnate. Le vittorie si sommano tra i dispositivi, quindi la quindicesima
+ * può arrivare senza che nessun dispositivo, da solo, sia a 15. Usa gli stessi conti della barra del progresso:
+ * così una barra piena e una medaglia spenta non possono più stare insieme.
+ */
+export function owedMedals(t: StatsSnapshot): string[] {
+  const unlocked = { ...t.unlocked }
+  const out: string[] = []
+  const give = (id: string, ok: boolean) => {
+    if (!ok || unlocked[id]) return
+    unlocked[id] = 1
+    out.push(id)
+  }
+  const reached = (id: string) => {
+    const p = progressOf(id, { ...t, unlocked })
+    return !!p && progressRatio(p) >= 1
+  }
+  for (const a of ACHIEVEMENTS) if (a.kind !== 'platino' && !a.limited) give(a.id, reached(a.id))
+  for (const g of GAME_IDS) give(`${g}-prof`, (t.games[g]?.bots?.difficile?.[1] ?? 0) > 0)
+  give('prof', GAME_IDS.some((g) => unlocked[`${g}-prof`]))
+  give('online', GAME_IDS.some((g) => (t.games[g]?.online?.[1] ?? 0) > 0))
+  // i platini per ultimi: contano anche le medaglie appena date
+  for (const g of GAME_IDS) give(PLATINUM[g].id, reached(PLATINUM[g].id))
+  return out
+}
 
 /** Totali su tutti i dispositivi: partite e vittorie si sommano, i record prendono il massimo. */
 export function totalsOf(s: StatsState): StatsSnapshot {
@@ -393,6 +421,12 @@ export const useStats = create<StatsState>()(
         const king = t.natale && t.place === 1 && !totalsOf(s).unlocked['natale-re']
         set({ trophies: [...(s.trophies ?? []), t], ...(king ? { unlocked: { ...s.unlocked, 'natale-re': Date.now() } } : {}) })
       },
+      claimOwed() {
+        const s = get()
+        const ids = owedMedals(totalsOf(s))
+        if (ids.length) set({ unlocked: { ...s.unlocked, ...Object.fromEntries(ids.map((id) => [id, Date.now()])) } })
+        return ids
+      },
       markXmas(ids) {
         const s = get()
         const all = totalsOf(s)
@@ -437,7 +471,7 @@ export const useStats = create<StatsState>()(
         const streak = win ? s.streak + 1 : 0
         const totalScope = s.totalScope + (m.scope ?? 0)
         const totalSettebelli = s.totalSettebelli + (m.settebello ? 1 : 0)
-        const bestCapture = Math.max(s.bestCapture, m.bestCapture ?? 0)
+        const bestCapture = Math.max(s.bestCapture, m.powers ? 0 : (m.bestCapture ?? 0))
 
         // record personali (il meglio fatto in una partita)
         const records = { ...(s.records ?? {}) }
@@ -527,6 +561,8 @@ export const useStats = create<StatsState>()(
           records,
           powersUsed,
         })
+        // vittorie, settebelli, sfide del giorno… si contano su tutti i dispositivi
+        earned.push(...get().claimOwed())
         // Albero dei Negletti: la partita può valere per più sfide insieme
         if (isXmas()) {
           const before = !!totalsOf(get()).unlocked['natale-albero']
@@ -536,6 +572,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, claimOwed: _c, ...rest }) => rest },
   ),
 )

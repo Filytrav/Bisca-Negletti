@@ -2,7 +2,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { myAvatarId, useSettings } from '../core/settings'
-import { useSyncReady } from '../core/nataleUi'
+import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { ensureUser, getFbAuth, getFs, isAccountUser } from './firebase'
@@ -42,6 +42,8 @@ async function pull() {
   const remote = Object.fromEntries(Object.entries(progress?.devices ?? {}).filter(([id, d]) => id !== me && (d as { epoch?: string }).epoch === STATS_EPOCH))
   applyingRemote = true
   useStats.setState({ remote })
+  // con i progressi degli altri dispositivi una medaglia può essere già raggiunta
+  announceMedals(useStats.getState().claimOwed())
   const rs = progress?.settings
   if (rs && (preferRemote || (rs.updatedAt ?? 0) > useSettings.getState().updatedAt)) {
     const patch = Object.fromEntries(SYNCED.filter((k) => k in rs).map((k) => [k, rs[k]]))

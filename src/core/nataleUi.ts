@@ -4,6 +4,10 @@ import { create } from 'zustand'
 export const useXmasNews = create<{ news: string[] }>(() => ({ news: [] }))
 export const announceXmas = (ids: string[]) => ids.length && useXmasNews.setState((s) => ({ news: [...s.news, ...ids] }))
 
+/** Medaglie assegnate fuori da una partita (progressi sommati tra i dispositivi): le annuncia MedalToast. */
+export const useMedalNews = create<{ news: string[] }>(() => ({ news: [] }))
+export const announceMedals = (ids: string[]) => ids.length && useMedalNews.setState((s) => ({ news: [...s.news, ...ids] }))
+
 /** Il pacco del 25 dicembre: aperto dalla Home o dalla pagina di Natale. */
 export const useGift = create<{ open: boolean }>(() => ({ open: false }))
 
