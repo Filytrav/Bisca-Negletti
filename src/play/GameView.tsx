@@ -1,11 +1,12 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSaved, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
-import type { GameResult } from '../core/engine'
+import type { GameId, GameResult } from '../core/engine'
+import { POWER_CHARGE, POWER_RULES } from '../core/powers'
 import { TableSpotlight, type SeriesInfo } from './common'
 import type { MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
-import { AnimatePresence } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { VsIntro } from './VsIntro'
 import { ClutchLayer } from './Clutch'
 import { CoinToss } from './CoinToss'
@@ -120,6 +121,53 @@ export function GameView(props: GameViewProps) {
       <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
       <TableSpotlight />
       <ClutchLayer />
+      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' ? <PowersIntro game={props.cfg.game} /> : null}
     </Suspense>
+  )
+}
+
+const SEEN_KEY = 'bisca-negletti:poteri-visti'
+/** La prima partita coi poteri di un gioco: spiegazione veloce di energia e poteri (una volta per gioco). */
+function PowersIntro({ game }: { game: GameId }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return !(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]).includes(game)
+    } catch {
+      return false
+    }
+  })
+  const close = () => {
+    setOpen(false)
+    try {
+      const seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, game])]))
+    } catch {
+      /* ignora */
+    }
+  }
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-night-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="power-panel w-full max-w-md rounded-3xl p-5" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
+            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
+            <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
+            <p className="mt-2 text-sm text-muted">
+              Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 a ogni {game === 'briscola' ? 'presa' : 'tuo turno'} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              {(POWER_RULES[game] ?? []).map(([t, d]) => (
+                <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
+                  <b className="text-neon-cyan">{t}</b> <span className="text-muted">{d}</span>
+                </li>
+              ))}
+            </ul>
+            <button onClick={close} className="neon-btn mt-4 w-full rounded-2xl py-3 font-display text-lg">
+              Ho capito, si gioca!
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   )
 }

@@ -213,6 +213,8 @@ export interface PublicRoom {
   host: string
   hostName: string
   tour: boolean
+  /** Sala dei poteri */
+  poteri?: boolean
   t: number
 }
 
@@ -229,7 +231,7 @@ export async function setRoomPublic(room: Room, on: boolean) {
 export async function publishRoom(room: Room) {
   const user = await ensureUser()
   const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? 'Negletto'
-  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, t: Date.now() }
+  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, poteri: !!room.opts?.poteri, t: Date.now() }
   await set(pubRef(room.code), entry)
   onDisconnect(pubRef(room.code)).remove()
 }

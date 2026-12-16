@@ -720,7 +720,10 @@ function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => voi
             <motion.li key={r.code} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-center gap-3 rounded-2xl border border-neon-blue/30 bg-night-900/60 p-2">
               <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
-                <p className="truncate font-semibold">{r.tour ? 'Torneo dei Negletti' : GAME_NAMES[r.game].name}</p>
+                <p className="flex items-center gap-1.5 truncate font-semibold">
+                  {r.tour ? 'Torneo dei Negletti' : GAME_NAMES[r.game].name}
+                  {r.poteri && <span className="shrink-0 rounded-full bg-neon-gold px-1.5 py-0.5 font-tech text-[9px] font-bold text-night-950">⚡ POTERI</span>}
+                </p>
                 <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>
               </div>
               <Button size="sm" onClick={() => navigate(`/stanza/${r.code}`)}>Entra</Button>

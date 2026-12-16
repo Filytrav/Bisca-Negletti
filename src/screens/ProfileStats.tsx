@@ -14,6 +14,7 @@ import { Modal } from '../ui/Modal'
 import { MedalModal, MedalProgress } from './MedalModal'
 import { FriendButton } from './Friends'
 import { Panel } from '../ui/Screen'
+import { POWER_GAMES } from '../core/powers'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
 const short = (g: GameId) => GAME_NAMES[g].classic
@@ -86,6 +87,37 @@ function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolea
   )
 }
 
+/** Sala dei poteri: partite e vittorie coi poteri, tenute a parte dal gioco classico */
+function PowerStats({ all }: { all: StatsSnapshot }) {
+  const rows = POWER_GAMES.map((g) => ({ g, p: all.games[g]?.powers ?? [0, 0] })).filter((x) => x.p[0] > 0)
+  if (!rows.length && !all.powersUsed) return null
+  const played = rows.reduce((t, x) => t + x.p[0], 0)
+  const won = rows.reduce((t, x) => t + x.p[1], 0)
+  return (
+    <div className="power-panel mt-4 rounded-3xl p-4">
+      <div className="mb-2 flex items-end justify-between">
+        <h3 className="flex items-center gap-1.5 font-display text-lg text-neon-gold">⚡ Sala dei poteri</h3>
+        <p className="text-xs text-muted">
+          {won}/{played} vinte · {all.powersUsed ?? 0} poteri usati
+        </p>
+      </div>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+        {rows.map(({ g, p }) => (
+          <div key={g} className="flex items-center gap-2 rounded-xl bg-night-950/60 px-2 py-1.5">
+            <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold">{short(g)}</p>
+              <p className="text-[11px] text-muted">
+                {p[1]}/{p[0]} vinte · {pctOf(p[1], p[0])}%
+              </p>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export function ProfileStats() {
   const stats = useStats()
   const all = totalsOf(stats)
@@ -133,6 +165,8 @@ export function ProfileStats() {
           </div>
         </div>
       </Panel>
+
+      <PowerStats all={all} />
 
       <h3 className="mb-2 mt-6 font-display text-lg">Per gioco</h3>
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
