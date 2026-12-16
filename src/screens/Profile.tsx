@@ -123,7 +123,7 @@ export default function Profile() {
       <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
       <ProfileStats />
 
-      <AchievementsSection unlocked={unlocked} />
+      <AchievementsSection unlocked={unlocked} totals={all} />
     </Screen>
   )
 }

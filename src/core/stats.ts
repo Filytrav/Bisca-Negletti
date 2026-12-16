@@ -142,6 +142,8 @@ export interface StatsSnapshot {
   dailyWins?: number
   /** coppe e targhe di tornei ed eventi (bacheca trofei) */
   trophies?: Trophy[]
+  /** record personali per le medaglie da fare in una partita (id medaglia → miglior valore); 'streak' = serie più lunga */
+  records?: Record<string, number>
 }
 
 /** Una coppa (o targa) vinta in un torneo o in un evento. */
@@ -189,7 +191,59 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   tournamentsWon: s.tournamentsWon ?? 0,
   dailyWins: s.dailyWins ?? 0,
   trophies: s.trophies ?? [],
+  records: s.records ?? {},
 })
+
+/** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
+const LOWER_BETTER = new Set(['cappotto', 'forza4-lampo'])
+
+/** Avanzamento verso una medaglia: conteggio (9/15) o record personale (tuo record 2 su 3). */
+export interface Progress {
+  cur: number
+  goal: number
+  /** true: è il meglio fatto in una sola partita, non un totale */
+  record?: boolean
+  /** true: più basso è meglio (es. gettoni usati) */
+  lower?: boolean
+  unit?: string
+}
+
+export function progressOf(id: string, t: StatsSnapshot): Progress | null {
+  const r = t.records ?? {}
+  const rec = (goal: number, unit?: string): Progress | null => (r[id] === undefined ? { cur: 0, goal, record: true, unit, lower: LOWER_BETTER.has(id) } : { cur: r[id], goal, record: true, unit, lower: LOWER_BETTER.has(id) })
+  const wins = GAME_IDS.reduce((a, g) => a + (t.games[g]?.won ?? 0), 0)
+  const bestStreak = Math.max(r.streak ?? 0, ...GAME_IDS.map((g) => t.games[g]?.bestStreak ?? 0))
+  switch (id) {
+    case 'first-win': return { cur: Math.min(wins, 1), goal: 1 }
+    case 'streak-5': return { cur: bestStreak, goal: 5, record: true, unit: 'di fila' }
+    case 'streak-10': return { cur: bestStreak, goal: 10, record: true, unit: 'di fila' }
+    case 'sfida-1': return { cur: t.dailyWins ?? 0, goal: 1 }
+    case 'sfida-7': return { cur: t.dailyWins ?? 0, goal: 7 }
+    case 'torneo': return { cur: t.tournamentsWon ?? 0, goal: 1 }
+    case 'scopa-1': return { cur: t.totalScope ?? 0, goal: 1 }
+    case 'settebello': return { cur: t.totalSettebelli ?? 0, goal: 10 }
+    case 'presa-3': return { cur: t.bestCapture ?? 0, goal: 3, record: true, unit: 'pezzi' }
+    case 'scopa-3': return rec(3, 'scope')
+    case 'centoventi': return rec(90, 'punti')
+    case 'cappotto': return r[id] === undefined ? null : rec(0, 'punti concessi')
+    case 'dama-5': return rec(5, 'dame')
+    case 'napoli': return rec(9, 'punti')
+    case 'occhio-falco': return rec(3, 'bugiardi')
+    case 'faccia-bronzo': return rec(3, 'bluff')
+    case 'settemezzo-raddoppio': return rec(200, 'fiches')
+    case 'rubamazzo-gigante': return rec(26, 'carte')
+    case 'forza4-lampo': return r[id] === undefined ? null : rec(6, 'gettoni')
+  }
+  for (const g of GAME_IDS) {
+    if (id === `${g}-veterano`) return { cur: t.games[g]?.won ?? 0, goal: 15, unit: 'vittorie' }
+    if (id === `${g}-serie`) return { cur: t.games[g]?.bestStreak ?? 0, goal: 5, record: true, unit: 'di fila' }
+    if (id === `${g}-platino`) return { cur: GAME_ACHIEVEMENTS[g].filter((a) => t.unlocked[a.id]).length, goal: GAME_ACHIEVEMENTS[g].length, unit: 'medaglie' }
+  }
+  return null
+}
+
+/** quanto manca, da 0 a 1 */
+export const progressRatio = (p: Progress) => (p.lower ? (p.cur <= p.goal ? 1 : p.goal / p.cur || 0) : Math.min(1, p.cur / p.goal))
 
 
 /** Totali su tutti i dispositivi: partite e vittorie si sommano, i record prendono il massimo. */
@@ -227,7 +281,17 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     tournamentsWon: sum(all.map((x) => x.tournamentsWon ?? 0)),
     dailyWins: sum(all.map((x) => x.dailyWins ?? 0)),
     trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
+    records: mergeRecords(all.map((x) => x.records ?? {})),
   }
+}
+function mergeRecords(list: Record<string, number>[]) {
+  const out: Record<string, number> = {}
+  for (const r of list)
+    for (const [k, v] of Object.entries(r)) {
+      if (typeof v !== 'number') continue
+      out[k] = out[k] === undefined ? v : LOWER_BETTER.has(k) ? Math.min(out[k], v) : Math.max(out[k], v)
+    }
+  return out
 }
 const sum = (a: number[]) => a.reduce((t, v) => t + v, 0)
 
@@ -276,6 +340,26 @@ export const useStats = create<StatsState>()(
         const totalScope = s.totalScope + (m.scope ?? 0)
         const totalSettebelli = s.totalSettebelli + (m.settebello ? 1 : 0)
         const bestCapture = Math.max(s.bestCapture, m.bestCapture ?? 0)
+
+        // record personali (il meglio fatto in una partita)
+        const records = { ...(s.records ?? {}) }
+        const best = (id: string, v: number | undefined, when = true) => {
+          if (v === undefined || !when) return
+          const old = records[id]
+          if (old === undefined || (LOWER_BETTER.has(id) ? v < old : v > old)) records[id] = v
+        }
+        const sc0 = m.myScore
+        best('streak', streak)
+        best('scopa-3', m.scope)
+        best('centoventi', m.game === 'briscola' ? m.briscolaPoints : undefined)
+        best('cappotto', m.opponentPoints, win && m.game === 'briscola')
+        best('dama-5', m.kingsMade)
+        best('napoli', m.bestRound)
+        best('occhio-falco', m.caught)
+        best('faccia-bronzo', m.bluffs)
+        best('settemezzo-raddoppio', sc0, win && m.game === 'settemezzo')
+        best('rubamazzo-gigante', sc0, m.game === 'rubamazzo')
+        best('forza4-lampo', m.discsUsed, win && m.game === 'forza4')
 
         const earned: string[] = []
         const everywhere = totalsOf(s).unlocked
@@ -337,6 +421,7 @@ export const useStats = create<StatsState>()(
           totalSettebelli,
           bestCapture,
           unlocked: { ...s.unlocked, ...Object.fromEntries(earned.map((id) => [id, now])) },
+          records,
         })
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },

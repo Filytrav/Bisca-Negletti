@@ -3,7 +3,7 @@ import { Check, Lock } from 'lucide-react'
 import { createPortal } from 'react-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
-import { achievementOf, GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type Tier } from '../core/stats'
+import { achievementOf, GAME_ACHIEVEMENTS, PLATINUM, progressOf, progressRatio, totalsOf, useStats, type StatsSnapshot, type Tier } from '../core/stats'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
 import { Showcase } from '../ui/Showcase'
@@ -17,9 +17,38 @@ const day = (t: number) => (t > 1 ? new Date(t).toLocaleDateString('it-IT', { da
  * e (se è di un gioco) le altre medaglie dello stesso gioco, toccabili.
  * Si apre sopra a tutto (anche sopra il riepilogo di fine partita).
  */
-export function MedalModal({ id, onClose, onPick, unlocked }: { id: string | null; onClose: () => void; /** tocco su un'altra medaglia del gioco */ onPick?: (id: string) => void; /** medaglie di chi si guarda (default: le mie) */ unlocked?: Record<string, number> }) {
-  const mine = totalsOf(useStats()).unlocked ?? {}
+/** Testo dell'avanzamento: "9 su 15 vittorie", "tuo record: 2 scope". */
+export function progressText(id: string, t: StatsSnapshot, got: boolean) {
+  const p = progressOf(id, t)
+  if (!p) return null
+  const u = p.unit ? ` ${p.unit}` : ''
+  if (p.record) return p.cur === 0 && !p.lower ? (got ? null : 'Non ci sei ancora andato vicino') : `Tuo record: ${p.cur}${u}${got ? '' : p.lower ? ` (serve ${p.goal} o meno)` : ` su ${p.goal}`}`
+  return got ? null : `${Math.min(p.cur, p.goal)} su ${p.goal}${u}`
+}
+
+/** Barra di avanzamento verso una medaglia (vuota se è già tua o non ha un conteggio). */
+export function MedalProgress({ id, totals, got, className }: { id: string; totals: StatsSnapshot; got: boolean; className?: string }) {
+  const p = progressOf(id, totals)
+  const text = progressText(id, totals, got)
+  if (!p || !text) return null
+  const r = progressRatio(p)
+  return (
+    <div className={clsx('w-full', className)}>
+      {!got && (
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+          <div className="h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink" style={{ width: `${Math.max(3, r * 100)}%` }} />
+        </div>
+      )}
+      <p className="mt-1 text-[11px] text-muted">{text}</p>
+    </div>
+  )
+}
+
+export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: string | null; onClose: () => void; /** tocco su un'altra medaglia del gioco */ onPick?: (id: string) => void; /** medaglie di chi si guarda (default: le mie) */ unlocked?: Record<string, number>; /** statistiche di chi si guarda, per l'avanzamento (default: le mie) */ totals?: StatsSnapshot }) {
+  const myTotals = totalsOf(useStats())
+  const mine = myTotals.unlocked ?? {}
   const u = unlocked ?? mine
+  const t = totals ?? (unlocked ? null : myTotals)
   const a = id ? achievementOf(id) : null
   const got = a ? u[a.id] : undefined
   const tier = a?.tier ?? 'oro'
@@ -53,6 +82,7 @@ export function MedalModal({ id, onClose, onPick, unlocked }: { id: string | nul
             {got ? <Check size={16} /> : <Lock size={14} />}
             {got ? `Ottenuta${day(got) ? ` il ${day(got)}` : ''}` : 'Ancora da ottenere'}
           </p>
+          {t && <MedalProgress id={a.id} totals={t} got={!!got} className="mt-2 max-w-[16rem] text-center" />}
           {a.tier === 'platino' && a.game && <p className="mt-1 text-xs text-neon-pink">{got ? `Hai sbloccato la cornice ${GAME_NAMES[a.game].classic}: la trovi in Cornice.` : `Sblocca anche la cornice ${GAME_NAMES[a.game].classic}.`}</p>}
 
           {siblings.length > 0 && (

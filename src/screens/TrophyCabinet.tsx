@@ -64,7 +64,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
         ))}
       </div>
 
-      <MedalModal id={sel?.type === 'platino' ? PLATINUM[sel.game].id : null} onClose={() => setSel(null)} unlocked={t.unlocked} />
+      <MedalModal id={sel?.type === 'platino' ? PLATINUM[sel.game].id : null} onClose={() => setSel(null)} unlocked={t.unlocked} totals={t} />
       <Modal open={sel?.type === 'coppa'} onClose={() => setSel(null)} title={sel?.type === 'coppa' ? sel.t.name : ''}>
         {sel?.type === 'coppa' && (
           <div className="flex flex-col items-center text-center">

@@ -20,6 +20,9 @@ import { WelcomeModal } from './WelcomeModal'
 import { lazy, Suspense } from 'react'
 // il riquadro eventi si carica a parte (con Firebase), dopo che la Home è già pronta
 const EventsBanner = lazy(() => import('./Events').then((m) => ({ default: m.EventsBanner })))
+import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
+import { Medal } from '../play/common'
+import { MedalModal, MedalProgress } from './MedalModal'
 import { Screen } from '../ui/Screen'
 
 const GAMES: { id: GameId; players: string }[] = [
@@ -79,6 +82,8 @@ export default function Home() {
 
       <SerataBanner />
 
+      <NearMedals />
+
       <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
         {GAMES.map((g, i) => (
           <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
@@ -91,6 +96,36 @@ export default function Home() {
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
     </Screen>
+  )
+}
+
+/** Medaglie quasi tue: le 3 più vicine da sbloccare, con la barra. Tocco = pop-up della medaglia. */
+function NearMedals() {
+  const t = totalsOf(useStats())
+  const [open, setOpen] = useState<string | null>(null)
+  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id])
+    .map((a) => {
+      const p = progressOf(a.id, t)
+      return { a, r: p ? progressRatio(p) : 0 }
+    })
+    .filter((x) => x.r > 0 && x.r < 1)
+    .sort((x, y) => y.r - x.r)
+    .slice(0, 3)
+  if (!near.length) return null
+  return (
+    <motion.section aria-label="Medaglie quasi tue" className="mb-6" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
+      <p className="mb-2 font-tech text-[10px] uppercase tracking-widest text-muted">Quasi tue</p>
+      <div className="grid grid-cols-3 gap-2">
+        {near.map(({ a }) => (
+          <button key={a.id} onClick={() => setOpen(a.id)} className="neon-panel flex flex-col items-center gap-1 rounded-2xl p-2 text-center">
+            <Medal id={a.id} size={40} locked />
+            <p className="line-clamp-2 text-[11px] font-semibold leading-tight">{a.title}</p>
+            <MedalProgress id={a.id} totals={t} got={false} />
+          </button>
+        ))}
+      </div>
+      <MedalModal id={open} onClose={() => setOpen(null)} onPick={setOpen} />
+    </motion.section>
   )
 }
 

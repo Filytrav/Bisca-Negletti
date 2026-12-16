@@ -6,12 +6,12 @@ import { useEffect, useState } from 'react'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type GameStats, type HistoryEntry } from '../core/stats'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
-import { MedalModal } from './MedalModal'
+import { MedalModal, MedalProgress } from './MedalModal'
 import { Panel } from '../ui/Screen'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
@@ -318,7 +318,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
 }
 
 /** Obiettivi: generali e per gioco, con il platino quando un gioco è completo */
-export function AchievementsSection({ unlocked }: { unlocked: Record<string, number> }) {
+export function AchievementsSection({ unlocked, totals }: { unlocked: Record<string, number>; /** per le barre di avanzamento */ totals?: StatsSnapshot }) {
   const [open, setOpen] = useState<GameId | null>(null)
   /** medaglia aperta nel pop-up */
   const [medal, setMedal] = useState<string | null>(null)
@@ -387,6 +387,7 @@ export function AchievementsSection({ unlocked }: { unlocked: Record<string, num
                             <div className="min-w-0 flex-1">
                               <p className={clsx('text-sm font-semibold', ok ? (a.tier === 'platino' ? 'text-neon-cyan' : 'text-neon-gold') : 'text-text')}>{a.title}</p>
                               <p className="text-xs text-muted">{a.text}</p>
+                              {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1" />}
                             </div>
                             {ok ? <span className="text-[10px] text-muted">{new Date(unlocked[a.id]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span> : <Lock size={14} className="shrink-0 text-muted" />}
                           </motion.button>
@@ -412,11 +413,12 @@ export function AchievementsSection({ unlocked }: { unlocked: Record<string, num
                 <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
               </div>
               <p className="mt-1 text-xs text-muted">{a.text}</p>
+              {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1.5" />}
             </motion.button>
           )
         })}
       </div>
-      <MedalModal id={medal} onClose={() => setMedal(null)} onPick={setMedal} unlocked={unlocked} />
+      <MedalModal id={medal} onClose={() => setMedal(null)} onPick={setMedal} unlocked={unlocked} totals={totals} />
     </>
   )
 }

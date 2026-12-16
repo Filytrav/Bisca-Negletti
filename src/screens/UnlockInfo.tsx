@@ -122,7 +122,7 @@ function MedalList({ ids, unlocked }: { ids: string[]; unlocked: Record<string, 
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
-    <MedalModal id={open} onClose={() => setOpen(null)} onPick={setOpen} unlocked={unlocked} />
+    <MedalModal id={open} onClose={() => setOpen(null)} onPick={setOpen} />
     <ul className="mt-3 max-h-[35vh] space-y-2 overflow-y-auto pr-1">
       {ids.map((id) => {
         const a = achievementOf(id)
