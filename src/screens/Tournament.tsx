@@ -12,7 +12,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { coverUrl } from '../core/art'
 import { useTourCtx } from '../play/common'
-import { BONUS_TEXT, buildSequence, presetFits, PRESETS, toResult, TOUR_GAMES, TOUR_OPTS, TOUR_SIZES, tourGamesFor, type TourCounts, type TourGame, type TourMatch, type TourResult } from '../core/tournament'
+import { BONUS_TEXT, buildSequence, gameOfKey, isPowerKey, optsOfKey, presetFits, PRESETS, rematchSequence, toResult, TOUR_KEYS, TOUR_SIZES, totalMatches, tourGamesFor, type TourCounts, type TourKey, type TourMatch, type TourOpts, type TourResult } from '../core/tournament'
 import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { Seg } from './GameSetup'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
@@ -49,7 +49,7 @@ export default function TournamentSetup() {
   const [name, setName] = useState('')
   const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
   /** regole scelte per ogni gioco (partono da quelle da torneo) */
-  const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
+  const [gameOpts, setGameOpts] = useState<TourOpts>({})
   const tourName = name.trim() || 'Torneo dei Negletti'
   const [mode, setMode] = useState<Mode>('bot')
   /** quanti giocatori (2–4) */
@@ -59,14 +59,14 @@ export default function TournamentSetup() {
     // via i giochi che non si fanno in n; se non resta niente, la prima scaletta pronta che va bene
     setCounts((c) => {
       const ok = tourGamesFor(n)
-      const next = Object.fromEntries(TOUR_GAMES.map((g) => [g, ok.includes(g) ? c[g] : 0])) as TourCounts
-      return TOUR_GAMES.some((g) => next[g]) ? next : (PRESETS.find((p) => presetFits(p, n))?.counts ?? next)
+      const next = Object.fromEntries(TOUR_KEYS.map((g) => [g, ok.includes(gameOfKey(g)) ? c[g] : 0])) as TourCounts
+      return TOUR_KEYS.some((g) => next[g]) ? next : (PRESETS.find((p) => presetFits(p, n))?.counts ?? next)
     })
   }
   const [level, setLevel] = useState<BotLevel>('medio')
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
+  const total = totalMatches(counts)
 
   const start = async () => {
     setError(null)
@@ -204,9 +204,7 @@ export function TournamentPlay() {
         onNext={() => setPlaying(results.length)}
         onRestart={() => {
           const seed = randomSeed()
-          const counts = Object.fromEntries(TOUR_GAMES.map((g) => [g, tour.seq.filter((m) => m.game === g).length])) as TourCounts
-          const wasShuffled = tour.seq.map((m) => m.game).join() !== buildSequence(counts, false, 0).map((m) => m.game).join()
-          setTour({ ...tour, seed, seq: buildSequence(counts, wasShuffled, seed) })
+          setTour({ ...tour, seed, seq: rematchSequence(tour.seq, seed) })
           setResults([])
           setFirst(null)
         }}
@@ -230,7 +228,7 @@ export function TournamentPlay() {
   const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts, mode: tour.mode, mySeat: 0 }
   return (
     <>
-    <MatchSplash key={`s-${tour.seed}-${idx}`} index={idx} total={tour.seq.length} game={match.game} />
+    <MatchSplash key={`s-${tour.seed}-${idx}`} index={idx} total={tour.seq.length} game={match.game} power={!!match.opts?.poteri} />
     <GameView
       key={`${tour.seed}-${idx}`}
       cfg={cfg}
@@ -248,22 +246,22 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
   players?: number
   counts: TourCounts
   setCounts: React.Dispatch<React.SetStateAction<TourCounts>>
-  gameOpts: Partial<Record<TourGame, Record<string, unknown>>>
-  setGameOpts: React.Dispatch<React.SetStateAction<Partial<Record<TourGame, Record<string, unknown>>>>>
+  gameOpts: TourOpts
+  setGameOpts: React.Dispatch<React.SetStateAction<TourOpts>>
   shuffled: boolean
   setShuffled: React.Dispatch<React.SetStateAction<boolean>>
 }) {
-  const [openOpts, setOpenOpts] = useState<TourGame | null>(null)
-  const optsOf = (g: TourGame) => ({ ...TOUR_OPTS[g], ...(gameOpts[g] ?? {}) })
-  const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
+  const [openOpts, setOpenOpts] = useState<TourKey | null>(null)
+  const optsOf = (k: TourKey) => optsOfKey(k, gameOpts)
+  const total = totalMatches(counts)
   const presets = PRESETS.filter((p) => presetFits(p, players))
-  const preset = presets.find((p) => TOUR_GAMES.every((g) => p.counts[g] === counts[g]))?.id
-  const games = tourGamesFor(players)
+  const preset = presets.find((p) => TOUR_KEYS.every((g) => p.counts[g] === counts[g]))?.id
+  const keys = TOUR_KEYS.filter((k) => tourGamesFor(players).includes(gameOfKey(k)))
   const change = (g: keyof TourCounts, d: number) =>
     setCounts((c) => {
       const v = Math.max(0, Math.min(3, c[g] + d))
       const next = { ...c, [g]: v }
-      return TOUR_GAMES.reduce((t, k) => t + next[k], 0) > MAX_MATCHES ? c : next
+      return totalMatches(next) > MAX_MATCHES ? c : next
     })
   return (
     <>
@@ -291,35 +289,42 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
           <span className="font-tech text-xs text-neon-cyan">{total} partite</span>
         </div>
         <ul className="divide-y divide-white/10">
-          {games.map((g) => (
+          {keys.map((g) => {
+            const game = gameOfKey(g)
+            const power = isPowerKey(g)
+            const name = `${GAME_NAMES[game].classic}${power ? ' coi poteri' : ''}`
+            // i poteri non sono più un'opzione: hanno la loro voce in scaletta
+            const fields = OPTION_FIELDS[game].filter((f) => f.key !== 'poteri')
+            const info = describeOpts(game, { ...optsOf(g), poteri: 0 })
+            return (
             <li key={g} className="py-2.5">
               <div className="flex items-center gap-3">
-              <img src={coverUrl(g)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
+              <img src={coverUrl(game)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
-                <p className="font-semibold">{GAME_NAMES[g].classic}</p>
+                <p className={clsx('font-semibold', power && 'text-neon-gold')}>{power && '⚡ '}{GAME_NAMES[game].classic}</p>
                 <p className="flex items-center gap-1 text-[11px] text-muted">
-                  <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[g]}
+                  <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[game]}
                 </p>
-                {describeOpts(g, optsOf(g)) && <p className="text-[11px] text-neon-cyan">{describeOpts(g, optsOf(g))}</p>}
+                {info && <p className="text-[11px] text-neon-cyan">{info}</p>}
               </div>
-              {OPTION_FIELDS[g].length > 0 && (
-                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${GAME_NAMES[g].classic}`} aria-expanded={openOpts === g} className={clsx('rounded-full border p-1.5 transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
+              {fields.length > 0 && (
+                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('rounded-full border p-1.5 transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
                   <SlidersHorizontal size={14} />
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan disabled:opacity-30">
+                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan disabled:opacity-30">
                   <Minus size={14} />
                 </button>
                 <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
-                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${GAME_NAMES[g].classic}`} className="rounded-full border border-neon-pink/50 p-1.5 text-neon-pink disabled:opacity-30">
+                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="rounded-full border border-neon-pink/50 p-1.5 text-neon-pink disabled:opacity-30">
                   <Plus size={14} />
                 </button>
               </div>
               </div>
               {openOpts === g && (
                 <motion.div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-night-950/50 p-3" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
-                  {OPTION_FIELDS[g].map((f) => (
+                  {fields.map((f) => (
                     <div key={f.key}>
                       <p className="mb-1.5 font-tech text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
                       <Seg options={f.choices} value={optsOf(g)[f.key] as string | number} onChange={(v) => setGameOpts((o) => ({ ...o, [g]: { ...(o[g] ?? {}), [f.key]: v } }))} />
@@ -328,7 +333,8 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
                 </motion.div>
               )}
             </li>
-          ))}
+            )
+          })}
         </ul>
         <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-neon-pink bg-neon-pink/10 text-neon-pink' : 'border-white/15 text-muted')}>
           <Shuffle size={16} /> Ordine a sorpresa

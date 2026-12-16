@@ -10,7 +10,7 @@ import { championOf, key as bKey, myMatch, placeOf, PENDING, roundName } from '.
 import { describeOpts } from '../core/gameOptions'
 import { useSettings } from '../core/settings'
 import { useStats } from '../core/stats'
-import { buildSequence, PRESETS, TOUR_GAMES, type TourCounts, type TourGame } from '../core/tournament'
+import { buildSequence, PRESETS, totalMatches, type TourCounts, type TourOpts } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import type { NegEvent } from '../online/events'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
@@ -294,13 +294,13 @@ export function EventCreate() {
   const [when, setWhen] = useState(() => localInput(Math.ceil((Date.now() + 86400000) / 1800000) * 1800000))
   const [maxPlayers, setMax] = useState(4)
   const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
-  const [gameOpts, setGameOpts] = useState<Partial<Record<TourGame, Record<string, unknown>>>>({})
+  const [gameOpts, setGameOpts] = useState<TourOpts>({})
   const [shuffled, setShuffled] = useState(false)
   const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
   const [frame, setFrame] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const total = TOUR_GAMES.reduce((t, g) => t + counts[g], 0)
+  const total = totalMatches(counts)
   const startAt = new Date(when).getTime()
 
   const create = async () => {

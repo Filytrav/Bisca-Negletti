@@ -12,13 +12,14 @@ import { describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
 import { lineupFor, lineupText, listStandings, type ListMatch, type ListResult } from '../core/playlist'
 import { GAME_IDS } from '../core/engine'
 import { useSettings } from '../core/settings'
-import { TOUR_OPTS, type TourGame } from '../core/tournament'
+import { hasPowers, TOUR_OPTS, type TourGame } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { Seg } from './GameSetup'
 
+const POWER_CHIP = 'flex items-center gap-2 rounded-xl border border-neon-gold/60 bg-neon-gold/10 py-1 pl-1 pr-3 text-xs font-semibold text-neon-gold transition hover:border-neon-gold'
 const MAX = 10
 
 /** regole di un gioco per la serata (a 4 la Scopa può essere anche Scopone) */
@@ -146,10 +147,10 @@ export default function PlaylistSetup() {
               <Plus size={12} /> Aggiungi un gioco
             </p>
             <div className="flex flex-wrap gap-2">
-              {ok.map((g) => (
-                <button key={g} onClick={() => setList((l) => [...l, { game: g, opts: defaults(g) }])} className="flex items-center gap-2 rounded-xl border border-neon-blue/40 bg-night-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-neon-cyan">
+              {ok.flatMap((g): { g: GameId; p: number }[] => (hasPowers(g) ? [{ g, p: 0 }, { g, p: 1 }] : [{ g, p: 0 }])).map(({ g, p }) => (
+                <button key={`${g}${p}`} onClick={() => setList((l) => [...l, { game: g, opts: p ? { ...defaults(g), poteri: 1 } : defaults(g) }])} aria-label={`Aggiungi ${GAME_NAMES[g].classic}${p ? ' coi poteri' : ''}`} className={p ? POWER_CHIP : "flex items-center gap-2 rounded-xl border border-neon-blue/40 bg-night-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-neon-cyan"}>
                   <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
-                  {GAME_NAMES[g].classic}
+                  {p ? '⚡ ' : ''}{GAME_NAMES[g].classic}
                 </button>
               ))}
             </div>

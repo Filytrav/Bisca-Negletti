@@ -43,10 +43,25 @@ export interface TourResult {
   bonus: boolean
 }
 
-export type TourCounts = Record<TourGame, number>
+/**
+ * Voci della scaletta: ogni gioco, più la versione coi poteri dove esiste ("briscola+p").
+ * Così nello stesso torneo ci stanno una Briscola normale e una coi poteri.
+ */
+export const POWER_TOUR = ['briscola', 'dama', 'forza4', 'navale'] as const satisfies readonly TourGame[]
+export type TourKey = TourGame | `${(typeof POWER_TOUR)[number]}+p`
+export const hasPowers = (g: GameId): g is (typeof POWER_TOUR)[number] => (POWER_TOUR as readonly string[]).includes(g)
+export const TOUR_KEYS: TourKey[] = TOUR_GAMES.flatMap((g): TourKey[] => (hasPowers(g) ? [g, `${g}+p`] : [g]))
+export const gameOfKey = (k: TourKey) => k.split('+')[0] as TourGame
+export const isPowerKey = (k: TourKey) => k.endsWith('+p')
+export type TourOpts = Partial<Record<TourKey, Record<string, unknown>>>
+/** regole di una voce: base da torneo, scelte dell'utente e poteri sì/no secondo la voce */
+export const optsOfKey = (k: TourKey, opts?: TourOpts): Record<string, unknown> => ({ ...TOUR_OPTS[gameOfKey(k)], ...(opts?.[k] ?? {}), ...(hasPowers(gameOfKey(k)) ? { poteri: isPowerKey(k) ? 1 : 0 } : {}) })
+
+export type TourCounts = Record<TourKey, number>
+export const totalMatches = (c: TourCounts) => TOUR_KEYS.reduce((t, k) => t + c[k], 0)
 
 /** conteggi a zero per tutti i giochi, più quelli indicati */
-export const tourCounts = (c: Partial<TourCounts> = {}): TourCounts => Object.fromEntries(TOUR_GAMES.map((g) => [g, c[g] ?? 0])) as TourCounts
+export const tourCounts = (c: Partial<TourCounts> = {}): TourCounts => Object.fromEntries(TOUR_KEYS.map((k) => [k, c[k] ?? 0])) as TourCounts
 
 export const PRESETS: { id: string; name: string; text: string; counts: TourCounts }[] = [
   { id: 'classica', name: 'Classica', text: 'Briscola, Scopa e Tressette', counts: tourCounts({ briscola: 1, scopa: 1, tressette: 1 }) },
@@ -60,11 +75,17 @@ export const PRESETS: { id: string; name: string; text: string; counts: TourCoun
 export const TOUR_SIZES = [2, 3, 4] as const
 export const tourGamesFor = (n: number) => TOUR_GAMES.filter((g) => PLAYERS[g].includes(n))
 /** il preset va bene per n giocatori? */
-export const presetFits = (p: { counts: TourCounts }, n: number) => TOUR_GAMES.every((g) => !p.counts[g] || PLAYERS[g].includes(n))
+export const presetFits = (p: { counts: TourCounts }, n: number) => TOUR_KEYS.every((k) => !p.counts[k] || PLAYERS[gameOfKey(k)].includes(n))
 
-export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number, opts?: Partial<Record<TourGame, Record<string, unknown>>>): TourMatch[] {
-  const list = TOUR_GAMES.flatMap((g) => Array.from({ length: counts[g] }, () => ({ game: g, opts: { ...TOUR_OPTS[g], ...(opts?.[g] ?? {}) } })))
+export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number, opts?: TourOpts): TourMatch[] {
+  const list = TOUR_KEYS.flatMap((k) => Array.from({ length: counts[k] }, () => ({ game: gameOfKey(k), opts: optsOfKey(k, opts) })))
   return shuffled ? shuffle(list, createRng(seed ^ 0x70)) : list
+}
+
+/** Rivincita: le stesse partite con le stesse regole (poteri compresi); se l'ordine era a sorpresa si rimescola. */
+export function rematchSequence(seq: TourMatch[], seed: number): TourMatch[] {
+  const ordered = seq.every((m, i) => !i || TOUR_GAMES.indexOf(seq[i - 1].game) <= TOUR_GAMES.indexOf(m.game))
+  return ordered ? seq : shuffle(seq, createRng(seed ^ 0x70))
 }
 
 /** Vittoria schiacciante: +1 punto torneo. */

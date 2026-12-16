@@ -152,7 +152,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
       <div className="mt-6 flex justify-center gap-3">
         {next && onNext && (
           <Button size="lg" icon={<Play size={18} />} onClick={onNext}>
-            Gioca: {GAME_NAMES[next.game].classic}
+            Gioca: {!!next.opts?.poteri && '⚡ '}{GAME_NAMES[next.game].classic}
           </Button>
         )}
         {next && !onNext && <p className="text-sm text-muted">Aspetto che l’host faccia partire la prossima…</p>}
@@ -331,7 +331,7 @@ function BonusLegend({ seq, current }: { seq: TourMatch[]; current: TourMatch['g
 }
 
 /** Schermata di passaggio dal tabellone alla partita: copertina del gioco e numero della sfida. */
-export function MatchSplash({ index, total, game, serata, players, watching }: { index: number; total: number; game: GameId; serata?: boolean; players?: string[]; watching?: boolean }) {
+export function MatchSplash({ index, total, game, power, serata, players, watching }: { index: number; total: number; game: GameId; /** partita coi poteri */ power?: boolean; serata?: boolean; players?: string[]; watching?: boolean }) {
   const [show, setShow] = useState(true)
   useEffect(() => {
     const t = setTimeout(() => setShow(false), 2200)
@@ -367,6 +367,7 @@ export function MatchSplash({ index, total, game, serata, players, watching }: {
             >
               {GAME_NAMES[game].classic}
             </motion.h2>
+            {power && <p className="mt-2 font-display text-xl text-neon-gold">⚡ coi poteri</p>}
             <motion.div className="mx-auto mt-4 h-0.5 w-40 bg-gradient-to-r from-transparent via-neon-pink to-transparent" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ delay: 0.45, duration: 0.5 }} />
             {players && (
               <motion.p className="mt-4 text-sm text-text" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }}>
