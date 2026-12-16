@@ -154,6 +154,13 @@ export interface StatsSnapshot {
   records?: Record<string, number>
   /** poteri usati in tutto (Sala dei poteri) */
   powersUsed?: number
+  /** testa a testa online: per avversario (uid) il nome e, per gioco, [vinte, perse, pari] */
+  h2h?: Record<string, H2H>
+}
+
+export interface H2H {
+  name: string
+  g: Partial<Record<GameId, [number, number, number]>>
 }
 
 /** Una coppa (o targa) vinta in un torneo o in un evento. */
@@ -189,6 +196,8 @@ interface StatsState extends StatsSnapshot {
   recordTournament: (won: boolean, trophy?: Trophy) => Achievement[]
   /** aggiunge una coppa/targa alla bacheca (una volta sola per id) */
   addTrophy: (t: Trophy) => void
+  /** testa a testa dopo una partita online */
+  recordH2H: (opponents: { uid: string; name: string }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
 }
 
 export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
@@ -203,6 +212,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   trophies: s.trophies ?? [],
   records: s.records ?? {},
   powersUsed: s.powersUsed ?? 0,
+  h2h: s.h2h ?? {},
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
@@ -296,8 +306,23 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
     records: mergeRecords(all.map((x) => x.records ?? {})),
     powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
+    h2h: mergeH2H(all.map((x) => x.h2h ?? {})),
   }
 }
+function mergeH2H(list: Record<string, H2H>[]) {
+  const out: Record<string, H2H> = {}
+  for (const h of list)
+    for (const [uid, v] of Object.entries(h)) {
+      const o = (out[uid] ??= { name: v.name, g: {} })
+      o.name = v.name || o.name
+      for (const [g, t] of Object.entries(v.g ?? {}) as [GameId, [number, number, number]][]) {
+        const cur = o.g[g] ?? [0, 0, 0]
+        o.g[g] = [cur[0] + (t[0] ?? 0), cur[1] + (t[1] ?? 0), cur[2] + (t[2] ?? 0)]
+      }
+    }
+  return out
+}
+
 function mergeRecords(list: Record<string, number>[]) {
   const out: Record<string, number> = {}
   for (const r of list)
@@ -323,6 +348,17 @@ export const useStats = create<StatsState>()(
       remote: {},
       history: [],
       tournamentsWon: 0,
+      recordH2H(opponents, game, outcome) {
+        const h2h = { ...(get().h2h ?? {}) }
+        const k = outcome === 'win' ? 0 : outcome === 'lose' ? 1 : 2
+        for (const o of opponents) {
+          const cur = h2h[o.uid] ?? { name: o.name, g: {} }
+          const t = (cur.g[game] ?? [0, 0, 0]).slice() as [number, number, number]
+          t[k]++
+          h2h[o.uid] = { name: o.name, g: { ...cur.g, [game]: t } }
+        }
+        set({ h2h })
+      },
       addTrophy(t) {
         const s = get()
         if (totalsOf(s).trophies?.some((x) => x.id === t.id)) return
@@ -451,6 +487,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, ...rest }) => rest },
   ),
 )

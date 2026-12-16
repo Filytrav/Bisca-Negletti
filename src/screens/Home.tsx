@@ -23,6 +23,7 @@ const EventsBanner = lazy(() => import('./Events').then((m) => ({ default: m.Eve
 import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
 import { POWER_GAMES } from '../core/powers'
+import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal, MedalProgress } from './MedalModal'
 import { Screen } from '../ui/Screen'
 
@@ -70,6 +71,8 @@ export default function Home() {
         <QuickButton icon={<KeyRound size={22} />} title="Entra con codice" text="Hai un codice?" onClick={() => setJoin(true)} />
         <QuickButton icon={<Globe size={22} />} title="Stanze pubbliche" text="Chi cerca gente" onClick={() => setPub(true)} pink />
       </motion.div>
+
+      <RoomResumeBanner />
 
       <ResumeBanner />
 
@@ -766,6 +769,60 @@ function NavalePreview() {
 
 
 /** partita lasciata a metà contro i bot o col telefono passato: si riprende da qui */
+/** Torna al tavolo: l'ultima partita online ancora aperta (app chiusa, telefono bloccato, pagina ricaricata) */
+function RoomResumeBanner() {
+  const navigate = useNavigate()
+  const [last, setLast] = useState(() => loadLastRoom())
+  const [alive, setAlive] = useState(false)
+  useEffect(() => {
+    if (!last) return
+    let off = () => {}
+    let stop = false
+    Promise.all([import('../online/firebase'), import('../online/rooms')])
+      .then(async ([fb, rooms]) => {
+        const u = await fb.ensureUser()
+        if (stop) return
+        off = rooms.subscribeRoom(last.code, (r) => {
+          const ok = !!r && r.status !== 'finished' && r.seats.some((x) => x?.uid === u.uid)
+          setAlive(ok)
+          if (!ok && r !== undefined) clearLastRoom(last.code)
+        })
+      })
+      .catch(() => {})
+    return () => {
+      stop = true
+      off()
+    }
+  }, [last])
+  if (!last || !alive) return null
+  return (
+    <motion.div className="neon-panel neon-panel-pink relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
+      <div className="min-w-0 flex-1">
+        <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-pink">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Partita online aperta
+        </p>
+        <p className="truncate font-display">{last.label}</p>
+        <p className="truncate text-xs text-muted">Stanza {last.code} · ti stanno aspettando</p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1.5">
+        <Button size="sm" icon={<Play size={14} />} onClick={() => navigate(`/stanza/${last.code}`)}>
+          Torna al tavolo
+        </Button>
+        <button
+          className="text-xs text-muted underline-offset-2 hover:underline"
+          onClick={() => {
+            clearLastRoom()
+            setLast(null)
+          }}
+        >
+          Lascia perdere
+        </button>
+      </div>
+    </motion.div>
+  )
+}
+
 function ResumeBanner() {
   const navigate = useNavigate()
   const [saved, setSaved] = useState(() => loadSaved())

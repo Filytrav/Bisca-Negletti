@@ -10,6 +10,7 @@ import Home from './screens/Home'
 const GameSetup = lazy(() => import('./screens/GameSetup'))
 const Play = lazy(() => import('./screens/Play'))
 const Room = lazy(() => import('./screens/Room'))
+const InviteToasts = lazy(() => import('./screens/Friends').then((m) => ({ default: m.InviteToasts })))
 const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Profile = lazy(() => import('./screens/Profile'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
@@ -77,6 +78,11 @@ export default function App() {
             </Routes>
           </AnimatePresence>
         </Suspense>
+        {firebaseEnabled && (
+          <Suspense fallback={null}>
+            <InviteToasts />
+          </Suspense>
+        )}
         </ErrorBoundary>
       </div>
     </MotionConfig>

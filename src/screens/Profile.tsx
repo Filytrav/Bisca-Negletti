@@ -13,6 +13,7 @@ import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
+import { FriendsSection } from './Friends'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
@@ -24,6 +25,10 @@ export default function Profile() {
   const [info, setInfo] = useState<UnlockTarget>(null)
   const account = useSyncStatus((x) => x.account)
   const all = totalsOf(useStats())
+  const [myUid, setMyUid] = useState<string | null>(null)
+  useEffect(() => {
+    if (firebaseEnabled) ensureUser().then((u) => setMyUid(u.uid)).catch(() => {})
+  }, [])
   const unlocked = all.unlocked
   const [crew, setCrew] = useState('')
   const [google, setGoogle] = useState<string | null>(null)
@@ -124,6 +129,8 @@ export default function Profile() {
       <ProfileStats />
 
       <AchievementsSection unlocked={unlocked} totals={all} />
+
+      {firebaseEnabled && <FriendsSection me={myUid} />}
     </Screen>
   )
 }

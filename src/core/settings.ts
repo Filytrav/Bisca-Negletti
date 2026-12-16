@@ -15,6 +15,12 @@ export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' 
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
+export interface Friend {
+  uid: string
+  name: string
+  avatar?: string
+}
+
 interface SettingsState {
   nickname: string
   avatar: number
@@ -36,6 +42,8 @@ interface SettingsState {
   frame: string | null
   /** tavolo sbloccato al posto di quello del tema (null = del tema) */
   table: string | null
+  /** amici salvati (uid dell'account, nome e avatar visti l'ultima volta) */
+  friends: Friend[]
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
   updatedAt: number
   set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
@@ -68,10 +76,11 @@ export const useSettings = create<SettingsState>()(
       lite: slowDevice(),
       cardBack: 'negletti',
       deckId: 'negletti',
+      friends: [],
       updatedAt: 0,
       set: (patch) => set({ ...patch, updatedAt: Date.now() }),
     }),
-    { name: 'bisca-negletti:settings', version: 6, migrate: (s) => ({ theme: 'soft', cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...(s as object), cardBack: 'negletti', deckId: 'negletti' }) as SettingsState },
+    { name: 'bisca-negletti:settings', version: 6, migrate: (s) => ({ friends: [], theme: 'soft', cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...(s as object), cardBack: 'negletti', deckId: 'negletti' }) as unknown as SettingsState },
   ),
 )
 

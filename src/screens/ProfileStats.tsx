@@ -12,6 +12,7 @@ import { profileTotals, getProfile, overall, type Profile } from '../online/prof
 import { Avatar } from '../ui/Avatar'
 import { Modal } from '../ui/Modal'
 import { MedalModal, MedalProgress } from './MedalModal'
+import { FriendButton } from './Friends'
 import { Panel } from '../ui/Screen'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
@@ -237,6 +238,52 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
 }
 
 /** Profilo di un altro Negletto (dati online): statistiche per gioco, ELO e scontri diretti con te. */
+/** Testa a testa: dalle mie partite online contro di lui, per gioco (prima c'era solo il totale dell'ELO) */
+function HeadToHead({ uid, name, legacy }: { uid: string; name: string; legacy?: { w: number; l: number } }) {
+  const mine = totalsOf(useStats()).h2h?.[uid]
+  const rows = mine ? (Object.entries(mine.g) as [GameId, [number, number, number]][]).filter(([, t]) => t[0] + t[1] + t[2] > 0).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])) : []
+  const w = rows.reduce((t, [, x]) => t + x[0], 0)
+  const l = rows.reduce((t, [, x]) => t + x[1], 0)
+  // vecchie partite (prima del dettaglio per gioco): l'ELO le contava dal suo punto di vista
+  const W = Math.max(w, legacy?.l ?? 0)
+  const L = Math.max(l, legacy?.w ?? 0)
+  return (
+    <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-4 py-3">
+      <p className="text-center font-tech text-[10px] uppercase tracking-widest text-neon-gold">Testa a testa · tu contro {name}</p>
+      {W + L === 0 && !rows.length ? (
+        <p className="text-center text-sm text-muted">Non vi siete ancora sfidati online.</p>
+      ) : (
+        <>
+          <p className="text-center font-display text-3xl">
+            <span className="text-neon-cyan">{W}</span> – <span className="text-neon-pink">{L}</span>
+          </p>
+          <p className="mb-2 text-center text-[11px] text-muted">{W > L ? 'Sei avanti tu' : W < L ? `È avanti ${name}` : 'Siete pari'}</p>
+          {rows.length > 0 && (
+            <div className="space-y-1">
+              {rows.map(([g, t]) => {
+                const tot = t[0] + t[1] || 1
+                return (
+                  <div key={g} className="flex items-center gap-2 text-xs">
+                    <img src={coverUrl(g)} alt="" className="h-6 w-8 rounded object-cover" />
+                    <span className="w-20 truncate">{short(g)}</span>
+                    <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+                      <div className="bg-neon-cyan" style={{ width: `${(t[0] / tot) * 100}%` }} />
+                      <div className="bg-neon-pink" style={{ width: `${(t[1] / tot) * 100}%` }} />
+                    </div>
+                    <span className="tabular w-12 text-right">
+                      <b className="text-neon-cyan">{t[0]}</b>–<b className="text-neon-pink">{t[1]}</b>
+                    </span>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </>
+      )}
+    </div>
+  )
+}
+
 export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; me: string | null; onClose: () => void }) {
   const [p, setP] = useState<Profile | null | undefined>(undefined)
   useEffect(() => {
@@ -263,19 +310,8 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={64} stroke={6} />
           </div>
-          {uid !== me && (
-            <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-4 py-3 text-center">
-              <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Tu contro {p.name}</p>
-              {h2h ? (
-                <p className="font-display text-3xl">
-                  {/* h2h è dal suo punto di vista: le sue vittorie sono le tue sconfitte */}
-                  <span className="text-neon-cyan">{h2h.l}</span> – <span className="text-neon-pink">{h2h.w}</span>
-                </p>
-              ) : (
-                <p className="text-sm text-muted">Non vi siete ancora sfidati online.</p>
-              )}
-            </div>
-          )}
+          {uid !== me && <HeadToHead uid={uid} name={p.name} legacy={h2h} />}
+          {uid !== me && <FriendButton uid={uid} name={p.name} avatar={p.avatar} />}
           {/* profilo pubblico: progressi di tutti i suoi dispositivi (bot, amici, tornei) */}
           {(() => {
             const t = profileTotals(p)

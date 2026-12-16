@@ -8,6 +8,10 @@ import { SOLO_GAMES, teamOf, teamOfIn, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
+import { clearLastRoom, saveLastRoom } from '../online/lastRoom'
+import { InviteFriends } from './Friends'
+import { PlayerProfileModal } from './ProfileStats'
+import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
 import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListResult, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeRoom, trackPresence, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
@@ -57,6 +61,22 @@ export default function Room() {
     }
   }, [code, nickname])
 
+  // "Torna al tavolo" in Home: ricorda la stanza finché la partita è aperta e tu sei seduto
+  const seatedHere = !!room && !!uid && room.seats.some((x) => x?.uid === uid)
+  // gli amici vedono in che stanza sono
+  useEffect(() => {
+    if (!seatedHere || !room) return
+    import('../online/friends').then((f) => f.setOnlineRoom(code, room.game)).catch(() => {})
+    return () => void import('../online/friends').then((f) => f.setOnlineRoom(null, null)).catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [seatedHere, code])
+
+  useEffect(() => {
+    if (room === null || room?.status === 'finished') return clearLastRoom(code)
+    if (!room || !seatedHere) return
+    saveLastRoom({ code, game: room.game, label: room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`, at: Date.now() })
+  }, [room?.status, seatedHere, code, room === null])
+
   // uscendo dalla lobby: l'host rimasto solo chiude la stanza, gli altri liberano il posto
   const latest = useRef<{ room: RoomT | null | undefined; uid: string | null }>({ room: undefined, uid: null })
   latest.current = { room, uid }
@@ -64,6 +84,7 @@ export default function Room() {
     () => () => {
       const { room: r, uid: me } = latest.current
       if (!r || !me || r.status !== 'lobby') return
+      clearLastRoom(r.code)
       const seat = r.seats.findIndex((s) => s?.uid === me)
       const others = r.seats.some((s) => s?.kind === 'human' && s.uid !== me)
       if (r.host === me && !others) deleteRoom(r.code).catch(() => {})
@@ -108,6 +129,7 @@ function Message({ title, text }: { title: string; text: string }) {
 }
 
 function Lobby({ room, uid }: { room: RoomT; uid: string }) {
+  const [peek, setPeek] = useState<string | null>(null)
   const isHost = effectiveHost(room) === uid
   const [copied, setCopied] = useState(false)
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
@@ -175,6 +197,9 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
             {copied ? 'Copiato!' : 'Copia link'}
           </Button>
         </div>
+        <div className="mt-2 flex justify-center">
+          <InviteFriends code={room.code} game={room.game} label={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} />
+        </div>
       </Panel>
 
       {isHost ? (
@@ -198,7 +223,9 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
             <AnimatePresence mode="wait">
               {s ? (
                 <motion.div key={s.uid ?? s.name} className="flex flex-col items-center gap-2" initial={{ y: -30, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-                  <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
+                  <button disabled={s.kind !== 'human' || !s.uid || s.uid === uid} onClick={() => setPeek(s.uid ?? null)} aria-label={`Profilo di ${s.name}`}>
+                    <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
+                  </button>
                   <p className="flex items-center gap-1 font-semibold">
                     {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
                     {s.name}
@@ -246,6 +273,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       ) : (
         <p className="mt-6 text-center text-muted">Aspetta che l’host avvii la partita.</p>
       )}
+      <p className="mt-3 text-center text-[11px] text-muted">Tocca l’avatar di un giocatore per vedere il profilo e aggiungerlo agli amici.</p>
+      <PlayerProfileModal uid={peek} me={uid} onClose={() => setPeek(null)} />
     </Screen>
   )
 }
@@ -308,13 +337,15 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // vittorie della stanza: le conta l'host
     if (isHost && !tour && !playlist && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
-    if (room.opts?.poteri) return // Sala dei poteri: niente ELO
     const n = lineup.length
     const opponents = lineup
       .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))
       .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOfIn(room.game, i, n) !== viewerTeam)
       .map(({ s }) => ({ uid: s!.uid!, name: s!.name }))
     if (!opponents.length) return // contro soli bot non si muove l'ELO
+    // testa a testa con ogni avversario vero
+    useStats.getState().recordH2H(opponents, room.game, result.winners.length === 0 ? 'draw' : result.winners.includes(viewerTeam) ? 'win' : 'lose')
+    if (room.opts?.poteri) return // Sala dei poteri: niente ELO
     const score = result.winners.length === 0 ? 0.5 : result.winners.includes(viewerTeam) ? 1 : 0
     recordOnlineResult(room.game, opponents, score).then(setElo).catch(console.error)
   }
