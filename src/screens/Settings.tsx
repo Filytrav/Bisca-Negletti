@@ -4,7 +4,8 @@ import { Link } from 'react-router-dom'
 import { useDecks } from '../core/decks'
 import { CARD_STYLES, THEMES, useSettings, type AnimSpeed, type CardBack, type Theme } from '../core/settings'
 import { CardView } from '../ui/CardView'
-import { COSMETICS, isUnlocked } from '../core/cosmetics'
+import { giftOpened } from '../core/natale'
+import { COSMETICS, isListed, isUnlocked } from '../core/cosmetics'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { avatarId } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
@@ -40,6 +41,7 @@ export default function SettingsScreen() {
             <Toggle label="Musica di sottofondo" checked={s.musicOn} onChange={(musicOn) => s.set({ musicOn })} />
             {s.musicOn && <Volume label="Volume musica" value={s.musicVolume} onChange={(musicVolume) => s.set({ musicVolume })} />}
             <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
+            {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
             <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
           </div>
         </Panel>
@@ -54,7 +56,7 @@ export default function SettingsScreen() {
                 <span className="text-xs font-medium">{label}</span>
               </button>
             ))}
-            {COSMETICS.filter((c) => c.kind === 'back').map((c) => {
+            {COSMETICS.filter((c) => c.kind === 'back' && isListed(c, totals)).map((c) => {
               const ok = isUnlocked(c, totals)
               return (
                 <button key={c.id} onClick={() => (ok ? s.set({ cardBack: c.id as CardBack }) : setInfo({ type: 'cosmetic', id: c.id }))} aria-pressed={s.cardBack === c.id} title={c.text} className={clsx('relative flex w-[84px] flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === c.id ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40 hover:bg-night-950/70', !ok && 'cursor-not-allowed')}>
@@ -76,7 +78,7 @@ export default function SettingsScreen() {
           <h2 className="mb-1 font-display text-xl">Tavolo</h2>
           <p className="mb-4 text-xs text-muted">Il tappeto su cui si gioca. «Del tema» segue il tema scelto.</p>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-3">
-            {[{ id: null as string | null, name: 'Del tema', text: '', ok: true, prog: '' }, ...COSMETICS.filter((c) => c.kind === 'table').map((c) => ({ id: c.id as string | null, name: c.name, text: c.text, ok: isUnlocked(c, totals), prog: `${Math.min(c.need(totals), c.target)}/${c.target}` }))].map((t) => (
+            {[{ id: null as string | null, name: 'Del tema', text: '', ok: true, prog: '' }, ...COSMETICS.filter((c) => c.kind === 'table' && isListed(c, totals)).map((c) => ({ id: c.id as string | null, name: c.name, text: c.text, ok: isUnlocked(c, totals), prog: `${Math.min(c.need(totals), c.target)}/${c.target}` }))].map((t) => (
               <button key={t.id ?? 'tema'} onClick={() => (t.ok ? s.set({ table: t.id }) : t.id && setInfo({ type: 'cosmetic', id: t.id }))} aria-pressed={s.table === t.id} className={clsx('relative flex flex-col items-center gap-1.5 rounded-2xl p-2 transition', s.table === t.id ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40 hover:bg-night-950/70', !t.ok && 'cursor-not-allowed')}>
                 <div data-table-preview={t.id ?? undefined} className={clsx('table-swatch neon-table felt h-14 w-full rounded-xl', !t.ok && 'opacity-50')} />
                 {!t.ok && <Lock size={16} className="absolute left-1/2 top-6 -translate-x-1/2 text-text" />}

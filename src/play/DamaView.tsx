@@ -308,9 +308,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         flags: s.powers && result.winners[0] === viewer && s.lastPower?.by === viewer && s.lastPower.at >= s.moveCount - 2 ? ['potere-finale'] : [],
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
-        kingsMade: kingsMade.current,
-        bestCapture: bestCapture.current,
       },
+      live: () => ({ kingsMade: kingsMade.current, bestCapture: bestCapture.current }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result, flag])

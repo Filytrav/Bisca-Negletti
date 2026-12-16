@@ -18,6 +18,8 @@ export interface EventPrize {
   emblemBg?: string
   /** il vincitore riceve anche una cornice dell'avatar dell'evento */
   frame: boolean
+  /** Coppa di Natale: premi fissi (coppa, cornice, medaglia, retro, targhe natalizie) */
+  natale?: boolean
 }
 export interface EventPlayer {
   name: string

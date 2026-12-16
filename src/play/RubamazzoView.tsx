@@ -83,7 +83,8 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Punti = carte nel mazzetto</p>,
-      summary: { game: 'rubamazzo' as const, flags: steals.current >= 3 ? ['ladro'] : [], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'rubamazzo' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      live: () => ({ flags: steals.current >= 3 ? ['ladro'] : [] }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

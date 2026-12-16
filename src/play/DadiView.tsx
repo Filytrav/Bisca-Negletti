@@ -126,7 +126,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           {order.length ? ` · poi ${order.map((p) => names[p]).join(', ')}` : ''}
         </p>
       ),
-      summary: { game: 'dadi' as const, flags: s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : [], caught: caught.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : [])], caught: caught.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      live: () => ({ caught: caught.current }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

@@ -78,6 +78,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   // la sfida: si girano le carte e chi ha torto perde un gettone
   const calls = s.round + (s.over && s.last ? 1 : 0)
   const seen = useRef(calls)
+  /** bugiardi smascherati da me in questa partita */
+  const caught = useRef(0)
   const [reveal, setReveal] = useState<BugieReveal | null>(null)
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
   const [dealing, setDealing] = useState(true)
@@ -85,6 +87,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     if (calls <= seen.current || !s.last) return
     seen.current = calls
     const r = s.last
+    if (r.caller === viewer && r.liar) caught.current++
     setReveal(r)
     sfx('liar')
     const t: number[] = []
@@ -115,6 +118,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     seen.current = 0
     bluffs.current = 0
+    caught.current = 0
     setReveal(null)
     setDealing(true)
   }, [cfg.seed])
@@ -153,7 +157,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Punti = gettoni rimasti{order.length ? ` · usciti: ${order.map((p) => names[p]).join(', ')}` : ''}</p>,
-      summary: { game: 'bugie' as const, flags: s.lives[viewer] === 3 ? ['vite-intatte'] : [], bluffs: bluffs.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'bugie' as const, bluffs: bluffs.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      live: () => ({ flags: [...(s.lives[viewer] === 3 ? ['vite-intatte'] : []), ...(caught.current >= 3 ? ['smaschera-3'] : [])], bluffs: bluffs.current }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

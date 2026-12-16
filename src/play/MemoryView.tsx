@@ -87,13 +87,14 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const mine = s.scores[viewer]
-    const flags = [...(bestRun.current >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : [])]
+    const flags = () => [...(bestRun.current >= 3 ? ['tre-di-fila'] : []), ...(bestRun.current >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : [])]
     return {
       result: m.result,
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Coppie trovate su {pairs}</p>,
-      summary: { game: 'memory' as const, flags, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      live: () => ({ flags: flags() }),
+      summary: { game: 'memory' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

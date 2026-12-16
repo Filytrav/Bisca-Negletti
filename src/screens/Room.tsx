@@ -19,6 +19,9 @@ import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import type { MatchConfig } from '../play/useMatch'
+import { PrizeBox } from '../ui/PrizeBox'
+import { DEFAULT_PRIZE } from './PrizeEditor'
+import { isXmas, SERATA_MIN } from '../core/natale'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { RoomChat } from '../play/ReactionDock'
@@ -176,6 +179,11 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         <p className="-mt-4 mb-4 text-sm text-muted">
           Scaletta: {room.tour.seq.map((m) => GAME_NAMES[m.game].classic).join(' · ')}
         </p>
+      )}
+      {room.tour && !room.tour.event && (
+        <Panel className="mb-4">
+          <PrizeBox quick prize={room.tour.prize ?? DEFAULT_PRIZE} />
+        </Panel>
       )}
       <Panel pink className="text-center">
         <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
@@ -409,6 +417,12 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   }, [tourDone, isHost, tour, tourResults, room.seats])
 
   // il riepilogo di fine partita sa di essere in un torneo (e se è l'ultima)
+  // Natale: Serata online finita, con almeno 3 giochi ("Tombolata tra amici")
+  const listDone = !!playlist && playlist.seq.length >= SERATA_MIN && listResults.filter(Boolean).length >= playlist.seq.length
+  useEffect(() => {
+    if (listDone && mySeat >= 0 && isXmas()) useStats.getState().markXmas(['n12'])
+  }, [listDone, mySeat])
+
   const tourActive = (!!tour && tour.phase === 'match') || (!!playlist && playlist.phase === 'match')
   const tourLast = tour ? tour.idx === tour.seq.length - 1 : !!playlist && playlist.idx === playlist.seq.length - 1
   const kind = playlist ? 'lista' : 'torneo'

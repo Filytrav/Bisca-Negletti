@@ -25,6 +25,7 @@ import { Medal } from '../play/common'
 import { POWER_GAMES } from '../core/powers'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
+import { NataleBanner } from './NataleBanner'
 import { Screen } from '../ui/Screen'
 
 type Cat = 'carte' | 'tavolo' | 'party'
@@ -74,6 +75,7 @@ export default function Home() {
         <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <SectionTitle icon="⭐">In evidenza</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <NataleBanner />
             <DailyBanner />
             <TourCard />
           </div>

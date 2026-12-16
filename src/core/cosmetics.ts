@@ -1,4 +1,5 @@
 import { GAME_IDS } from './engine'
+import { isXmas, xmasCount, xmasCupPlace } from './natale'
 import { PLATINUM, type StatsSnapshot } from './stats'
 
 /** Retri delle carte e tavoli che si sbloccano giocando (medaglie, platini, vittorie, sfide, tornei). */
@@ -11,6 +12,8 @@ export interface Cosmetic {
   text: string
   need: (t: StatsSnapshot) => number
   target: number
+  /** premio di un evento a tempo: finito l'evento lo vede solo chi l'ha vinto */
+  limited?: boolean
 }
 
 const medals = (t: StatsSnapshot) => Object.keys(t.unlocked ?? {}).length
@@ -26,12 +29,18 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'pixel', kind: 'table', name: 'Pixel arcade', text: 'Vinci 3 sfide del giorno', need: (t) => t.dailyWins ?? 0, target: 3 },
   { id: 'spazio', kind: 'table', name: 'Stazione spaziale', text: 'Platina 5 giochi', need: plats, target: 5 },
   { id: 'salaoro', kind: 'table', name: 'Sala d’oro', text: 'Vinci 3 tornei', need: (t) => t.tournamentsWon ?? 0, target: 3 },
+  { id: 'natale', kind: 'back', name: 'Natale neon', text: 'Vinci 4 sfide dell’Albero o arriva 2° o 3° alla Coppa di Natale', need: (t) => ((t.trophies ?? []).some((x) => x.natale && (x.place === 2 || x.place === 3)) ? 4 : xmasCount(t)), target: 4, limited: true },
+  { id: 'baita', kind: 'table', name: 'Baita di Natale', text: 'Vinci 8 sfide dell’Albero dei Negletti', need: xmasCount, target: 8, limited: true },
+  { id: 'maglione', kind: 'back', name: 'Maglione brutto', text: 'Vinci tutte e 12 le sfide dell’Albero', need: xmasCount, target: 12, limited: true },
+  { id: 're-natale', kind: 'back', name: 'Re del Natale', text: 'Vinci la Coppa di Natale', need: (t) => (xmasCupPlace(t) === 1 ? 1 : 0), target: 1, limited: true },
 ]
 
 export const isUnlocked = (c: Cosmetic, t: StatsSnapshot) => c.need(t) >= c.target
+/** da mostrare nell'elenco: quelli a tempo solo durante l'evento o se vinti */
+export const isListed = (c: Cosmetic, t: StatsSnapshot) => !c.limited || isXmas() || isUnlocked(c, t)
 export const unlockedIds = (t: StatsSnapshot) => COSMETICS.filter((c) => isUnlocked(c, t)).map((c) => c.id)
 export const cosmetic = (id: string) => COSMETICS.find((c) => c.id === id)
 
 /** illustrazioni presenti (quelle che mancano le disegna il codice) */
-export const BACK_ART = new Set<string>(['oro', 'arcade', 'galassia', 'leggenda'])
-export const TABLE_ART = new Set<string>(['velluto', 'salaoro', 'pixel', 'spazio'])
+export const BACK_ART = new Set<string>(['oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale'])
+export const TABLE_ART = new Set<string>(['velluto', 'salaoro', 'pixel', 'spazio', 'baita'])

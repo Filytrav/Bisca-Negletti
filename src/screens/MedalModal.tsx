@@ -73,7 +73,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
             )}
             <span className="flex items-center gap-1 rounded-full border border-white/15 py-0.5 pl-0.5 pr-2 text-[11px] text-muted">
               {a.game ? <img src={coverUrl(a.game)} alt="" className="h-4 w-5 rounded-full object-cover" /> : null}
-              {a.game ? GAME_NAMES[a.game].classic : 'Generale'}
+              {a.game ? GAME_NAMES[a.game].classic : a.limited ? 'Natale 2026' : 'Generale'}
             </span>
           </div>
           <h3 className="mt-2 font-display text-2xl" style={{ color: got ? color : undefined }}>{a.title}</h3>

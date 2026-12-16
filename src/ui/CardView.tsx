@@ -90,6 +90,7 @@ function Back({ kind }: { kind?: CardBack }) {
   const decks = useDecks()
   const k = kind ?? setting
   if (k === 'neon') return <NeonBack />
+  if (k === 'natale' || k === 'maglione' || k === 're-natale') return <ImgBack url={`${import.meta.env.BASE_URL}art/backs/${k}.webp`} />
   if (k === 'oro' || k === 'arcade' || k === 'galassia' || k === 'leggenda') return BACK_ART.has(k) ? <ImgBack url={`${import.meta.env.BASE_URL}art/backs/${k}.webp`} /> : <SpecialBack kind={k} />
   if (k === 'logo') return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
   const deck = k === 'negletti' ? builtinDeck : (decks.find((d) => d.id === deckId) ?? builtinDeck)

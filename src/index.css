@@ -527,6 +527,22 @@ html[data-table="salaoro"] .neon-table:not(.table-swatch), html[data-table="sala
 html[data-table="pixel"] .neon-table:not(.table-swatch), html[data-table="pixel"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="pixel"] { background: url('/art/tables/pixel.webp') center / 100% 100%, #04060f; }
 html[data-table="spazio"] .neon-table:not(.table-swatch), html[data-table="spazio"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="spazio"] { background: url('/art/tables/spazio.webp') center / 100% 100%, #0a0c14; }
 
+html[data-table="baita"] .neon-table:not(.table-swatch), html[data-table="baita"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="baita"] { background: url('/art/tables/baita-wide.webp') center / 100% 100%, #123a28; border-color: #7a3f22; }
+@media (max-aspect-ratio: 1/1) {
+  html[data-table="baita"] .neon-table:not(.table-swatch), html[data-table="baita"] .neon-table.felt:not(.table-swatch) { background: url('/art/tables/baita.webp') center / 100% 100%, #123a28; }
+}
+
+/* neve sul tavolo (regalo di Natale): pochi fiocchi, solo transform */
+.snow-flake { position: absolute; top: -12px; border-radius: 999px; background: #fff; will-change: transform; animation: snow-fall linear infinite; }
+@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--sway), calc(var(--fall) / 2), 0); } to { transform: translate3d(0, var(--fall), 0); } }
+@media (prefers-reduced-motion: reduce) { .snow-flake { display: none; } }
+
+/* Albero dei Negletti */
+.xmas-ball { box-shadow: 0 0 10px var(--c), inset -2px -3px 5px rgb(0 0 0 / 0.35); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%); }
+.xmas-star-on { animation: xmas-star 2.4s ease-in-out infinite; }
+@keyframes xmas-star { 50% { filter: drop-shadow(0 0 16px #ffd166) brightness(1.5); } }
+html.lite .xmas-star-on { animation: none; }
+
 /* Sala dei poteri: bordo elettrico oro-ciano che scorre */
 .power-panel {
   position: relative;

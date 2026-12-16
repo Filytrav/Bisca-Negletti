@@ -22,6 +22,7 @@ import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/Tournamen
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { PrizeBox } from '../ui/PrizeBox'
 import { Panel, Screen } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local'
@@ -121,6 +122,7 @@ export default function TournamentSetup() {
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">La coppa in palio</h2>
         <PrizeEditor value={prize} onChange={setPrize} />
+        <PrizeBox quick className="mt-5" prize={prize} />
       </Panel>
 
       <Panel className="mt-6">

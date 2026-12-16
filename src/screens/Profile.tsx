@@ -18,10 +18,11 @@ import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
 import { ReplayRow } from './Replay'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
+import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 
 export default function Profile() {
-  const { nickname, set, avatar, frame } = useSettings()
+  const { nickname, set, avatar, frame, hat } = useSettings()
   const [info, setInfo] = useState<UnlockTarget>(null)
   const account = useSyncStatus((x) => x.account)
   const all = totalsOf(useStats())
@@ -30,6 +31,8 @@ export default function Profile() {
     if (firebaseEnabled) ensureUser().then((u) => setMyUid(u.uid)).catch(() => {})
   }, [])
   const unlocked = all.unlocked
+  const mineXmas = xmasFrames(all)
+  const navigate = useNavigate()
   const [crew, setCrew] = useState('')
   const [google, setGoogle] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -56,7 +59,7 @@ export default function Profile() {
     <Screen title="Profilo" back="/">
       <Panel pink>
         <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-          <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame })} size={96} />
+          <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
           <div className="w-full flex-1 space-y-3">
             <label className="block text-sm text-muted">
               Nickname
@@ -111,14 +114,40 @@ export default function Profile() {
             </div>
           )
         })}
+        {/* cornici di Natale: la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa */}
+        {(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mineXmas).map((f) => {
+          const ok = mineXmas.includes(f)
+          return (
+            <button key={f} onClick={() => (ok ? set({ frame: f }) : navigate('/natale'))} aria-pressed={frame === f} aria-label={`Cornice ${XMAS_FRAME_NAMES[f]}${ok ? '' : ', bloccata: vedi come si vince'}`} className={clsx('relative flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
+              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
+              <span className="w-full truncate text-center text-[10px]">{XMAS_FRAME_NAMES[f]}</span>
+              {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}
+            </button>
+          )
+        })}
         {/* cornici vinte agli eventi */}
-        {[...new Set((all.trophies ?? []).map((t) => t.frame).filter(Boolean) as string[])].map((f) => (
+        {[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => (
           <button key={f} onClick={() => set({ frame: f })} aria-pressed={frame === f} className={clsx('flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'opacity-90 hover:opacity-100')}>
             <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
             <span className="w-full truncate text-center text-[10px]">Evento</span>
           </button>
         ))}
       </div>
+
+      {xmasDone(all, 'cappello') && (
+        <>
+          <h2 className="mb-3 mt-8 font-display text-xl neon-text">Accessori</h2>
+          <button onClick={() => set({ hat: hat ? null : HAT })} aria-pressed={!!hat} className={clsx('flex items-center gap-4 rounded-2xl p-3 pr-5 text-left transition', hat ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40')}>
+            <span className="pt-2">
+              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~~${HAT}`} size={48} />
+            </span>
+            <span>
+              <span className="block text-sm font-semibold">Cappello Natale 2026</span>
+              <span className="block text-xs text-muted">{hat ? 'Indossato · tocca per toglierlo' : 'Tocca per indossarlo'}</span>
+            </span>
+          </button>
+        </>
+      )}
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
 
       <TrophyCabinet />

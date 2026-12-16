@@ -262,6 +262,8 @@ export interface EndInfo {
   teamNames: string[]
   details?: React.ReactNode
   summary: Omit<MatchSummary, 'outcome'>
+  /** conteggi presi al momento del riepilogo: così vale anche l'ultima mossa della partita */
+  live?: () => Partial<MatchSummary>
   elo?: { delta: number; elo: number } | null
 }
 
@@ -318,7 +320,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
-    const got = record({ ...info.summary, outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    const got = record({ ...info.summary, ...info.live?.(), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
     // retri e tavoli appena sbloccati
     setNewCos(unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id)))
     setEarned(got)
@@ -353,7 +355,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="neon-panel neon-panel-pink relative w-full max-w-md rounded-3xl p-6 text-center"
+            className="neon-panel neon-panel-pink relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}

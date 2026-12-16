@@ -6,7 +6,7 @@ import { useEffect, useState } from 'react'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
@@ -394,13 +394,31 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
   const [medal, setMedal] = useState<string | null>(null)
   const plats = GAME_IDS.filter((g) => unlocked[PLATINUM[g].id]).length
   const got = ACHIEVEMENTS.filter((a) => unlocked[a.id]).length
+  const xmas = XMAS_ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked))
+  const grid = (list: Achievement[]) => (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+      {list.map((a, i) => {
+        const ok = !!unlocked[a.id]
+        return (
+          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
+            <div className="flex items-center gap-2">
+              <Medal id={a.id} size={44} locked={!ok} />
+              <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
+            </div>
+            <p className="mt-1 text-xs text-muted">{a.text}</p>
+            {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1.5" />}
+          </motion.button>
+        )
+      })}
+    </div>
+  )
   const order = [...GAME_IDS].sort((a, b) => progress(b, unlocked) - progress(a, unlocked))
   return (
     <>
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
         <h2 className="font-display text-xl neon-text">Medaglie</h2>
         <p className="text-sm text-muted">
-          {got}/{ACHIEVEMENTS.length} · <span className="text-neon-cyan">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
+          {got}/{ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked)).length} · <span className="text-neon-cyan">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
         </p>
       </div>
 
@@ -473,21 +491,13 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       </div>
 
       <h3 className="mb-2 mt-6 font-display text-lg">Generali</h3>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        {GENERAL_ACHIEVEMENTS.map((a, i) => {
-          const ok = !!unlocked[a.id]
-          return (
-            <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
-              <div className="flex items-center gap-2">
-                <Medal id={a.id} size={44} locked={!ok} />
-                <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
-              </div>
-              <p className="mt-1 text-xs text-muted">{a.text}</p>
-              {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1.5" />}
-            </motion.button>
-          )
-        })}
-      </div>
+      {grid(GENERAL_ACHIEVEMENTS)}
+      {xmas.length > 0 && (
+        <>
+          <h3 className="mb-2 mt-6 font-display text-lg">Natale 2026</h3>
+          {grid(xmas)}
+        </>
+      )}
       <MedalModal id={medal} onClose={() => setMedal(null)} onPick={setMedal} unlocked={unlocked} totals={totals} />
     </>
   )

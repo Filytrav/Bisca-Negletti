@@ -4,6 +4,7 @@ import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameId, GameResult } from '../core/engine'
 import { POWER_CHARGE, POWER_RULES } from '../core/powers'
 import { TableSpotlight, type SeriesInfo } from './common'
+import { TableSnow } from './TableSnow'
 import type { MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence, motion } from 'motion/react'
@@ -120,6 +121,7 @@ export function GameView(props: GameViewProps) {
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
       <TableSpotlight />
+      <TableSnow />
       <ClutchLayer />
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' ? <PowersIntro game={props.cfg.game} /> : null}
     </Suspense>

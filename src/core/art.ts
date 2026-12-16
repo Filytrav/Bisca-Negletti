@@ -6,7 +6,7 @@ export const medalUrl = (id: string) => `${base}medals/${id}.webp`
 export const endUrl = (win: boolean) => `${base}end/${win ? 'win' : 'lose'}.webp`
 
 /** medaglie disegnate (gli obiettivi senza immagine mostrano l'icona) */
-export const MEDALS = new Set(['first-win', 'cappotto', 'centoventi', 'scopa-1', 'scopa-3', 'settebello', 'presa-3', 'dama-5', 'streak-5', 'streak-10', 'prof', 'online', 'reale', 'napoli', 'torneo', 'forza4-lampo', 'occhio-falco', 'faccia-bronzo', 'dadi-ultimo', 'forza4-diagonale', 'tressette-lezione', 'settemezzo-raddoppio', 'navale-cecchino', 'bugie-intatto', 'rubamazzo-ladro', 'rubamazzo-gigante', 'chiamata-chiamante', 'chiamata-socio', 'navale-intatta', 'memory-filotto', 'memory-elefante', 'sfida-1', 'sfida-7', 'poteri-10', 'poteri-finale'])
+export const MEDALS = new Set(['first-win', 'cappotto', 'centoventi', 'scopa-1', 'scopa-3', 'settebello', 'presa-3', 'dama-5', 'streak-5', 'streak-10', 'prof', 'online', 'reale', 'napoli', 'torneo', 'forza4-lampo', 'occhio-falco', 'faccia-bronzo', 'dadi-ultimo', 'forza4-diagonale', 'tressette-lezione', 'settemezzo-raddoppio', 'navale-cecchino', 'bugie-intatto', 'rubamazzo-ladro', 'rubamazzo-gigante', 'chiamata-chiamante', 'chiamata-socio', 'navale-intatta', 'memory-filotto', 'memory-elefante', 'sfida-1', 'sfida-7', 'poteri-10', 'poteri-finale', 'natale-albero', 'natale-re', 'natale-2026'])
 
 /** adesivi per le reazioni in partita: id → testo alternativo */
 export const STICKERS: Record<string, string> = {
@@ -23,7 +23,7 @@ export const stickerUrl = (id: string) => `${base}stickers/${id}.webp`
 
 /** cornici dell'avatar illustrate (sblocco col platino); quelle che mancano le disegna il codice */
 /** gioco → raggio del buco centrale diviso il raggio dell'immagine (per far combaciare la cornice con l'avatar) */
-export const FRAMES: Record<string, number> = { briscola: 0.538, scopa: 0.659, tressette: 0.526, settemezzo: 0.592, dama: 0.539, forza4: 0.67, dadi: 0.563, rubamazzo: 0.575, bugie: 0.648, chiamata: 0.638, navale: 0.605, memory: 0.633 }
+export const FRAMES: Record<string, number> = { briscola: 0.538, scopa: 0.659, tressette: 0.526, settemezzo: 0.592, dama: 0.539, forza4: 0.67, dadi: 0.563, rubamazzo: 0.575, bugie: 0.648, chiamata: 0.638, navale: 0.605, memory: 0.633, 'natale-ghirlanda': 0.72, 'natale-re': 0.7 }
 /** trofei di platino illustrati */
 export const PLATINUM_ART = new Set<string>(['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'navale', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'memory'])
 export const platinumUrl = (g: string) => `${base}platinum/${g}.webp`

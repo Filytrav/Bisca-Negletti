@@ -9,6 +9,7 @@ import type { TrophyColor } from '../core/stats'
 import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { HAT, XMAS_ART } from '../core/natale'
 
 const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
 
@@ -34,7 +35,7 @@ function useAvatarImages() {
 
 export const avatarId = (n: number) => `a${(((n % 12) + 12) % 12) + 1}`
 /** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
-export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avatar), frame: useSettings((s) => s.frame) })
+export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avatar), frame: useSettings((s) => s.frame), hat: useSettings((s) => s.hat) })
 
 export function colorFor(name: string) {
   let h = 0
@@ -58,7 +59,8 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
   const size = Math.round(baseSize * useUiScale())
   const images = useAvatarImages()
   // "a3~dama" = avatar a3 con la cornice del platino di Dama
-  const [avatar, frame] = (full ?? '').split('~') as [string | undefined, string | undefined]
+  // "a3~dama~natale26" = con il cappello di Natale (senza cornice: "a3~~natale26")
+  const [avatar, frame, hat] = (full ?? '').split('~') as [string | undefined, string | undefined, string | undefined]
   const img = avatar && images.has(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
   const initials = name
     .split(/\s+/)
@@ -106,6 +108,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
         {img ? <img src={img} alt="" className="h-full w-full object-cover" draggable={false} /> : avatar ? <AvatarArt id={avatar} /> : initials || '?'}
       </div>
       {frame && !offline && <AvatarFrame game={frame} size={size} />}
+      {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * 0.16, top: -size * 0.27, transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
       {bot && (
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">
           <Bot size={12} />
@@ -137,7 +140,7 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
       </svg>
     )
   }
-  if (!(GAME_IDS as readonly string[]).includes(game)) return null
+  if (!(GAME_IDS as readonly string[]).includes(game) && !(game in FRAMES)) return null
   const ratio = FRAMES[game]
   if (ratio) {
     // il buco della cornice copre appena il bordo dell'avatar

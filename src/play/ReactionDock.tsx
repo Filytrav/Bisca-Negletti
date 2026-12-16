@@ -4,6 +4,8 @@ import { AnimatePresence, motion } from 'motion/react'
 import { MessageCircle, Send, SmilePlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { STICKERS, stickerUrl } from '../core/art'
+import { giftOpened, XMAS_STICKERS } from '../core/natale'
+import { totalsOf, useStats } from '../core/stats'
 import { sfx } from '../core/fx'
 import { sendReaction, subscribeReactions, type Reaction, type Room } from '../online/rooms'
 
@@ -28,7 +30,7 @@ export const PHRASES = [
 const MAX_TEXT = 80
 
 export function ReactionIcon({ r, size }: { r: string; size: number }) {
-  if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
+  if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? XMAS_STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
   return <span style={{ fontSize: size * 0.7 }}>{r}</span>
 }
 const isText = (e: string) => e.startsWith('t:')
@@ -132,6 +134,9 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [tab, setTab] = useState<'sticker' | 'frasi' | 'chat'>('sticker')
   const [text, setText] = useState('')
+  // gli sticker di Natale li ha chi ha aperto il regalo del 25 dicembre
+  const xmas = giftOpened(totalsOf(useStats()))
+  const stickers = xmas ? [...REACTIONS, ...Object.keys(XMAS_STICKERS).map((k) => `s:${k}`)] : REACTIONS
   const logRef = useRef<HTMLDivElement>(null)
   useEffect(() => {
     let t = 0
@@ -223,7 +228,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
               </div>
               {tab === 'sticker' && (
                 <div className="grid grid-cols-4 gap-1">
-                  {REACTIONS.map((e, i) => (
+                  {stickers.map((e, i) => (
                     <motion.button key={e} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, transition: { delay: i * 0.025 } }} whileTap={{ scale: 0.85 }} onClick={() => send(e)} className="flex items-center justify-center rounded-2xl p-1 hover:bg-white/10">
                       <ReactionIcon r={e} size={48} />
                     </motion.button>

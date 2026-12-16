@@ -2,6 +2,8 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { GAME_NAMES } from './brand'
 import { GAME_IDS, type GameId } from './engine'
+import { isXmas, XMAS_CHALLENGES, xmasCount } from './natale'
+import { announceXmas } from './nataleUi'
 
 export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
 
@@ -14,6 +16,8 @@ export interface Achievement {
   tier?: Tier
   /** tipo, per l'icona della medaglia disegnata */
   kind?: 'veterano' | 'serie' | 'prof' | 'speciale' | 'platino'
+  /** medaglia di un evento a tempo: finito l'evento la vede solo chi ce l'ha */
+  limited?: 'natale'
 }
 
 /** medaglie generali, valgono per tutti i giochi */
@@ -29,6 +33,13 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'sfida-7', title: 'Una settimana da re', text: 'Vinci 7 sfide del giorno' },
   { id: 'poteri-10', title: 'Superpoteri', text: 'Usa 10 poteri nella Sala dei poteri' },
   { id: 'poteri-finale', title: 'Colpo di scena', text: 'Vinci nella Sala dei poteri con un potere all’ultima mossa' },
+]
+
+/** medaglie di Natale 2026 (a tempo) */
+export const XMAS_ACHIEVEMENTS: Achievement[] = [
+  { id: 'natale-albero', title: 'Albero completo', text: 'Vinci tutte e 12 le sfide dell’Albero dei Negletti', limited: 'natale' },
+  { id: 'natale-re', title: 'Re del Natale', text: 'Vinci la Coppa di Natale', limited: 'natale' },
+  { id: 'natale-2026', title: 'Natale 2026', text: 'Apri il gioco il 25 dicembre 2026 e scarta il regalo', limited: 'natale' },
 ]
 
 /** sfida del giorno in corso (la imposta la partita): serve a contarla tra le vittorie */
@@ -74,8 +85,10 @@ export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
   GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
-export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
+export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
 export const achievementOf = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)
+/** le medaglie a tempo si contano solo durante l'evento o se si hanno già */
+export const visibleMedal = (a: Achievement, unlocked: Record<string, number>) => !a.limited || !!unlocked[a.id] || isXmas()
 
 export interface GameStats {
   played: number
@@ -156,6 +169,8 @@ export interface StatsSnapshot {
   powersUsed?: number
   /** testa a testa online: per avversario (uid) il nome e, per gioco, [vinte, perse, pari] */
   h2h?: Record<string, H2H>
+  /** Natale dei Negletti: sfide e regali, con la data (vedi core/natale.ts) */
+  natale?: Record<string, number>
 }
 
 export interface H2H {
@@ -182,6 +197,8 @@ export interface Trophy {
   emblem?: string
   emblemBg?: string
   vs?: string
+  /** Coppa di Natale: coppa e targa illustrate */
+  natale?: boolean
   /** cornice dell'avatar vinta con la coppa (es. "ev-oro") */
   frame?: string
 }
@@ -196,6 +213,8 @@ interface StatsState extends StatsSnapshot {
   recordTournament: (won: boolean, trophy?: Trophy) => Achievement[]
   /** aggiunge una coppa/targa alla bacheca (una volta sola per id) */
   addTrophy: (t: Trophy) => void
+  /** segna sfide o regali di Natale; restituisce solo quelli nuovi */
+  markXmas: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
   recordH2H: (opponents: { uid: string; name: string }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
 }
@@ -213,6 +232,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   records: s.records ?? {},
   powersUsed: s.powersUsed ?? 0,
   h2h: s.h2h ?? {},
+  natale: s.natale ?? {},
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
@@ -236,6 +256,7 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
   const bestStreak = Math.max(r.streak ?? 0, ...GAME_IDS.map((g) => t.games[g]?.bestStreak ?? 0))
   switch (id) {
     case 'first-win': return { cur: Math.min(wins, 1), goal: 1 }
+    case 'natale-albero': return isXmas() ? { cur: xmasCount(t), goal: 12, unit: 'sfide' } : null
     case 'streak-5': return { cur: bestStreak, goal: 5, record: true, unit: 'di fila' }
     case 'streak-10': return { cur: bestStreak, goal: 10, record: true, unit: 'di fila' }
     case 'sfida-1': return { cur: t.dailyWins ?? 0, goal: 1 }
@@ -307,7 +328,14 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     records: mergeRecords(all.map((x) => x.records ?? {})),
     powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
     h2h: mergeH2H(all.map((x) => x.h2h ?? {})),
+    natale: mergeDates(all.map((x) => x.natale ?? {})),
   }
+}
+/** stessa cosa fatta su più dispositivi: vale la prima volta */
+function mergeDates(list: Record<string, number>[]) {
+  const out: Record<string, number> = {}
+  for (const r of list) for (const [k, v] of Object.entries(r)) out[k] = out[k] === undefined ? v : Math.min(out[k], v)
+  return out
 }
 function mergeH2H(list: Record<string, H2H>[]) {
   const out: Record<string, H2H> = {}
@@ -362,7 +390,22 @@ export const useStats = create<StatsState>()(
       addTrophy(t) {
         const s = get()
         if (totalsOf(s).trophies?.some((x) => x.id === t.id)) return
-        set({ trophies: [...(s.trophies ?? []), t] })
+        const king = t.natale && t.place === 1 && !totalsOf(s).unlocked['natale-re']
+        set({ trophies: [...(s.trophies ?? []), t], ...(king ? { unlocked: { ...s.unlocked, 'natale-re': Date.now() } } : {}) })
+      },
+      markXmas(ids) {
+        const s = get()
+        const all = totalsOf(s)
+        const fresh = ids.filter((id) => !all.natale?.[id])
+        const now = Date.now()
+        const natale = { ...(s.natale ?? {}), ...Object.fromEntries(fresh.map((id) => [id, now])) }
+        const medals = [
+          ...(xmasCount({ natale: { ...all.natale, ...natale } }) === XMAS_CHALLENGES.length ? ['natale-albero'] : []),
+          ...(all.natale?.aperto || natale.aperto ? ['natale-2026'] : []),
+        ].filter((id) => !all.unlocked[id])
+        if (fresh.length || medals.length) set({ natale, unlocked: { ...s.unlocked, ...Object.fromEntries(medals.map((id) => [id, now])) } })
+        announceXmas(fresh.filter((id) => XMAS_CHALLENGES.some((c) => c.id === id)))
+        return fresh
       },
       recordTournament(won, trophy) {
         if (trophy && won) get().addTrophy(trophy)
@@ -484,9 +527,15 @@ export const useStats = create<StatsState>()(
           records,
           powersUsed,
         })
+        // Albero dei Negletti: la partita può valere per più sfide insieme
+        if (isXmas()) {
+          const before = !!totalsOf(get()).unlocked['natale-albero']
+          get().markXmas(XMAS_CHALLENGES.filter((c) => c.test?.(m)).map((c) => c.id))
+          if (!before && get().unlocked['natale-albero']) earned.push('natale-albero')
+        }
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, ...rest }) => rest },
   ),
 )

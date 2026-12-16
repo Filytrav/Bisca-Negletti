@@ -1,6 +1,6 @@
 import { useId } from 'react'
 import { EmblemSvg } from './Emblem'
-import type { TrophyColor } from '../core/stats'
+import type { Trophy, TrophyColor } from '../core/stats'
 
 /** colori delle coppe: chiaro, medio, scuro */
 export const TROPHY_COLORS: Record<TrophyColor, { name: string; c: [string, string, string] }> = {
@@ -18,6 +18,12 @@ const BASES = {
   evento: { w: 260, h: 360, cx: 129.5, cy: 117.5, r: 29.5 },
   targa: { w: 277, h: 360, cx: 137.5, cy: 161.5, r: 78 },
 } as const
+
+export type CupKind = 'coppa' | 'targa' | 'evento' | 'natale' | 'targa-natale'
+/** disegno giusto per un trofeo in bacheca */
+export const trophyKind = (t: Trophy): CupKind => (t.natale ? (t.place === 1 ? 'natale' : 'targa-natale') : t.place === 1 ? (t.kind === 'evento' ? 'evento' : 'coppa') : 'targa')
+/** disegno della coppa in palio in un evento */
+export const eventCup = (p: { natale?: boolean }): CupKind => (p.natale ? 'natale' : 'evento')
 
 /** stop della "gradient map" che trasforma l'argento nel colore scelto (scuri → chiari) */
 function tintTable(color: TrophyColor) {
@@ -46,8 +52,9 @@ export function TintFilter({ id, color }: { id: string; color: TrophyColor }) {
  * Coppa, coppa evento (con le ali) o targa: una sola illustrazione argento per tipo,
  * colorata dal codice e con l'emblema del gioco sul medaglione. Così ogni torneo ha la sua coppa.
  */
-export function TrophyCup({ color = 'oro', emblem, emblemBg, size = 96, kind = 'coppa', shine = true }: { color?: TrophyColor; emblem?: string; emblemBg?: string; size?: number; kind?: 'coppa' | 'targa' | 'evento'; shine?: boolean }) {
+export function TrophyCup({ color = 'oro', emblem, emblemBg, size = 96, kind = 'coppa', place, shine = true }: { color?: TrophyColor; emblem?: string; emblemBg?: string; size?: number; kind?: CupKind; /** piazzamento scritto sulla targa di Natale */ place?: number; shine?: boolean }) {
   const id = useId().replace(/:/g, '')
+  if (kind === 'natale' || kind === 'targa-natale') return <XmasCup plaque={kind === 'targa-natale'} place={place} size={size} shine={shine} id={id} />
   const b = BASES[kind]
   const H = size * 1.1
   const W = (H * b.w) / b.h
@@ -68,3 +75,32 @@ export function TrophyCup({ color = 'oro', emblem, emblemBg, size = 96, kind = '
     </svg>
   )
 }
+
+/** Coppa di Natale (illustrata, a colori fissi) e targa dei piazzati: il codice ci scrive piazzamento e anno. */
+function XmasCup({ plaque, place, size, shine, id }: { plaque: boolean; place?: number; size: number; shine: boolean; id: string }) {
+  const [w, h] = plaque ? [381, 400] : [272, 400]
+  const H = size * 1.1
+  return (
+    <svg viewBox={`0 0 ${w} ${h}`} width={(H * w) / h} height={H} aria-hidden className="shrink-0" style={shine ? { filter: `drop-shadow(0 0 ${size / 14}px #ffd16688)` } : undefined}>
+      <image href={`${import.meta.env.BASE_URL}art/trophies/${plaque ? 'targa-natale' : 'natale'}.webp`} width={w} height={h} />
+      {plaque && (
+        <>
+          {place ? (
+            <text x={189} y={177} textAnchor="middle" dominantBaseline="central" fill="#7d1020" stroke="#fff" strokeWidth={3} paintOrder="stroke" fontFamily="Russo One, system-ui, sans-serif" fontSize={place > 9 ? 62 : 76}>
+              {place}°
+            </text>
+          ) : (
+            <EmblemStar />
+          )}
+          <path id={`r${id}`} d="M 72 330 C 130 333 205 297 300 305" fill="none" />
+          <text fill="#fff" fontFamily="Russo One, system-ui, sans-serif" fontSize={27} letterSpacing={1}>
+            <textPath href={`#r${id}`} startOffset="50%" textAnchor="middle">
+              NATALE 2026
+            </textPath>
+          </text>
+        </>
+      )}
+    </svg>
+  )
+}
+const EmblemStar = () => <path transform="translate(189 178) scale(3.6)" d="M0-11 3.2-3.6 11-3 5 2.2 6.9 10 0 5.8-6.9 10-5 2.2-11-3-3.2-3.6Z" fill="#7d1020" stroke="#fff" strokeWidth={0.8} />

@@ -16,7 +16,9 @@ import type { NegEvent } from '../online/events'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
-import { TrophyCup } from '../ui/TrophyCup'
+import { eventCup, TrophyCup } from '../ui/TrophyCup'
+import { PrizeBox } from '../ui/PrizeBox'
+import { isXmas } from '../core/natale'
 import { Seg } from './GameSetup'
 import { ScalettaEditor } from './Tournament'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
@@ -85,11 +87,74 @@ function useUid() {
   return uid
 }
 
+/** Eventi finiti a cui ho partecipato: coppa (o targa) in bacheca, una volta sola. Vale anche solo aprendo la Home. */
+function usePrizes(list: NegEvent[] | null, uid: string | null) {
+  const addTrophy = useStats((s) => s.addTrophy)
+  useEffect(() => {
+    if (!uid) return
+    for (const e of list ?? []) {
+      if (e.status !== 'done' || !e.participants?.[uid] || !e.bracket || !e.size) continue
+      const of = Object.keys(e.participants).length
+      const place = placeOf(e.bracket, e.size, uid) ?? of
+      addTrophy({
+        id: `evento-${e.id}`,
+        name: e.name,
+        kind: 'evento',
+        place,
+        of,
+        date: Date.now(),
+        games: [...new Set(e.seq.map((m) => m.game))],
+        color: place === 1 ? e.prize.color : place === 2 ? 'argento' : 'bronzo',
+        emblem: e.prize.emblem,
+        ...(e.prize.emblemBg ? { emblemBg: e.prize.emblemBg } : {}),
+        ...(e.prize.natale ? { natale: true } : {}),
+        ...(place === 1 && e.prize.natale ? { frame: 'natale-re' } : place === 1 && e.prize.frame ? { frame: `ev-${e.prize.color}` } : {}),
+      })
+    }
+  }, [list, uid, addTrophy])
+}
+
+/** la Coppa di Natale in programma o in corso */
+const xmasCup = (list: NegEvent[] | null) => list?.find((e) => e.prize.natale && e.status !== 'done')
+
+/** Tasto del banner di Natale: porta alla Coppa se c'è, altrimenti alla pagina di Natale con i premi. */
+export function XmasCupButton() {
+  const navigate = useNavigate()
+  const cup = xmasCup(useEvents())
+  return (
+    <Button size="sm" variant="ghost" onClick={() => navigate(cup ? `/evento/${cup.id}` : '/natale')}>
+      Coppa
+    </Button>
+  )
+}
+
+/** Riga della Coppa nella pagina di Natale: data e iscrizione, oppure "data in arrivo". */
+export function XmasCupLine() {
+  const navigate = useNavigate()
+  const list = useEvents()
+  const cup = xmasCup(list)
+  if (!list) return <p className="mt-1 text-sm text-muted">Cerco la data…</p>
+  if (!cup) return <p className="mt-1 text-sm text-muted">Data in arrivo: quando è fissata la trovi qui e tra gli Eventi.</p>
+  return (
+    <button onClick={() => navigate(`/evento/${cup.id}`)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-3 py-2 text-left">
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-display">{cup.name}</p>
+        <p className="text-xs text-muted">
+          {fmtDate(cup.startAt)} · {Object.keys(cup.participants ?? {}).length}/{cup.maxPlayers} iscritti
+        </p>
+        {cup.status === 'open' ? <Countdown to={cup.startAt} /> : <p className="text-xs text-neon-pink">In corso</p>}
+      </div>
+      <span className="shrink-0 text-sm text-neon-cyan">Apri</span>
+    </button>
+  )
+}
+
 /* ——— elenco ——— */
 
 export default function EventsScreen() {
   const list = useEvents()
   const uid = useUid()
+  usePrizes(list, uid)
   const now = useNow(30000)
   return (
     <Screen title="Eventi" back="/">
@@ -117,7 +182,7 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
       <Link to={`/evento/${e.id}`} className={clsx('neon-panel flex items-center gap-3 rounded-3xl p-4 transition hover:-translate-y-0.5', e.status === 'running' && 'neon-panel-pink')}>
-        <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={56} kind="evento" />
+        <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={56} kind={eventCup(e.prize)} />
         <div className="min-w-0 flex-1">
           <p className={clsx('font-tech text-[10px] uppercase tracking-widest', e.status === 'running' ? 'text-neon-pink' : e.status === 'done' ? 'text-muted' : 'text-neon-gold')}>{statusOf(e, now)}</p>
           <h2 className="truncate font-display text-lg">{e.name}</h2>
@@ -157,7 +222,7 @@ function EventsBannerInner() {
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
     >
-      {next ? <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={46} kind="evento" /> : <CalendarClock size={34} className="mx-1 text-neon-gold" />}
+      {next ? <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={46} kind={eventCup(next.prize)} /> : <CalendarClock size={34} className="mx-1 text-neon-gold" />}
       <div className="min-w-0 flex-1">
         <p className={clsx('font-tech text-[10px] uppercase tracking-widest', live ? 'text-neon-pink' : 'text-neon-gold')}>{live ? 'Tocca a te: il torneo è iniziato' : next ? 'Prossimo evento' : 'Eventi'}</p>
         <p className="truncate font-display text-lg">{next ? next.name : 'Crea un torneo a data fissa'}</p>
@@ -177,6 +242,7 @@ function EventsBannerInner() {
 export function EventsLine() {
   const list = useEvents()
   const uid = useUid()
+  usePrizes(list, uid)
   const navigate = useNavigate()
   if (!firebaseEnabled) return <p className="py-1.5 text-sm text-muted">Torneo veloce con gli amici o contro i bot.</p>
   if (!list) return <p className="py-1.5 text-sm text-muted">Cerco i tornei…</p>
@@ -204,7 +270,7 @@ export function EventsLine() {
         )}
         {joined && !live && <span className="mt-1 inline-block rounded-full bg-neon-cyan/15 px-2 py-0.5 text-[11px] text-neon-cyan">✓ Sei iscritto</span>}
       </div>
-      <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={40} kind="evento" />
+      <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={40} kind={eventCup(next.prize)} />
       {open.length > 1 && <span className="shrink-0 rounded-full border border-neon-blue/50 px-2 py-0.5 text-[11px] text-neon-cyan">+{open.length - 1}</span>}
     </button>
   )
@@ -222,6 +288,8 @@ export function EventCreate() {
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Negletto'
   const avatar = useMyAvatar()
+  /** Coppa di Natale: premi fissi. Si può scegliere solo durante l'evento */
+  const [natale, setNatale] = useState(false)
   const [name, setName] = useState('')
   const [when, setWhen] = useState(() => localInput(Math.ceil((Date.now() + 86400000) / 1800000) * 1800000))
   const [maxPlayers, setMax] = useState(4)
@@ -245,7 +313,7 @@ export function EventCreate() {
       const m = await import('../online/events')
       const seq = buildSequence(counts, shuffled, startAt, gameOpts)
       const id = await m.createEvent(
-        { name: name.trim().slice(0, 40), createdByName: nickname, startAt, maxPlayers, seq, prize: { ...prize, frame } },
+        { name: name.trim().slice(0, 40), createdByName: nickname, startAt, maxPlayers, seq, prize: natale ? { color: 'oro', emblem: 'logo', frame: true, natale: true } : { ...prize, frame } },
         { name: nickname, avatar, at: Date.now() },
       )
       navigate(`/evento/${id}`, { replace: true })
@@ -282,13 +350,28 @@ export function EventCreate() {
 
       <Panel className="mt-6">
         <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Premio</h2>
-        <PrizeEditor value={prize} onChange={setPrize} kind="evento">
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
-            Il vincitore riceve anche la cornice dell’evento
-            <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} />
-          </label>
-        </PrizeEditor>
+        {isXmas() && (
+          <div className="mb-4">
+            <Seg
+              options={[['natale', 'Coppa di Natale'], ['mia', 'Coppa personalizzata']]}
+              value={natale ? 'natale' : 'mia'}
+              onChange={(v) => {
+                setNatale(v === 'natale')
+                if (v === 'natale' && !name.trim()) setName('Coppa di Natale')
+              }}
+            />
+          </div>
+        )}
+        {!natale && (
+          <PrizeEditor value={prize} onChange={setPrize} kind="evento">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
+              Il vincitore riceve anche la cornice dell’evento
+              <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} />
+            </label>
+          </PrizeEditor>
+        )}
+        <PrizeBox className={natale ? '' : 'mt-5'} prize={natale ? { color: 'oro', emblem: 'logo', natale: true } : { ...prize, frame }} avatar={avatar} />
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
         <div className="mt-6 flex justify-end">
           <Button size="lg" onClick={create} disabled={busy}>
@@ -309,7 +392,6 @@ export function EventPage() {
   const now = useNow()
   const nickname = useSettings((s) => s.nickname) || 'Negletto'
   const avatar = useMyAvatar()
-  const addTrophy = useStats((s) => s.addTrophy)
   const [e, setE] = useState<NegEvent | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -334,24 +416,7 @@ export function EventPage() {
     if (due && e) import('../online/events').then((m) => m.startEvent(e.id)).catch(() => {})
   }, [due, e])
 
-  // evento finito: coppa (o targa) in bacheca, una volta sola
-  useEffect(() => {
-    if (!e || e.status !== 'done' || !uid || !e.participants?.[uid] || !e.bracket || !e.size) return
-    const place = placeOf(e.bracket, e.size, uid) ?? Object.keys(e.participants).length
-    addTrophy({
-      id: `evento-${e.id}`,
-      name: e.name,
-      kind: 'evento',
-      place,
-      of: Object.keys(e.participants).length,
-      date: Date.now(),
-      games: [...new Set(e.seq.map((m) => m.game))],
-      color: place === 1 ? e.prize.color : place === 2 ? 'argento' : 'bronzo',
-      emblem: e.prize.emblem,
-      ...(e.prize.emblemBg ? { emblemBg: e.prize.emblemBg } : {}),
-      ...(place === 1 && e.prize.frame ? { frame: `ev-${e.prize.color}` } : {}),
-    })
-  }, [e, uid, addTrophy])
+  usePrizes(e ? [e] : null, uid)
 
   const mine = useMemo(() => (e?.bracket && e.size && uid ? myMatch(e.bracket, e.size, uid) : null), [e, uid])
 
@@ -395,7 +460,7 @@ export function EventPage() {
     <Screen title="Evento" back="/eventi">
       <div className="mb-6 flex flex-col items-center text-center">
         <motion.div initial={{ scale: 0.6, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 13 }}>
-          <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={130} kind="evento" />
+          <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={130} kind={eventCup(e.prize)} />
         </motion.div>
         <p className="mt-2 font-tech text-[11px] uppercase tracking-widest text-neon-gold">{statusOf(e, now)}</p>
         <h1 className="font-display text-3xl neon-text">{e.name}</h1>
@@ -407,18 +472,13 @@ export function EventPage() {
             <Countdown to={e.startAt} big />
           </div>
         )}
-        {e.prize.frame && (
-          <p className="mt-2 flex items-center gap-2 text-xs text-muted">
-            In palio anche la cornice <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${e.prize.color}`} size={24} />
-          </p>
-        )}
       </div>
 
       {e.status === 'done' && champ && (
         <Panel className="mb-6 text-center">
           <Crown size={28} className="mx-auto text-neon-gold" />
           <p className="font-display text-2xl">{champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ)}`}</p>
-          {joined && <p className="mt-1 text-sm text-muted">Il premio è nella tua bacheca trofei (Profilo).</p>}
+          {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: coppa e cornice sono nel Profilo, il retro in Impostazioni.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
         </Panel>
       )}
 
@@ -434,6 +494,10 @@ export function EventPage() {
           </Button>
         </motion.div>
       )}
+
+      <Panel className="mb-6">
+        <PrizeBox prize={e.prize} avatar={avatar} />
+      </Panel>
 
       {e.bracket && e.size && <BracketView e={e} uid={uid} nameOf={nameOf} />}
 

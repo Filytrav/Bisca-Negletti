@@ -7,7 +7,7 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { PLATINUM, totalsOf, useStats, type StatsSnapshot, type Trophy } from '../core/stats'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
-import { TrophyCup, TROPHY_COLORS } from '../ui/TrophyCup'
+import { TrophyCup, trophyKind, TROPHY_COLORS } from '../ui/TrophyCup'
 import { Showcase } from '../ui/Showcase'
 import { MedalModal } from './MedalModal'
 
@@ -52,7 +52,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   transition={{ delay: (r * 4 + i) * 0.05, type: 'spring', stiffness: 300, damping: 18 }}
                   whileHover={{ y: -4 }}
                 >
-                  {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={it.t.place === 1 ? (it.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
+                  {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={trophyKind(it.t)} place={it.t.place} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
                   <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
@@ -69,7 +69,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
         {sel?.type === 'coppa' && (
           <div className="flex flex-col items-center text-center">
             <Showcase color={TROPHY_COLORS[sel.t.color ?? 'oro']?.c[1] ?? '#ffd166'} size={150}>
-              <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={150} kind={sel.t.place === 1 ? (sel.t.kind === 'evento' ? 'evento' : 'coppa') : 'targa'} />
+              <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={150} kind={trophyKind(sel.t)} place={sel.t.place} />
             </Showcase>
             <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-neon-gold' : 'text-text')}>{placeText(sel.t.place, sel.t.of)}</p>
             <p className="text-sm text-muted">
@@ -84,7 +84,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                 </span>
               ))}
             </div>
-            {sel.t.frame && <p className="mt-3 text-xs text-neon-cyan">Hai vinto anche la cornice dell’evento: la trovi in Cornice.</p>}
+            {sel.t.frame && <p className="mt-3 text-xs text-neon-cyan">Hai vinto anche la cornice {sel.t.natale ? 'Re del Natale' : 'dell’evento'}: la trovi in Cornice.</p>}
           </div>
         )}
       </Modal>

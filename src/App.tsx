@@ -1,12 +1,16 @@
 import { AnimatePresence, MotionConfig } from 'motion/react'
-import { Suspense, useEffect } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './screens/Home'
+import { isXmas, giftWaiting } from './core/natale'
+import { totalsOf, useStats } from './core/stats'
 
+const Natale = lazy(() => import('./screens/Natale'))
+const NataleGate = lazy(() => import('./screens/NataleGate'))
 const GameSetup = lazy(() => import('./screens/GameSetup'))
 const Play = lazy(() => import('./screens/Play'))
 const Room = lazy(() => import('./screens/Room'))
@@ -30,6 +34,8 @@ export default function App() {
   const theme = useSettings((s) => s.theme)
   const lite = useSettings((s) => s.lite)
   const table = useSettings((s) => s.table)
+  // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
+  const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
   useEffect(() => {
     if (table) document.documentElement.dataset.table = table
     else delete document.documentElement.dataset.table
@@ -72,12 +78,18 @@ export default function App() {
               <Route path="/replay" element={<ReplayList />} />
               <Route path="/replay/:id" element={<ReplayPlayer />} />
               <Route path="/serata" element={<PlaylistSetup />} />
+              <Route path="/natale" element={<Natale />} />
               <Route path="/regole" element={<Rules />} />
               <Route path="/regole/:gameId" element={<Rules />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AnimatePresence>
         </Suspense>
+        {xmas && (
+          <Suspense fallback={null}>
+            <NataleGate />
+          </Suspense>
+        )}
         {firebaseEnabled && (
           <Suspense fallback={null}>
             <InviteToasts />

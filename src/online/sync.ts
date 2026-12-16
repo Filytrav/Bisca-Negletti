@@ -2,6 +2,7 @@ import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { myAvatarId, useSettings } from '../core/settings'
+import { useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { ensureUser, getFbAuth, getFs, isAccountUser } from './firebase'
@@ -23,7 +24,7 @@ export function deviceId() {
   return id
 }
 
-const SYNCED = ['nickname', 'avatar', 'frame', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
+const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
 
 export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null; /** nick dell'account Negletti, se collegato */ account: string | null }>(() => ({ state: 'off', at: null, email: null, account: null }))
 
@@ -57,7 +58,7 @@ async function push() {
   if (!uid) return
   const st = useStats.getState()
   const se = useSettings.getState()
-  const settings = Object.fromEntries(SYNCED.map((k) => [k, se[k]]))
+  const settings = Object.fromEntries(SYNCED.map((k) => [k, se[k] ?? null]))
   await setDoc(
     doc(getFs(), 'users', uid),
     {
@@ -79,6 +80,8 @@ export async function syncNow() {
   } catch (e) {
     console.error(e)
     useSyncStatus.setState({ state: 'error' })
+  } finally {
+    useSyncReady.setState({ ready: true })
   }
 }
 

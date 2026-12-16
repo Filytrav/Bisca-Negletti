@@ -11,7 +11,7 @@ export type ArtLayout = 'full' | 'frame'
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
 /** negletti = retro illustrato, logo = logo del Discord, neon = disegnato dal codice, deck = retro del mazzo scelto */
-export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda'
+export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
@@ -40,6 +40,10 @@ interface SettingsState {
   deckId: string
   /** cornice dell'avatar (gioco platinato) */
   frame: string | null
+  /** accessorio sopra l'avatar (es. cappello di Natale) */
+  hat: string | null
+  /** neve sul tavolo durante le partite (chi ha aperto il regalo di Natale) */
+  snow: boolean
   /** tavolo sbloccato al posto di quello del tema (null = del tema) */
   table: string | null
   /** amici salvati (uid dell'account, nome e avatar visti l'ultima volta) */
@@ -63,6 +67,8 @@ export const useSettings = create<SettingsState>()(
       nickname: '',
       avatar: 0,
       frame: null,
+      hat: null,
+      snow: true,
       table: null,
       theme: 'soft',
       cardStyle: 'pop',
@@ -92,5 +98,5 @@ export function useDuration() {
   return (seconds: number) => seconds * SPEED_FACTOR[speed]
 }
 
-/** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
-export const myAvatarId = (s: { avatar: number; frame: string | null } = useSettings.getState()) => `a${(((s.avatar % 12) + 12) % 12) + 1}` + (s.frame ? `~${s.frame}` : '')
+/** il mio avatar con cornice e accessorio: "a3~dama", "a3~dama~natale26", "a3~~natale26" (viaggiano con l'avatar ovunque) */
+export const myAvatarId = (s: { avatar: number; frame: string | null; hat?: string | null } = useSettings.getState()) => `a${(((s.avatar % 12) + 12) % 12) + 1}` + (s.frame || s.hat ? `~${s.frame ?? ''}` : '') + (s.hat ? `~${s.hat}` : '')
