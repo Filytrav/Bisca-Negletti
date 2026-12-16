@@ -1,15 +1,16 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown } from 'lucide-react'
+import { Crown, FastForward, Repeat, Shield } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { isDark, rc, type DamaMove, type DamaState } from '../games/dama/engine'
+import { DAMA_COST, DAMA_MAX_ENERGY, isDark, isPower, rc, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { replayClock, serverNow } from '../online/clock'
 import { useMatch } from './useMatch'
+import { PowerBar } from './PowerBar'
 
 interface Piece {
   id: number
@@ -25,6 +26,13 @@ function usePieces(s: DamaState) {
     if (s.moveCount === 0) {
       setPieces(fromBoard(s.board))
       seen.current = 0
+      return
+    }
+    // scambio (Sala dei poteri): due pezzi si scambiano di casa
+    if (s.moveCount !== seen.current && !s.lastMove && s.lastPower?.t === 'swap') {
+      seen.current = s.moveCount
+      const [a, b] = s.lastPower.cells
+      setPieces((ps) => ps.map((p) => (p.sq === a ? { ...p, sq: b } : p.sq === b ? { ...p, sq: a } : p)))
       return
     }
     if (s.moveCount === seen.current || !s.lastMove) return
@@ -109,7 +117,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   }, [timed, remoteMoves, remoteTimes, startedAt, clockMs, cfg.opts?.first])
   const movesForMatch = onlineClock ? remoteMoves!.slice(0, onlineClock.valid) : remoteMoves
 
-  const m = useMatch<DamaState, DamaMove>(cfg, movesForMatch, flag !== null)
+  const m = useMatch<DamaState, DamaAnyMove>(cfg, movesForMatch, flag !== null)
   const s = m.state
   const pieces = usePieces(s)
   // pedine mangiate da ciascuno: 12 meno quelle dell'avversario ancora in gioco
@@ -172,13 +180,38 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
 
   const [sel, setSel] = useState<number | null>(null)
   useEffect(() => setSel(null), [s.moveCount])
-  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s) : []), [canPlay, m.engine, s])
+  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s).filter((x): x is DamaMove => !isPower(x)) : []), [canPlay, m.engine, s])
+  // poteri
+  const [power, setPower] = useState<DamaPower | null>(null)
+  const [swapA, setSwapA] = useState<number | null>(null)
+  useEffect(() => {
+    setPower(null)
+    setSwapA(null)
+  }, [s.moveCount, canPlay])
+  const mySign = m.current === 0 ? 1 : -1
+  const armored = new Map((s.armor ?? []).map((a) => [a.sq, a]))
   const movable = new Set(legal.map((x) => x.path[0]))
   const targets = sel !== null ? legal.filter((x) => x.path[0] === sel) : []
   const mustCapture = legal.length > 0 && legal[0].captures.length > 0
 
   const clickSquare = (sq: number) => {
     if (!canPlay) return
+    if (power === 'armor') {
+      if (s.board[sq] * mySign > 0) {
+        m.submit({ t: 'armor', sq })
+        setPower(null)
+      }
+      return
+    }
+    if (power === 'swap') {
+      if (s.board[sq] * mySign <= 0) return
+      if (swapA === null || swapA === sq) return setSwapA(swapA === sq ? null : sq)
+      if (s.board[swapA] === s.board[sq]) return setSwapA(sq)
+      m.submit({ t: 'swap', a: swapA, b: sq })
+      setPower(null)
+      setSwapA(null)
+      return
+    }
     if (movable.has(sq)) {
       sfx('click')
       setSel(sel === sq ? null : sq)
@@ -200,7 +233,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     const f = speedFactor()
     const timers: number[] = []
     mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'eat' : 'hop'), i * 300 * f + 200 * f)))
-    const moverWhite = s.turn === 1 // il turno è già passato
+    const moverWhite = s.board[mv.path[mv.path.length - 1]] > 0 // il pezzo che si è mosso
     const moverSeat = moverWhite ? 0 : 1
     // ogni pezzo mangiato esplode quando la pedina ci passa sopra
     mv.captures.forEach((sq, i) =>
@@ -238,6 +271,15 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     return () => timers.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
+  // poteri: timbro e suono
+  useEffect(() => {
+    const lp = s.lastPower
+    if (!lp) return
+    sfx(lp.t === 'swap' ? 'whoosh' : 'unlock')
+    setStamp(lp.t === 'armor' ? 'CORAZZA!' : lp.t === 'swap' ? 'SCAMBIO!' : 'DOPPIO PASSO!')
+    const t = setTimeout(() => setStamp(null), 1100 * speedFactor())
+    return () => clearTimeout(t)
+  }, [s.lastPower?.n])
   // ricorda quali case avevano già una dama (per riconoscere la promozione)
   const wasKing = useRef(new Set<number>())
   useEffect(() => {
@@ -261,6 +303,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       details: <p className="text-center text-muted">{flag !== null ? 'Tempo scaduto!' : result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
       summary: {
         game: 'dama' as const,
+        powers: !!s.powers,
+        powersUsed: s.used?.[viewer] ?? 0,
+        flags: s.powers && result.winners[0] === viewer && s.lastPower?.by === viewer && s.lastPower.at >= s.moveCount - 2 ? ['potere-finale'] : [],
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
         kingsMade: kingsMade.current,
@@ -283,6 +328,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const bottom = 1 - top
 
   const lastPath = s.lastMove?.path ?? []
+  const powerHint = power === 'armor' ? 'Tocca il pezzo da corazzare' : power === 'swap' ? (swapA === null ? 'Tocca il primo pezzo' : 'Tocca il secondo (diverso)') : s.double?.stage === 'second' && s.double.by === m.current ? 'Doppio passo: muovi ancora!' : null
   const f = speedFactor()
 
   return (
@@ -293,9 +339,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} captured={captured[top]} />
+        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} captured={captured[top]} />
 
-        <div className="relative aspect-square w-[min(94vw,calc(100dvh-13rem))] max-w-[900px]">
+        <div className={clsx('relative aspect-square max-w-[900px]', s.powers ? 'w-[min(94vw,calc(100dvh-20rem))]' : 'w-[min(94vw,calc(100dvh-13rem))]')}>
           {/* cornice */}
           <div className="absolute -inset-2 rounded-2xl border-2 border-neon-purple shadow-[0_0_30px_rgb(155_48_255/0.45)]" />
           <div className="relative h-full w-full overflow-hidden rounded-xl">
@@ -344,7 +390,14 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                     transition={{ duration: frames ? (lastPath.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
                     exit={{ scale: 0, opacity: 0, rotate: 90, transition: { delay: (lastPath.length - 1) * 0.3 * f * 0.6, duration: 0.3 } }}
                   >
-                    <PieceView v={p.v} selected={sel === p.sq} hint={selectable && mustCapture} />
+                    <PieceView v={p.v} selected={sel === p.sq || swapA === p.sq} hint={(selectable && mustCapture && !power) || ((power === 'armor' || power === 'swap') && p.v * mySign > 0 && canPlay)} />
+                    {armored.has(p.sq) && (
+                      <motion.span className="absolute inset-[4%] flex items-start justify-end rounded-full border-[3px] border-neon-gold" style={{ boxShadow: '0 0 12px #ffd166, inset 0 0 10px #ffd16688' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                        <span className="-mr-1 -mt-1 flex items-center rounded-full bg-neon-gold px-1 text-[9px] font-bold text-night-950">
+                          <Shield size={10} /> {armored.get(p.sq)!.left}
+                        </span>
+                      </motion.span>
+                    )}
                   </motion.div>
                 )
               })}
@@ -359,7 +412,28 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>
 
-        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} captured={captured[bottom]} />
+        {s.powers && (
+          <PowerBar
+            powers={[
+              { id: 'armor', name: 'Corazza', text: 'immangiabile 2 turni', icon: <Shield size={18} />, cost: DAMA_COST.armor, off: (s.armor ?? []).some((a) => a.owner === m.current) },
+              { id: 'swap', name: 'Scambio', text: 'due tuoi pezzi', icon: <Repeat size={18} />, cost: DAMA_COST.swap },
+              { id: 'double', name: 'Doppio passo', text: 'muovi due volte', icon: <FastForward size={18} />, cost: DAMA_COST.double, off: !!s.double },
+            ]}
+            energy={s.energy?.[m.current] ?? 0}
+            max={DAMA_MAX_ENERGY}
+            active={power}
+            disabled={!canPlay || s.double?.stage === 'second'}
+            onPick={(p) => {
+              if (p === 'double') return m.submit({ t: 'double' })
+              setSel(null)
+              setSwapA(null)
+              setPower(power === p ? null : p)
+            }}
+            enemyEnergy={cfg.mode === 'local' ? undefined : (s.energy?.[1 - viewer] ?? 0)}
+            className="max-w-[560px]"
+          />
+        )}
+        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} captured={captured[bottom]} />
       </div>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>

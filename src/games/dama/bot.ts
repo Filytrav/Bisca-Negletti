@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { applyToBoard, legalMovesFor, rc, type Board, type DamaMove, type DamaState } from './engine'
+import { applyToBoard, boardMoves, DAMA_COST, legalMovesFor, rc, type Board, type DamaAnyMove, type DamaMove, type DamaState } from './engine'
 
 /** valutazione dal punto di vista del Bianco */
 function evaluate(b: Board): number {
@@ -43,7 +43,7 @@ function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: numb
 }
 
 function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => number): DamaMove {
-  const moves = legalMovesFor(s.board, s.turn)
+  const moves = boardMoves(s)
   if (moves.length === 1) return moves[0]
   const ctx: SearchCtx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false }
   let bestMove = moves[Math.floor(rand() * moves.length)]
@@ -66,8 +66,30 @@ function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => 
   return bestMove
 }
 
-export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math.random): DamaMove {
-  const moves = legalMovesFor(s.board, s.turn)
+/** poteri: corazza al pezzo che sta per essere mangiato, doppio passo quando c'è da mangiare */
+function powerMove(s: DamaState, level: BotLevel, rand: () => number): DamaAnyMove | null {
+  if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
+  const me = s.turn
+  const e = s.energy![me]
+  const mine = boardMoves(s)
+  if (e >= DAMA_COST.double && !s.double && mine.length && mine[0].captures.length && rand() < 0.7) return { t: 'double' }
+  if (e >= DAMA_COST.armor && !s.armor!.some((a) => a.owner === me)) {
+    // cosa può mangiare l'avversario se tocca a lui adesso
+    const theirs = legalMovesFor(s.board, (1 - me) as 0 | 1)
+    if (theirs.length && theirs[0].captures.length) {
+      const hit = new Map<number, number>()
+      for (const t of theirs) for (const c of t.captures) hit.set(c, (hit.get(c) ?? 0) + Math.abs(s.board[c]))
+      const target = [...hit.entries()].sort((a, b) => b[1] - a[1])[0]?.[0]
+      if (target !== undefined && !mine[0]?.captures.length) return { t: 'armor', sq: target }
+    }
+  }
+  return null
+}
+
+export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math.random): DamaAnyMove {
+  const pm = powerMove(s, level, rand)
+  if (pm) return pm
+  const moves = boardMoves(s)
   if (level === 'facile') return moves[Math.floor(rand() * moves.length)]
   if (level === 'medio') return searchRoot(s, 4, 400, rand)
   return searchRoot(s, 12, 900, rand)

@@ -106,7 +106,7 @@ export default function Home() {
 const POWER_HALL: { id: GameId; text: string }[] = [
   { id: 'navale', text: 'Radar, scudo, bomba, siluro' },
   { id: 'forza4', text: 'Blocco, bomba, jolly' },
-  { id: 'dama', text: 'In arrivo' },
+  { id: 'dama', text: 'Corazza, scambio, doppio passo' },
   { id: 'briscola', text: 'In arrivo' },
 ]
 function PowerHall() {

@@ -13,12 +13,34 @@ export interface DamaMove {
   captures: number[]
 }
 
+/**
+ * Poteri (opts.poteri):
+ * - corazza: una tua pedina non si può mangiare per due turni dell'avversario (non finisce il turno)
+ * - doppio: dopo la prossima mossa giochi ancora (non finisce il turno)
+ * - scambio: due tuoi pezzi si scambiano di posto (finisce il turno)
+ */
+export type DamaPowerMove = { t: 'armor'; sq: number } | { t: 'double' } | { t: 'swap'; a: number; b: number }
+export type DamaAnyMove = DamaMove | DamaPowerMove
+export type DamaPower = DamaPowerMove['t']
+export const DAMA_COST: Record<DamaPower, number> = { armor: 2, swap: 3, double: 4 }
+export const DAMA_MAX_ENERGY = 6
+export const isPower = (m: DamaAnyMove): m is DamaPowerMove => 't' in m
+
 export interface DamaState {
   board: Board
   turn: 0 | 1
   quietPlies: number
   lastMove: DamaMove | null
   moveCount: number
+  powers?: boolean
+  energy?: [number, number]
+  /** pezzi corazzati: casella, di chi, turni dell'avversario che restano */
+  armor?: { sq: number; owner: 0 | 1; left: number }[]
+  /** chi ha il doppio passo pronto (null = nessuno); 'go' = sta giocando la seconda mossa */
+  double?: { by: 0 | 1; stage: 'ready' | 'second' } | null
+  used?: [number, number]
+  /** ultimo potere usato (per gli effetti) */
+  lastPower?: { by: 0 | 1; t: DamaPower; cells: number[]; n: number; at: number } | null
 }
 
 export const DRAW_QUIET_PLIES = 80
@@ -50,7 +72,7 @@ interface Seq extends DamaMove {
   firstKingAt: number
 }
 
-function captureSequences(board: Board, from: number, turn: 0 | 1): Seq[] {
+function captureSequences(board: Board, from: number, turn: 0 | 1, shield?: Set<number>): Seq[] {
   const me = sign(turn)
   const king = Math.abs(board[from]) === 2
   const dirs = king ? [-1, 1].flatMap((dr) => [[dr, -1], [dr, 1]]) : [[forward(turn), -1], [forward(turn), 1]]
@@ -69,6 +91,7 @@ function captureSequences(board: Board, from: number, turn: 0 | 1): Seq[] {
         const mid = sqOf(mr, mc), land = sqOf(lr, lc)
         const victim = board[mid]
         if (victim * me >= 0 || caps.includes(mid)) continue
+        if (shield?.has(mid)) continue // pezzo corazzato
         if (!king && Math.abs(victim) === 2) continue // la pedina non mangia la dama
         if (board[land] !== 0 && land !== from) continue
         extended = true
@@ -103,10 +126,10 @@ function filterPrecedence(seqs: Seq[]): Seq[] {
   return s
 }
 
-export function legalMovesFor(board: Board, turn: 0 | 1): DamaMove[] {
+export function legalMovesFor(board: Board, turn: 0 | 1, shield?: Set<number>): DamaMove[] {
   const me = sign(turn)
   const caps: Seq[] = []
-  for (let sq = 0; sq < 64; sq++) if (board[sq] * me > 0) caps.push(...captureSequences(board, sq, turn))
+  for (let sq = 0; sq < 64; sq++) if (board[sq] * me > 0) caps.push(...captureSequences(board, sq, turn, shield))
   if (caps.length) return filterPrecedence(caps).map(({ path, captures }) => ({ path, captures }))
 
   const moves: DamaMove[] = []
@@ -138,27 +161,77 @@ export function applyToBoard(board: Board, m: DamaMove, turn: 0 | 1): Board {
 
 const sameMove = (a: DamaMove, b: DamaMove) => a.path.length === b.path.length && a.path.every((p, i) => p === b.path[i])
 
-export const dama: Engine<DamaState, DamaMove> = {
+/** caselle dei pezzi corazzati dell'avversario di `turn` */
+export const shieldFor = (s: DamaState, turn: 0 | 1) => new Set((s.armor ?? []).filter((a) => a.owner !== turn).map((a) => a.sq))
+/** mosse normali (con le corazze) */
+export const boardMoves = (s: DamaState) => (s.quietPlies >= DRAW_QUIET_PLIES ? [] : legalMovesFor(s.board, s.turn, s.powers ? shieldFor(s, s.turn) : undefined))
+
+export const dama: Engine<DamaState, DamaAnyMove> = {
   id: 'dama',
-  create: (_seed, _n, opts) => ({ board: initialBoard(), turn: (Number(opts?.first ?? 0) as 0 | 1), quietPlies: 0, lastMove: null, moveCount: 0 }),
+  create: (_seed, _n, opts) => {
+    const first = Number(opts?.first ?? 0) as 0 | 1
+    const base: DamaState = { board: initialBoard(), turn: first, quietPlies: 0, lastMove: null, moveCount: 0 }
+    return opts?.poteri ? { ...base, powers: true, energy: first === 0 ? [1, 0] : [0, 1], armor: [], double: null, used: [0, 0], lastPower: null } : base
+  },
   current: (s) => s.turn,
   numPlayers: () => 2,
-  legalMoves: (s) => (s.quietPlies >= DRAW_QUIET_PLIES ? [] : legalMovesFor(s.board, s.turn)),
+  legalMoves(s) {
+    const moves: DamaAnyMove[] = boardMoves(s)
+    if (!s.powers || !moves.length) return moves
+    const me = s.turn
+    const e = s.energy![me]
+    const mine = s.board.flatMap((p, sq) => (p * sign(me) > 0 ? [sq] : []))
+    if (e >= DAMA_COST.armor && !s.armor!.some((a) => a.owner === me)) for (const sq of mine) moves.push({ t: 'armor', sq })
+    if (e >= DAMA_COST.double && !s.double) moves.push({ t: 'double' })
+    if (e >= DAMA_COST.swap)
+      for (const a of mine) for (const b of mine) if (a < b && s.board[a] !== s.board[b]) moves.push({ t: 'swap', a, b })
+    return moves
+  },
 
   apply(s, m) {
-    const legal = legalMovesFor(s.board, s.turn).find((x) => sameMove(x, m))
+    const me = s.turn
+    if (isPower(m)) {
+      if (!s.powers) throw new Error('Poteri non attivi')
+      if (s.energy![me] < DAMA_COST[m.t]) throw new Error('Energia insufficiente')
+      const energy = s.energy!.slice() as [number, number]
+      energy[me] -= DAMA_COST[m.t]
+      const used = s.used!.slice() as [number, number]
+      used[me]++
+      const n = (s.lastPower?.n ?? 0) + 1
+      if (m.t === 'armor') {
+        if (s.board[m.sq] * sign(me) <= 0) throw new Error('Non è un tuo pezzo')
+        if (s.armor!.some((a) => a.owner === me)) throw new Error('Hai già una corazza')
+        return { ...s, energy, used, armor: [...s.armor!, { sq: m.sq, owner: me, left: 2 }], lastPower: { by: me, t: 'armor', cells: [m.sq], n, at: s.moveCount } }
+      }
+      if (m.t === 'double') {
+        if (s.double) throw new Error('Doppio passo già pronto')
+        return { ...s, energy, used, double: { by: me, stage: 'ready' }, lastPower: { by: me, t: 'double', cells: [], n, at: s.moveCount } }
+      }
+      // scambio: finisce il turno come una mossa
+      if (s.board[m.a] * sign(me) <= 0 || s.board[m.b] * sign(me) <= 0) throw new Error('Si scambiano solo pezzi tuoi')
+      const board = s.board.slice()
+      ;[board[m.a], board[m.b]] = [board[m.b], board[m.a]]
+      const armor = s.armor!.map((a) => (a.sq === m.a ? { ...a, sq: m.b } : a.sq === m.b ? { ...a, sq: m.a } : a))
+      return endTurn({ ...s, board, energy, used, armor, lastMove: null, quietPlies: s.quietPlies + 1, moveCount: s.moveCount + 1, lastPower: { by: me, t: 'swap', cells: [m.a, m.b], n, at: s.moveCount + 1 } }, me, false)
+    }
+    const legal = boardMoves(s).find((x) => sameMove(x, m))
     if (!legal) throw new Error(`Mossa illegale: ${m.path.join('-')}`)
     const promoted = Math.abs(s.board[m.path[0]]) === 1 && rc(m.path[m.path.length - 1])[0] === (s.turn === 0 ? 0 : 7)
-    return {
+    const from = legal.path[0]
+    const to = legal.path[legal.path.length - 1]
+    const next: DamaState = {
+      ...s,
       board: applyToBoard(s.board, legal, s.turn),
-      turn: (1 - s.turn) as 0 | 1,
       quietPlies: legal.captures.length || promoted ? 0 : s.quietPlies + 1,
       lastMove: legal,
       moveCount: s.moveCount + 1,
+      ...(s.powers ? { armor: s.armor!.filter((a) => !legal.captures.includes(a.sq)).map((a) => (a.sq === from ? { ...a, sq: to } : a)) } : {}),
     }
+    if (!s.powers) return { ...next, turn: (1 - s.turn) as 0 | 1 }
+    return endTurn(next, me, legal.captures.length > 0)
   },
 
-  isOver: (s) => dama.legalMoves(s).length === 0,
+  isOver: (s) => boardMoves(s).length === 0,
 
   result(s): GameResult {
     const white = s.board.filter((p) => p > 0).length
@@ -166,4 +239,20 @@ export const dama: Engine<DamaState, DamaMove> = {
     const draw = s.quietPlies >= DRAW_QUIET_PLIES
     return { teamScores: [white, black], winners: draw ? [] : [1 - s.turn] }
   },
+}
+
+/** fine di una mossa con i poteri: energia, corazze che scadono, doppio passo */
+function endTurn(s: DamaState, me: 0 | 1, captured: boolean): DamaState {
+  const energy = s.energy!.slice() as [number, number]
+  if (captured) energy[me] = Math.min(DAMA_MAX_ENERGY, energy[me] + 1)
+  // doppio passo: la prima mossa dopo averlo attivato non passa il turno
+  if (s.double && s.double.by === me && s.double.stage === 'ready') {
+    const again: DamaState = { ...s, energy, double: { by: me, stage: 'second' } }
+    if (boardMoves(again).length) return again
+  }
+  const other = (1 - me) as 0 | 1
+  energy[other] = Math.min(DAMA_MAX_ENERGY, energy[other] + 1)
+  // le corazze di chi ha appena giocato durano i turni dell'avversario: scalano quando torna a me
+  const armor = s.armor!.map((a) => (a.owner === other ? { ...a, left: a.left - 1 } : a)).filter((a) => a.left > 0)
+  return { ...s, energy, armor, turn: other, double: s.double && s.double.by === me ? null : s.double }
 }

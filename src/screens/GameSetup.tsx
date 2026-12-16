@@ -263,10 +263,16 @@ function PowersRules({ game }: { game: GameId }) {
       ['Bomba ⚡3', 'Fa saltare un gettone avversario: quelli sopra cadono giù (e possono fare quaterna!).'],
       ['Jolly ⚡4', 'Un gettone che vale per tutti e due: chi chiude la quaterna con il jolly vince.'],
     ],
+    dama: [
+      ['Corazza ⚡2', 'Un tuo pezzo non si può mangiare per due turni dell’avversario. Non perdi il turno.'],
+      ['Scambio ⚡3', 'Due tuoi pezzi diversi (una pedina e una dama) si scambiano di casa. Vale come mossa.'],
+      ['Doppio passo ⚡4', 'Dopo la prossima mossa giochi ancora una volta.'],
+    ],
   }
   const charge: Record<string, string> = {
     navale: '+1 ogni due colpi a segno di fila',
     forza4: '+1 quando fai un tris o chiudi una quaterna all’avversario',
+    dama: '+1 ogni volta che mangi',
   }
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
