@@ -50,7 +50,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const game = gameId as GameId
   const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory'].includes(game)
   const multi = game === 'dadi' || game === 'bugie'
-  const n = game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
+  const n = powers ? 2 : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const baseOpts =
     game === 'scopa'
@@ -130,7 +130,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
 
       <Panel className="mt-6">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
-          {cards && game !== 'settemezzo' && (
+          {cards && game !== 'settemezzo' && !powers && (
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [4, '4 a coppie']]} value={n} onChange={(v) => setPlayers(v as 2 | 4)} />
             </Field>
@@ -263,6 +263,11 @@ function PowersRules({ game }: { game: GameId }) {
       ['Bomba ⚡3', 'Fa saltare un gettone avversario: quelli sopra cadono giù (e possono fare quaterna!).'],
       ['Jolly ⚡4', 'Un gettone che vale per tutti e due: chi chiude la quaterna con il jolly vince.'],
     ],
+    briscola: [
+      ['Sbircia ⚡2', 'Vedi una carta a caso della mano avversaria (resta scoperta solo per te).'],
+      ['Cambio ⚡3', 'Prendi la briscola scoperta in fondo al mazzo e ci metti una tua carta. Il seme di briscola non cambia.'],
+      ['Raddoppio ⚡4', 'Se vinci la presa in corso, i suoi punti contano doppio.'],
+    ],
     dama: [
       ['Corazza ⚡2', 'Un tuo pezzo non si può mangiare per due turni dell’avversario. Non perdi il turno.'],
       ['Scambio ⚡3', 'Due tuoi pezzi diversi (una pedina e una dama) si scambiano di casa. Vale come mossa.'],
@@ -273,11 +278,12 @@ function PowersRules({ game }: { game: GameId }) {
     navale: '+1 ogni due colpi a segno di fila',
     forza4: '+1 quando fai un tris o chiudi una quaterna all’avversario',
     dama: '+1 ogni volta che mangi',
+    briscola: '+1 quando prendi una mano da 10 punti o più',
   }
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
       <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Come si carica</p>
-      <p className="mb-3 text-sm text-muted">+1 energia a ogni tuo turno e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
+      <p className="mb-3 text-sm text-muted">+1 energia a ogni {game === 'briscola' ? 'presa' : 'tuo turno'} e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {(list[game] ?? []).map(([t, d]) => (
           <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">

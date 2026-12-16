@@ -2,7 +2,7 @@ import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { shuffle } from '../../core/rng'
-import { briscola, POINTS, STRENGTH, trickWinner, type BriscolaState } from './engine'
+import { BRISCOLA_COST, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaState } from './engine'
 
 const pts = (c: CardId) => POINTS[rankOf(c)]
 const str = (c: CardId) => STRENGTH[rankOf(c)]
@@ -68,7 +68,7 @@ function determinize(s: BriscolaState, me: number, rand: () => number): Briscola
 function monteCarlo(s: BriscolaState, samples: number, rand: () => number): CardId {
   const me = s.turn
   const myTeam = teamOf(me, s.n)
-  const moves = briscola.legalMoves(s)
+  const moves = s.hands[s.turn].slice()
   if (moves.length === 1) return moves[0]
   const score = new Map<CardId, number>(moves.map((m) => [m, 0]))
   for (let i = 0; i < samples; i++) {
@@ -83,8 +83,28 @@ function monteCarlo(s: BriscolaState, samples: number, rand: () => number): Card
   return moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
 }
 
-export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random): CardId {
-  const moves = briscola.legalMoves(s)
+/** poteri: raddoppio quando sta per prendere un carico, cambio se la briscola scoperta è un asso o un tre */
+function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): BriscolaMove | null {
+  if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
+  const me = s.turn
+  const e = s.energy![me]
+  const hand = s.hands[me]
+  if (e >= BRISCOLA_COST.swap && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
+    const give = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
+    if (give.length) return { t: 'swap', card: give[0] }
+  }
+  if (e >= BRISCOLA_COST.double && s.double == null && s.table.length) {
+    const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
+    const win = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], s.trump) === me)
+    if (win.length && tablePts + Math.max(...win.map(pts)) >= 10) return { t: 'double' }
+  }
+  return null
+}
+
+export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random): BriscolaMove {
+  const pm = powerMove(s, level, rand)
+  if (pm) return pm
+  const moves = s.hands[s.turn].slice()
   if (level === 'facile') {
     // casuale, ma evita di buttare l'asso di briscola a caso
     const safe = moves.filter((c) => !(suitOf(c) === s.trump && pts(c) >= 10))

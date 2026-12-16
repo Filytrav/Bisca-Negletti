@@ -1,14 +1,16 @@
 import clsx from 'clsx'
-import { AnimatePresence, LayoutGroup } from 'motion/react'
+import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { Eye, Flame, Repeat } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { SUIT_NAMES, type CardId, sortHand } from '../core/cards'
+import { SUIT_NAMES, sortHand } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
-import { cardPoints, type BriscolaState } from '../games/briscola/engine'
+import { BRISCOLA_COST, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
+import { PowerBar } from './PowerBar'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -18,7 +20,7 @@ const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26 }
 const SLOW = { type: 'spring' as const, stiffness: 70, damping: 18 }
 
 export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
-  const m = useMatch<BriscolaState, CardId>(cfg as MatchConfig, remoteMoves)
+  const m = useMatch<BriscolaState, BriscolaMove>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
@@ -35,9 +37,20 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const myTeam = teamOf(viewer, n)
 
   const deal = useDealIntro(cfg.seed, m.hold)
-  const pendingCard = m.pending?.move
-  const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
+  const pendingCard = typeof m.pending?.move === 'string' ? m.pending.move : undefined
+  const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
+  // poteri: carte avversarie viste con Sbircia (solo da chi le ha viste)
+  const peeked = new Set((s.peeks ?? []).filter((pk) => pk.by === viewer).map((pk) => pk.card))
+  useEffect(() => {
+    const lp = s.lastPower
+    if (!lp) return
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' ? 'whoosh' : 'unlock')
+    setStamp(lp.t === 'peek' ? 'SBIRCIA!' : lp.t === 'swap' ? 'CAMBIO BRISCOLA!' : 'RADDOPPIO!')
+    const t = setTimeout(() => setStamp(null), 1100)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.lastPower?.n])
 
   // effetti sonori
   const histLen = m.history.length
@@ -77,6 +90,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         online: cfg.mode === 'online',
         briscolaPoints: mine,
         opponentPoints: theirs,
+        powers: !!s.powers,
+        powersUsed: s.used?.[viewer] ?? 0,
+        flags: s.powers && m.result.winners[0] === myTeam && s.used?.[viewer] && s.lastPower?.by === viewer && s.tricksPlayed >= 20 - 1 ? ['potere-finale'] : [],
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -87,6 +103,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   }, [m.result])
 
   const canPlay = m.canAct && m.current === viewer && !handoff.needCover
+  /** Cambio: si sceglie quale carta mettere al posto della briscola */
+  const [swapPick, setSwapPick] = useState(false)
+  useEffect(() => setSwapPick(false), [s.tricksPlayed, canPlay])
   const deckTop = s.deck.slice(0, Math.max(0, Math.min(n, s.deck.length - 1)))
 
   /** mazzetto delle prese di una squadra: le ultime carte prese ci volano dentro */
@@ -114,6 +133,11 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         </div>
         <ScoreChip label="Mazzo" value={s.deck.length} />
       </TopBar>
+      {s.double != null && (
+        <motion.div className="pointer-events-none absolute left-1/2 top-16 z-30 -translate-x-1/2 rounded-full border border-neon-gold bg-night-950/90 px-3 py-1 font-display text-sm text-neon-gold shadow-[0_0_14px_#ffd166]" initial={{ scale: 0 }} animate={{ scale: [1, 1.08, 1] }} transition={{ scale: { repeat: Infinity, duration: 1 } }}>
+          ×2 per {s.double === viewer ? 'te' : cfg.seats[s.double].name} su questa presa
+        </motion.div>
+      )}
 
       <LayoutGroup>
         <SeatGrid
@@ -125,7 +149,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                 {hand(p).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
-                    <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} />
+                    <CardView layoutId={c} card={c} faceUp={peeked.has(c)} width={small} transition={spring} highlight={peeked.has(c) ? 'gold' : null} />
                   </DealIn>
                 ))}
               </MiniFan>
@@ -167,13 +191,34 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           }
           tr={pile(1 - myTeam)}
           br={pile(myTeam)}
-          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : n === 4 ? `Briscola: ${SUIT_NAMES[s.trump]}` : undefined} />}
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? (swapPick ? 'scegli la carta da dare' : 'tocca a te') : n === 4 ? `Briscola: ${SUIT_NAMES[s.trump]}` : undefined} />}
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.intro && !deal.dealing} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
         </SeatGrid>
 
+        {s.powers && (
+          <div className="flex justify-center px-3">
+            <PowerBar
+              powers={[
+                { id: 'peek', name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: BRISCOLA_COST.peek },
+                { id: 'swap', name: 'Cambio', text: 'prendi la briscola', icon: <Repeat size={18} />, cost: BRISCOLA_COST.swap, off: !(s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) },
+                { id: 'double', name: 'Raddoppio', text: 'questa presa ×2', icon: <Flame size={18} />, cost: BRISCOLA_COST.double, off: s.double != null },
+              ]}
+              energy={s.energy?.[viewer] ?? 0}
+              max={BRISCOLA_MAX_ENERGY}
+              active={swapPick ? 'swap' : null}
+              disabled={!canPlay}
+              onPick={(p) => {
+                if (p === 'swap') return setSwapPick(!swapPick)
+                m.submit({ t: p })
+              }}
+              enemyEnergy={cfg.mode === 'local' ? undefined : (s.energy?.[(viewer + 1) % n] ?? 0)}
+              className="max-w-[520px]"
+            />
+          </div>
+        )}
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
@@ -191,9 +236,15 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                     style={{ rotate: (i - mid) * 6, y: Math.abs(i - mid) * 6, transformOrigin: 'bottom center' }}
                     whileHover={canPlay ? { y: -16, scale: 1.04 } : undefined}
                     whileTap={canPlay ? { scale: 0.97 } : undefined}
-                    highlight={canPlay ? 'blue' : null}
+                    highlight={canPlay ? (swapPick ? 'gold' : 'blue') : null}
                     flipIn
-                    onClick={() => canPlay && m.submit(c)}
+                    onClick={() => {
+                      if (!canPlay) return
+                      if (swapPick) {
+                        m.submit({ t: 'swap', card: c })
+                        setSwapPick(false)
+                      } else m.submit(c)
+                    }}
                   />
                   </DealIn>
                 )

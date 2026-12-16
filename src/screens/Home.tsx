@@ -107,7 +107,7 @@ const POWER_HALL: { id: GameId; text: string }[] = [
   { id: 'navale', text: 'Radar, scudo, bomba, siluro' },
   { id: 'forza4', text: 'Blocco, bomba, jolly' },
   { id: 'dama', text: 'Corazza, scambio, doppio passo' },
-  { id: 'briscola', text: 'In arrivo' },
+  { id: 'briscola', text: 'Sbircia, cambio, raddoppio' },
 ]
 function PowerHall() {
   const navigate = useNavigate()

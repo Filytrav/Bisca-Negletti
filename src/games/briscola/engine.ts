@@ -25,9 +25,30 @@ export interface BriscolaState {
   turn: number
   lastTrick: Trick | null
   tricksPlayed: number
+  /** Sala dei poteri */
+  powers?: boolean
+  energy?: number[]
+  /** carte avversarie viste con Sbircia (le mostra solo a chi le ha viste) */
+  peeks?: { by: number; card: CardId }[]
+  /** chi ha attivato il raddoppio sulla presa in corso */
+  double?: number | null
+  /** punti in più per squadra (raddoppi) */
+  bonus?: number[]
+  used?: number[]
+  lastPower?: { by: number; t: BriscolaPower; n: number; card?: CardId } | null
 }
 
-export type BriscolaMove = CardId
+/**
+ * Mossa: la carta da giocare. Con i poteri anche (nessuno finisce il turno):
+ * - sbircia: vedi una carta a caso della mano avversaria
+ * - cambio: prendi la briscola scoperta in fondo al mazzo e ci metti una tua carta
+ * - raddoppio: se la tua squadra vince la presa in corso, i suoi punti contano doppio
+ */
+export type BriscolaPowerMove = { t: 'peek' } | { t: 'swap'; card: CardId } | { t: 'double' }
+export type BriscolaMove = CardId | BriscolaPowerMove
+export type BriscolaPower = BriscolaPowerMove['t']
+export const BRISCOLA_COST: Record<BriscolaPower, number> = { peek: 2, swap: 3, double: 4 }
+export const BRISCOLA_MAX_ENERGY = 6
 
 export function trickWinner(cards: { player: number; card: CardId }[], trump: Suit): number {
   const lead = suitOf(cards[0].card)
@@ -72,15 +93,28 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       turn: ((r) => (opts?.first !== undefined ? Number(opts.first) : r))(Math.floor(rand() * n)),
       lastTrick: null,
       tricksPlayed: 0,
+      ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null } : {}),
     }
   },
 
   current: (s) => s.turn,
   numPlayers: (s) => s.n,
 
-  legalMoves: (s) => (briscola.isOver(s) ? [] : s.hands[s.turn].slice()),
+  legalMoves(s) {
+    if (briscola.isOver(s)) return []
+    const moves: BriscolaMove[] = s.hands[s.turn].slice()
+    if (!s.powers) return moves
+    const e = s.energy![s.turn]
+    const opp = (s.turn + 1) % s.n
+    if (e >= BRISCOLA_COST.peek && s.hands[opp].some((c) => !s.peeks!.some((p) => p.by === s.turn && p.card === c))) moves.push({ t: 'peek' })
+    if (e >= BRISCOLA_COST.swap && s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) for (const card of s.hands[s.turn]) moves.push({ t: 'swap', card })
+    if (e >= BRISCOLA_COST.double && s.double == null) moves.push({ t: 'double' })
+    return moves
+  },
 
-  apply(s, card) {
+  apply(s, mv) {
+    if (typeof mv !== 'string') return applyPower(s, mv)
+    const card = mv
     const hand = s.hands[s.turn]
     if (!hand.includes(card)) throw new Error(`Mossa illegale: ${card}`)
     const hands = s.hands.map((h, p) => (p === s.turn ? h.filter((c) => c !== card) : h))
@@ -89,6 +123,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
     if (table.length < s.n) {
       return { ...s, hands, table, turn: (s.turn + 1) % s.n }
     }
+    const extra: Partial<BriscolaState> = {}
 
     // presa completa
     const winner = trickWinner(table, s.trump)
@@ -101,8 +136,20 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       const p = (winner + k) % s.n
       hands[p] = [...hands[p], deck.shift()!]
     }
+    if (s.powers) {
+      const points = cardPoints(cards)
+      const bonus = s.bonus!.slice()
+      // raddoppio: se ha vinto la squadra di chi l'ha attivato
+      if (s.double != null && teamOf(s.double, s.n) === team) bonus[team] += points
+      // energia: +1 a tutti a ogni presa, +1 a chi vince una presa da 10 punti o più
+      const energy = s.energy!.map((e, p) => Math.min(BRISCOLA_MAX_ENERGY, e + 1 + (p === winner && points >= 10 ? 1 : 0)))
+      // le carte sbirciate che non sono più in mano non servono
+      const peeks = s.peeks!.filter((pk) => hands.some((h) => h.includes(pk.card)))
+      Object.assign(extra, { bonus, energy, peeks, double: null })
+    }
     return {
       ...s,
+      ...extra,
       hands,
       deck,
       table: [],
@@ -116,8 +163,37 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
   isOver: (s) => s.deck.length === 0 && s.table.length === 0 && s.hands.every((h) => h.length === 0),
 
   result(s): GameResult {
-    const teamScores = s.taken.map(cardPoints)
+    const teamScores = s.taken.map((t, i) => cardPoints(t) + (s.bonus?.[i] ?? 0))
     const [a, b] = teamScores
     return { teamScores, winners: a === b ? [] : [a > b ? 0 : 1] }
   },
+}
+
+function applyPower(s: BriscolaState, m: BriscolaPowerMove): BriscolaState {
+  if (!s.powers) throw new Error('Poteri non attivi')
+  const me = s.turn
+  if (s.energy![me] < BRISCOLA_COST[m.t]) throw new Error('Energia insufficiente')
+  const energy = s.energy!.slice()
+  energy[me] -= BRISCOLA_COST[m.t]
+  const used = s.used!.slice()
+  used[me]++
+  const n = (s.lastPower?.n ?? 0) + 1
+  if (m.t === 'peek') {
+    const opp = (me + 1) % s.n
+    const unseen = s.hands[opp].filter((c) => !s.peeks!.some((p) => p.by === me && p.card === c))
+    if (!unseen.length) throw new Error('Niente da sbirciare')
+    // "a caso" ma uguale per tutti: dipende da quante carte sono già uscite
+    const card = unseen[(s.tricksPlayed * 7 + unseen.length * 3 + n) % unseen.length]
+    return { ...s, energy, used, peeks: [...s.peeks!, { by: me, card }], lastPower: { by: me, t: 'peek', n } }
+  }
+  if (m.t === 'swap') {
+    if (s.deck.length < 2 || s.deck[s.deck.length - 1] !== s.briscolaCard) throw new Error('La briscola non è più sul tavolo')
+    if (!s.hands[me].includes(m.card)) throw new Error('Carta non in mano')
+    const hands = s.hands.map((h, p) => (p === me ? [...h.filter((c) => c !== m.card), s.briscolaCard] : h))
+    const deck = [...s.deck.slice(0, -1), m.card]
+    // la briscola (il seme) resta quella di prima: cambia solo la carta scoperta
+    return { ...s, energy, used, hands, deck, briscolaCard: m.card, lastPower: { by: me, t: 'swap', n, card: s.briscolaCard } }
+  }
+  if (s.double != null) throw new Error('Raddoppio già attivo')
+  return { ...s, energy, used, double: me, lastPower: { by: me, t: 'double', n } }
 }
