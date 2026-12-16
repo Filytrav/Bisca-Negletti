@@ -105,7 +105,7 @@ export default function Home() {
 /** Sala dei poteri: i giochi con i superpoteri, a parte dai classici */
 const POWER_HALL: { id: GameId; text: string }[] = [
   { id: 'navale', text: 'Radar, scudo, bomba, siluro' },
-  { id: 'forza4', text: 'In arrivo' },
+  { id: 'forza4', text: 'Blocco, bomba, jolly' },
   { id: 'dama', text: 'In arrivo' },
   { id: 'briscola', text: 'In arrivo' },
 ]

@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bomb, Radar, RotateCw, Shield, Shuffle, Waves, Zap } from 'lucide-react'
+import { Bomb, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
@@ -11,6 +11,7 @@ import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, use
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useMatch } from './useMatch'
+import { PowerBar, type PowerDef } from './PowerBar'
 
 const pct = (i: number) => ({ left: `${(i % N) * 10}%`, top: `${Math.floor(i / N) * 10}%`, width: '10%', height: '10%' })
 
@@ -154,49 +155,12 @@ function ShieldBubble({ cells }: { cells: number[] }) {
   )
 }
 
-const POWERS: { id: NavalePower; name: string; text: string; icon: React.ReactNode }[] = [
-  { id: 'radar', name: 'Radar', text: 'quante navi in 3×3', icon: <Radar size={18} /> },
-  { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} /> },
-  { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} /> },
-  { id: 'torpedo', name: 'Siluro', text: 'lungo una riga', icon: <Waves size={18} /> },
+const POWERS: PowerDef<NavalePower>[] = [
+  { id: 'radar', name: 'Radar', text: 'quante navi in 3×3', icon: <Radar size={18} />, cost: POWER_COST.radar },
+  { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} />, cost: POWER_COST.shield },
+  { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} />, cost: POWER_COST.bomb },
+  { id: 'torpedo', name: 'Siluro', text: 'lungo una riga', icon: <Waves size={18} />, cost: POWER_COST.torpedo },
 ]
-
-/** Energia e poteri: +1 a ogni turno, +1 ogni due colpi a segno di fila */
-function PowerBar({ energy, active, disabled, shieldOn, onPick, enemyEnergy }: { energy: number; active: NavalePower | null; disabled: boolean; shieldOn: boolean; onPick: (p: NavalePower) => void; enemyEnergy: number }) {
-  return (
-    <div className="flex w-full max-w-[680px] flex-col gap-1.5">
-      <div className="flex items-center gap-2">
-        <Zap size={16} className="text-neon-gold" />
-        <div className="flex gap-1">
-          {Array.from({ length: MAX_ENERGY }, (_, i) => (
-            <motion.span key={i} className={clsx('h-3 w-5 rounded-sm border', i < energy ? 'border-neon-gold bg-neon-gold shadow-[0_0_8px_#ffd166]' : 'border-white/20 bg-white/5')} animate={i === energy - 1 ? { scale: [1.4, 1] } : {}} />
-          ))}
-        </div>
-        <span className="ml-auto font-tech text-[10px] text-muted">nemico ⚡{enemyEnergy}</span>
-      </div>
-      <div className="grid grid-cols-4 gap-1.5">
-        {POWERS.map((p) => {
-          const cost = POWER_COST[p.id]
-          const ok = !disabled && energy >= cost && !(p.id === 'shield' && shieldOn)
-          return (
-            <motion.button
-              key={p.id}
-              disabled={!ok}
-              onClick={() => onPick(p.id)}
-              whileTap={{ scale: 0.92 }}
-              className={clsx('flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:opacity-35', active === p.id ? 'border-neon-gold bg-neon-gold/20 text-neon-gold shadow-[0_0_14px_#ffd16688]' : 'border-neon-blue/40 bg-night-900/70 text-neon-cyan')}
-            >
-              {p.icon}
-              <span className="text-[11px] font-semibold leading-tight">{p.name}</span>
-              <span className="text-[9px] leading-tight text-muted">{p.id === 'shield' && shieldOn ? 'attivo' : p.text}</span>
-              <span className="font-tech text-[10px] text-neon-gold">⚡{cost}</span>
-            </motion.button>
-          )
-        })}
-      </div>
-    </div>
-  )
-}
 
 export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<NavaleState, NavaleMove>(cfg, remoteMoves)
@@ -488,15 +452,14 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             )}
             {s.powers && (
               <PowerBar
+                powers={POWERS.map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
                 energy={energy}
+                max={MAX_ENERGY}
                 active={power}
                 disabled={!myTurn}
-                shieldOn={s.shield?.[viewer] !== null}
-                onPick={(p) => {
-                  if (p === 'shield') return setPower(power === 'shield' ? null : 'shield')
-                  setPower(power === p ? null : p)
-                }}
+                onPick={(p) => setPower(power === p ? null : p)}
                 enemyEnergy={s.energy?.[enemy] ?? 0}
+                className="max-w-[640px]"
               />
             )}
           </div>

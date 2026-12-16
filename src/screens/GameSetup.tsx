@@ -258,11 +258,20 @@ function PowersRules({ game }: { game: GameId }) {
       ['Bomba ⚡3', 'Colpisce 5 caselle a croce.'],
       ['Siluro ⚡4', 'Parte da sinistra lungo una riga e si ferma sulla prima nave che trova.'],
     ],
+    forza4: [
+      ['Blocco ⚡2', 'L’avversario non può usare una colonna nel suo prossimo turno. Non perdi il turno.'],
+      ['Bomba ⚡3', 'Fa saltare un gettone avversario: quelli sopra cadono giù (e possono fare quaterna!).'],
+      ['Jolly ⚡4', 'Un gettone che vale per tutti e due: chi chiude la quaterna con il jolly vince.'],
+    ],
+  }
+  const charge: Record<string, string> = {
+    navale: '+1 ogni due colpi a segno di fila',
+    forza4: '+1 quando fai un tris o chiudi una quaterna all’avversario',
   }
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
       <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Come si carica</p>
-      <p className="mb-3 text-sm text-muted">+1 energia a ogni tuo turno e +1 ogni due colpi a segno di fila (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
+      <p className="mb-3 text-sm text-muted">+1 energia a ogni tuo turno e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {(list[game] ?? []).map(([t, d]) => (
           <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">

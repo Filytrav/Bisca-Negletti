@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { at, COLS, dropRow, forza4, lineThrough, ROWS, type Forza4State } from './engine'
+import { at, COLS, dropRow, F4_COST, forza4, JOLLY, lineFor, lineThrough, ROWS, type Forza4Move, type Forza4State } from './engine'
 
 const ORDER = [3, 2, 4, 1, 5, 0, 6]
 
@@ -58,8 +58,10 @@ function negamax(b: number[], who: number, depth: number, alpha: number, beta: n
   return best
 }
 
+const cols = (s: Forza4State) => forza4.legalMoves(s).filter((m): m is number => typeof m === 'number')
+
 function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => number): number {
-  const moves = forza4.legalMoves(s)
+  const moves = cols(s)
   const me = s.turn + 1
   const ctx: Ctx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false }
   const b = s.board.slice()
@@ -92,7 +94,7 @@ function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => nu
 /** mossa che vince subito (per `who`), altrimenti -1 */
 function winningMove(s: Forza4State, who: number) {
   const b = s.board.slice()
-  for (const c of forza4.legalMoves(s)) {
+  for (const c of cols(s)) {
     const r = dropRow(b, c)
     b[at(r, c)] = who
     const ok = lineThrough(b, r, c)
@@ -102,8 +104,64 @@ function winningMove(s: Forza4State, who: number) {
   return -1
 }
 
-export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = Math.random): number {
-  const moves = forza4.legalMoves(s)
+/** colonne in cui `who` vincerebbe subito (senza contare blocchi) */
+function threats(b: number[], who: number) {
+  const out: number[] = []
+  for (let c = 0; c < COLS; c++) {
+    const r = dropRow(b, c)
+    if (r < 0) continue
+    b[at(r, c)] = who
+    if (lineThrough(b, r, c)) out.push(c)
+    b[at(r, c)] = 0
+  }
+  return out
+}
+
+/** poteri: jolly che vince, blocco contro una minaccia, bomba contro la doppia minaccia */
+function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4Move | null {
+  if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
+  const e = s.energy![s.turn]
+  const me = s.turn + 1
+  const op = 3 - me
+  const b = s.board.slice()
+  const legal = cols(s)
+  if (winningMove(s, me) >= 0) return null
+  if (e >= F4_COST.jolly)
+    for (const c of legal) {
+      const r = dropRow(b, c)
+      b[at(r, c)] = JOLLY
+      const mine = lineFor(b, r, c, me)
+      const theirs = lineFor(b, r, c, op)
+      b[at(r, c)] = 0
+      if (mine && !theirs) return { t: 'jolly', col: c }
+    }
+  const th = threats(b, op)
+  if (th.length >= 2 && e >= F4_COST.bomb) {
+    // il gettone avversario che, tolto, lascia meno minacce
+    let best = -1
+    let bestN = th.length
+    s.board.forEach((v, cell) => {
+      if (v !== op) return
+      const t = s.board.slice()
+      const col = cell % COLS
+      for (let r = Math.floor(cell / COLS); r > 0; r--) t[at(r, col)] = t[at(r - 1, col)]
+      t[at(0, col)] = 0
+      const n = threats(t, op).length
+      if (n < bestN) {
+        bestN = n
+        best = cell
+      }
+    })
+    if (best >= 0) return { t: 'bomb', cell: best }
+  }
+  if (th.length >= 2 && e >= F4_COST.block && !s.blocked) return { t: 'block', col: th[0] }
+  return null
+}
+
+export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = Math.random): Forza4Move {
+  const pm = powerMove(s, level, rand)
+  if (pm) return pm
+  const moves = cols(s)
   if (level === 'facile') {
     // Zio Lag vede le quaterne solo ogni tanto
     const win = winningMove(s, s.turn + 1)
