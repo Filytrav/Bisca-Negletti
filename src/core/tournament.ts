@@ -17,16 +17,16 @@ export const TOUR_GAMES = GAME_IDS.filter(isTourGame)
 
 /** opzioni delle singole partite: versioni "da torneo", più corte */
 export const TOUR_OPTS: Record<TourGame, Record<string, unknown>> = {
-  briscola: {},
+  briscola: { poteri: 0 },
   scopa: { target: 11, variant: 'classica' },
   tressette: { target: 11 },
   settemezzo: { giri: 2 },
-  dama: {},
-  forza4: {},
+  dama: { poteri: 0 },
+  forza4: { poteri: 0 },
   dadi: {},
   bugie: {},
   rubamazzo: {},
-  navale: {},
+  navale: { poteri: 0 },
   memory: { pairs: 8 },
 }
 

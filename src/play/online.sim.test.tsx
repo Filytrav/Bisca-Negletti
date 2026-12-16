@@ -21,11 +21,11 @@ vi.mock('./botClient', () => ({ askBot: async () => 0 }))
 
 const OPTS: Partial<Record<GameId, Record<string, unknown>>> = { memory: { pairs: 8 }, settemezzo: { giri: 2 }, scopa: { target: 11 }, tressette: { target: 11 } }
 
-async function simulate(game: GameId, n: number, seed: number) {
+async function simulate(game: GameId, n: number, seed: number, extra: Record<string, unknown> = {}) {
   server.moves = []
   const rand = createRng(seed)
   const seats = Array.from({ length: n }, (_, i) => ({ name: `P${i}`, kind: 'remote' as const, uid: `u${i}` }))
-  const cfgs: MatchConfig[] = seats.map((_, me) => ({ game, seed, opts: { ...(OPTS[game] ?? {}), first: 0 }, mode: 'online', roomCode: 'TEST', isHost: me === 0, mySeat: me, seats: seats.map((s, i) => (i === me ? { ...s, kind: 'human' } : s)) }))
+  const cfgs: MatchConfig[] = seats.map((_, me) => ({ game, seed, opts: { ...(OPTS[game] ?? {}), ...extra, first: 0 }, mode: 'online', roomCode: 'TEST', isHost: me === 0, mySeat: me, seats: seats.map((s, i) => (i === me ? { ...s, kind: 'human' } : s)) }))
   const hooks = cfgs.map((cfg) => renderHook(({ moves }) => useMatch<unknown, unknown>(cfg, moves), { initialProps: { moves: [] as string[] } }))
   let stuck = 0
   for (let step = 0; step < 4000; step++) {
@@ -72,6 +72,13 @@ describe('online simulato', () => {
   cases.push(['briscola', 4], ['memory', 3], ['dadi', 4], ['rubamazzo', 3])
   it.each(cases)('%s in %i: la partita finisce uguale per tutti', async (game, n) => {
     const r = await simulate(game, n, 4242)
+    expect(r.over.every(Boolean), `bloccata: ${JSON.stringify(r.turn)} dopo ${r.moves} mosse`).toBe(true)
+    expect(new Set(r.states).size).toBe(1)
+  })
+
+  // Sala dei poteri: anche coi poteri (mosse a caso, poteri compresi) la partita resta uguale per tutti
+  it.each(['navale', 'forza4', 'dama', 'briscola'] as GameId[])('%s coi poteri: la partita finisce uguale per tutti', async (game) => {
+    const r = await simulate(game, 2, 777, { poteri: 1 })
     expect(r.over.every(Boolean), `bloccata: ${JSON.stringify(r.turn)} dopo ${r.moves} mosse`).toBe(true)
     expect(new Set(r.states).size).toBe(1)
   })

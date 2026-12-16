@@ -53,6 +53,7 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
     return s.table.length === s.n - 1 ? 1150 : 0
   }
   if (game === 'briscola') {
+    if (typeof move !== 'string') return 0 // poteri: niente carta da mostrare
     const s = state as BriscolaState
     return s.table.length === s.n - 1 ? 1150 : 0
   }
@@ -81,15 +82,20 @@ function postMs(game: GameId, state: unknown, move: unknown) {
     // seconda carta: si guarda la coppia (se è sbagliata un po' di più)
     return s.cards[s.open] === s.cards[move as number] ? 900 : 1500
   }
-  if (game === 'navale') return (move as NavaleMove).t === 'place' ? 300 : 1300
+  if (game === 'navale') {
+    const t = (move as NavaleMove).t
+    return t === 'place' ? 300 : t === 'radar' || t === 'shield' ? 700 : 1300
+  }
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito
   if (game === 'dadi') return (move as DadiMove).t === 'call' ? 5000 : 900
   if (game === 'bugie') return (move as BugieMove).t === 'call' ? 5000 : 1000
   if (game === 'dama') {
+    if ('t' in (move as object)) return 600 // poteri (corazza, scambio, doppio passo)
     const m = move as DamaMove
     return (m.path.length - 1) * 300 + (m.captures.length ? 150 : 0)
   }
   if (game === 'briscola') {
+    if (typeof move !== 'string') return 500
     const s = state as BriscolaState
     return s.table.length === s.n - 1 ? 650 : 250
   }
