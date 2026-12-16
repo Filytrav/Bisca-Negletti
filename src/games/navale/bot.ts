@@ -1,6 +1,6 @@
 import type { BotLevel } from '../../core/brand'
 import { createRng } from '../../core/rng'
-import { FLEET, N, navale, randomFleet, type NavaleMove, type NavaleState } from './engine'
+import { crossCells, FLEET, N, navale, POWER_COST, randomFleet, type NavaleMove, type NavaleState } from './engine'
 
 const neighbors = (c: number) => {
   const r = Math.floor(c / N)
@@ -18,8 +18,41 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
   const enemy = s.ships[1 - me]!
   const sunkCells = new Set(shots.filter((x) => x.sunk !== null).flatMap((x) => enemy[x.sunk!]))
   const open = shots.filter((x) => x.hit && !sunkCells.has(x.cell)).map((x) => x.cell)
-  const moves = navale.legalMoves(s) as { t: 'shot'; cell: number }[]
+  const moves = navale.legalMoves(s).filter((m): m is { t: 'shot'; cell: number } => m.t === 'shot')
   const pick = (cells: number[]) => ({ t: 'shot' as const, cell: cells[Math.floor(rand() * cells.length)] })
+
+  // poteri: il bot li usa con un po' di criterio (Nonna Ping meno spesso)
+  if (s.powers && level !== 'facile' ? true : s.powers && rand() < 0.4) {
+    const e = s.energy![me]
+    const myShips = s.ships[me]!
+    const theirHits = new Set(s.shots[1 - me].filter((x) => x.hit).map((x) => x.cell))
+    // scudo sulla nave più grande già colpita ma ancora a galla
+    if (e >= POWER_COST.shield && s.shield![me] === null && rand() < 0.5) {
+      const hurt = myShips.map((sh, i) => ({ i, hit: sh.filter((c) => theirHits.has(c)).length, len: sh.length })).filter((x) => x.hit > 0 && x.hit < x.len)
+      if (hurt.length) return { t: 'shield', ship: hurt.sort((a, b) => b.len - a.len)[0].i }
+    }
+    // bomba accanto a un colpo aperto
+    if (e >= POWER_COST.bomb && open.length) {
+      const around = open.flatMap(neighbors).filter(free)
+      if (around.length) {
+        const best = around.sort((a, b) => crossCells(b).filter(free).length - crossCells(a).filter(free).length)[0]
+        return { t: 'bomb', cell: best }
+      }
+    }
+    // siluro sulla riga più libera quando non c'è niente da inseguire
+    if (e >= POWER_COST.torpedo + (level === 'difficile' ? 0 : 1) && !open.length) {
+      let row = 0
+      let bestFree = -1
+      for (let r = 0; r < N; r++) {
+        const f = Array.from({ length: N }, (_, k) => r * N + k).filter(free).length + rand()
+        if (f > bestFree) {
+          bestFree = f
+          row = r
+        }
+      }
+      if (bestFree >= 1) return { t: 'torpedo', row }
+    }
+  }
 
   if (level === 'facile') {
     if (open.length && rand() < 0.6) {

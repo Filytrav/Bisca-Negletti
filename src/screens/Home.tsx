@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
+import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User, Zap } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -22,6 +22,7 @@ import { lazy, Suspense } from 'react'
 const EventsBanner = lazy(() => import('./Events').then((m) => ({ default: m.EventsBanner })))
 import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
+import { POWER_GAMES } from '../core/powers'
 import { MedalModal, MedalProgress } from './MedalModal'
 import { Screen } from '../ui/Screen'
 
@@ -82,6 +83,8 @@ export default function Home() {
 
       <SerataBanner />
 
+      <PowerHall />
+
       <NearMedals />
 
       <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
@@ -96,6 +99,48 @@ export default function Home() {
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
     </Screen>
+  )
+}
+
+/** Sala dei poteri: i giochi con i superpoteri, a parte dai classici */
+const POWER_HALL: { id: GameId; text: string }[] = [
+  { id: 'navale', text: 'Radar, scudo, bomba, siluro' },
+  { id: 'forza4', text: 'In arrivo' },
+  { id: 'dama', text: 'In arrivo' },
+  { id: 'briscola', text: 'In arrivo' },
+]
+function PowerHall() {
+  const navigate = useNavigate()
+  return (
+    <motion.section aria-label="Sala dei poteri" className="power-panel mb-6 rounded-3xl p-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }}>
+      <div className="mb-3 flex items-end justify-between gap-2">
+        <div>
+          <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Novità</p>
+          <h2 className="flex items-center gap-2 font-display text-2xl text-text">
+            <Zap size={22} className="text-neon-gold drop-shadow-[0_0_8px_#ffd166]" /> Sala dei poteri
+          </h2>
+        </div>
+        <p className="max-w-[11rem] text-right text-[11px] leading-tight text-muted">Carichi energia, scateni poteri. Non conta per le medaglie classiche.</p>
+      </div>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {POWER_HALL.map(({ id, text }) => {
+          const ready = POWER_GAMES.includes(id)
+          return (
+            <motion.button key={id} disabled={!ready} onClick={() => navigate(`/poteri/${id}`)} whileTap={ready ? { scale: 0.96 } : undefined} className={clsx('rounded-2xl text-left', ready ? 'power-cover' : 'opacity-50 grayscale')}>
+              <div className="relative overflow-hidden rounded-2xl">
+                <img src={coverUrl(id)} alt="" className="aspect-[4/3] w-full object-cover" />
+                <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/30 to-transparent" />
+                {ready && <span className="absolute right-1.5 top-1.5 rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[9px] font-bold text-night-950 shadow-[0_0_10px_#ffd166]">⚡ POTERI</span>}
+                <div className="absolute inset-x-2 bottom-1.5">
+                  <p className="font-display text-sm leading-tight">{GAME_NAMES[id].classic}</p>
+                  <p className="truncate text-[10px] text-muted">{text}</p>
+                </div>
+              </div>
+            </motion.button>
+          )
+        })}
+      </div>
+    </motion.section>
   )
 }
 

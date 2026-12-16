@@ -1,11 +1,11 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { RotateCw, Shuffle } from 'lucide-react'
+import { Bomb, Radar, RotateCw, Shield, Shuffle, Waves, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
 import { speedFactor } from '../core/settings'
-import { FLEET, N, randomFleet, SHIP_NAMES, type NavaleMove, type NavaleState, type Shot } from '../games/navale/engine'
+import { crossCells, FLEET, MAX_ENERGY, N, POWER_COST, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState, type Shot } from '../games/navale/engine'
 import { Button } from '../ui/Button'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff } from './common'
 import { clutch } from './Clutch'
@@ -141,6 +141,63 @@ function Mark({ shot, fresh, small }: { shot: Shot; fresh: boolean; small?: bool
   )
 }
 
+const boxOf = (cells: number[]) => {
+  const sorted = cells.slice().sort((a, b) => a - b)
+  const horiz = sorted.length > 1 && sorted[1] - sorted[0] === 1
+  const a = sorted[0]
+  return { left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? sorted.length * 10 : 10}%`, height: `${horiz ? 10 : sorted.length * 10}%` }
+}
+
+function ShieldBubble({ cells }: { cells: number[] }) {
+  return (
+    <motion.div className="pointer-events-none absolute rounded-full border-2 border-neon-cyan bg-neon-cyan/15" style={{ ...boxOf(cells), boxShadow: '0 0 14px #3ff0ff, inset 0 0 14px #3ff0ff88' }} initial={{ scale: 1.5, opacity: 0 }} animate={{ scale: [1, 1.04, 1], opacity: 1 }} transition={{ scale: { repeat: Infinity, duration: 1.6 } }} />
+  )
+}
+
+const POWERS: { id: NavalePower; name: string; text: string; icon: React.ReactNode }[] = [
+  { id: 'radar', name: 'Radar', text: 'quante navi in 3×3', icon: <Radar size={18} /> },
+  { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} /> },
+  { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} /> },
+  { id: 'torpedo', name: 'Siluro', text: 'lungo una riga', icon: <Waves size={18} /> },
+]
+
+/** Energia e poteri: +1 a ogni turno, +1 ogni due colpi a segno di fila */
+function PowerBar({ energy, active, disabled, shieldOn, onPick, enemyEnergy }: { energy: number; active: NavalePower | null; disabled: boolean; shieldOn: boolean; onPick: (p: NavalePower) => void; enemyEnergy: number }) {
+  return (
+    <div className="flex w-full max-w-[680px] flex-col gap-1.5">
+      <div className="flex items-center gap-2">
+        <Zap size={16} className="text-neon-gold" />
+        <div className="flex gap-1">
+          {Array.from({ length: MAX_ENERGY }, (_, i) => (
+            <motion.span key={i} className={clsx('h-3 w-5 rounded-sm border', i < energy ? 'border-neon-gold bg-neon-gold shadow-[0_0_8px_#ffd166]' : 'border-white/20 bg-white/5')} animate={i === energy - 1 ? { scale: [1.4, 1] } : {}} />
+          ))}
+        </div>
+        <span className="ml-auto font-tech text-[10px] text-muted">nemico ⚡{enemyEnergy}</span>
+      </div>
+      <div className="grid grid-cols-4 gap-1.5">
+        {POWERS.map((p) => {
+          const cost = POWER_COST[p.id]
+          const ok = !disabled && energy >= cost && !(p.id === 'shield' && shieldOn)
+          return (
+            <motion.button
+              key={p.id}
+              disabled={!ok}
+              onClick={() => onPick(p.id)}
+              whileTap={{ scale: 0.92 }}
+              className={clsx('flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:opacity-35', active === p.id ? 'border-neon-gold bg-neon-gold/20 text-neon-gold shadow-[0_0_14px_#ffd16688]' : 'border-neon-blue/40 bg-night-900/70 text-neon-cyan')}
+            >
+              {p.icon}
+              <span className="text-[11px] font-semibold leading-tight">{p.name}</span>
+              <span className="text-[9px] leading-tight text-muted">{p.id === 'shield' && shieldOn ? 'attivo' : p.text}</span>
+              <span className="font-tech text-[10px] text-neon-gold">⚡{cost}</span>
+            </motion.button>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<NavaleState, NavaleMove>(cfg, remoteMoves)
   const s = m.state
@@ -254,6 +311,12 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     if (!s.last) return
     const { shot, by } = s.last
     const t: number[] = []
+    if (s.last.blocked) {
+      sfx('stamp')
+      setStamp({ text: 'SCUDO!', color: 'blue' })
+      t.push(window.setTimeout(() => setStamp(null), 1300 * f))
+      if (!s.last.shots?.length) return () => t.forEach(clearTimeout)
+    }
     sfx('missile')
     t.push(window.setTimeout(() => {
       if (shot.hit) {
@@ -278,6 +341,44 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shotsKey])
 
+  // poteri che non sparano (radar, scudo): timbro e suono
+  const usedKey = (s.used?.[0] ?? 0) + (s.used?.[1] ?? 0)
+  const scansKey = (s.scans?.[0].length ?? 0) + (s.scans?.[1].length ?? 0)
+  const shieldKey = `${s.shield?.[0]}-${s.shield?.[1]}`
+  const prevScans = useRef(scansKey)
+  const prevShield = useRef(shieldKey)
+  useEffect(() => {
+    if (scansKey > prevScans.current) {
+      sfx('reveal')
+      setStamp({ text: 'RADAR', color: 'blue' })
+      setTimeout(() => setStamp(null), 1100 * f)
+    } else if (shieldKey !== prevShield.current && (s.shield?.[0] !== null || s.shield?.[1] !== null) && !s.last?.blocked) {
+      sfx('unlock')
+      setStamp({ text: 'SCUDO ATTIVO', color: 'blue' })
+      setTimeout(() => setStamp(null), 1100 * f)
+    }
+    prevScans.current = scansKey
+    prevShield.current = shieldKey
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usedKey])
+
+  // potere scelto e in attesa del bersaglio
+  const [power, setPower] = useState<NavalePower | null>(null)
+  const [hover, setHover] = useState<number | null>(null)
+  useEffect(() => {
+    if (!myTurn) setPower(null)
+  }, [myTurn])
+  const energy = s.energy?.[viewer] ?? 0
+  const fire = (cell: number) => {
+    if (power === 'bomb') m.submit({ t: 'bomb', cell })
+    else if (power === 'radar') m.submit({ t: 'radar', cell })
+    else if (power === 'torpedo') m.submit({ t: 'torpedo', row: Math.floor(cell / N) })
+    else m.submit({ t: 'shot', cell })
+    setPower(null)
+  }
+  /** caselle evidenziate dal potere sotto il dito */
+  const preview = hover === null || !power ? [] : power === 'bomb' ? crossCells(hover) : power === 'radar' ? scanCells(hover) : power === 'torpedo' ? Array.from({ length: N }, (_, k) => Math.floor(hover / N) * N + k) : []
+
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -285,7 +386,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       viewerTeam: viewer,
       teamNames: [0, 1].map((p) => (p === viewer && !local ? 'Tu' : cfg.seats[p].name)),
       details: <p className="text-center text-muted">Punti = pezzi di nave nemica colpiti (su {FLEET.reduce((a, b) => a + b, 0)})</p>,
-      summary: { game: 'navale' as const, flags: [...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : [])], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'navale' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : [])], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
@@ -300,17 +401,26 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const theirShots = s.shots[enemy]
   const sunkOfEnemy = new Set(myShots.filter((x) => x.sunk !== null).map((x) => x.sunk!))
   const sunkOfMine = new Set(theirShots.filter((x) => x.sunk !== null).map((x) => x.sunk!))
-  const freshCell = s.last ? `${s.last.by}-${s.last.shot.cell}` : ''
+  const freshSet = new Set(s.last ? (s.last.shots ?? [s.last.shot]).map((x) => `${s.last!.by}-${x.cell}`) : [])
   const shotSet = new Set(myShots.map((x) => x.cell))
   const fleetLeft = (ships: number[][] | null, sunk: Set<number>) => (ships ? ships.length - sunk.size : FLEET.length)
 
   const grid = (big: boolean, children: React.ReactNode, clickable?: (i: number) => boolean) => (
-    <div className={clsx('navale-sea relative aspect-square rounded-2xl', big ? 'w-[min(92vw,calc(100dvh-20rem))] max-w-[680px]' : 'w-[min(44vw,calc(100dvh-30rem))] max-w-[300px] min-w-[150px]')}>
+    <div className={clsx('navale-sea relative aspect-square rounded-2xl', big ? (s.powers && s.phase === 'battle' ? 'w-[min(92vw,calc(100dvh-26rem))] max-w-[640px]' : 'w-[min(92vw,calc(100dvh-20rem))] max-w-[680px]') : 'w-[min(44vw,calc(100dvh-30rem))] max-w-[300px] min-w-[150px]')}>
       <div className="absolute inset-[2%]">
         <div className="navale-grid absolute inset-0" />
         {clickable &&
           Array.from({ length: N * N }, (_, i) => (
-            <button key={i} aria-label={`Spara in ${String.fromCharCode(65 + Math.floor(i / N))}${(i % N) + 1}`} disabled={!clickable(i)} onClick={() => m.submit({ t: 'shot', cell: i })} className="absolute hover:bg-neon-pink/25 disabled:hover:bg-transparent" style={pct(i)} />
+            <button
+              key={i}
+              aria-label={`Spara in ${String.fromCharCode(65 + Math.floor(i / N))}${(i % N) + 1}`}
+              disabled={!clickable(i)}
+              onClick={() => fire(i)}
+              onPointerEnter={() => setHover(i)}
+              onPointerLeave={() => setHover((h) => (h === i ? null : h))}
+              className="absolute hover:bg-neon-pink/25 disabled:hover:bg-transparent"
+              style={pct(i)}
+            />
           ))}
         {children}
       </div>
@@ -359,23 +469,61 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
               true,
               <>
                 {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Ship key={k} cells={cells} sunk={sunkOfEnemy.has(k)} color="#ff2bd6" /> : null))}
-                {myShots.map((x) => <Mark key={x.cell} shot={x} fresh={freshCell === `${viewer}-${x.cell}`} />)}
+                {myShots.map((x) => <Mark key={x.cell} shot={x} fresh={freshSet.has(`${viewer}-${x.cell}`)} />)}
+                {/* radar: riquadro 3×3 con quante caselle di nave c'erano */}
+                {s.scans?.[viewer].map((sc, k) => {
+                  const r = Math.max(0, Math.floor(sc.cell / N) - 1)
+                  const c = Math.max(0, (sc.cell % N) - 1)
+                  const r2 = Math.min(N - 1, Math.floor(sc.cell / N) + 1)
+                  const c2 = Math.min(N - 1, (sc.cell % N) + 1)
+                  return (
+                    <motion.div key={k} className="pointer-events-none absolute flex items-start justify-end rounded-lg border-2 border-dashed border-neon-cyan/80 bg-neon-cyan/10" style={{ left: `${c * 10}%`, top: `${r * 10}%`, width: `${(c2 - c + 1) * 10}%`, height: `${(r2 - r + 1) * 10}%` }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                      <span className="-mr-2 -mt-2 flex h-6 min-w-6 items-center justify-center rounded-full bg-neon-cyan px-1 font-display text-sm text-night-950 shadow-[0_0_10px_#3ff0ff]">{sc.count}</span>
+                    </motion.div>
+                  )
+                })}
+                {preview.map((c) => <div key={`p${c}`} className="pointer-events-none absolute rounded-sm bg-neon-gold/35 ring-1 ring-neon-gold" style={pct(c)} />)}
               </>,
-              (i) => myTurn && !shotSet.has(i),
+              (i) => myTurn && (power === 'torpedo' ? true : !shotSet.has(i)),
+            )}
+            {s.powers && (
+              <PowerBar
+                energy={energy}
+                active={power}
+                disabled={!myTurn}
+                shieldOn={s.shield?.[viewer] !== null}
+                onPick={(p) => {
+                  if (p === 'shield') return setPower(power === 'shield' ? null : 'shield')
+                  setPower(power === p ? null : p)
+                }}
+                enemyEnergy={s.energy?.[enemy] ?? 0}
+              />
             )}
           </div>
           <div className="flex items-center gap-4 lg:flex-col">
             {grid(
               false,
               <>
-                {myShips?.map((cells, k) => <Ship key={k} cells={cells} sunk={sunkOfMine.has(k)} color="#3ff0ff" />)}
-                {theirShots.map((x) => <Mark key={x.cell} shot={x} small fresh={freshCell === `${enemy}-${x.cell}`} />)}
+                {myShips?.map((cells, k) => <Ship key={k} cells={cells} sunk={sunkOfMine.has(k)} color="#3ff0ff" selected={power === 'shield' && !sunkOfMine.has(k)} />)}
+                {/* scudo attivo: bolla sulla nave */}
+                {s.shield?.[viewer] != null && myShips?.[s.shield[viewer]!] && <ShieldBubble cells={myShips[s.shield[viewer]!]} />}
+                {power === 'shield' &&
+                  myShips?.map((cells, k) =>
+                    sunkOfMine.has(k) ? null : (
+                      <button key={`s${k}`} aria-label={`Scudo su ${SHIP_NAMES[cells.length]}`} onClick={() => { m.submit({ t: 'shield', ship: k }); setPower(null) }} className="absolute z-10 rounded-lg" style={boxOf(cells)} />
+                    ),
+                  )}
+                {theirShots.map((x) => <Mark key={x.cell} shot={x} small fresh={freshSet.has(`${enemy}-${x.cell}`)} />)}
               </>,
             )}
             <div className="flex flex-col gap-2">
               <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" />
               <span className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">la tua flotta</span>
-              {myTurn && <motion.span className="font-display text-sm text-neon-cyan glow-blue" animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>Fuoco! Scegli dove sparare</motion.span>}
+              {myTurn && (
+                <motion.span className="font-display text-sm text-neon-cyan glow-blue" animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>
+                  {power === 'shield' ? 'Tocca una tua nave da proteggere' : power === 'torpedo' ? 'Scegli la riga del siluro' : power === 'bomb' ? 'Dove sganci la bomba?' : power === 'radar' ? 'Dove guardi col radar?' : 'Fuoco! Scegli dove sparare'}
+                </motion.span>
+              )}
             </div>
           </div>
         </motion.div>

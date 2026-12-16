@@ -526,3 +526,34 @@ html[data-table="velluto"] .neon-table:not(.table-swatch), html[data-table="vell
 html[data-table="salaoro"] .neon-table:not(.table-swatch), html[data-table="salaoro"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="salaoro"] { background: url('/art/tables/salaoro.webp') center / 100% 100%, #0b0806; }
 html[data-table="pixel"] .neon-table:not(.table-swatch), html[data-table="pixel"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="pixel"] { background: url('/art/tables/pixel.webp') center / 100% 100%, #04060f; }
 html[data-table="spazio"] .neon-table:not(.table-swatch), html[data-table="spazio"] .neon-table.felt:not(.table-swatch), html body .neon-table.felt[data-table-preview="spazio"] { background: url('/art/tables/spazio.webp') center / 100% 100%, #0a0c14; }
+
+/* Sala dei poteri: bordo elettrico oro-ciano che scorre */
+.power-panel {
+  position: relative;
+  background: linear-gradient(160deg, rgb(20 16 52 / 0.92), rgb(10 10 31 / 0.92));
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+  box-shadow: 0 0 0 1.5px rgb(255 209 102 / 0.55), 0 0 22px rgb(255 209 102 / 0.18), inset 0 0 24px rgb(63 240 255 / 0.08);
+}
+.power-cover {
+  position: relative;
+  isolation: isolate;
+}
+.power-cover::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--pc-angle, 0deg), #ffd166, #3ff0ff, #ff2bd6, #ffd166);
+  animation: power-spin 3.5s linear infinite;
+}
+@property --pc-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes power-spin {
+  to { --pc-angle: 360deg; }
+}
+html.lite .power-cover::before { animation: none; }

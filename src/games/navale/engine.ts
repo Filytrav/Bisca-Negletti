@@ -9,13 +9,37 @@ export const N = 10
 export const FLEET = [5, 4, 3, 3, 2]
 export const SHIP_NAMES: Record<number, string> = { 5: 'Portaerei', 4: 'Corazzata', 3: 'Incrociatore', 2: 'Cacciatorpediniere' }
 
-export type NavaleMove = { t: 'place'; ships: number[][] } | { t: 'shot'; cell: number }
+/**
+ * Mosse. Con i poteri (opts.poteri) ci sono anche:
+ * - radar: scopre quante caselle di nave ci sono nel 3×3 attorno a cell (non finisce il turno)
+ * - scudo: protegge una tua nave dal prossimo colpo (non finisce il turno)
+ * - bomba: colpisce a croce (cell e le 4 vicine)
+ * - siluro: parte da sinistra sulla riga e si ferma sulla prima nave che trova
+ */
+export type NavaleMove =
+  | { t: 'place'; ships: number[][] }
+  | { t: 'shot'; cell: number }
+  | { t: 'radar'; cell: number }
+  | { t: 'shield'; ship: number }
+  | { t: 'bomb'; cell: number }
+  | { t: 'torpedo'; row: number }
+
+export type NavalePower = 'radar' | 'shield' | 'bomb' | 'torpedo'
+/** costo in energia */
+export const POWER_COST: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4 }
+export const MAX_ENERGY = 6
 
 export interface Shot {
   cell: number
   hit: boolean
   /** indice della nave affondata con questo colpo */
   sunk: number | null
+}
+
+export interface Scan {
+  cell: number
+  /** caselle di nave non ancora colpite nel 3×3 */
+  count: number
 }
 
 export interface NavaleState {
@@ -25,10 +49,47 @@ export interface NavaleState {
   shots: Shot[][]
   turn: 0 | 1
   first: 0 | 1
-  last: { by: 0 | 1; shot: Shot } | null
+  last: {
+    by: 0 | 1
+    shot: Shot
+    /** tutti i colpi di questa mossa (bomba, siluro) */
+    shots?: Shot[]
+    power?: NavalePower
+    /** il colpo è finito sullo scudo */
+    blocked?: boolean
+  } | null
   winner: 0 | 1 | null
   seed: number
+  /** modalità con i poteri */
+  powers?: boolean
+  energy?: [number, number]
+  /** colpi a segno di fila (2 = +1 energia) */
+  combo?: [number, number]
+  /** nave protetta da ciascuno (indice) o null */
+  shield?: [number | null, number | null]
+  /** radar usati da ciascuno */
+  scans?: [Scan[], Scan[]]
+  /** poteri usati da ciascuno */
+  used?: [number, number]
 }
+
+const around = (c: number, diag: boolean) => {
+  const r = Math.floor(c / N)
+  const k = c % N
+  const out: number[] = []
+  for (let dr = -1; dr <= 1; dr++)
+    for (let dc = -1; dc <= 1; dc++) {
+      if (!diag && dr && dc) continue
+      const rr = r + dr
+      const cc = k + dc
+      if (rr >= 0 && rr < N && cc >= 0 && cc < N) out.push(rr * N + cc)
+    }
+  return out
+}
+/** caselle della bomba a croce */
+export const crossCells = (c: number) => around(c, false)
+/** caselle del radar */
+export const scanCells = (c: number) => around(c, true)
 
 export function validFleet(ships: number[][]): boolean {
   if (ships.length !== FLEET.length) return false
@@ -93,7 +154,9 @@ export const navale: Engine<NavaleState, NavaleMove> = {
   id: 'navale',
   create: (seed, _n, opts) => {
     const first = Number(opts?.first ?? 0) as 0 | 1
-    return { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
+    const base: NavaleState = { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
+    if (!opts?.poteri) return base
+    return { ...base, powers: true, energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0] }
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -101,7 +164,20 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     if (s.winner !== null) return []
     if (s.phase === 'place') return [{ t: 'place', ships: randomFleet(createRng(s.seed * 7 + s.turn)) }]
     const shot = new Set(s.shots[s.turn].map((x) => x.cell))
-    return Array.from({ length: N * N }, (_, i) => i).filter((i) => !shot.has(i)).map((cell) => ({ t: 'shot' as const, cell }))
+    const free = Array.from({ length: N * N }, (_, i) => i).filter((i) => !shot.has(i))
+    const moves: NavaleMove[] = free.map((cell) => ({ t: 'shot' as const, cell }))
+    if (!s.powers) return moves
+    const e = s.energy![s.turn]
+    if (e >= POWER_COST.bomb) for (const cell of free) moves.push({ t: 'bomb', cell })
+    if (e >= POWER_COST.torpedo) for (let row = 0; row < N; row++) if (free.some((c) => Math.floor(c / N) === row)) moves.push({ t: 'torpedo', row })
+    if (e >= POWER_COST.radar) for (const cell of free) moves.push({ t: 'radar', cell })
+    if (e >= POWER_COST.shield && s.shield![s.turn] === null) {
+      const hits = new Set(s.shots[1 - s.turn].filter((x) => x.hit).map((x) => x.cell))
+      s.ships[s.turn]!.forEach((sh, i) => {
+        if (!sh.every((c) => hits.has(c))) moves.push({ t: 'shield', ship: i })
+      })
+    }
+    return moves
   },
   apply(s, m) {
     if (m.t === 'place') {
@@ -110,24 +186,114 @@ export const navale: Engine<NavaleState, NavaleMove> = {
       const ships = s.ships.slice()
       ships[s.turn] = m.ships
       if (s.turn === 0) return { ...s, ships, turn: 1 }
-      return { ...s, ships, phase: 'battle', turn: s.first }
+      return { ...s, ships, phase: 'battle', turn: s.first, ...(s.powers ? { energy: (s.first === 0 ? [1, 0] : [0, 1]) as [number, number] } : {}) }
     }
     if (s.phase !== 'battle' || s.winner !== null) throw new Error('Non si spara ora')
-    if (s.shots[s.turn].some((x) => x.cell === m.cell)) throw new Error('Casella già colpita')
-    const enemy = s.ships[1 - s.turn]!
-    const ship = enemy.findIndex((sh) => sh.includes(m.cell))
-    const hit = ship >= 0
-    const mine = [...s.shots[s.turn], { cell: m.cell, hit, sunk: null }]
-    let sunk: number | null = null
-    if (hit) {
-      const hits = new Set(mine.filter((x) => x.hit).map((x) => x.cell))
-      if (enemy[ship].every((c) => hits.has(c))) sunk = ship
+    const me = s.turn
+    if (m.t !== 'shot' && !s.powers) throw new Error('Poteri non attivi')
+    if (m.t !== 'shot') {
+      const cost = POWER_COST[m.t]
+      if (s.energy![me] < cost) throw new Error('Energia insufficiente')
     }
-    mine[mine.length - 1] = { cell: m.cell, hit, sunk }
-    const shots = s.shots.slice()
-    shots[s.turn] = mine
+    const pay = (st: NavaleState, power: NavalePower): NavaleState => {
+      const energy = st.energy!.slice() as [number, number]
+      energy[me] -= POWER_COST[power]
+      const used = st.used!.slice() as [number, number]
+      used[me]++
+      return { ...st, energy, used }
+    }
+    // poteri che non finiscono il turno
+    if (m.t === 'radar') {
+      const enemy = s.ships[1 - me]!
+      const hits = new Set(s.shots[me].filter((x) => x.hit).map((x) => x.cell))
+      const cells = new Set(enemy.flat())
+      const count = scanCells(m.cell).filter((c) => cells.has(c) && !hits.has(c)).length
+      const scans = s.scans!.slice() as [Scan[], Scan[]]
+      scans[me] = [...scans[me], { cell: m.cell, count }]
+      return { ...pay(s, 'radar'), scans }
+    }
+    if (m.t === 'shield') {
+      if (s.shield![me] !== null) throw new Error('Scudo già attivo')
+      if (!s.ships[me]![m.ship]) throw new Error('Nave inesistente')
+      const shield = s.shield!.slice() as [number | null, number | null]
+      shield[me] = m.ship
+      return { ...pay(s, 'shield'), shield }
+    }
+
+    const enemy = s.ships[1 - me]!
+    const already = new Set(s.shots[me].map((x) => x.cell))
+    let targets: number[]
+    if (m.t === 'shot') {
+      if (already.has(m.cell)) throw new Error('Casella già colpita')
+      targets = [m.cell]
+    } else if (m.t === 'bomb') {
+      if (already.has(m.cell)) throw new Error('Casella già colpita')
+      targets = crossCells(m.cell).filter((c) => !already.has(c))
+    } else {
+      // siluro: da sinistra, attraversa l'acqua finché incontra una nave
+      targets = []
+      const shipCellsSet = new Set(enemy.flat())
+      for (let k = 0; k < N; k++) {
+        const c = m.row * N + k
+        if (already.has(c)) continue
+        targets.push(c)
+        if (shipCellsSet.has(c)) break
+      }
+      if (!targets.length) throw new Error('Riga già tutta colpita')
+    }
+
+    let st: NavaleState = m.t === 'shot' ? s : pay(s, m.t)
+    let shield = st.shield ? (st.shield.slice() as [number | null, number | null]) : undefined
+    let blocked = false
+    const mine = [...st.shots[me]]
+    const fired: Shot[] = []
+    for (const cell of targets) {
+      const ship = enemy.findIndex((sh) => sh.includes(cell))
+      // lo scudo del nemico assorbe il primo colpo su quella nave
+      if (ship >= 0 && shield && shield[1 - me] === ship) {
+        shield[1 - me] = null
+        blocked = true
+        continue
+      }
+      const hit = ship >= 0
+      let sunk: number | null = null
+      mine.push({ cell, hit, sunk })
+      if (hit) {
+        const hits = new Set(mine.filter((x) => x.hit).map((x) => x.cell))
+        if (enemy[ship].every((c) => hits.has(c))) sunk = ship
+      }
+      mine[mine.length - 1] = { cell, hit, sunk }
+      fired.push(mine[mine.length - 1])
+    }
+    const shots = st.shots.slice()
+    shots[me] = mine
     const won = allSunk(enemy, mine)
-    return { ...s, shots, turn: won ? s.turn : ((1 - s.turn) as 0 | 1), last: { by: s.turn, shot: mine[mine.length - 1] }, winner: won ? s.turn : null }
+    const next = (won ? me : 1 - me) as 0 | 1
+    const main: Shot = fired.find((x) => x.sunk !== null) ?? fired.find((x) => x.hit) ?? fired[0] ?? { cell: targets[0], hit: false, sunk: null }
+    st = {
+      ...st,
+      shots,
+      turn: next,
+      last: { by: me, shot: main, ...(m.t !== 'shot' ? { shots: fired, power: m.t } : {}), ...(blocked ? { blocked: true } : {}) },
+      winner: won ? me : null,
+      ...(shield ? { shield } : {}),
+    }
+    if (st.powers && !won) {
+      const energy = st.energy!.slice() as [number, number]
+      const combo = st.combo!.slice() as [number, number]
+      // due colpi a segno di fila (solo col cannone): +1 energia
+      if (m.t === 'shot') {
+        combo[me] = fired[0]?.hit ? combo[me] + 1 : 0
+        if (combo[me] >= 2) {
+          energy[me] = Math.min(MAX_ENERGY, energy[me] + 1)
+          combo[me] = 0
+        }
+      }
+      // a ogni turno +1
+      energy[next] = Math.min(MAX_ENERGY, energy[next] + 1)
+      st = { ...st, energy, combo }
+    }
+    return st
   },
   isOver: (s) => s.winner !== null,
   result(s): GameResult {

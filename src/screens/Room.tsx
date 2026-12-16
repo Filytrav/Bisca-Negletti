@@ -134,7 +134,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [room.seats])
 
   const share = async () => {
-    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : `a ${GAME_NAMES[room.game].name}`} nella Bisca dei Negletti! Codice ${room.code}`
+    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : `a ${GAME_NAMES[room.game].name}${room.opts?.poteri ? ' coi poteri' : ''}`} nella Bisca dei Negletti! Codice ${room.code}`
     if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)
@@ -144,7 +144,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }
 
   return (
-    <Screen title={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : GAME_NAMES[room.game].name} back="/">
+    <Screen title={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : room.opts?.poteri ? `⚡ ${GAME_NAMES[room.game].classic} coi poteri` : GAME_NAMES[room.game].name} back="/">
       {room.playlist && (
         <p className="-mt-4 mb-4 text-sm text-muted">
           Serata: {room.playlist.seq.map((m) => GAME_NAMES[m.game].classic).join(' · ')}
@@ -308,6 +308,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // vittorie della stanza: le conta l'host
     if (isHost && !tour && !playlist && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
+    if (room.opts?.poteri) return // Sala dei poteri: niente ELO
     const n = lineup.length
     const opponents = lineup
       .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))

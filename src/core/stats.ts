@@ -27,6 +27,8 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'torneo', title: 'Re della Bisca', text: 'Vinci un torneo' },
   { id: 'sfida-1', title: 'Sfidante', text: 'Vinci una sfida del giorno' },
   { id: 'sfida-7', title: 'Una settimana da re', text: 'Vinci 7 sfide del giorno' },
+  { id: 'poteri-10', title: 'Superpoteri', text: 'Usa 10 poteri nella Sala dei poteri' },
+  { id: 'poteri-finale', title: 'Colpo di scena', text: 'Vinci nella Sala dei poteri con un potere all’ultima mossa' },
 ]
 
 /** sfida del giorno in corso (la imposta la partita): serve a contarla tra le vittorie */
@@ -84,6 +86,8 @@ export interface GameStats {
   draws?: number
   /** online: [giocate, vinte] */
   online?: [number, number]
+  /** Sala dei poteri: [giocate, vinte] (non entrano in giocate/vinte del gioco classico) */
+  powers?: [number, number]
   /** contro i bot per livello: [giocate, vinte] */
   bots?: Partial<Record<'facile' | 'medio' | 'difficile', [number, number]>>
   /** ultima partita (ms) */
@@ -127,6 +131,10 @@ export interface MatchSummary {
   oppScore?: number
   /** fatti speciali della partita, per le medaglie (es. 'diagonale', 'ultimo-dado') */
   flags?: string[]
+  /** partita della Sala dei poteri: non conta per le medaglie dei giochi classici */
+  powers?: boolean
+  /** poteri usati in questa partita */
+  powersUsed?: number
 }
 
 /** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
@@ -144,6 +152,8 @@ export interface StatsSnapshot {
   trophies?: Trophy[]
   /** record personali per le medaglie da fare in una partita (id medaglia → miglior valore); 'streak' = serie più lunga */
   records?: Record<string, number>
+  /** poteri usati in tutto (Sala dei poteri) */
+  powersUsed?: number
 }
 
 /** Una coppa (o targa) vinta in un torneo o in un evento. */
@@ -192,6 +202,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   dailyWins: s.dailyWins ?? 0,
   trophies: s.trophies ?? [],
   records: s.records ?? {},
+  powersUsed: s.powersUsed ?? 0,
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
@@ -219,6 +230,7 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
     case 'streak-10': return { cur: bestStreak, goal: 10, record: true, unit: 'di fila' }
     case 'sfida-1': return { cur: t.dailyWins ?? 0, goal: 1 }
     case 'sfida-7': return { cur: t.dailyWins ?? 0, goal: 7 }
+    case 'poteri-10': return { cur: t.powersUsed ?? 0, goal: 10, unit: 'poteri' }
     case 'torneo': return { cur: t.tournamentsWon ?? 0, goal: 1 }
     case 'scopa-1': return { cur: t.totalScope ?? 0, goal: 1 }
     case 'settebello': return { cur: t.totalSettebelli ?? 0, goal: 10 }
@@ -265,6 +277,7 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
         lost: sum(list.map((x) => x.lost ?? 0)),
         draws: sum(list.map((x) => x.draws ?? 0)),
         online: pair((x) => x.online),
+        powers: pair((x) => x.powers),
         bots: { facile: pair((x) => x.bots?.facile), medio: pair((x) => x.bots?.medio), difficile: pair((x) => x.bots?.difficile) },
         last: Math.max(0, ...list.map((x) => x.last ?? 0)),
       }
@@ -282,6 +295,7 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     dailyWins: sum(all.map((x) => x.dailyWins ?? 0)),
     trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
     records: mergeRecords(all.map((x) => x.records ?? {})),
+    powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
   }
 }
 function mergeRecords(list: Record<string, number>[]) {
@@ -326,16 +340,21 @@ export const useStats = create<StatsState>()(
         const s = get()
         const g = { ...(s.games[m.game] ?? empty()) }
         const win = m.outcome === 'win'
-        g.played++
-        if (win) g.won++
-        if (m.outcome === 'lose') g.lost = (g.lost ?? 0) + 1
-        if (m.outcome === 'draw') g.draws = (g.draws ?? 0) + 1
         const bump = (p?: [number, number]): [number, number] => [(p?.[0] ?? 0) + 1, (p?.[1] ?? 0) + (win ? 1 : 0)]
-        if (m.online) g.online = bump(g.online)
-        if (m.vsBotLevel) g.bots = { ...g.bots, [m.vsBotLevel]: bump(g.bots?.[m.vsBotLevel]) }
+        if (m.powers) {
+          // Sala dei poteri: conteggio a parte, il gioco classico non cambia
+          g.powers = bump(g.powers)
+        } else {
+          g.played++
+          if (win) g.won++
+          if (m.outcome === 'lose') g.lost = (g.lost ?? 0) + 1
+          if (m.outcome === 'draw') g.draws = (g.draws ?? 0) + 1
+          if (m.online) g.online = bump(g.online)
+          if (m.vsBotLevel) g.bots = { ...g.bots, [m.vsBotLevel]: bump(g.bots?.[m.vsBotLevel]) }
+          g.streak = win ? g.streak + 1 : 0
+          g.bestStreak = Math.max(g.bestStreak, g.streak)
+        }
         g.last = Date.now()
-        g.streak = win ? g.streak + 1 : 0
-        g.bestStreak = Math.max(g.bestStreak, g.streak)
         const streak = win ? s.streak + 1 : 0
         const totalScope = s.totalScope + (m.scope ?? 0)
         const totalSettebelli = s.totalSettebelli + (m.settebello ? 1 : 0)
@@ -344,7 +363,7 @@ export const useStats = create<StatsState>()(
         // record personali (il meglio fatto in una partita)
         const records = { ...(s.records ?? {}) }
         const best = (id: string, v: number | undefined, when = true) => {
-          if (v === undefined || !when) return
+          if (v === undefined || !when || (m.powers && id !== 'streak')) return
           const old = records[id]
           if (old === undefined || (LOWER_BETTER.has(id) ? v < old : v > old)) records[id] = v
         }
@@ -363,7 +382,12 @@ export const useStats = create<StatsState>()(
 
         const earned: string[] = []
         const everywhere = totalsOf(s).unlocked
-        const check = (id: string, cond: boolean | undefined) => cond && !everywhere[id] && earned.push(id)
+        const powersUsed = (s.powersUsed ?? 0) + (m.powersUsed ?? 0)
+        // nella Sala dei poteri contano solo le medaglie generali (e quelle dei poteri)
+        const gameMedal = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)?.game
+        const check = (id: string, cond: boolean | undefined) => cond && !(m.powers && gameMedal(id)) && !everywhere[id] && earned.push(id)
+        check('poteri-10', totalsOf(s).powersUsed! + (m.powersUsed ?? 0) >= 10)
+        check('poteri-finale', win && m.powers && !!m.flags?.includes('potere-finale'))
         check('first-win', win)
         check('cappotto', win && m.game === 'briscola' && m.opponentPoints === 0)
         check('centoventi', m.game === 'briscola' && (m.briscolaPoints ?? 0) >= 90)
@@ -422,6 +446,7 @@ export const useStats = create<StatsState>()(
           bestCapture,
           unlocked: { ...s.unlocked, ...Object.fromEntries(earned.map((id) => [id, now])) },
           records,
+          powersUsed,
         })
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },

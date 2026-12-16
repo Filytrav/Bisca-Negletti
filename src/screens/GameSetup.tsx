@@ -12,12 +12,13 @@ import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
+import { POWER_GAMES } from '../core/powers'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local'
 
-export default function GameSetup() {
+export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const { gameId } = useParams()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
@@ -45,13 +46,13 @@ export default function GameSetup() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  if (!GAME_IDS.includes(gameId as GameId)) return <Navigate to="/" replace />
+  if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
   const game = gameId as GameId
   const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory'].includes(game)
   const multi = game === 'dadi' || game === 'bugie'
   const n = game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
-  const opts =
+  const baseOpts =
     game === 'scopa'
       ? { target, variant: effVariant }
       : game === 'tressette'
@@ -61,6 +62,7 @@ export default function GameSetup() {
           : game === 'memory'
             ? { pairs }
           : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
+  const opts = powers ? { ...baseOpts, poteri: true } : baseOpts
 
   const start = async () => {
     setError(null)
@@ -94,13 +96,15 @@ export default function GameSetup() {
   ]
 
   return (
-    <Screen title={GAME_NAMES[game].name} back="/">
+    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back="/">
       <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-2">
         <p className="text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
         <Link to={`/regole/${game}`} className="flex items-center gap-1.5 rounded-full border border-neon-blue/50 px-3 py-1.5 text-sm text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
           <BookOpen size={16} /> Regole
         </Link>
       </div>
+
+      {powers && <PowersRules game={game} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {modes.map((m, i) => (
@@ -241,6 +245,31 @@ export function Seg<T extends string | number>({ options, value, onChange }: { o
           {label}
         </button>
       ))}
+    </div>
+  )
+}
+
+/** Come funzionano i poteri del gioco (in cima alla schermata) */
+function PowersRules({ game }: { game: GameId }) {
+  const list: Record<string, [string, string][]> = {
+    navale: [
+      ['Radar ⚡2', 'Ti dice quante caselle di nave ci sono in un quadrato 3×3. Non perdi il turno.'],
+      ['Scudo ⚡2', 'Protegge una tua nave: il prossimo colpo che la prende rimbalza. Non perdi il turno.'],
+      ['Bomba ⚡3', 'Colpisce 5 caselle a croce.'],
+      ['Siluro ⚡4', 'Parte da sinistra lungo una riga e si ferma sulla prima nave che trova.'],
+    ],
+  }
+  return (
+    <div className="power-panel mb-6 rounded-3xl p-4">
+      <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Come si carica</p>
+      <p className="mb-3 text-sm text-muted">+1 energia a ogni tuo turno e +1 ogni due colpi a segno di fila (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {(list[game] ?? []).map(([t, d]) => (
+          <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
+            <b className="text-neon-cyan">{t}</b> <span className="text-muted">{d}</span>
+          </li>
+        ))}
+      </ul>
     </div>
   )
 }

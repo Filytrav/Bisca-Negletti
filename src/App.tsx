@@ -56,6 +56,7 @@ export default function App() {
             <Routes location={location} key={location.pathname}>
               <Route path="/" element={<Home />} />
               <Route path="/gioco/:gameId" element={<GameSetup />} />
+              <Route path="/poteri/:gameId" element={<GameSetup powers />} />
               <Route path="/partita" element={<Play />} />
               <Route path="/stanza/:code" element={<Room />} />
               <Route path="/classifiche" element={<Leaderboard />} />
