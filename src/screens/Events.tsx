@@ -173,6 +173,43 @@ function EventsBannerInner() {
   )
 }
 
+/** Riga compatta per il riquadro Tornei della Home: torneo in corso, a cui sei iscritto o il prossimo */
+export function EventsLine() {
+  const list = useEvents()
+  const uid = useUid()
+  const navigate = useNavigate()
+  if (!firebaseEnabled) return <p className="py-1.5 text-sm text-muted">Torneo veloce con gli amici o contro i bot.</p>
+  if (!list) return <p className="py-1.5 text-sm text-muted">Cerco i tornei…</p>
+  const open = list.filter((e) => e.status !== 'done')
+  const live = open.find((e) => e.status === 'running' && uid && e.participants?.[uid])
+  const mine = open.find((e) => uid && e.participants?.[uid])
+  const next = live ?? mine ?? open[0]
+  if (!next)
+    return (
+      <button onClick={() => navigate('/eventi')} className="block w-full py-1.5 text-left text-sm text-muted">
+        Nessun torneo in programma. Creane uno!
+      </button>
+    )
+  const joined = !!(uid && next.participants?.[uid])
+  return (
+    <button onClick={() => navigate(`/evento/${next.id}`)} className="mt-1 flex w-full items-center gap-3 text-left">
+      <div className="min-w-0 flex-1">
+        <p className="truncate font-display text-base">{next.name}</p>
+        {live ? (
+          <p className="text-xs text-neon-pink">Tocca a te: il torneo è iniziato</p>
+        ) : (
+          <p className="flex items-center gap-2 text-xs text-muted">
+            {next.status === 'open' ? <Countdown to={next.startAt} /> : 'In corso'} · {Object.keys(next.participants ?? {}).length}/{next.maxPlayers} iscritti
+          </p>
+        )}
+        {joined && !live && <span className="mt-1 inline-block rounded-full bg-neon-cyan/15 px-2 py-0.5 text-[11px] text-neon-cyan">✓ Sei iscritto</span>}
+      </div>
+      <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={40} kind="evento" />
+      {open.length > 1 && <span className="shrink-0 rounded-full border border-neon-blue/50 px-2 py-0.5 text-[11px] text-neon-cyan">+{open.length - 1}</span>}
+    </button>
+  )
+}
+
 /* ——— crea ——— */
 
 const pad = (n: number) => String(n).padStart(2, '0')

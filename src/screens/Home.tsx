@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User, Zap } from 'lucide-react'
+import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -19,38 +19,37 @@ import { Modal } from '../ui/Modal'
 import { WelcomeModal } from './WelcomeModal'
 import { lazy, Suspense } from 'react'
 // il riquadro eventi si carica a parte (con Firebase), dopo che la Home è già pronta
-const EventsBanner = lazy(() => import('./Events').then((m) => ({ default: m.EventsBanner })))
+const EventsLine = lazy(() => import('./Events').then((m) => ({ default: m.EventsLine })))
 import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
 import { POWER_GAMES } from '../core/powers'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
-import { MedalModal, MedalProgress } from './MedalModal'
+import { MedalModal } from './MedalModal'
 import { Screen } from '../ui/Screen'
 
-const GAMES: { id: GameId; players: string }[] = [
-  { id: 'briscola', players: '2 o 4' },
-  { id: 'scopa', players: '2 o 4' },
-  { id: 'tressette', players: '2 o 4' },
-  { id: 'settemezzo', players: '2-4' },
-  { id: 'dama', players: '2' },
-  { id: 'forza4', players: '2' },
-  { id: 'dadi', players: '2-6' },
-  { id: 'bugie', players: '2-6' },
-  { id: 'rubamazzo', players: '2-4' },
-  { id: 'chiamata', players: '5' },
-  { id: 'navale', players: '2' },
-  { id: 'memory', players: '2-4' },
+type Cat = 'carte' | 'tavolo' | 'party'
+const GAMES: { id: GameId; players: string; cat: Cat }[] = [
+  { id: 'briscola', players: '2 o 4', cat: 'carte' },
+  { id: 'scopa', players: '2 o 4', cat: 'carte' },
+  { id: 'tressette', players: '2 o 4', cat: 'carte' },
+  { id: 'settemezzo', players: '2-4', cat: 'carte' },
+  { id: 'dama', players: '2', cat: 'tavolo' },
+  { id: 'forza4', players: '2', cat: 'tavolo' },
+  { id: 'dadi', players: '2-6', cat: 'party' },
+  { id: 'bugie', players: '2-6', cat: 'party' },
+  { id: 'rubamazzo', players: '2-4', cat: 'carte' },
+  { id: 'chiamata', players: '5', cat: 'carte' },
+  { id: 'navale', players: '2', cat: 'tavolo' },
+  { id: 'memory', players: '2-4', cat: 'party' },
 ]
 
 export default function Home() {
   const nickname = useSettings((s) => s.nickname)
   const avatar = useMyAvatar()
   const [askName, setAskName] = useState(!nickname)
-  const [join, setJoin] = useState(false)
-  const [pub, setPub] = useState(false)
 
   return (
-    <Screen>
+    <Screen wide>
       <nav className="flex items-center justify-between">
         <Link to="/profilo" className="flex items-center gap-2 rounded-full border border-neon-blue/40 bg-night-900/60 py-1 pl-1 pr-4 text-sm hover:shadow-[var(--shadow-neon-blue)]">
           <Avatar name={nickname || 'Ospite'} avatar={avatar} size={30} />
@@ -66,42 +65,159 @@ export default function Home() {
 
       <Hero />
 
-      {/* online a portata di mano: codice o stanze pubbliche */}
-      <motion.div className="mb-4 grid grid-cols-2 gap-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-        <QuickButton icon={<KeyRound size={22} />} title="Entra con codice" text="Hai un codice?" onClick={() => setJoin(true)} />
-        <QuickButton icon={<Globe size={22} />} title="Stanze pubbliche" text="Chi cerca gente" onClick={() => setPub(true)} pink />
-      </motion.div>
-
-      <RoomResumeBanner />
-
-      <ResumeBanner />
-
-      <DailyBanner />
-
-      <Suspense fallback={null}>
-        <EventsBanner />
-      </Suspense>
-
-      <TournamentBanner />
-
-      <SerataBanner />
-
-      <PowerHall />
-
-      <NearMedals />
-
-      <section aria-label="Scegli un gioco" className="grid flex-1 grid-cols-1 gap-8 sm:grid-cols-3 sm:gap-6">
-        {GAMES.map((g, i) => (
-          <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
-        ))}
-      </section>
+      {/* telefono: tutto in colonna · tablet: evidenza su 2 colonne · PC: giochi a sinistra, colonna fissa a destra */}
+      <div className="flex flex-col gap-y-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
+        <div className="lg:col-start-1 lg:row-start-1">
+          <RoomResumeBanner />
+          <ResumeBanner />
+        </div>
+        <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
+          <SectionTitle icon="⭐">In evidenza</SectionTitle>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <DailyBanner />
+            <TourCard />
+          </div>
+          <div className="lg:h-6" />
+          <SectionTitle icon="👥">Con la crew</SectionTitle>
+          <CrewRow />
+        </aside>
+        <div className="lg:col-start-1 lg:row-start-2">
+          <GamesSection />
+        </div>
+      </div>
 
       <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">{BRAND.siteName.toUpperCase()} · v1.0</p>
 
       <WelcomeModal open={askName} onClose={() => setAskName(false)} />
+    </Screen>
+  )
+}
+
+function SectionTitle({ icon, children, right }: { icon: string; children: React.ReactNode; right?: React.ReactNode }) {
+  return (
+    <div className="mb-3 mt-5 flex items-center justify-between gap-2 lg:mt-0">
+      <h2 className="flex items-center gap-2 font-display text-xl text-text">
+        <span aria-hidden>{icon}</span>
+        {children}
+      </h2>
+      {right}
+    </div>
+  )
+}
+
+/** Tornei: quello in programma (o a cui sei iscritto) + crea adesso o a data fissa */
+function TourCard() {
+  const navigate = useNavigate()
+  return (
+    <motion.div className="neon-panel relative overflow-hidden rounded-3xl p-3" style={{ borderColor: 'rgb(155 48 255 / 0.55)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
+      <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-cyan">
+        <Trophy size={12} /> Tornei
+      </p>
+      <Suspense fallback={<p className="py-2 text-sm text-muted">…</p>}>
+        <EventsLine />
+      </Suspense>
+      <div className="mt-2 grid grid-cols-2 gap-2">
+        <Button size="sm" icon={<Trophy size={14} />} onClick={() => navigate('/torneo')}>
+          Torneo adesso
+        </Button>
+        <Button size="sm" variant="ghost" icon={<CalendarDays size={14} />} onClick={() => navigate(firebaseEnabled ? '/evento/nuovo' : '/torneo')}>
+          A data fissa
+        </Button>
+      </div>
+    </motion.div>
+  )
+}
+
+/** Con la crew: codice, stanze pubbliche, serata */
+function CrewRow() {
+  const navigate = useNavigate()
+  const [join, setJoin] = useState(false)
+  const [pub, setPub] = useState(false)
+  const items = [
+    { icon: <KeyRound size={22} />, title: 'Codice', text: 'Entra in stanza', on: () => setJoin(true), cls: 'text-neon-cyan' },
+    { icon: <Globe size={22} />, title: 'Pubbliche', text: 'Chi cerca gente', on: () => setPub(true), cls: 'text-neon-pink' },
+    { icon: <ListMusic size={22} />, title: 'Serata', text: 'Lista di giochi', on: () => navigate('/serata'), cls: 'text-neon-gold' },
+  ]
+  return (
+    <>
+      <div className="grid grid-cols-3 gap-2">
+        {items.map((it) => (
+          <motion.button key={it.title} onClick={it.on} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className="neon-panel flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-center">
+            <span className={clsx(it.cls, 'drop-shadow-[0_0_8px_currentColor]')}>{it.icon}</span>
+            <span className="font-display text-sm leading-tight">{it.title}</span>
+            <span className="text-[10px] leading-tight text-muted">{it.text}</span>
+          </motion.button>
+        ))}
+      </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
-    </Screen>
+    </>
+  )
+}
+
+type Filter = 'tutti' | Cat | 'poteri'
+const FILTERS: { id: Filter; label: string }[] = [
+  { id: 'tutti', label: 'Tutti' },
+  { id: 'carte', label: '🃏 Carte' },
+  { id: 'tavolo', label: '♟️ Tavolo' },
+  { id: 'party', label: '🎲 Party' },
+  { id: 'poteri', label: '⚡ Poteri' },
+]
+const FILTER_KEY = 'bisca-negletti:home-filtro'
+
+/** Giochi con filtro; "Poteri" mostra la Sala dei poteri */
+function GamesSection() {
+  const [f, setF] = useState<Filter>(() => {
+    try {
+      return (sessionStorage.getItem(FILTER_KEY) as Filter) || 'tutti'
+    } catch {
+      return 'tutti'
+    }
+  })
+  const pick = (x: Filter) => {
+    setF(x)
+    try {
+      sessionStorage.setItem(FILTER_KEY, x)
+    } catch {
+      /* niente */
+    }
+  }
+  const list = f === 'tutti' ? GAMES : GAMES.filter((g) => g.cat === f)
+  return (
+    <section aria-label="Scegli un gioco">
+      <SectionTitle icon="🎮">Giochi</SectionTitle>
+      <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
+        {FILTERS.map((x) => (
+          <button
+            key={x.id}
+            role="tab"
+            aria-selected={f === x.id}
+            onClick={() => pick(x.id)}
+            className={clsx(
+              'shrink-0 whitespace-nowrap rounded-full border px-3 py-1.5 text-xs transition sm:px-3.5 sm:text-sm',
+              x.id === 'poteri'
+                ? f === x.id
+                  ? 'border-neon-gold bg-neon-gold text-night-950'
+                  : 'border-neon-gold/70 text-neon-gold'
+                : f === x.id
+                  ? 'border-neon-cyan bg-neon-cyan text-night-950'
+                  : 'border-white/15 bg-night-900/60 text-text hover:border-neon-cyan/60',
+            )}
+          >
+            {x.label}
+          </button>
+        ))}
+      </div>
+      {f === 'poteri' ? (
+        <PowerGrid />
+      ) : (
+        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+          {list.map((g, i) => (
+            <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
+          ))}
+        </div>
+      )}
+    </section>
   )
 }
 
@@ -112,24 +228,16 @@ const POWER_HALL: { id: GameId; text: string }[] = [
   { id: 'dama', text: 'Corazza, scambio, doppio passo' },
   { id: 'briscola', text: 'Sbircia, cambio, raddoppio' },
 ]
-function PowerHall() {
+function PowerGrid() {
   const navigate = useNavigate()
   return (
-    <motion.section aria-label="Sala dei poteri" className="power-panel mb-6 rounded-3xl p-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.38 }}>
-      <div className="mb-3 flex items-end justify-between gap-2">
-        <div>
-          <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Novità</p>
-          <h2 className="flex items-center gap-2 font-display text-2xl text-text">
-            <Zap size={22} className="text-neon-gold drop-shadow-[0_0_8px_#ffd166]" /> Sala dei poteri
-          </h2>
-        </div>
-        <p className="max-w-[11rem] text-right text-[11px] leading-tight text-muted">Carichi energia, scateni poteri. Non conta per le medaglie classiche.</p>
-      </div>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+    <div>
+      <p className="mb-3 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2 text-xs text-neon-gold">⚡ Carichi energia e scateni poteri. Non conta per ELO e medaglie classiche.</p>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
         {POWER_HALL.map(({ id, text }) => {
           const ready = POWER_GAMES.includes(id)
           return (
-            <motion.button key={id} disabled={!ready} onClick={() => navigate(`/poteri/${id}`)} whileTap={ready ? { scale: 0.96 } : undefined} className={clsx('rounded-2xl text-left', ready ? 'power-cover' : 'opacity-50 grayscale')}>
+            <motion.button key={id} disabled={!ready} onClick={() => navigate(`/poteri/${id}`)} whileTap={ready ? { scale: 0.96 } : undefined} className={clsx('rounded-2xl text-left', ready ? 'power-cover' : 'opacity-50 grayscale')} aria-label={`${GAME_NAMES[id].classic} coi poteri`}>
               <div className="relative overflow-hidden rounded-2xl">
                 <img src={coverUrl(id)} alt="" className="aspect-[4/3] w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/30 to-transparent" />
@@ -143,95 +251,39 @@ function PowerHall() {
           )
         })}
       </div>
-    </motion.section>
+    </div>
   )
 }
 
-/** Medaglie quasi tue: le 3 più vicine da sbloccare, con la barra. Tocco = pop-up della medaglia. */
-function NearMedals() {
+/** Medaglie quasi tue, in piccolo vicino al titolo: telefono = striscia, tablet/PC = riquadro. Tocco = pop-up. */
+function NearMini() {
   const t = totalsOf(useStats())
   const [open, setOpen] = useState<string | null>(null)
   const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id])
     .map((a) => {
       const p = progressOf(a.id, t)
-      return { a, r: p ? progressRatio(p) : 0 }
+      return { a, p, r: p ? progressRatio(p) : 0 }
     })
     .filter((x) => x.r > 0 && x.r < 1)
     .sort((x, y) => y.r - x.r)
     .slice(0, 3)
   if (!near.length) return null
   return (
-    <motion.section aria-label="Medaglie quasi tue" className="mb-6" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }}>
-      <p className="mb-2 font-tech text-[10px] uppercase tracking-widest text-muted">Quasi tue</p>
-      <div className="grid grid-cols-3 gap-2">
-        {near.map(({ a }) => (
-          <button key={a.id} onClick={() => setOpen(a.id)} className="neon-panel flex flex-col items-center gap-1 rounded-2xl p-2 text-center">
-            <Medal id={a.id} size={40} locked />
-            <p className="line-clamp-2 text-[11px] font-semibold leading-tight">{a.title}</p>
-            <MedalProgress id={a.id} totals={t} got={false} />
-          </button>
-        ))}
-      </div>
+    <motion.div aria-label="Medaglie quasi tue" className="flex w-full items-center gap-2 rounded-full border border-neon-gold/30 bg-neon-gold/5 px-3 py-1.5 sm:w-64 sm:shrink-0 sm:flex-col sm:items-stretch sm:gap-1.5 sm:rounded-2xl sm:py-2.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+      <p className="shrink-0 font-tech text-[9px] uppercase tracking-widest text-neon-gold">🏅 Quasi tue</p>
+      {near.map(({ a, p, r }) => (
+        <button key={a.id} onClick={() => setOpen(a.id)} title={a.title} className="flex min-w-0 flex-1 items-center gap-1.5 text-left">
+          <Medal id={a.id} size={26} locked />
+          <span className="h-1 min-w-3 flex-1 overflow-hidden rounded-full bg-white/10">
+            <span className="block h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink" style={{ width: `${Math.round(r * 100)}%` }} />
+          </span>
+          <span className="shrink-0 text-[10px] tabular-nums text-muted">
+            {p ? `${p.cur}/${p.goal}` : ''}
+          </span>
+        </button>
+      ))}
       <MedalModal id={open} onClose={() => setOpen(null)} onPick={setOpen} />
-    </motion.section>
-  )
-}
-
-/** Serata: più giochi di fila nella stessa stanza online, senza premi */
-function SerataBanner() {
-  const navigate = useNavigate()
-  return (
-    <motion.button
-      onClick={() => navigate('/serata')}
-      className="neon-panel group relative -mt-6 mb-10 flex w-full items-center gap-4 overflow-hidden rounded-3xl p-4 text-left"
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: 0.4 }}
-      whileTap={{ scale: 0.98 }}
-      aria-label="Serata tra amici"
-    >
-      <div className="flex shrink-0 -space-x-3">
-        {(['briscola', 'dadi', 'forza4'] as const).map((g, i) => (
-          <motion.img key={g} src={coverUrl(g)} alt="" className="h-11 w-11 rounded-full border-2 border-night-900 object-cover" animate={{ y: [0, -3, 0] }} transition={{ duration: 2.4, repeat: Infinity, delay: i * 0.25 }} />
-        ))}
-      </div>
-      <div className="min-w-0 flex-1">
-        <h2 className="font-display text-lg text-text">Serata tra amici</h2>
-        <p className="text-sm text-muted">Una lista di giochi nella stessa stanza, senza premi.</p>
-      </div>
-      <ListMusic size={24} className="shrink-0 text-neon-cyan transition group-hover:scale-110" />
-    </motion.button>
-  )
-}
-
-function TournamentBanner() {
-  const navigate = useNavigate()
-  const d = useDuration()
-  return (
-    <motion.button
-      onClick={() => navigate('/torneo')}
-      className="neon-panel neon-panel-pink group relative mb-10 flex w-full items-center gap-4 overflow-hidden rounded-3xl p-5 text-left"
-      initial={{ opacity: 0, y: 20 }}
-      animate={{ opacity: 1, y: 0 }}
-      transition={{ delay: d(0.35) }}
-      whileHover={{ y: -4 }}
-      whileTap={{ scale: 0.98 }}
-      aria-label="Torneo dei Negletti"
-    >
-      <motion.div className="relative h-16 w-24 shrink-0" variants={{}}>
-        {(['B1', 'D7', 'C3'] as const).map((c, i) => (
-          <motion.div key={c} className="absolute top-0" style={{ left: i * 18 }} animate={{ rotate: [(i - 1) * 10, (i - 1) * 16, (i - 1) * 10] }} transition={{ duration: 3, repeat: Infinity, delay: i * 0.2 }}>
-            <CardView card={c} width={40} />
-          </motion.div>
-        ))}
-      </motion.div>
-      <div className="min-w-0 flex-1">
-        <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Novità</p>
-        <h2 className="font-display text-2xl text-text">Torneo dei Negletti</h2>
-        <p className="text-sm text-muted">Più giochi, una sfida sola. Chi vince è il Re della Bisca.</p>
-      </div>
-      <Trophy size={30} className="shrink-0 text-neon-gold drop-shadow-[0_0_10px_#ffd166] transition group-hover:scale-110" />
-    </motion.button>
+    </motion.div>
   )
 }
 
@@ -249,69 +301,48 @@ function Hero() {
   const d = useDuration()
   const nickname = useSettings((s) => s.nickname)
   const lite = useSettings((s) => s.lite)
-  // i due Negletti salutano: fumetto che cambia ogni tanto
-  const [g, setG] = useState(-1)
+  // saluto che cambia ogni tanto sotto il titolo
+  const [g, setG] = useState(0)
   useEffect(() => {
-    const t0 = setTimeout(() => setG(0), d(1300))
     const t = setInterval(() => setG((x) => x + 1), 6500)
-    return () => {
-      clearTimeout(t0)
-      clearInterval(t)
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    return () => clearInterval(t)
   }, [])
-  const text = g < 0 ? null : (g === 0 ? GREETINGS[0] : GREETINGS[1 + ((g - 1) % (GREETINGS.length - 1))]).replace('{n}', nickname || 'Negletto')
+  const text = (g === 0 ? GREETINGS[0] : GREETINGS[1 + ((g - 1) % (GREETINGS.length - 1))]).replace('{n}', nickname || 'Negletto')
   const headRef = useRef<HTMLElement>(null)
   const headVisible = useInView(headRef)
   return (
-    <header ref={headRef} className="relative my-8 flex flex-col items-center text-center sm:my-10">
+    <header ref={headRef} className="relative my-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:my-7 sm:flex-nowrap">
       {!lite && headVisible && <NeonParticles />}
-      <div className="relative">
-        <motion.div
-          initial={{ opacity: 0, scale: 0.6, rotate: -8 }}
-          animate={{ opacity: 1, scale: 1, rotate: 0 }}
-          transition={{ type: 'spring', stiffness: 160, damping: 14 }}
+      <motion.div className="relative shrink-0" initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}>
+        <motion.img
+          src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
+          alt="Logo Negletti"
+          className="h-20 w-20 rounded-2xl sm:h-24 sm:w-24 lg:h-28 lg:w-28"
+          style={{ boxShadow: '0 0 30px rgb(155 48 255 / 0.55), 0 0 60px rgb(47 123 255 / 0.25)' }}
+          animate={lite ? undefined : { y: [0, -4, 0], rotate: [0, -1.5, 0, 1.5, 0] }}
+          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
+        />
+        {!lite && <motion.div className="pointer-events-none absolute inset-0 rounded-2xl" style={{ boxShadow: '0 0 40px 4px rgb(63 240 255 / 0.4)' }} animate={{ opacity: [0.15, 0.7, 0.15] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
+      </motion.div>
+      <div className="min-w-0 flex-1">
+        <motion.h1
+          className="font-display text-[1.7rem] leading-tight neon-text sm:text-4xl lg:text-5xl"
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: [0, 1, 0.4, 1], y: 0 }}
+          transition={{ duration: d(1), delay: d(0.2), times: [0, 0.5, 0.6, 1] }}
         >
-          <motion.img
-            src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
-            alt="Logo Negletti"
-            className="h-36 w-36 rounded-3xl sm:h-44 sm:w-44"
-            style={{ boxShadow: '0 0 40px rgb(155 48 255 / 0.55), 0 0 80px rgb(47 123 255 / 0.3)' }}
-            animate={lite ? undefined : { y: [0, -6, 0], rotate: [0, -1.5, 0, 1.5, 0] }}
-            transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-          />
-          {/* bagliore che pulsa come gli occhi del logo */}
-          {!lite && <motion.div className="pointer-events-none absolute inset-0 rounded-3xl" style={{ boxShadow: '0 0 60px 6px rgb(63 240 255 / 0.45)' }} animate={{ opacity: [0.15, 0.7, 0.15] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
-        </motion.div>
-        <AnimatePresence mode="wait">
-          {text && (
-            <motion.div
-              key={g}
-              className="absolute left-full top-0 z-10 -ml-3 origin-bottom-left rounded-2xl rounded-bl-sm border border-neon-cyan/60 bg-night-950/90 px-3 py-1.5 text-left text-xs font-semibold text-neon-cyan shadow-[0_0_14px_rgb(63_240_255/0.35)] sm:text-sm"
-              style={{ width: 'max-content', maxWidth: 118 }}
-              initial={{ scale: 0, opacity: 0, rotate: -8 }}
-              animate={{ scale: 1, opacity: 1, rotate: 0 }}
-              exit={{ scale: 0.6, opacity: 0 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 18 }}
-            >
-              <motion.span className="mr-1 inline-block origin-[70%_70%]" animate={{ rotate: [0, 18, -8, 18, 0] }} transition={{ duration: 1, delay: 0.2 }}>👋</motion.span>
+          {BRAND.siteName}
+        </motion.h1>
+        <div className="mt-1 h-5 overflow-hidden">
+          <AnimatePresence mode="wait">
+            <motion.p key={g} className="text-sm text-neon-cyan" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.3 }}>
+              <span className="mr-1 inline-block">👋</span>
               {text}
-            </motion.div>
-          )}
-        </AnimatePresence>
+            </motion.p>
+          </AnimatePresence>
+        </div>
       </div>
-      <motion.h1
-        className="mt-5 font-display text-4xl leading-none neon-text sm:text-6xl"
-        initial={{ opacity: 0, y: 20 }}
-        animate={{ opacity: [0, 1, 0.4, 1], y: 0 }}
-        transition={{ duration: d(1), delay: d(0.3), times: [0, 0.5, 0.6, 1] }}
-      >
-        {BRAND.siteName}
-      </motion.h1>
-      <motion.div className="mt-4 h-0.5 w-48 bg-gradient-to-r from-transparent via-neon-pink to-transparent shadow-[var(--shadow-neon-pink)]" initial={{ scaleX: 0 }} animate={{ scaleX: 1 }} transition={{ duration: d(0.8), delay: d(0.6) }} />
-      <motion.p className="mt-4 max-w-md text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: d(0.8) }}>
-        {BRAND.tagline}
-      </motion.p>
+      <NearMini />
     </header>
   )
 }
@@ -357,7 +388,7 @@ function NeonParticles() {
   )
 }
 
-const cabinet: Variants = { rest: { y: 0, rotateX: 0 }, hover: { y: -10, rotateX: 7 } }
+const cabinet: Variants = { rest: { y: 0, rotateX: 0 }, hover: { y: -6, rotateX: 5 } }
 
 function Cabinet({ id, players, index }: { id: GameId; players: string; index: number }) {
   const navigate = useNavigate()
@@ -389,17 +420,15 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
         transition={{ type: 'spring', stiffness: 260, damping: 18 }}
         aria-label={`Gioca a ${g.name}`}
       >
-        <div ref={coverRef} className={clsx('neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.8rem] transition-shadow group-hover:shadow-[0_0_40px_rgb(255_43_214/0.45)]', !visible && 'offscreen')}>
+        <div ref={coverRef} className={clsx('neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.3rem] transition-shadow group-hover:shadow-[0_0_30px_rgb(255_43_214/0.45)]', !visible && 'offscreen')}>
           <CoverArt id={id} index={index} />
           {/* riflesso di luce che passa ogni tanto sulla copertina */}
           <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
+          <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[9px] text-neon-pink">{players} GIOC.</span>
         </div>
-        <div className="mt-4 flex items-end justify-between gap-2 px-1">
-          <div>
-            <h2 className="font-display text-2xl text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]">{g.name}</h2>
-            <p className="text-sm text-muted">{g.tagline}</p>
-          </div>
-          <span className="whitespace-nowrap rounded-full border border-neon-pink/60 px-3 py-1 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
+        <div className="mt-2 px-1">
+          <h2 className="truncate font-display text-base text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff] sm:text-lg">{g.classic}</h2>
+          <p className="line-clamp-1 text-xs text-muted">{g.tagline}</p>
         </div>
       </motion.button>
       {zoom &&
@@ -665,23 +694,6 @@ function BugiePreview() {
   )
 }
 
-function QuickButton({ icon, title, text, onClick, pink }: { icon: React.ReactNode; title: string; text: string; onClick: () => void; pink?: boolean }) {
-  return (
-    <motion.button
-      onClick={onClick}
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.97 }}
-      className={`neon-panel ${pink ? 'neon-panel-pink' : ''} flex items-center gap-3 rounded-2xl p-3 text-left sm:p-4`}
-    >
-      <span className={pink ? 'text-neon-pink drop-shadow-[0_0_8px_#ff2bd6]' : 'text-neon-cyan drop-shadow-[0_0_8px_#3ff0ff]'}>{icon}</span>
-      <span className="min-w-0">
-        <span className="block font-display text-sm leading-tight sm:text-base">{title}</span>
-        <span className="block truncate text-xs text-muted">{text}</span>
-      </span>
-    </motion.button>
-  )
-}
-
 type PublicRoomT = import('../online/rooms').PublicRoom
 
 function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -906,7 +918,7 @@ function DailyBanner() {
   const resume = () => saved && navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })
   return (
     <>
-      <motion.div className="neon-panel neon-panel-pink relative mb-4 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+      <motion.div className="neon-panel neon-panel-pink relative overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
         <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/40" />
         <div className="relative flex items-center gap-3">
@@ -916,8 +928,8 @@ function DailyBanner() {
           </motion.div>
           <div className="min-w-0 flex-1">
             <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>
-            <p className="truncate font-display">{GAME_NAMES[ch.game].classic} contro il Professore</p>
-            <p className="truncate text-xs text-muted">
+            <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} contro il Professore</p>
+            <p className="line-clamp-2 text-xs text-muted">
               {attempt?.done
                 ? `${attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
                 : inProgress
