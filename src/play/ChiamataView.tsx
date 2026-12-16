@@ -2,16 +2,17 @@ import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { Crown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { cardName, RANK_NAMES, SUIT_NAMES, type CardId, type Rank, type Suit } from '../core/cards'
+import { cardName, RANK_NAMES, SUIT_NAMES, type CardId, type Rank, type Suit, sortHand } from '../core/cards'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, seatSpots, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
+import { MiniFan, placeOf, SeatGrid, TRICK_OFFSET, trickWidth } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -87,8 +88,6 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
-  const others = [1, 2, 3, 4].map((k) => (viewer + k) % 5)
-  const spots = seatSpots(4)
   // asta: un suono a ogni offerta
   useEffect(() => {
     if (s.bids.length) sfx(s.bids[s.bids.length - 1].rank ? 'bid' : 'click')
@@ -96,12 +95,6 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
   const iKnowPartner = s.revealed || s.hands[viewer].includes(s.called as CardId)
   const role = (p: number) => (p === s.caller ? 'chiamante' : s.revealed && p === s.partner ? 'compagno' : null)
-  // dove cade la carta in tavola: spostata verso chi l'ha giocata
-  const offsetOf = (p: number) => {
-    if (p === viewer) return { x: 0, y: 0.55 }
-    const spot = spots[others.indexOf(p)]
-    return { x: (spot.x - 50) / 50, y: spot.y > 10 ? -0.15 : -0.6 }
-  }
   const myTeamPts = s.phase === 'play' || s.phase === 'over' ? teamPoints(s) : [0, 0]
 
   return (
@@ -117,62 +110,77 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         )}
       </TopBar>
       <LayoutGroup>
-        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-          {others.map((p, k) => {
-            const spot = spots[k]
+        <SeatGrid
+          n={5}
+          viewer={viewer}
+          seat={(p) => {
             const bid = s.phase === 'auction' ? lastBid(p) : null
             return (
-              <div key={p} className="absolute flex w-[6rem] -translate-x-1/2 flex-col items-center gap-1 [&_p]:max-w-[5.6rem]" style={{ left: `${spot.x}%`, top: `calc(${spot.y}% + 6px)` }}>
-                <div className="relative">
+              <>
+                <div className="relative max-w-[6rem] [&_p]:max-w-[5.6rem] [&_p]:truncate">
                   <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? `${s.hands[p].length} carte`} />
                   {p === s.caller && <Crown size={16} className="absolute -top-2 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />}
                   <AnimatePresence>
                     {bid && (
-                      <motion.span key={`${bid.rank}`} className={clsx('absolute -right-6 top-2 z-10 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-xs', bid.rank ? 'border-neon-gold bg-night-950 text-neon-gold' : 'border-white/20 bg-night-950 text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                      <motion.span key={`${bid.rank}`} className={clsx('absolute -right-5 top-0 z-10 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-xs', bid.rank ? 'border-neon-gold bg-night-950 text-neon-gold' : 'border-white/20 bg-night-950 text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
                         {bid.rank ? RANK_NAMES[bid.rank] : 'Passo'}
                       </motion.span>
                     )}
                   </AnimatePresence>
                 </div>
-                <div className="flex -space-x-4">
-                  {s.hands[p].slice(0, 8).map((c) => (
-                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.6)} transition={spring} />
-                  ))}
+                <div className="flex items-start gap-1.5">
+                  <MiniFan cardW={Math.round(small * 0.8)} maxW={small * 1.7}>
+                    {s.hands[p].map((c) => (
+                      <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.8)} transition={spring} />
+                    ))}
+                  </MiniFan>
+                  {/* prese: le carte vinte volano qui */}
+                  <div className="relative" style={{ width: small * 0.6, height: small * 0.96 }}>
+                    {s.taken[p].slice(-5).map((c, i) => (
+                      <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.6)} transition={spring} className="absolute inset-0" style={{ rotate: i * 4 - 8 }} />
+                    ))}
+                  </div>
                 </div>
-                {/* prese: le carte vinte volano qui */}
-                <div className="relative" style={{ width: small * 0.6, height: small * 0.96 }}>
-                  {s.taken[p].slice(-5).map((c, i) => (
-                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.6)} transition={spring} className="absolute inset-0" style={{ rotate: i * 4 - 8 }} />
-                  ))}
-                </div>
+              </>
+            )
+          }}
+          center={(box) => {
+            const cw = trickWidth(box, W, 5)
+            return (
+              <div className="absolute left-1/2 top-1/2">
+                {s.table.map(({ player, card }, i) => {
+                  const off = TRICK_OFFSET[placeOf(player, viewer, 5)]
+                  return (
+                    <CardView key={card} layoutId={card} card={card} width={cw} transition={spring} className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
+                  )
+                })}
               </div>
             )
-          })}
-
-          {/* carte in tavola */}
-          <div className="absolute left-1/2 top-[52%] -translate-x-1/2 -translate-y-1/2">
-            {s.table.map(({ player, card }, i) => {
-              const o = offsetOf(player)
-              return (
-                <CardView key={card} layoutId={card} card={card} width={W} transition={spring} className="absolute" style={{ left: -W / 2 + o.x * W * 0.9, top: -W * 0.8 + o.y * W * 0.9, rotate: (i % 2 ? 6 : -5) + o.x * 6, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
-              )
-            })}
-          </div>
-
-          {/* le mie prese */}
-          <div className="absolute bottom-3 left-3 flex items-end gap-2">
+          }}
+          bl={
+            /* le mie prese */
             <div className="relative" style={{ width: small * 0.7, height: small * 1.12 }}>
               {s.taken[viewer].slice(-5).map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.7)} transition={spring} className="absolute inset-0" style={{ rotate: i * 4 - 8 }} />
               ))}
             </div>
-            {(s.phase === 'play' || s.phase === 'over') && iKnowPartner && (
-              <span className="text-[11px] text-muted">
-                Squadra chiamante <b className="text-neon-gold">{myTeamPts[0]}</b> · altri <b className="text-neon-cyan">{myTeamPts[1]}</b>
+          }
+          br={
+            (s.phase === 'play' || s.phase === 'over') && iKnowPartner ? (
+              <span className="max-w-[7rem] text-right text-[11px] leading-tight text-muted">
+                Chiamante <b className="text-neon-gold">{myTeamPts[0]}</b>
+                <br />
+                altri <b className="text-neon-cyan">{myTeamPts[1]}</b>
               </span>
-            )}
-          </div>
-
+            ) : null
+          }
+          me={
+            <div className="flex items-center gap-2">
+              <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
+              {viewer === s.caller && <Crown size={16} className="text-neon-gold" />}
+            </div>
+          }
+        >
           {/* asta e scelta del seme */}
           <AnimatePresence>
             {myTurn && s.phase === 'auction' && (
@@ -205,28 +213,24 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             )}
           </AnimatePresence>
           {!myTurn && s.phase !== 'play' && s.phase !== 'over' && !deal.intro && (
-            <p className="absolute inset-x-0 top-[52%] text-center text-sm text-muted">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p>
+            <p className="absolute inset-x-0 top-1/2 text-center text-sm text-muted">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p>
           )}
 
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={myTurn && s.phase === 'play' && s.table.length === 0} />
           <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
-        </div>
+        </SeatGrid>
 
         {/* la mia mano */}
         <div className="flex flex-col items-center px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mb-1 flex items-center gap-2">
-            <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : undefined)} />
-            {viewer === s.caller && <Crown size={16} className="text-neon-gold" />}
-          </div>
           <div className="flex justify-center" style={{ height: W * 1.6 + 10 }}>
             {handoff.needCover
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} style={{ marginLeft: -W * 0.42 }} />)
-              : s.hands[viewer].map((c, i, arr) => {
+              : sortHand(s.hands[viewer]).map((c, i, arr) => {
                   const mid = (arr.length - 1) / 2
                   const can = myTurn && s.phase === 'play'
                   return (
-                    <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? -W * 0.42 : 0 }}>
+                    <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? -Math.max(W * 0.42, (arr.length * W - Math.min(window.innerWidth - 24, 900)) / (arr.length - 1)) : 0 }}>
                       <CardView
                         layoutId={c}
                         card={c}

@@ -1,14 +1,15 @@
 import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { rankOf, type CardId } from '../core/cards'
+import { rankOf, type CardId, sortHand } from '../core/cards'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { optionsFor, type RubaMove, type RubaState, type Take } from '../games/rubamazzo/engine'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, seatSpots, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
+import { fitWidth, MiniFan, SeatGrid } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -32,7 +33,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const s = m.state
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.62)
+  const small = Math.round(W * 0.52)
   const f = speedFactor()
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -91,7 +92,6 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
-  const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const fresh = (p: number) => s.last && s.last.take.kind !== 'none' && s.last.player === p
   const glowOf = (p: number) => (fresh(p) ? (p === viewer ? 'blue' : 'pink') : null)
 
@@ -102,45 +102,50 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
         <ScoreChip label="Tuo mazzetto" value={s.piles[viewer].length} color="pink" />
       </TopBar>
       <LayoutGroup>
-        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-          {/* avversari: mano coperta, mazzetto con la carta in cima */}
-          {others.map((p, k) => {
-            const spot = seatSpots(others.length)[k]
+        <SeatGrid
+          n={n}
+          viewer={viewer}
+          seat={(p, place) => (
+            <>
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={`${s.hands[p].length} in mano`} />
+              {/* mano coperta e mazzetto con la carta in cima (quella che si può rubare) */}
+              <div className="flex items-start gap-1.5">
+                <MiniFan cardW={Math.round(small * 0.8)} maxW={place === 'top' && n === 2 ? small * 2.2 : small * 1.25}>
+                  {s.hands[p].map((c) => (
+                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.8)} transition={spring} />
+                  ))}
+                </MiniFan>
+                <Pile cards={s.piles[p]} width={small} glow={glowOf(p)} />
+              </div>
+            </>
+          )}
+          center={(box) => {
+            const cw = fitWidth(box, Math.max(s.table.length, 4), W * 0.9)
             return (
-              <div key={p} className="absolute flex -translate-x-1/2 flex-col items-center gap-1" style={{ left: `${spot.x}%`, top: `calc(${spot.y}% + 8px)` }}>
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={`${s.hands[p].length} in mano`} />
-                <div className="flex items-start gap-2">
-                  <div className="flex -space-x-5">
-                    {s.hands[p].map((c) => (
-                      <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.7)} transition={spring} />
-                    ))}
-                  </div>
-                  <Pile cards={s.piles[p]} width={Math.round(small * 0.9)} glow={glowOf(p)} />
-                </div>
+              <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
+                {s.table.map((c) => (
+                  <DealIn key={c} dealing={false} i={0} from="center">
+                    <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={choose && rankOf(c) === rankOf(choose.card) ? 'gold' : null} />
+                  </DealIn>
+                ))}
+                {!s.table.length && <p className="text-sm text-muted">Tavola vuota</p>}
               </div>
             )
-          })}
-
-          {/* carte in tavola */}
-          <div className="absolute inset-x-4 top-[44%] flex -translate-y-1/2 flex-wrap items-center justify-center gap-2">
-            {s.table.map((c) => (
-              <DealIn key={c} dealing={false} i={0} from="center">
-                <CardView layoutId={c} card={c} width={Math.round(W * 0.82)} transition={spring} highlight={choose && rankOf(c) === rankOf(choose.card) ? 'gold' : null} />
-              </DealIn>
-            ))}
-            {!s.table.length && <p className="text-sm text-muted">Tavola vuota</p>}
-          </div>
-
-          {/* il mio mazzetto */}
-          <div className="absolute bottom-3 left-3 flex items-end gap-2">
-            <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)} />
-            <span className="font-tech text-[10px] uppercase text-muted">tuo</span>
-          </div>
-          <div className="absolute bottom-3 right-3 flex flex-col items-center">
-            <CardView faceUp={false} width={Math.round(small * 0.8)} />
-            <span className="mt-1 font-tech text-[10px] text-muted">{s.deck.length} carte</span>
-          </div>
-
+          }}
+          bl={
+            <div className="flex flex-col items-center">
+              <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)} />
+              <span className="mt-0.5 font-tech text-[9px] uppercase tracking-wider text-muted">tuo</span>
+            </div>
+          }
+          br={
+            <div className="flex flex-col items-center">
+              <CardView faceUp={false} width={Math.round(small * 0.85)} />
+              <span className="mt-0.5 font-tech text-[9px] text-muted">{s.deck.length} carte</span>
+            </div>
+          }
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+        >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={canPlay && !deal.dealing && !choose} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
@@ -159,17 +164,14 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
               </motion.div>
             )}
           </AnimatePresence>
-        </div>
+        </SeatGrid>
 
         {/* la mia mano */}
         <div className="flex flex-col items-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="mb-1">
-            <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />
-          </div>
           <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
             {handoff.needCover
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} className="mx-[-4px]" />)
-              : s.hands[viewer].map((c, i, arr) => {
+              : sortHand(s.hands[viewer]).map((c, i, arr) => {
                   const mid = (arr.length - 1) / 2
                   const opts = canPlay ? optionsFor(s, c) : []
                   const takes = opts.some((o) => o.kind !== 'none')

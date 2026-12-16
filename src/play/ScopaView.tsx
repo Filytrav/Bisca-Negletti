@@ -1,3 +1,4 @@
+import { sortHand } from '../core/cards'
 import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -6,10 +7,11 @@ import { teamOf } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
 import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, relPos, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, useFlash } from './common'
+import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, useFlash } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
+import { fitWidth, MiniFan, PileSlot, SeatGrid } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -19,7 +21,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const s = m.state
   const n = s.n
   const W = useCardSize(6.8)
-  const small = Math.round(W * 0.6)
+  const small = Math.round(W * 0.5)
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -119,6 +121,27 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const capture = s.lastMove && s.lastMove.take.length && !m.pending ? [s.lastMove.card, ...s.lastMove.take].filter((c) => !inPlay.has(c)) : []
   const captureTeam = s.lastMove ? teamOf(s.lastMove.player, n) : -1
 
+  /** mazzetto di una squadra, con le scope segnate */
+  const pile = (team: number) => {
+    const mine = team === myTeam
+    const cards = captureTeam === team ? capture : []
+    const count = s.taken[team].length
+    return (
+      <PileSlot
+        w={small}
+        count={count}
+        tone={mine ? 'blue' : 'pink'}
+        label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
+        badge={s.scope[team] > 0 && <span className="absolute -bottom-2 -left-3 z-10 rounded-full border border-neon-gold bg-night-900 px-1.5 font-tech text-[10px] text-neon-gold">S×{s.scope[team]}</span>}
+      >
+        {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
+        {cards.map((c, i) => (
+          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + i * 2 }} highlight={freshTake ? (mine ? 'blue' : 'pink') : null} />
+        ))}
+      </PileSlot>
+    )
+  }
+
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="scopa">
@@ -129,80 +152,56 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       </TopBar>
 
       <LayoutGroup>
-        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-          {cfg.seats.map((seat, p) => {
-            if (p === viewer) return null
-            const pos = relPos(p, viewer, n)
-            return (
-              <div key={p} className={clsx('absolute flex items-center gap-2', POS_CLASS[pos])}>
-                <PlayerTag seat={seat} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : undefined} offline={offline?.includes(p)} />
-                <div className={clsx('flex', pos === 'left' || pos === 'right' ? 'flex-col -space-y-12' : '-space-x-7')}>
-                  {hand(p).map((c, i) => (
-                    <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={pos === 'left' ? 'left' : pos === 'right' ? 'right' : 'top'}>
-                      <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} style={{ rotate: 180 }} />
-                    </DealIn>
-                  ))}
-                </div>
-              </div>
-            )
-          })}
-
-          {/* mazzo */}
-          <div className={clsx('absolute', n === 4 ? 'bottom-3 left-3' : 'left-3 top-1/2 -translate-y-1/2')}>
-            {s.deck.slice(0, n * 3).map((c, i) => (
-              <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className={i ? 'absolute left-0 top-0' : ''} style={{ x: -Math.min(i, 3) * 1.5, y: -Math.min(i, 3) * 1.5 }} />
-            ))}
-            {s.deck.length > 0 && <p className="mt-1 text-center font-tech text-[10px] text-muted">{s.deck.length}</p>}
-          </div>
-
-          {/* tavolo */}
-          <div className="absolute inset-x-[14%] top-1/2 flex -translate-y-1/2 flex-wrap items-center justify-center gap-2 sm:gap-3">
+        <SeatGrid
+          n={n}
+          viewer={viewer}
+          seat={(p, place) => (
             <>
-              {(deal.intro ? [] : s.table).map((c, ti) => {
-                const takenNow = pend?.take.includes(c)
-                const option = selected && options.some((o) => o.take.includes(c))
-                return (
-                  <DealIn key={c} dealing={deal.dealing} i={ti} from="center">
-                  <CardView
-                    layoutId={c}
-                    card={c}
-                    width={W * 0.9}
-                    transition={spring}
-                    highlight={takenNow ? 'gold' : option ? 'blue' : null}
-                    animate={takenNow ? { y: -8 } : { y: 0 }}
-                  />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : undefined} offline={offline?.includes(p)} />
+              <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
+                {hand(p).map((c, i) => (
+                  <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
+                    <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} />
                   </DealIn>
-                )
-              })}
-              {pend && (
-                <CardView key={pend.card} layoutId={pend.card} card={pend.card} width={W * 0.9} transition={spring} highlight="pink" style={{ zIndex: 5 }} />
-              )}
-            </>
-          </div>
-
-          {/* mazzetti */}
-          {[0, 1].map((team) => {
-            const mine = team === myTeam
-            const cards = captureTeam === team ? capture : []
-            const count = s.taken[team].length
-            return (
-              <div key={team} className={clsx('absolute', mine ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
-                {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 8 : -8 }} />}
-                {cards.map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 8 : -8) + i * 2 }} highlight={freshTake ? (mine ? 'blue' : 'pink') : null} />
                 ))}
-                {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{count}</span>}
-                {s.scope[team] > 0 && (
-                  <span className="absolute -bottom-2 -left-3 z-10 rounded-full border border-neon-gold bg-night-900 px-1.5 font-tech text-[10px] text-neon-gold">S×{s.scope[team]}</span>
-                )}
+              </MiniFan>
+            </>
+          )}
+          center={(box) => {
+            const k = (deal.intro ? 0 : s.table.length) + (pend ? 1 : 0)
+            const cw = fitWidth(box, Math.max(k, 4), W * 0.9)
+            return (
+              <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
+                {(deal.intro ? [] : s.table).map((c, ti) => {
+                  const takenNow = pend?.take.includes(c)
+                  const option = selected && options.some((o) => o.take.includes(c))
+                  return (
+                    <DealIn key={c} dealing={deal.dealing} i={ti} from="center">
+                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} />
+                    </DealIn>
+                  )
+                })}
+                {pend && <CardView key={pend.card} layoutId={pend.card} card={pend.card} width={cw} transition={spring} highlight="pink" style={{ zIndex: 5 }} />}
               </div>
             )
-          })}
-
+          }}
+          bl={
+            /* mazzo */
+            <div className="relative" style={{ width: small + 6, height: small * 1.6 + 14 }}>
+              {s.deck.slice(0, n * 3).map((c, i) => (
+                <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -Math.min(i, 3) * 1.5, y: -Math.min(i, 3) * 1.5 }} />
+              ))}
+              {s.deck.length > 0 && <span className="absolute bottom-0 left-0 font-tech text-[10px] text-muted">{s.deck.length} carte</span>}
+            </div>
+          }
+          tr={pile(1 - myTeam)}
+          br={pile(myTeam)}
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+        >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
           <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} />}</AnimatePresence>
-        </div>
+        </SeatGrid>
 
         {/* scelta della presa quando ce n'è più di una */}
         <AnimatePresence>
@@ -221,11 +220,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         </AnimatePresence>
 
         <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="absolute bottom-3 left-3 hidden sm:block">
-            <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />
-          </div>
           <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
-            {hand(viewer).map((c, i, arr) => {
+            {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const sel = selected === c
               // con tante carte (Scopone) si sovrappongono per stare nello schermo
@@ -316,11 +312,4 @@ function RoundSummary({ bd, myTeam, names, totals }: { bd: TeamBreakdown[]; myTe
       </motion.div>
     </motion.div>
   )
-}
-
-const POS_CLASS = {
-  top: 'left-1/2 top-3 -translate-x-1/2 flex-col',
-  left: 'left-3 top-[30%] flex-col',
-  right: 'right-3 top-[30%] flex-col',
-  bottom: 'hidden',
 }

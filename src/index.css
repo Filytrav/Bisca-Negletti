@@ -372,6 +372,12 @@ html[data-theme="bar"] .neon-table.felt {
 html[data-theme="light"] .neon-table.felt {
   background: url('/art/tables/light.webp') center / cover no-repeat;
 }
+/* schermo in orizzontale (tablet, PC): tavoli larghi, con la cornice intera e il logo non deformato */
+@media (min-aspect-ratio: 1/1) {
+  html .neon-table.felt { background: linear-gradient(rgb(10 10 31 / 0.25), rgb(10 10 31 / 0.25)), url('/art/tables/neon-wide.webp') center / 100% 100% no-repeat; }
+  html[data-theme="bar"] .neon-table.felt { background: url('/art/tables/bar-wide.webp') center / 100% 100% no-repeat; }
+  html[data-theme="light"] .neon-table.felt { background: url('/art/tables/light-wide.webp') center / 100% 100% no-repeat; }
+}
 
 /* Effetti leggeri: niente griglia animata, sfocature e bagliori pesanti */
 html.lite .neon-room::before,

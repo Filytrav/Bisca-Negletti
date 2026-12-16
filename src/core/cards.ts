@@ -16,3 +16,8 @@ export const rankOf = (c: CardId) => Number(c.slice(1)) as Rank
 export const cardName = (c: CardId) => `${RANK_NAMES[rankOf(c)]} di ${SUIT_NAMES[suitOf(c)]}`
 
 export const fullDeck = (): CardId[] => SUITS.flatMap((s) => RANKS.map((r) => `${s}${r}` as CardId))
+
+/** ordine dei semi nella mano: Denari, Coppe, Spade, Bastoni */
+const SUIT_ORDER: Record<Suit, number> = { D: 0, C: 1, S: 2, B: 3 }
+/** La mano in ordine: per seme, e dentro il seme dalla più piccola alla più grande (Asso … Re). */
+export const sortHand = (cards: readonly CardId[]) => [...cards].sort((a, b) => SUIT_ORDER[suitOf(a)] - SUIT_ORDER[suitOf(b)] || rankOf(a) - rankOf(b))

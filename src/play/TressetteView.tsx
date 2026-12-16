@@ -1,3 +1,4 @@
+import { sortHand } from '../core/cards'
 import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -7,8 +8,9 @@ import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
+import { MiniFan, PileSlot, placeOf, SeatGrid, TRICK_OFFSET, trickWidth } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
@@ -29,7 +31,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.6)
+  const small = Math.round(W * 0.5)
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -113,6 +115,27 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const canPlay = m.canAct && m.current === viewer && !handoff.needCover && !hiding
   const legal = canPlay ? new Set(tressette.legalMoves(s)) : new Set<CardId>()
 
+  /** mazzetto delle prese di una squadra (in terzi di punto) */
+  const pile = (team: number) => {
+    const cards = s.lastTrick && teamOf(s.lastTrick.winner, n) === team && !m.pending && !hiding ? s.lastTrick.cards.map((c) => c.card) : []
+    const count = hiding ? 0 : s.taken[team].length
+    const mine = team === myTeam
+    return (
+      <PileSlot
+        w={small}
+        count={0}
+        tone={mine ? 'blue' : 'pink'}
+        label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
+        badge={count > 0 && <span className={clsx('absolute -left-3 -top-2 z-10 whitespace-nowrap rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{fmtThirds(thirdsOf(s.taken[team]))}</span>}
+      >
+        {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
+        {cards.map((c, i) => (
+          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + i * 3 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
+        ))}
+      </PileSlot>
+    )
+  }
+
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="tressette">
@@ -122,105 +145,92 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       </TopBar>
 
       <LayoutGroup>
-        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-          {cfg.seats.map((seat, p) => {
-            if (p === viewer) return null
-            const pos = relPos(p, viewer, n)
+        <SeatGrid
+          n={n}
+          viewer={viewer}
+          seat={(p, place) => {
             const shown = new Set(s.shown[p])
             return (
-              <div key={p} className={clsx('absolute flex items-center gap-2', POS_CLASS[pos])}>
-                <PlayerTag seat={seat} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
-                <div className={clsx('flex', (pos === 'left' || pos === 'right') && 'flex-col')}>
-                  {hand(p).map((c, i, arr) => (
-                    <DealIn
-                      key={c}
-                      dealing={deal.dealing}
-                      i={i}
-                      from={pos === 'left' ? 'left' : pos === 'right' ? 'right' : 'top'}
-                      style={i ? (pos === 'top' ? { marginLeft: -(small - Math.min(small * 0.6, 220 / Math.max(1, arr.length - 1))) } : { marginTop: -(small * 1.6 - Math.min(small * 0.5, 200 / Math.max(1, arr.length - 1))) }) : undefined}
-                    >
-                      <CardView layoutId={c} card={c} faceUp={shown.has(c)} width={small} transition={spring} style={{ rotate: pos === 'left' ? 90 : pos === 'right' ? -90 : 180 }} />
+              <>
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
+                <MiniFan cardW={small} maxW={place === 'top' ? small * (n === 2 ? 5 : 3.2) : small * 2}>
+                  {hand(p).map((c, i) => (
+                    <DealIn key={c} dealing={deal.dealing} i={i} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
+                      <CardView layoutId={c} card={c} faceUp={shown.has(c)} width={small} transition={spring} />
                     </DealIn>
                   ))}
-                </div>
-              </div>
+                </MiniFan>
+              </>
             )
-          })}
-
-          {/* mazzo (solo in 2) */}
-          {n === 2 && s.deck.length > 0 && !hiding && (
-            <div className="absolute left-[4%] top-1/2 -translate-y-1/2" style={{ width: small, height: small * 1.6 }}>
-              {s.deck.slice(0, 3).map((c, i) => (
-                <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
-              ))}
-              <span className="absolute -bottom-6 left-0 whitespace-nowrap font-tech text-[11px] text-muted">{s.deck.length} carte</span>
-            </div>
-          )}
-
-          {/* carte in tavola */}
-          <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2">
-            {table.map(({ player, card }, i) => {
-              const pos = relPos(player, viewer, n)
-              const off = OFFSET[pos]
-              return (
-                <CardView
-                  key={card}
-                  layoutId={card}
-                  card={card}
-                  width={W}
-                  transition={spring}
-                  className="absolute"
-                  style={{ left: -W / 2 + off[0] * W * 0.55, top: -W * 0.8 + off[1] * W * 0.62, rotate: (i % 2 ? 6 : -5) + off[0] * 4, zIndex: i }}
-                  highlight={m.pending && i === table.length - 1 ? 'pink' : null}
-                />
-              )
-            })}
-          </div>
-
-          {/* mazzetti delle prese */}
-          {[0, 1].map((team) => {
-            const cards = s.lastTrick && teamOf(s.lastTrick.winner, n) === team && !m.pending && !hiding ? s.lastTrick.cards.map((c) => c.card) : []
-            const count = hiding ? 0 : s.taken[team].length
-            const mineTeam = team === myTeam
+          }}
+          center={(box) => {
+            const cw = trickWidth(box, W, n)
             return (
-              <div key={team} className={clsx('absolute', mineTeam ? 'bottom-3 right-3' : 'right-3 top-3')} style={{ width: small, height: small * 1.6 }}>
-                {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mineTeam ? 8 : -8 }} />}
-                {cards.map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mineTeam ? 8 : -8) + i * 3 }} highlight={freshTrick ? (mineTeam ? 'blue' : 'pink') : null} />
-                ))}
-                {count > 0 && <span className={clsx('absolute -left-3 -top-2 z-10 whitespace-nowrap rounded-full px-1.5 font-tech text-[10px] text-white', mineTeam ? 'bg-neon-blue' : 'bg-neon-pink')}>{fmtThirds(thirdsOf(s.taken[team]))}</span>}
+              <div className="absolute left-1/2 top-1/2">
+                {table.map(({ player, card }, i) => {
+                  const off = TRICK_OFFSET[placeOf(player, viewer, n)]
+                  return (
+                    <CardView
+                      key={card}
+                      layoutId={card}
+                      card={card}
+                      width={cw}
+                      transition={spring}
+                      className="absolute"
+                      style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
+                      highlight={m.pending && i === table.length - 1 ? 'pink' : null}
+                    />
+                  )
+                })}
               </div>
             )
-          })}
-
-          {/* carte appena pescate, scoperte per tutti */}
-          <AnimatePresence>
-            {n === 2 && s.drawn.length > 0 && !m.pending && !hiding && (
-              <motion.div key={s.tricksPlayed} className="absolute bottom-3 left-3 flex items-center gap-1.5 rounded-2xl bg-night-950/60 px-2 py-1.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                <span className="font-tech text-[10px] text-muted">PESCATE</span>
-                {s.drawn.map((d) => (
-                  <div key={d.card} className="flex flex-col items-center">
-                    <CardView card={d.card} width={Math.round(small * 0.6)} />
-                    <span className="mt-0.5 max-w-[3.5rem] truncate text-[9px] text-muted">{d.player === viewer ? 'tu' : cfg.seats[d.player].name}</span>
-                  </div>
+          }}
+          tl={
+            /* carte appena pescate, scoperte per tutti */
+            <AnimatePresence>
+              {n === 2 && s.drawn.length > 0 && !m.pending && !hiding && (
+                <motion.div key={s.tricksPlayed} className="flex items-center gap-1.5 rounded-2xl bg-night-950/60 px-2 py-1.5" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+                  <span className="font-tech text-[10px] text-muted [writing-mode:vertical-rl]">PESCATE</span>
+                  {s.drawn.map((d) => (
+                    <div key={d.card} className="flex flex-col items-center">
+                      <CardView card={d.card} width={Math.round(small * 0.75)} />
+                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[9px] text-muted">{d.player === viewer ? 'tu' : cfg.seats[d.player].name}</span>
+                    </div>
+                  ))}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          }
+          bl={
+            /* mazzo (solo in 2) */
+            n === 2 && s.deck.length > 0 && !hiding ? (
+              <div className="relative" style={{ width: small + 6, height: small * 1.6 + 14 }}>
+                {s.deck.slice(0, 3).map((c, i) => (
+                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
                 ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
-
+                <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] text-muted">{s.deck.length} carte</span>
+              </div>
+            ) : null
+          }
+          tr={pile(1 - myTeam)}
+          br={pile(myTeam)}
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+        >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
           <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} />}</AnimatePresence>
-        </div>
+        </SeatGrid>
 
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
-            {hand(viewer).map((c, i, arr) => {
+            {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const ok = legal.has(c)
-              const overlap = arr.length > 7 ? -W * 0.42 : arr.length > 5 ? -W * 0.25 : -4
+              // le carte si sovrappongono quanto basta per stare tutte nello schermo
+              const avail = Math.min(window.innerWidth - 24, 900)
+              const overlap = -Math.max(4, arr.length > 1 ? (arr.length * W - avail) / (arr.length - 1) : 0)
               return (
                 <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? overlap : 0 }}>
                   <CardView
@@ -293,11 +303,3 @@ function RoundSummary({ r, myTeam, names, totals, target }: { r: TressetteRound;
     </motion.div>
   )
 }
-
-const POS_CLASS = {
-  top: 'left-1/2 top-3 -translate-x-1/2 flex-col',
-  left: 'left-3 top-[28%] flex-col',
-  right: 'right-3 top-[28%] flex-col',
-  bottom: 'hidden',
-}
-const OFFSET: Record<string, [number, number]> = { bottom: [0, 0.6], top: [0, -0.6], left: [-1, 0], right: [1, 0] }

@@ -18,11 +18,15 @@ const reloadOnce = () => {
   location.reload()
   return true
 }
+// Solo i pezzi di codice mancanti: Vite segnala con lo stesso evento anche gli errori di ciò che si fa
+// dopo l'import (es. Firebase senza rete), e ricaricare lì mandava la partita in un giro infinito di caricamenti.
+const STALE = /dynamically imported module|Importing a module script failed|error loading dynamically|Unable to preload CSS/i
+const isStale = (err: unknown) => STALE.test(String((err as { message?: string })?.message ?? err))
 window.addEventListener('vite:preloadError', (e) => {
-  if (reloadOnce()) e.preventDefault()
+  if (isStale((e as Event & { payload?: unknown }).payload) && reloadOnce()) e.preventDefault()
 })
 window.addEventListener('unhandledrejection', (e) => {
-  if (/dynamically imported module|Importing a module script failed|error loading dynamically/i.test(String(e.reason?.message ?? e.reason))) reloadOnce()
+  if (isStale(e.reason)) reloadOnce()
 })
 setTimeout(() => sessionStorage.removeItem('bisca:reloaded'), 10_000)
 

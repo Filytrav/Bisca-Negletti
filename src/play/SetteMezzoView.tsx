@@ -7,9 +7,10 @@ import { speedFactor } from '../core/settings'
 import { cardValue, fmt, scoreOf, settemezzo, type SHandResult, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, relPos, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
 import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
+import { MiniFan, SeatGrid } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
@@ -122,50 +123,47 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       </TopBar>
 
       <LayoutGroup>
-        <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-          <p className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 whitespace-nowrap font-tech text-[10px] tracking-widest text-muted/60">IL PARI VA AL BANCO · REALE PAGA DOPPIO</p>
-          {cfg.seats.map((seat, p) => {
-            if (p === viewer) return null
-            const pos = relPos(p, viewer, n)
+        <SeatGrid
+          n={n}
+          viewer={viewer}
+          seat={(p, place) => {
             const cards = cardsOf(p)
             const visible = shown ? cards : cards.slice(1)
             const visibleScore = visible.reduce((t, c) => t + (shown ? 0 : cardValue(c)), 0)
             return (
-              <div key={p} data-seat={p} className={clsx('absolute flex flex-col items-center gap-1.5', POS_CLASS[pos])}>
-                <div className="flex items-center gap-2">
-                  <PlayerTag seat={seat} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
-                </div>
+              <div data-seat={p} className="flex flex-col items-center gap-1.5">
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
                 <SeatBadges banco={banco === p} bet={shown ? 0 : s.bets[p]} status={statusOf(p)} />
-                <div className="flex -space-x-7">
+                <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                   {cards.map((c, i) => (
-                    <DealIn key={c} dealing={deal.dealing} i={p} from={pos === 'left' ? 'left' : pos === 'right' ? 'right' : 'top'}>
+                    <DealIn key={c} dealing={deal.dealing} i={p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
                       <CardView layoutId={c} card={c} faceUp={!!shown || i > 0} width={small} transition={spring} />
                     </DealIn>
                   ))}
-                </div>
-                {cards.length > 0 && (
-                  <ScorePill value={shown ? shown.totals[p] : visibleScore} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} />
-                )}
+                </MiniFan>
+                {cards.length > 0 && <ScorePill value={shown ? shown.totals[p] : visibleScore} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} />}
               </div>
             )
-          })}
-
-          {/* mazzo (nascosto mentre si scopre la mano: le carte della mano nuova non devono incrociarsi) */}
-          {!hiding && !shown && (
-            <div className={clsx('absolute top-1/2 -translate-y-1/2', n === 2 ? 'left-[6%]' : 'left-1/2 -translate-x-1/2')} style={{ width: small, height: small * 1.6 }}>
-              {s.deck.slice(0, 4).map((c, i) => (
-                <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
-              ))}
-            </div>
+          }}
+          center={() => (
+            <>
+              {/* mazzo (nascosto mentre si scopre la mano: le carte della mano nuova non devono incrociarsi) */}
+              {!hiding && !shown && (
+                <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2" style={{ width: small, height: small * 1.6 }}>
+                  {s.deck.slice(0, 4).map((c, i) => (
+                    <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
+                  ))}
+                </div>
+              )}
+              <p className="pointer-events-none absolute inset-x-0 bottom-1 whitespace-nowrap text-center font-tech text-[8px] tracking-wider text-muted/60">IL PARI VA AL BANCO · REALE PAGA DOPPIO</p>
+            </>
           )}
-
+        >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={myTurn && betting} text="Punta!" />
           <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
-          <AnimatePresence>
-            {shown && <HandResult r={shown} viewer={viewer} names={names} />}
-          </AnimatePresence>
-        </div>
+          <AnimatePresence>{shown && <HandResult r={shown} viewer={viewer} names={names} />}</AnimatePresence>
+        </SeatGrid>
 
         {/* le mie carte e i comandi */}
         <div className="relative z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
@@ -303,11 +301,4 @@ function HandResult({ r, viewer, names }: { r: SHandResult; viewer: number; name
       </div>
     </motion.div>
   )
-}
-
-const POS_CLASS = {
-  top: 'left-1/2 top-3 -translate-x-1/2',
-  left: 'left-2 top-[34%]',
-  right: 'right-2 top-[34%]',
-  bottom: 'hidden',
 }
