@@ -10,7 +10,7 @@ import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '.
 import { CardView } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
-import { MiniFan, PileSlot, placeOf, SeatGrid, TRICK_OFFSET, trickWidth } from './Seats'
+import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
@@ -168,7 +168,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
-                  const off = TRICK_OFFSET[placeOf(player, viewer, n)]
+                  const off = trickOffset(placeOf(player, viewer, n), n)
                   return (
                     <CardView
                       key={card}

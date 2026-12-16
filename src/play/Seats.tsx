@@ -30,25 +30,32 @@ export function placeOf(p: number, viewer: number, n: number): Place | 'bottom' 
 
 /** Dove va la carta giocata da quel posto, in larghezze (x) e altezze (y) di carta dal centro. */
 export const TRICK_OFFSET: Record<Place | 'bottom', [number, number]> = {
-  bottom: [0, 0.52],
-  top: [0, -0.52],
+  bottom: [0, 0.46],
+  top: [0, -0.46],
   left: [-1.02, 0],
   right: [1.02, 0],
   topLeft: [-0.56, -0.5],
   topRight: [0.56, -0.5],
 }
 
+/** In due le carte giocate stanno affiancate (un po' sfalsate), non una sopra l'altra: in larghezza c'è
+ * più spazio che in altezza, quindi possono essere grandi. */
+export function trickOffset(place: Place | 'bottom', n: number): [number, number] {
+  if (n === 2) return place === 'bottom' ? [0.56, 0.12] : [-0.56, -0.12]
+  return TRICK_OFFSET[place]
+}
+
 /** larghezza delle carte della presa perché la croce stia nella cella del centro */
 export function trickWidth(box: Box, maxW: number, n: number) {
-  if (!box.w || !box.h) return maxW
-  const spanX = n === 2 ? 1.3 : n === 3 ? 2.3 : 3.15 // da sinistra a destra, in carte
-  const spanY = 2.15 // altezze di carta dall'alto al basso
+  if (box.w < 60 || box.h < 60) return maxW
+  const spanX = n === 2 ? 2.2 : n === 3 ? 2.3 : 3.15 // da sinistra a destra, in carte
+  const spanY = n === 2 ? 1.3 : 2.05 // altezze di carta dall'alto al basso
   return Math.round(Math.max(36, Math.min(maxW, box.w / spanX, box.h / (spanY * 1.6))))
 }
 
 /** larghezza delle carte in tavola (Scopa, Rubamazzo) perché tutte stiano nella cella */
 export function fitWidth(box: Box, k: number, maxW: number, gap = 8) {
-  if (!box.w || !box.h || k === 0) return maxW
+  if (box.w < 60 || box.h < 60 || k === 0) return maxW
   let best = 0
   for (let cols = 1; cols <= k; cols++) {
     const rows = Math.ceil(k / cols)
@@ -113,14 +120,19 @@ export function SeatGrid({
   const at = (pl: Place[]) => others.filter((p) => pl.includes(placeOf(p, viewer, n) as Place)).sort((a, b) => ORDER[placeOf(a, viewer, n) as Place] - ORDER[placeOf(b, viewer, n) as Place])
   const side = (pl: Place) => at([pl]).map((p) => <div key={p} className="flex min-w-0 flex-col items-center gap-1">{seat(p, pl)}</div>)
   return (
+    // il tavolo ha la sua misura dal layout a colonna; la griglia lo riempie in posizione assoluta, così
+    // la riga centrale ha sempre un'altezza vera (Safari su iPad la calcolava a zero e le carte giocate
+    // venivano minuscole)
+    <div className={clsx('neon-table felt relative m-2 min-h-0 flex-1 overflow-hidden rounded-[2rem] sm:m-4', className)}>
     <div
-      className={clsx('neon-table felt relative m-2 grid min-h-0 flex-1 overflow-hidden rounded-[2rem] p-2 sm:m-4 sm:p-3', className)}
+      className="absolute inset-0 grid p-2 sm:p-3"
       style={{ gridTemplateColumns: 'minmax(0,auto) minmax(0,1fr) minmax(0,auto)', gridTemplateRows: 'auto minmax(0,1fr) auto', gridTemplateAreas: '"tl top tr" "left center right" "bl me br"' }}
     >
       <div className="relative z-[2] flex items-start justify-start" style={{ gridArea: 'tl' }}>{tl}</div>
       <div className="relative z-[2] flex min-w-0 items-start justify-around gap-2" style={{ gridArea: 'top' }}>
         {at(['topLeft', 'top', 'topRight']).map((p) => (
-          <div key={p} className="flex min-w-0 flex-col items-center gap-1">{seat(p, placeOf(p, viewer, n) as Place)}</div>
+          // in orizzontale nome e carte stanno affiancati: la fila in alto è più bassa e resta più spazio al centro
+          <div key={p} className="flex min-w-0 flex-col items-center gap-1 [@media(min-aspect-ratio:1/1)]:flex-row [@media(min-aspect-ratio:1/1)]:gap-3">{seat(p, placeOf(p, viewer, n) as Place)}</div>
         ))}
       </div>
       <div className="relative z-[2] flex items-start justify-end" style={{ gridArea: 'tr' }}>{tr}</div>
@@ -132,6 +144,7 @@ export function SeatGrid({
       <div className="relative z-[2] flex items-end justify-start" style={{ gridArea: 'bl' }}>{bl}</div>
       <div className="relative z-[2] flex min-w-0 items-end justify-center" style={{ gridArea: 'me' }}>{me}</div>
       <div className="relative z-[2] flex items-end justify-end" style={{ gridArea: 'br' }}>{br}</div>
+    </div>
       {children}
     </div>
   )

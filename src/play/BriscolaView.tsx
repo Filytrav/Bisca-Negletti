@@ -9,7 +9,7 @@ import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
-import { MiniFan, PileSlot, placeOf, SeatGrid, TRICK_OFFSET, trickWidth } from './Seats'
+import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
@@ -136,7 +136,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
-                  const off = TRICK_OFFSET[placeOf(player, viewer, n)]
+                  const off = trickOffset(placeOf(player, viewer, n), n)
                   return (
                     <CardView
                       key={card}

@@ -12,7 +12,7 @@ import { CardView } from '../ui/CardView'
 import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
-import { MiniFan, placeOf, SeatGrid, TRICK_OFFSET, trickWidth } from './Seats'
+import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -149,7 +149,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <div className="absolute left-1/2 top-1/2">
                 {s.table.map(({ player, card }, i) => {
-                  const off = TRICK_OFFSET[placeOf(player, viewer, 5)]
+                  const off = trickOffset(placeOf(player, viewer, 5), 5)
                   return (
                     <CardView key={card} layoutId={card} card={card} width={cw} transition={spring} className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
                   )
