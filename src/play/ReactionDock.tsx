@@ -1,3 +1,4 @@
+import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { MessageCircle, Send, SmilePlus } from 'lucide-react'
@@ -127,6 +128,8 @@ export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: s
 /** pulsante della chat attaccato al tuo avatar sul tavolo (se non c'è, nell'angolo del tavolo o in basso) */
 export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
+  /** posto riservato nella barra in alto della partita: lì il pulsante non copre mai niente */
+  const [slot, setSlot] = useState<HTMLElement | null>(null)
   const [tab, setTab] = useState<'sticker' | 'frasi' | 'chat'>('sticker')
   const [text, setText] = useState('')
   const logRef = useRef<HTMLDivElement>(null)
@@ -134,6 +137,18 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
     let t = 0
     let last = ''
     const tick = () => {
+      const sl = document.querySelector('[data-chat-slot]') as HTMLElement | null
+      setSlot((old) => (old === sl ? old : sl))
+      if (sl) {
+        const r = sl.getBoundingClientRect()
+        const k = `${Math.round(r.left)},${Math.round(r.bottom)}`
+        if (k !== last) {
+          last = k
+          setPos({ x: r.left + r.width / 2, y: r.top + r.height / 2 })
+        }
+        t = window.setTimeout(tick, 400)
+        return
+      }
       const tag = (uid && document.querySelector(`[data-player-tag][data-uid="${uid}"]`)) as HTMLElement | null
       const av = tag?.firstElementChild as HTMLElement | null
       let p: { x: number; y: number } | null = null
@@ -192,7 +207,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
             <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.div
               className="fixed z-50 rounded-3xl border border-neon-pink/50 bg-night-900/95 p-2 shadow-[var(--shadow-neon-pink)] backdrop-blur"
-              style={{ left, width: W, ...(above ? { bottom: Math.max(8, window.innerHeight - y + 30) } : { top: y + 30 }) }}
+              style={{ left, width: W, ...(above ? { bottom: Math.max(8, window.innerHeight - y + 30) } : { top: y + (slot ? 24 : 30) }) }}
               initial={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
@@ -256,17 +271,33 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
           </>
         )}
       </AnimatePresence>
-      <motion.button
-        onClick={() => setOpen(!open)}
-        aria-label="Chat e reazioni"
-        className="fixed z-50 flex h-12 w-12 items-center justify-center rounded-full border-2 border-neon-pink bg-night-900/95 text-neon-pink shadow-[var(--shadow-neon-pink)]"
-        style={{ left: x - 24, top: y - 24 }}
-        animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: [1, 1.08, 1] }}
-        transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 2.4 } }}
-      >
-        {unread > 0 ? <MessageCircle size={22} /> : <SmilePlus size={24} />}
-        {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon-pink px-1 text-[11px] font-bold text-white">{unread}</span>}
-      </motion.button>
+      {slot ? (
+        createPortal(
+          <motion.button
+            onClick={() => setOpen(!open)}
+            aria-label="Chat e reazioni"
+            className="relative z-50 flex h-9 w-9 items-center justify-center rounded-full border border-neon-pink bg-night-900/90 text-neon-pink shadow-[var(--shadow-neon-pink)]"
+            animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: unread > 0 ? [1, 1.12, 1] : 1 }}
+            transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 1.6 } }}
+          >
+            {unread > 0 ? <MessageCircle size={18} /> : <SmilePlus size={19} />}
+            {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-neon-pink px-1 text-[10px] font-bold text-white">{unread}</span>}
+          </motion.button>,
+          slot,
+        )
+      ) : (
+        <motion.button
+          onClick={() => setOpen(!open)}
+          aria-label="Chat e reazioni"
+          className="fixed z-50 flex h-12 w-12 items-center justify-center rounded-full border-2 border-neon-pink bg-night-900/95 text-neon-pink shadow-[var(--shadow-neon-pink)]"
+          style={{ left: x - 24, top: y - 24 }}
+          animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: [1, 1.08, 1] }}
+          transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 2.4 } }}
+        >
+          {unread > 0 ? <MessageCircle size={22} /> : <SmilePlus size={24} />}
+          {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon-pink px-1 text-[11px] font-bold text-white">{unread}</span>}
+        </motion.button>
+      )}
     </>
   )
 }

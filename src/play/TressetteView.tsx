@@ -31,7 +31,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.5)
+  const small = Math.round(W * 0.62)
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -164,7 +164,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             )
           }}
           center={(box) => {
-            const cw = trickWidth(box, W, n)
+            const cw = trickWidth(box, W * 1.25, n)
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {

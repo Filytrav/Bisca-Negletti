@@ -33,7 +33,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const s = m.state
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.52)
+  const small = Math.round(W * 0.62)
   const f = speedFactor()
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -120,7 +120,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
             </>
           )}
           center={(box) => {
-            const cw = fitWidth(box, Math.max(s.table.length, 4), W * 0.9)
+            const cw = fitWidth(box, Math.max(s.table.length, 4), W * 1.15)
             return (
               <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
                 {s.table.map((c) => (

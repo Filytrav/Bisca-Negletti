@@ -124,6 +124,8 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
       <h1 className="truncate whitespace-nowrap font-display text-base neon-text sm:text-xl">{GAME_NAMES[game].name}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
+        {/* qui, nelle partite online, compare il pulsante di chat e reazioni */}
+        <span data-chat-slot className="empty:hidden" />
         <MusicButton />
       </div>
       <Modal

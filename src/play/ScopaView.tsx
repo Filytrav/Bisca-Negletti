@@ -21,7 +21,9 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const s = m.state
   const n = s.n
   const W = useCardSize(6.8)
-  const small = Math.round(W * 0.5)
+  const small = Math.round(W * 0.62)
+  /** le mie carte: solo 3 in mano, quindi un po' più grandi */
+  const HW = Math.round(W * 1.15)
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -169,7 +171,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           )}
           center={(box) => {
             const k = (deal.intro ? 0 : s.table.length) + (pend ? 1 : 0)
-            const cw = fitWidth(box, Math.max(k, 4), W * 0.9)
+            const cw = fitWidth(box, Math.max(k, 4), W * 1.15)
             return (
               <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
                 {(deal.intro ? [] : s.table).map((c, ti) => {
@@ -220,7 +222,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         </AnimatePresence>
 
         <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
             {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const sel = selected === c
@@ -233,7 +235,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                 <CardView
                   layoutId={c}
                   card={c}
-                  width={W}
+                  width={HW}
                   transition={spring}
                   className={clsx(canPlay && 'cursor-pointer')}
                   style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center' }}

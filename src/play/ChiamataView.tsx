@@ -24,7 +24,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   const s = m.state
   const W0 = useCardSize()
   const W = Math.round(W0 * 0.86)
-  const small = Math.round(W0 * 0.42)
+  const small = Math.round(W0 * 0.5)
   const f = speedFactor()
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -145,7 +145,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             )
           }}
           center={(box) => {
-            const cw = trickWidth(box, W, 5)
+            const cw = trickWidth(box, W * 1.25, 5)
             return (
               <div className="absolute left-1/2 top-1/2">
                 {s.table.map(({ player, card }, i) => {

@@ -23,7 +23,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.5)
+  const small = Math.round(W * 0.62)
+  /** le mie carte: solo 3 in mano, quindi un po' più grandi */
+  const HW = Math.round(W * 1.15)
 
   // chi guarda lo schermo
   const lastViewer = useRef(cfg.mySeat ?? 0)
@@ -130,7 +132,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
             </>
           )}
           center={(box) => {
-            const cw = trickWidth(box, W, n)
+            const cw = trickWidth(box, W * 1.25, n)
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
@@ -174,7 +176,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
             <>
               {sortHand(hand(viewer)).map((c, i, arr) => {
                 const mid = (arr.length - 1) / 2
@@ -183,7 +185,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                   <CardView
                     layoutId={c}
                     card={c}
-                    width={W}
+                    width={HW}
                     transition={spring}
                     className={clsx(canPlay ? 'cursor-pointer' : 'cursor-default')}
                     style={{ rotate: (i - mid) * 6, y: Math.abs(i - mid) * 6, transformOrigin: 'bottom center' }}
