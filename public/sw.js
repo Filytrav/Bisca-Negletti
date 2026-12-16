@@ -1,5 +1,5 @@
 // Service worker minimale: pagina sempre aggiornata dalla rete, asset in cache per l'uso offline.
-const CACHE = 'bisca-negletti-v63'
+const CACHE = 'bisca-negletti-v64'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {
@@ -10,6 +10,7 @@ self.addEventListener('fetch', (e) => {
   const req = e.request
   const url = new URL(req.url)
   if (req.method !== 'GET' || url.origin !== location.origin) return // Firebase e font esterni: sempre rete
+  if (req.headers.has('range') || url.pathname.endsWith('.mp4')) return // video: Safari chiede pezzi (Range), li lascio alla rete
   if (req.mode === 'navigate' || url.pathname.endsWith('.json')) {
     e.respondWith(fetch(req).then((res) => {
       const copy = res.clone()

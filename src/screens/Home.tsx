@@ -314,14 +314,9 @@ function Hero() {
     <header ref={headRef} className="relative my-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:my-7 sm:flex-nowrap">
       {!lite && headVisible && <NeonParticles />}
       <motion.div className="relative shrink-0" initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}>
-        <motion.img
-          src={`${import.meta.env.BASE_URL}${BRAND.logo}`}
-          alt="Logo Negletti"
-          className="h-20 w-20 rounded-2xl sm:h-24 sm:w-24 lg:h-28 lg:w-28"
-          style={{ boxShadow: '0 0 30px rgb(155 48 255 / 0.55), 0 0 60px rgb(47 123 255 / 0.25)' }}
-          animate={lite ? undefined : { y: [0, -4, 0], rotate: [0, -1.5, 0, 1.5, 0] }}
-          transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}
-        />
+        <motion.div animate={lite ? undefined : { y: [0, -4, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}>
+          <HeroLogo lite={lite} />
+        </motion.div>
         {!lite && <motion.div className="pointer-events-none absolute inset-0 rounded-2xl" style={{ boxShadow: '0 0 40px 4px rgb(63 240 255 / 0.4)' }} animate={{ opacity: [0.15, 0.7, 0.15] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
       </motion.div>
       <div className="min-w-0 flex-1">
@@ -344,6 +339,32 @@ function Hero() {
       </div>
       <NearMini />
     </header>
+  )
+}
+
+/** Logo: video in loop di Gemini (muto); con "Effetti leggeri", movimento ridotto o se il video non parte resta l'immagine */
+function HeroLogo({ lite }: { lite: boolean }) {
+  const [failed, setFailed] = useState(false)
+  const still = lite || failed || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
+  const cls = 'h-20 w-20 rounded-2xl object-cover sm:h-24 sm:w-24 lg:h-28 lg:w-28'
+  const style = { boxShadow: '0 0 30px rgb(155 48 255 / 0.55), 0 0 60px rgb(47 123 255 / 0.25)' }
+  const logo = `${import.meta.env.BASE_URL}${BRAND.logo}`
+  if (still) return <img src={logo} alt="Logo Negletti" className={cls} style={style} />
+  return (
+    <video
+      src={`${import.meta.env.BASE_URL}brand/negletti-loop.mp4`}
+      poster={logo}
+      autoPlay
+      muted
+      loop
+      playsInline
+      preload="auto"
+      disablePictureInPicture
+      aria-label="Logo Negletti"
+      onError={() => setFailed(true)}
+      className={cls + ' bg-black'}
+      style={style}
+    />
   )
 }
 
