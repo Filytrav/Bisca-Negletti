@@ -9,6 +9,7 @@ import { CardView } from '../ui/CardView'
 import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
+import { POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 
 const GAMES: GameId[] = GAME_IDS
 
@@ -44,7 +45,27 @@ export default function Rules() {
       {game === 'chiamata' && <ChiamataRules />}
       {game === 'navale' && <NavaleRules />}
       {game === 'memory' && <MemoryRules />}
+      {POWER_GAMES.includes(game) && <PowerRules game={game} />}
     </Screen>
+  )
+}
+
+/** i poteri, per i quattro giochi che li hanno: prima si leggevano solo prima della partita */
+function PowerRules({ game }: { game: GameId }) {
+  return (
+    <Section title="Coi poteri">
+      <p className="mb-3 text-sm text-muted">
+        Nella versione coi poteri si gioca con le stesse regole, più l’energia ⚡. Si guadagna 1 energia a {game === 'briscola' ? 'ogni mano' : 'ogni turno'} e se ne tengono al massimo 6. Energia extra: {POWER_CHARGE[game]}. Un potere si usa nel proprio turno e costa l’energia indicata.
+      </p>
+      <List
+        items={POWER_RULES[game].map(([name, text]) => (
+          <>
+            <b className="text-neon-gold">{name}</b>: {text}
+          </>
+        ))}
+      />
+      <p className="mt-3 text-xs text-muted">Le partite coi poteri contano a parte: non valgono per le medaglie del gioco classico.</p>
+    </Section>
   )
 }
 
@@ -257,7 +278,7 @@ function TressetteRules() {
               <>L’<b className="text-neon-cyan">Asso</b> vale 1 punto. <b className="text-neon-cyan">Tre, Due e figure</b> valgono un terzo di punto. Le altre carte zero.</>,
               <>Chi prende l’<b className="text-neon-cyan">ultima mano</b> guadagna 1 punto in più.</>,
               'A fine smazzata si contano i punti: i terzi che avanzano (1/3 o 2/3) non valgono niente.',
-              <>In una smazzata ci sono <b className="text-neon-gold">11 punti</b>. Si gioca a <b className="text-neon-gold">21</b> o <b className="text-neon-gold">31</b>: vince chi ci arriva per primo a fine smazzata.</>,
+              <>In una smazzata ci sono <b className="text-neon-gold">11 punti</b>. Si gioca a <b className="text-neon-gold">11</b>, <b className="text-neon-gold">21</b> o <b className="text-neon-gold">31</b>: vince chi ci arriva per primo a fine smazzata.</>,
             ]}
           />
           <p className="mt-3 text-xs text-muted">Qui si gioca senza accusi (napoletana e buongioco) e senza segnali al compagno.</p>
