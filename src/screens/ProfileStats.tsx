@@ -1,3 +1,4 @@
+import { rivalsOf, titleOf } from '../core/titles'
 import clsx from 'clsx'
 import { TrophyCabinet } from './TrophyCabinet'
 import { AnimatePresence, motion } from 'motion/react'
@@ -383,6 +384,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
               {p.crew && <p className="font-tech text-xs tracking-widest text-neon-cyan">CREW {p.crew}</p>}
+              {titleOf(p.won) && <p className="font-tech text-[11px] uppercase tracking-wider text-neon-gold">★ {titleOf(p.won)}</p>}
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />
@@ -404,6 +406,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
                   </div>
                 ))}
               </div>
+              <Rivals h2h={p.h2h} />
               {uid !== me && <FriendButton uid={uid} name={p.name} avatar={p.avatar} />}
             </>
           )}
@@ -561,3 +564,20 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
   )
 }
 const progress = (g: GameId, u: Record<string, number>) => GAME_ACHIEVEMENTS[g].filter((a) => u[a.id]).length + (u[PLATINUM[g].id] ? 1 : 0)
+
+/** Vittima preferita (chi batte di più) e bestia nera (chi lo batte di più), dalle partite online */
+export function Rivals({ h2h }: { h2h: Profile['h2h'] }) {
+  const { vittima, bestia } = rivalsOf(h2h)
+  if (!vittima && !bestia) return null
+  return (
+    <div className="mt-2 grid grid-cols-2 gap-2 text-center">
+      {[['Vittima preferita', vittima, vittima && `${vittima.w} vinte`, 'text-neon-cyan'], ['Bestia nera', bestia, bestia && `${bestia.l} perse`, 'text-neon-pink']].map(([label, h, sub, color]) => (
+        <div key={label as string} className="rounded-xl bg-night-950/50 px-2 py-2">
+          <p className="text-[10px] text-muted">{label as string}</p>
+          <p className={clsx('truncate font-display text-sm', color as string)}>{h ? (h as { name: string }).name : '—'}</p>
+          {sub && <p className="text-[10px] text-muted">{sub as string}</p>}
+        </div>
+      ))}
+    </div>
+  )
+}

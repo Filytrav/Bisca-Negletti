@@ -17,7 +17,9 @@ import { GAME_NAMES } from '../core/brand'
 import { loadLast } from '../core/lastMatch'
 import { randomSeed } from '../core/rng'
 import { myAvatarId, useSettings } from '../core/settings'
-import { RotateCcw } from 'lucide-react'
+import { Crown, RotateCcw } from 'lucide-react'
+import { firebaseEnabled } from '../online/config'
+import { PlayerProfileModal } from './ProfileStats'
 import { useState } from 'react'
 
 /** "Rigioca": riapre l'ultima partita con le stesse regole e gli stessi avversari (online: stanza nuova, stesso gioco). */
@@ -212,5 +214,41 @@ export default function WeeklyToast() {
       </AnimatePresence>
     </div>,
     document.body,
+  )
+}
+
+/** Campione della settimana appena finita (più vittorie online): resta in Home per tutta la settimana dopo. */
+export function ChampionCard() {
+  const [champ, setChamp] = useState<{ uid: string; name: string; avatar?: string; wins: number } | null>(null)
+  const [peek, setPeek] = useState(false)
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    let alive = true
+    import('../online/profiles')
+      .then(async ({ lastWeekKey, topThisWeek }) => {
+        const [top] = await topThisWeek(1, `w_${lastWeekKey()}`)
+        if (alive && top && top.wins > 0) setChamp({ uid: top.uid, name: top.name, avatar: top.avatar, wins: top.wins })
+      })
+      .catch(() => {})
+    return () => {
+      alive = false
+    }
+  }, [])
+  if (!champ) return null
+  return (
+    <>
+      <motion.button onClick={() => setPeek(true)} className="neon-panel flex items-center gap-3 rounded-3xl border-neon-gold/50 p-3 text-left" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(#ffd166, #ff2bd6, #3ff0ff, #ffd166)', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
+          <Avatar name={champ.name} avatar={champ.avatar} size={46} />
+          <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-gold">Campione della settimana</span>
+          <span className="block truncate font-display text-lg leading-tight">{champ.name}</span>
+          <span className="block text-[11px] text-muted">{champ.wins} vittorie online la settimana scorsa</span>
+        </span>
+      </motion.button>
+      {peek && <PlayerProfileModal uid={champ.uid} me={null} onClose={() => setPeek(false)} />}
+    </>
   )
 }

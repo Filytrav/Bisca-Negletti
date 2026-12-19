@@ -198,7 +198,11 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [room.seats])
 
   const share = async () => {
-    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : `a ${GAME_NAMES[room.game].name}${room.opts?.poteri ? ' coi poteri' : ''}`} nella Bisca dei Negletti! Codice ${room.code}`
+    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : `a ${GAME_NAMES[room.game].name}${room.opts?.poteri ? ' coi poteri' : ''}`} nella Bisca dei Negletti! Codice ${room.code}${(() => {
+      const who = room.seats.filter((x) => x && x.kind !== 'bot').map((x) => x!.name)
+      const free = room.seats.filter((x) => !x).length
+      return `${who.length ? `\nAl tavolo: ${who.join(', ')}.` : ''}${free ? ` ${free === 1 ? 'Manca 1 posto' : `Mancano ${free} posti`}.` : ''}`
+    })()}`
     if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)

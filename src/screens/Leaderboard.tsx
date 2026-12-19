@@ -6,12 +6,13 @@ import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { allProfiles, crewMembers, getProfile, overall, topByElo, topThisWeek, type Profile } from '../online/profiles'
+import { allProfiles, crewMembers, getProfile, monthKey, overall, topByElo, topThisWeek, type Profile } from '../online/profiles'
+import { titleOf } from '../core/titles'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 import { PlayerProfileModal } from './ProfileStats'
 
-type Tab = 'generale' | 'gioco' | 'settimana' | 'crew' | 'h2h'
+type Tab = 'generale' | 'gioco' | 'settimana' | 'mese' | 'crew' | 'h2h'
 type GameFilter = GameId | 'tutti'
 const GAMES: GameId[] = GAME_IDS
 
@@ -21,6 +22,7 @@ interface Row {
   avatar?: string
   value: number
   sub?: string
+  title?: string | null
 }
 
 export default function Leaderboard() {
@@ -46,7 +48,7 @@ export default function Leaderboard() {
           .map((p) => ({ p, o: overall(p) }))
           .filter(({ o }) => o.played > 0)
           .sort((a, b) => b.o.won - a.o.won || b.o.won / b.o.played - a.o.won / a.o.played)
-          .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, sub: `${o.won}/${o.played} vinte · ${Math.round((100 * o.won) / o.played)}% · ${o.games} ${o.games === 1 ? 'gioco' : 'giochi'}` }))
+          .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, title: titleOf(p.won), sub: `${o.won}/${o.played} vinte · ${Math.round((100 * o.won) / o.played)}% · ${o.games} ${o.games === 1 ? 'gioco' : 'giochi'}` }))
       }
       if (tab === 'gioco') {
         const g = game
@@ -55,6 +57,9 @@ export default function Leaderboard() {
       }
       if (tab === 'settimana') {
         return (await topThisWeek()).filter((p) => p.wins > 0).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.wins, sub: 'vittorie' }))
+      }
+      if (tab === 'mese') {
+        return (await topThisWeek(50, `m_${monthKey()}`)).filter((p) => p.wins > 0).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.wins, sub: 'vittorie questo mese' }))
       }
       const mine = await getProfile(u.uid)
       if (tab === 'crew') {
@@ -80,6 +85,7 @@ export default function Leaderboard() {
     ['generale', 'Generale'],
     ['gioco', 'Per gioco'],
     ['settimana', 'Settimana'],
+    ['mese', 'Mese'],
     ['crew', 'Crew'],
     ['h2h', 'Testa a testa'],
   ]
@@ -135,7 +141,7 @@ export default function Leaderboard() {
                   </span>
                   <Avatar name={r.name} avatar={r.avatar} size={38} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{r.name}</p>
+                    <p className="truncate font-semibold">{r.name}{r.title && <span className="ml-1.5 font-tech text-[10px] uppercase tracking-wider text-neon-gold">{r.title}</span>}</p>
                     {r.sub && <p className="text-xs text-muted">{r.sub}</p>}
                   </div>
                   <span className="tabular font-display text-lg text-neon-cyan">{tab === 'h2h' && r.value > 0 ? `+${r.value}` : r.value}</span>
