@@ -2,14 +2,14 @@ import type { Engine, GameResult } from '../../core/engine'
 import { createRng, shuffle } from '../../core/rng'
 
 /**
- * Carte bugiarde. Mazzo di sole figure: Fanti, Cavalli, Re e 2 Jolly.
+ * Carte bugiarde. Mazzo francese di sole figure: Fanti, Donne, Re e 2 Jolly (la Donna è 'C', come il Cavallo di prima).
  * A ogni giro esce la carta del tavolo: chi gioca posa da 1 a 3 carte coperte dicendo che sono di quel tipo.
  * Il successivo può crederci e giocare, oppure dire "Bugiardo!": si girano le carte e chi ha torto perde un gettone.
  */
 export type Kind = 'F' | 'C' | 'R' | 'J'
 export const START_LIVES = 3
-export const KIND_NAME: Record<Kind, string> = { F: 'Fante', C: 'Cavallo', R: 'Re', J: 'Jolly' }
-export const KIND_PLURAL: Record<Kind, string> = { F: 'Fanti', C: 'Cavalli', R: 'Re', J: 'Jolly' }
+export const KIND_NAME: Record<Kind, string> = { F: 'Fante', C: 'Donna', R: 'Re', J: 'Jolly' }
+export const KIND_PLURAL: Record<Kind, string> = { F: 'Fanti', C: 'Donne', R: 'Re', J: 'Jolly' }
 
 export type BugieMove = { t: 'play'; cards: number[] } | { t: 'call' }
 

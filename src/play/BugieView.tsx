@@ -1,12 +1,12 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardId } from '../core/cards'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { bugie, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieReveal, type BugieState, type Kind } from '../games/bugie/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { FRENCH_SUITS, FrenchCard, type FrenchFigure, type FrenchSuit } from '../ui/FrenchCard'
 import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
@@ -14,11 +14,12 @@ import { useFacts, useMatch } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
 import { useCardSize } from './useCardSize'
 
-const RANK: Record<Exclude<Kind, 'J'>, number> = { F: 8, C: 9, R: 10 }
-const TABLE_CARD: Record<Exclude<Kind, 'J'>, CardId> = { F: 'B8', C: 'S9', R: 'D10' }
-const cardOf = (id: number, k: Kind) => (k === 'J' ? null : (`${'BCDS'[id % 4]}${RANK[k]}` as CardId))
+/** mazzo francese fisso: Fanti, Donne (la C del motore) e Re, seme dal numero della carta */
+const FIG: Record<Exclude<Kind, 'J'>, FrenchFigure> = { F: 'J', C: 'Q', R: 'K' }
+const TABLE_SUIT: Record<Exclude<Kind, 'J'>, FrenchSuit> = { F: 'c', C: 'h', R: 'd' }
+const WITH_ART: Record<Kind, string> = { F: 'il Fante', C: 'la Donna', R: 'il Re', J: 'il Jolly' }
 const NUM = ['', 'Un', 'Due', 'Tre']
-const claim = (k: number, table: Kind) => `${NUM[k]} ${k === 1 ? KIND_NAME[table] : KIND_PLURAL[table]}`
+const claim = (k: number, table: Kind) => `${k === 1 && table === 'C' ? 'Una' : NUM[k]} ${k === 1 ? KIND_NAME[table] : KIND_PLURAL[table]}`
 
 const JOLLY_IMG = `${import.meta.env.BASE_URL}decks/negletti/jolly.webp`
 const LOGO = `${import.meta.env.BASE_URL}brand/negletti-512.png`
@@ -52,7 +53,7 @@ function BCard({ id, kind, faceUp = true, width, highlight }: { id: number; kind
         <JollyFace width={width} highlight={highlight === 'gold'} />
       </motion.div>
     )
-  return <CardView card={cardOf(id, kind)!} width={width} highlight={highlight} />
+  return <FrenchCard figure={FIG[kind]} suit={FRENCH_SUITS[id % 4]} width={width} highlight={highlight} />
 }
 
 function Lives({ n, size = 13 }: { n: number; size?: number }) {
@@ -228,9 +229,9 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         <div className="absolute inset-x-0 top-[42%] flex -translate-y-1/2 items-center justify-center gap-8">
           <div className="flex flex-col items-center gap-1">
             <motion.div key={`${s.round}-${table}`} initial={{ rotateY: 90, scale: 0.6 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
-              <CardView card={TABLE_CARD[table as Exclude<Kind, 'J'>]} width={Math.round(W * 0.85)} style={{ rotate: -6 }} highlight="gold" />
+              <FrenchCard figure={FIG[table as Exclude<Kind, 'J'>]} suit={TABLE_SUIT[table as Exclude<Kind, 'J'>]} width={Math.round(W * 0.85)} style={{ rotate: -6 }} highlight="gold" />
             </motion.div>
-            <span className="whitespace-nowrap font-tech text-[10px] uppercase tracking-widest text-neon-gold">Si gioca il {KIND_NAME[table]}</span>
+            <span className="whitespace-nowrap font-tech text-[10px] uppercase tracking-widest text-neon-gold">Si gioca {WITH_ART[table]}</span>
           </div>
           <div className="relative" style={{ width: W * 1.6, height: W * 1.6 + 24 }}>
             {Array.from({ length: under }, (_, i) => (

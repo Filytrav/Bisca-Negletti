@@ -6,6 +6,7 @@ import { GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { CardView } from '../ui/CardView'
+import { FrenchCard } from '../ui/FrenchCard'
 import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
@@ -594,19 +595,19 @@ function BugieDemo() {
     const id = setInterval(() => setI((x) => (x + 1) % 4), 2400)
     return () => clearInterval(id)
   }, [])
-  const caps = ['Esce la carta del tavolo: in questo giro si dicono solo Re.', 'Zio Lag posa 2 carte coperte: “Due Re!”', 'Nonna Ping non ci crede: “Bugiardo!”', 'Si girano: un Re e un Cavallo. Zio Lag mentiva e perde un gettone.']
+  const caps = ['Esce la carta del tavolo: in questo giro si dicono solo Re.', 'Zio Lag posa 2 carte coperte: “Due Re!”', 'Nonna Ping non ci crede: “Bugiardo!”', 'Si girano: un Re e una Donna. Zio Lag mentiva e perde un gettone.']
   return (
     <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
       <div className="flex h-36 items-center gap-6">
-        <CardView card="D10" width={54} highlight="gold" style={{ rotate: -6 }} />
+        <FrenchCard figure="K" suit="d" width={54} highlight="gold" style={{ rotate: -6 }} />
         <div className="relative h-28 w-24">
           {i >= 1 && (
             <>
               <motion.div className="absolute" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1, rotate: 6 }} style={{ left: 0, top: 6 }}>
-                <CardView card="C10" faceUp={i >= 3} width={50} highlight={i >= 3 ? 'gold' : null} />
+                {i >= 3 ? <FrenchCard figure="K" suit="h" width={50} highlight="gold" /> : <CardView faceUp={false} width={50} />}
               </motion.div>
               <motion.div className="absolute" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1, rotate: 16 }} style={{ left: 24, top: 10 }}>
-                <CardView card="S9" faceUp={i >= 3} width={50} highlight={i >= 3 ? 'pink' : null} />
+                {i >= 3 ? <FrenchCard figure="Q" suit="s" width={50} highlight="pink" /> : <CardView faceUp={false} width={50} />}
               </motion.div>
             </>
           )}
@@ -626,8 +627,8 @@ function BugieRules() {
           text={
             <List
               items={[
-                'Da 2 a 6 giocatori, 3 gettoni a testa. Mazzo di sole figure: Fanti, Cavalli, Re e 2 Jolly.',
-                'A ogni giro si danno 5 carte a testa (4 se siete in 5 o 6) ed esce la carta del tavolo: Fante, Cavallo o Re.',
+                'Da 2 a 6 giocatori, 3 gettoni a testa. Mazzo francese di sole figure: Fanti, Donne, Re e 2 Jolly.',
+                'A ogni giro si danno 5 carte a testa (4 se siete in 5 o 6) ed esce la carta del tavolo: Fante, Donna o Re.',
                 'A turno si posano da 1 a 3 carte coperte dicendo che sono tutte del tipo del tavolo. Il Jolly vale sempre.',
                 'Il giocatore dopo può crederci e giocare a sua volta, oppure dire “Bugiardo!” e far girare l’ultima giocata.',
                 'Se c’era anche una sola carta sbagliata perde un gettone chi ha giocato, altrimenti chi ha dubitato.',
