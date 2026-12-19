@@ -26,7 +26,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
     <AnimatePresence>
       {open && (
         <motion.div
-          className="fixed inset-0 z-50 flex items-end justify-center p-3 sm:items-center"
+          className="fixed inset-0 z-50 flex items-end justify-center p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] sm:items-center"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -36,14 +36,15 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative w-full max-w-md"
+            className="relative flex max-h-full w-full max-w-md flex-col"
             initial={{ y: 60, scale: 0.94, opacity: 0 }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 40, scale: 0.96, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           >
-            <div className="neon-panel neon-panel-pink rounded-3xl p-5">
-              <div className="mb-4 flex items-center justify-between gap-4">
+            {/* contenuto lungo: scorre dentro la finestra, titolo e X restano fermi */}
+            <div className="neon-panel neon-panel-pink flex max-h-full min-h-0 flex-col rounded-3xl p-5">
+              <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
                 <h2 id={titleId} className="font-display text-2xl neon-text">
                   {title}
                 </h2>
@@ -51,8 +52,8 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
                   <X size={20} />
                 </button>
               </div>
-              <div className="text-text/90">{children}</div>
-              {footer && <div className="mt-5 flex justify-end gap-2">{footer}</div>}
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-text/90">{children}</div>
+              {footer && <div className="mt-5 flex shrink-0 justify-end gap-2">{footer}</div>}
             </div>
           </motion.div>
         </motion.div>

@@ -26,7 +26,7 @@ export interface Profile {
 }
 
 export const START_ELO = 1000
-const zero = () => ({ briscola: 0, scopa: 0, tressette: 0, settemezzo: 0, dama: 0, forza4: 0, dadi: 0, bugie: 0, rubamazzo: 0, chiamata: 0, navale: 0, memory: 0 })
+const zero = () => ({ briscola: 0, scopa: 0, tressette: 0, settemezzo: 0, dama: 0, forza4: 0, dadi: 0, bugie: 0, rubamazzo: 0, chiamata: 0, navale: 0, memory: 0, intesa: 0 })
 
 /** Chiave della settimana (lunedì come inizio): es. 2026W51 */
 export function weekKey(d = new Date()) {

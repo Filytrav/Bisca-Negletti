@@ -15,6 +15,8 @@ import { MedalModal, MedalProgress } from './MedalModal'
 import { FriendButton } from './Friends'
 import { Panel } from '../ui/Screen'
 import { POWER_GAMES } from '../core/powers'
+import { weeksFull } from '../core/weekly'
+import { THEMED_EVENTS, themedCount } from '../core/themed'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
 const short = (g: GameId) => GAME_NAMES[g].classic
@@ -318,17 +320,33 @@ function HeadToHead({ uid, name, legacy }: { uid: string; name: string; legacy?:
   )
 }
 
+const FRIEND_TABS = [
+  ['profilo', 'Profilo'],
+  ['trofei', 'Trofei'],
+  ['giochi', 'Giochi'],
+  ['sfide', 'Sfide'],
+] as const
+type FriendTab = (typeof FRIEND_TABS)[number][0]
+
+/** Profilo di un altro giocatore: intestazione fissa e quattro schede, come il proprio profilo */
 export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; me: string | null; onClose: () => void }) {
   const [p, setP] = useState<Profile | null | undefined>(undefined)
+  const [tab, setTab] = useState<FriendTab>('profilo')
   useEffect(() => {
     if (!uid) return
     setP(undefined)
+    setTab('profilo')
     getProfile(uid).then(setP).catch(() => setP(null))
   }, [uid])
   if (!uid) return <Modal open={false} onClose={onClose} title=""><div /></Modal>
   const o = p ? overall(p) : null
   const h2h = p && me ? p.h2h?.[me] : undefined
-  const list = p ? GAME_IDS.filter((g) => p.played[g] > 0).sort((a, b) => p.played[b] - p.played[a]) : []
+  const list = p ? GAME_IDS.filter((g) => (p.played[g] ?? 0) > 0).sort((a, b) => p.played[b] - p.played[a]) : []
+  // profilo pubblico: progressi di tutti i suoi dispositivi (bot, amici, tornei)
+  const t = p ? profileTotals(p) : null
+  const played = t ? GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.played ?? 0), 0) : 0
+  const won = t ? GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.won ?? 0), 0) : 0
+  const medals = t ? ACHIEVEMENTS.filter((m) => t.unlocked?.[m.id]).length : 0
   return (
     <Modal open onClose={onClose} title={p?.name ?? 'Profilo'}>
       {p === undefined && <p className="py-6 text-center text-muted">Carico…</p>}
@@ -336,51 +354,65 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
       {p && o && (
         <>
           <div className="flex items-center gap-4">
-            <Avatar name={p.name} avatar={p.avatar} size={72} />
+            <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
-              <p className="truncate font-display text-xl">{p.name}</p>
               {p.crew && <p className="font-tech text-xs tracking-widest text-neon-cyan">CREW {p.crew}</p>}
-              <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'}</p>
+              <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
-            <WinRing pct={pctOf(o.won, o.played)} size={64} stroke={6} />
+            <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />
           </div>
-          {uid !== me && <HeadToHead uid={uid} name={p.name} legacy={h2h} />}
-          {uid !== me && <FriendButton uid={uid} name={p.name} avatar={p.avatar} />}
-          {/* profilo pubblico: progressi di tutti i suoi dispositivi (bot, amici, tornei) */}
-          {(() => {
-            const t = profileTotals(p)
-            if (!t) return null
-            const played = GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.played ?? 0), 0)
-            const won = GAME_IDS.reduce((x, g) => x + (t.games?.[g]?.won ?? 0), 0)
-            const medals = ACHIEVEMENTS.filter((m) => t.unlocked?.[m.id]).length
-            return (
-              <>
-                <div className="mt-4 grid grid-cols-4 gap-2 text-center">
-                  {[[played, 'Partite'], [won, 'Vinte'], [medals, 'Medaglie'], [t.tournamentsWon ?? 0, 'Tornei']].map(([v, l]) => (
-                    <div key={l} className="rounded-xl bg-night-950/50 py-2">
-                      <p className="font-display text-xl text-neon-cyan">{v}</p>
-                      <p className="text-[10px] text-muted">{l}</p>
-                    </div>
-                  ))}
-                </div>
-                <TrophyCabinet totals={t} title="Bacheca trofei" compact />
-              </>
-            )
-          })()}
-          <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Giochi online</p>
-          {list.length === 0 && <p className="text-sm text-muted">Nessuna partita online.</p>}
-          <div className="max-h-72 space-y-1.5 overflow-y-auto">
-            {list.map((g) => (
-              <div key={g} className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
-                <img src={coverUrl(g)} alt="" className="h-8 w-10 rounded-md object-cover" />
-                <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-semibold">{short(g)}</p>
-                  <p className="text-[11px] text-muted">{p.won[g]}/{p.played[g]} vinte · {pctOf(p.won[g], p.played[g])}%</p>
-                </div>
-                <span className="tabular font-display text-sm text-neon-cyan">{p.elo[g]}</span>
-              </div>
+          <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 my-3 flex gap-1 overflow-x-auto bg-night-900/95 px-1 py-1.5">
+            {FRIEND_TABS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text' : 'border-white/15 text-muted')}>
+                {label}
+              </button>
             ))}
           </div>
+          {tab === 'profilo' && (
+            <>
+              <div className="grid grid-cols-4 gap-2 text-center">
+                {[[played, 'Partite'], [won, 'Vinte'], [medals, 'Medaglie'], [t?.tournamentsWon ?? 0, 'Tornei']].map(([v, l]) => (
+                  <div key={l} className="rounded-xl bg-night-950/50 py-2">
+                    <p className="font-display text-xl text-neon-cyan">{v}</p>
+                    <p className="text-[10px] text-muted">{l}</p>
+                  </div>
+                ))}
+              </div>
+              {uid !== me && <HeadToHead uid={uid} name={p.name} legacy={h2h} />}
+              {uid !== me && <FriendButton uid={uid} name={p.name} avatar={p.avatar} />}
+            </>
+          )}
+          {tab === 'trofei' && (t ? <TrophyCabinet totals={t} title="Bacheca trofei" compact /> : <p className="text-sm text-muted">Ancora nessun trofeo.</p>)}
+          {tab === 'giochi' && (
+            <div className="space-y-1.5">
+              {list.length === 0 && <p className="text-sm text-muted">Nessuna partita online.</p>}
+              {list.map((g) => (
+                <div key={g} className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+                  <img src={coverUrl(g)} alt="" className="h-8 w-10 rounded-md object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold">{short(g)}</p>
+                    <p className="text-[11px] text-muted">{p.won[g] ?? 0}/{p.played[g]} vinte · {pctOf(p.won[g] ?? 0, p.played[g])}%</p>
+                  </div>
+                  <span className="tabular font-display text-sm text-neon-cyan">{p.elo[g] ?? 1000}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {tab === 'sfide' && (
+            <div className="grid grid-cols-2 gap-2 text-center">
+              {[
+                [t?.dailyWins ?? 0, 'Sfide del giorno vinte'],
+                [t ? weeksFull(t) : 0, 'Settimane piene'],
+                [t ? THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
+                [t?.tournamentsWon ?? 0, 'Tornei vinti'],
+              ].map(([v, l]) => (
+                <div key={l} className="rounded-xl bg-night-950/50 px-2 py-3">
+                  <p className="font-display text-2xl text-neon-cyan">{v}</p>
+                  <p className="text-[11px] text-muted">{l}</p>
+                </div>
+              ))}
+            </div>
+          )}
         </>
       )}
     </Modal>

@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 87, date: '19/12/2026', items: ['Le finestre lunghe (profilo di un amico, statistiche, classifiche) ora scorrono: titolo e X restano in alto.', 'Il profilo di un amico ha le schede: Profilo, Trofei, Giochi, Sfide.'] },
   { v: 86, date: '19/12/2026', items: ['Intesa dei Negletti adesso compare tra i giochi in Home (prima si apriva solo da link).'] },
   { v: 85, date: '19/12/2026', items: ['Intesa: arriva l’Allenamento, da solo per 60 secondi con due bot che ti danno gli indizi.', 'Intesa scritta online: indizi e risposte si scrivono, il gioco blocca i pezzi della parola segreta.', 'Da domani ogni tanto la Sfida del giorno è un Allenamento di Intesa, con le stesse parole per tutti.'] },
   { v: 84, date: '19/12/2026', items: ['Nuovo gioco: Intesa dei Negletti, da 2 a 6. Uno indovina, gli altri suggeriscono una parola a testa.', 'Si gioca Sul tavolo (un telefono solo) o In voce (ognuno col suo telefono). Medaglie Telepatia e Intesa vincente.'] },
