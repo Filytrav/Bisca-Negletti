@@ -44,6 +44,7 @@ const GAMES: { id: GameId; players: string; cat: Cat }[] = [
   { id: 'chiamata', players: '5', cat: 'carte' },
   { id: 'navale', players: '2', cat: 'tavolo' },
   { id: 'memory', players: '2-4', cat: 'party' },
+  { id: 'intesa', players: '2-6', cat: 'party' },
 ]
 
 export default function Home() {
