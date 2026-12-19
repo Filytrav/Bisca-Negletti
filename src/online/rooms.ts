@@ -15,6 +15,9 @@ export interface RoomSeat {
   uid?: string
   level?: BotLevel
   avatar?: string
+  /** bot che tiene il posto di chi si è disconnesso: quando torna (uid e nome) l'host glielo ridà */
+  was?: string
+  wasName?: string
 }
 
 export interface Room {
@@ -95,6 +98,9 @@ export async function joinRoom(code: string, name: string, avatar?: string): Pro
   const current: (RoomSeat | null)[] = Array.from({ length: room.n }, (_, i) => room.seats?.[i] ?? null)
   const already = current.findIndex((s) => s?.uid === user.uid)
   if (already >= 0) return already
+  // ero stato sostituito da un bot: entro, e l'host mi ridà il posto appena mi vede presente
+  const held = current.findIndex((s) => s?.kind === 'bot' && s.was === user.uid)
+  if (held >= 0) return held
   if (room.status !== 'lobby') throw new Error('La partita è già iniziata')
 
   // transazione solo sui posti: le regole permettono a chiunque di sedersi finché si è in lobby
@@ -168,10 +174,26 @@ export function subscribeRoom(code: string, cb: (room: Room | null) => void) {
 export async function trackPresence(code: string) {
   const user = await ensureUser()
   const r = roomRef(code, `/presence/${user.uid}`)
-  // la presenza vale la versione del gioco: online due versioni diverse non giocano insieme
+  // la presenza vale la versione del gioco: online due versioni diverse non giocano insieme.
+  // Si rimette a ogni riconnessione: se cade la rete il server la toglie, e al rientro torna da sola
+  const db = getRtdb()
+  const off = onValue(ref(db, '.info/connected'), (snap) => {
+    if (snap.val() !== true) return
+    onDisconnect(r)
+      .remove()
+      .then(() => set(r, APP_VERSION))
+      .catch(() => {})
+  })
   await set(r, APP_VERSION)
-  onDisconnect(r).remove()
-  return () => remove(r)
+  return () => {
+    off()
+    remove(r).catch(() => {})
+  }
+}
+
+/** collegato o no al database (cade la rete → false, torna → true) */
+export function watchConnection(cb: (online: boolean) => void) {
+  return onValue(ref(getRtdb(), '.info/connected'), (snap) => cb(snap.val() === true))
 }
 
 export interface Reaction {
@@ -207,6 +229,10 @@ export async function claimHost(code: string) {
  * Host "effettivo": l'host se è collegato, altrimenti il primo giocatore umano presente.
  * È lui a muovere i bot e a sostituire chi si disconnette.
  */
+/** posti tenuti da un bot per chi ora è di nuovo presente: l'host li restituisce */
+export const seatsToGiveBack = (room: Pick<Room, 'seats' | 'presence'>) =>
+  room.seats.flatMap((s, i) => (s?.kind === 'bot' && s.was && room.presence[s.was] ? [i] : []))
+
 export function effectiveHost(room: Room): string | null {
   if (room.presence[room.host]) return room.host
   const next = room.seats.find((s) => s?.kind === 'human' && s.uid && room.presence[s.uid])

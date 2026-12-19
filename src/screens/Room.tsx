@@ -13,7 +13,7 @@ import { InviteFriends } from './Friends'
 import { PlayerProfileModal } from './ProfileStats'
 import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
-import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListResult, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeRoom, trackPresence, type Room as RoomT } from '../online/rooms'
+import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListResult, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
@@ -120,6 +120,7 @@ export default function Room() {
   if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
 
   const mySeat = room.seats.findIndex((s) => s?.uid === uid)
+  if (mySeat < 0 && room.seats.some((s) => s?.kind === 'bot' && s.was === uid)) return <Message title="Torni al tavolo…" text="Un bot ha tenuto il tuo posto: tra qualche secondo te lo ridà." />
   if (mySeat < 0) return <Message title="Non puoi entrare" text={error ?? 'La stanza è piena o la partita è già iniziata.'} />
 
   if (room.status === 'lobby')
@@ -128,10 +129,12 @@ export default function Room() {
         <Lobby room={room} uid={uid} />
         <RoomChat code={room.code} room={room} uid={uid} />
         <VersionNotice ver={ver} stale={stale} block={false} />
+        <NetBanner />
       </>
     )
   return (
     <>
+      <NetBanner />
       <OnlineMatch room={room} uid={uid} mySeat={mySeat} />
       <VersionNotice ver={ver} stale={stale} block />
     </>
@@ -436,22 +439,31 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   // io sono qui per forza: non mi segno mai come disconnesso (né mi faccio sostituire da un bot)
   const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && s.uid !== uid && !room.presence[s.uid] ? [i] : []))
   const since = useRef<Record<number, number>>({})
+  // l'intervallo legge sempre la stanza più recente (le mosse la cambiano di continuo)
+  const live = useRef({ room, offline })
+  live.current = { room, offline }
   useEffect(() => {
     if (!isHost) return
     const t = setInterval(() => {
+      const { room: r, offline: off } = live.current
       const now = Date.now()
-      for (const i of offline) {
+      for (const i of off) {
         since.current[i] ??= now
         if (now - since.current[i] > BOT_REPLACE_MS) {
-          const s = room.seats[i]!
-          setSeat(room.code, i, { kind: 'bot', name: `${s.name} (bot)`, level: 'medio', avatar: s.avatar })
+          const s = r.seats[i]!
+          setSeat(r.code, i, { kind: 'bot', name: `${s.name} (bot)`, level: 'medio', ...(s.avatar ? { avatar: s.avatar } : {}), ...(s.uid ? { was: s.uid, wasName: s.name } : {}) })
           delete since.current[i]
         }
       }
-      for (const k of Object.keys(since.current)) if (!offline.includes(Number(k))) delete since.current[Number(k)]
-    }, 5000)
+      for (const k of Object.keys(since.current)) if (!off.includes(Number(k))) delete since.current[Number(k)]
+      // chi era stato sostituito ed è tornato riprende il suo posto
+      for (const i of seatsToGiveBack(r)) {
+        const b = r.seats[i]!
+        setSeat(r.code, i, { kind: 'human', uid: b.was, name: b.wasName ?? b.name.replace(/ \(bot\)$/, ''), ...(b.avatar ? { avatar: b.avatar } : {}) })
+      }
+    }, 3000)
     return () => clearInterval(t)
-  }, [isHost, offline, room.code, room.seats])
+  }, [isHost, room.code])
 
   // sfida di un evento: a torneo finito chi ospita scrive il vincitore nel tabellone dell'evento
   const tourDone = !!tour && tourResults.filter(Boolean).length >= tour.seq.length
@@ -545,3 +557,27 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
 }
 
 
+
+/** Se cade la rete: avviso in alto finché il database non si ricollega da solo (le mosse partono al rientro). */
+function NetBanner() {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    let t: number | undefined
+    const off = watchConnection((on) => {
+      clearTimeout(t)
+      // all'avvio il collegamento arriva dopo un attimo: avviso solo se manca per più di 2 secondi
+      if (on) setDown(false)
+      else t = window.setTimeout(() => setDown(true), 2000)
+    })
+    return () => {
+      clearTimeout(t)
+      off()
+    }
+  }, [])
+  if (!down) return null
+  return (
+    <div role="status" className="fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[80] flex justify-center px-3">
+      <span className="rounded-full border border-neon-pink/70 bg-night-900/95 px-4 py-1.5 text-sm text-neon-pink shadow-[var(--shadow-neon-pink)]">Connessione persa: mi ricollego da solo…</span>
+    </div>
+  )
+}
