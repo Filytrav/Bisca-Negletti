@@ -20,11 +20,11 @@ const sent = new Set<string>()
 const MAX_PER_SESSION = 5
 const KEEP = 10
 
-export function entryOf(err: unknown, where = location.hash || '/'): ErrorEntry {
+export function entryOf(err: unknown, where = globalThis.location?.hash || '/'): ErrorEntry {
   const e = err as { message?: string; stack?: string } | null
   const msg = String(e?.message ?? err ?? 'errore').slice(0, 300)
   const stack = e?.stack?.split('\n').slice(0, 4).join('\n').slice(0, 600)
-  return { at: Date.now(), v: APP_VERSION, msg, ...(stack ? { stack } : {}), where: where.slice(0, 80), ua: navigator.userAgent.slice(0, 160) }
+  return { at: Date.now(), v: APP_VERSION, msg, ...(stack ? { stack } : {}), where: where.slice(0, 80), ua: (globalThis.navigator?.userAgent ?? '').slice(0, 160) }
 }
 
 export async function reportError(err: unknown) {
