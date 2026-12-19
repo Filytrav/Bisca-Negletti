@@ -5,6 +5,7 @@ import { create } from 'zustand'
 import { sfx, vibrate } from '../core/fx'
 import { speedFactor, useSettings } from '../core/settings'
 import { useEndOpen } from './common'
+import { shake, SHAKE } from './shake'
 
 /**
  * Momenti clou: per un attimo lo schermo diventa "da film" — bande nere, vignetta, tavolo che zooma,
@@ -17,6 +18,7 @@ export function clutch(text: string, color: Color = 'gold') {
   useClutch.setState({ key: Date.now(), text, color })
   sfx('clutch')
   vibrate([20, 60, 20])
+  shake(SHAKE.grande)
 }
 
 const COLORS: Record<Color, string> = { gold: '#ffd166', pink: '#ff2bd6', cyan: '#3ff0ff' }

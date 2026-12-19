@@ -19,6 +19,11 @@ export default function Rules() {
   const navigate = useNavigate()
   const game: GameId = GAMES.includes(gameId as GameId) ? (gameId as GameId) : 'briscola'
 
+  // la linguetta del gioco scelto si porta al centro (altrimenti quelle in fondo restano fuori schermo)
+  useEffect(() => {
+    document.querySelector('[data-rules-tab="on"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
+  }, [game])
+
   return (
     <Screen title="Regolamento" back="/">
       <div role="tablist" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1">
@@ -27,6 +32,7 @@ export default function Rules() {
             key={g}
             role="tab"
             aria-selected={game === g}
+            data-rules-tab={game === g ? 'on' : undefined}
             onClick={() => navigate(`/regole/${g}`, { replace: true })}
             className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', game === g ? 'neon-btn' : 'border border-neon-blue/40 bg-night-900/60 text-muted hover:text-text')}
           >

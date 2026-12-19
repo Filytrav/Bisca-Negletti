@@ -118,7 +118,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <>
                 <div className="relative max-w-[6rem] [&_p]:max-w-[5.6rem] [&_p]:truncate">
-                  <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? `${s.hands[p].length} carte`} />
+                  <PlayerTag narrow seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? `${s.hands[p].length} carte`} />
                   {p === s.caller && <Crown size={16} className="absolute -top-2 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />}
                   <AnimatePresence>
                     {bid && (
@@ -213,7 +213,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             )}
           </AnimatePresence>
           {!myTurn && s.phase !== 'play' && s.phase !== 'over' && !deal.intro && (
-            <p className="absolute inset-x-0 top-1/2 text-center text-sm text-muted">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p>
+            <p className="absolute inset-x-0 top-[64%] mx-auto w-fit max-w-[60%] rounded-full bg-night-950/80 px-3 py-1 text-center text-xs text-muted sm:text-sm">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p>
           )}
 
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />

@@ -6,6 +6,7 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
+import { shake, SHAKE } from './shake'
 import { teamOf, type GameId, type GameResult } from '../core/engine'
 import { useReplayRun } from '../core/replays'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
@@ -70,7 +71,7 @@ export function useFlash(key: unknown, ms = 900) {
   return on
 }
 
-export function PlayerTag({ seat, active, info, align = 'center', offline }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean }) {
+export function PlayerTag({ seat, active, info, align = 'center', offline, narrow }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean; /** tavoli affollati: sui telefoni piccoli il nome si accorcia */ narrow?: boolean }) {
   const ch = useCheer(seat)
   return (
     <div data-player-tag data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
@@ -105,7 +106,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline }: { s
         )}
       </motion.div>
       <div className="leading-tight">
-        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
+        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-[11px] text-muted">{info}</p>}
       </div>
     </div>
@@ -113,6 +114,8 @@ export function PlayerTag({ seat, active, info, align = 'center', offline }: { s
 }
 
 /** Barra in alto: esci, nome del gioco, punteggio. */
+const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa', tressette: 'Tressette', settemezzo: '7 e mezzo', dama: 'Dama', forza4: 'Forza 4', dadi: 'Dadi', bugie: 'Bugie', rubamazzo: 'Rubamazzo', chiamata: 'Chiamata', navale: 'Navale', memory: 'Memory', intesa: 'Intesa' }
+
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
@@ -121,7 +124,8 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
       <button onClick={() => setConfirm(true)} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
         <LogOut size={18} />
       </button>
-      <h1 lang="it" className={clsx('line-clamp-2 min-w-0 hyphens-auto font-display leading-tight neon-text sm:text-xl', GAME_NAMES[game].classic.length > 12 ? 'text-xs' : 'text-sm')}>{GAME_NAMES[game].classic}</h1>
+      {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
+      <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight neon-text sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
         {/* qui, nelle partite online, compare il pulsante di chat e reazioni */}
@@ -147,7 +151,7 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
 
 export function ScoreChip({ label, value, color = 'blue' }: { label: string; value: React.ReactNode; color?: 'blue' | 'pink' }) {
   return (
-    <div className={clsx('flex items-center gap-1.5 rounded-full border bg-night-900/70 px-3 py-1 text-xs', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+    <div className={clsx('flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
       <span className="text-muted">{label}</span>
       <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{value}</span>
     </div>
@@ -155,7 +159,7 @@ export function ScoreChip({ label, value, color = 'blue' }: { label: string; val
 }
 
 /** Banner "tocca a te" che appare e scompare. */
-export function TurnBanner({ show, text = 'Tocca a te' }: { show: boolean; text?: string }) {
+export function TurnBanner({ show, text = 'Tocca a te', low }: { show: boolean; text?: string; /** più in basso, per non coprire il centro del tavolo */ low?: boolean }) {
   const prev = useRef(false)
   useEffect(() => {
     if (show && !prev.current) {
@@ -168,7 +172,7 @@ export function TurnBanner({ show, text = 'Tocca a te' }: { show: boolean; text?
     <AnimatePresence>
       {show && (
         <motion.div
-          className="pointer-events-none absolute left-1/2 top-1/2 z-30 -translate-x-1/2 -translate-y-1/2"
+          className={clsx('pointer-events-none absolute left-1/2 z-30 -translate-x-1/2 -translate-y-1/2', low ? 'top-[78%]' : 'top-1/2')}
           initial={{ opacity: 0, scale: 0.6 }}
           animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1.1] }}
           transition={{ duration: 1.3, times: [0, 0.2, 0.75, 1] }}
@@ -205,7 +209,10 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
   // colpo sordo quando il timbro "batte" (solo all'arrivo di una scritta nuova)
   useEffect(() => {
     if (!show) return
-    const t = setTimeout(() => sfx('stamp'), 140)
+    const t = setTimeout(() => {
+      sfx('stamp')
+      shake(SHAKE.medio)
+    }, 140)
     return () => clearTimeout(t)
   }, [show, text])
   const cls = color === 'pink' ? 'text-neon-pink glow-pink border-neon-pink' : color === 'gold' ? 'text-neon-gold border-neon-gold' : 'text-neon-cyan glow-blue border-neon-cyan'
@@ -716,7 +723,16 @@ export function DealIn({ dealing, i, from, children, className, style }: { deali
       style={style}
       initial={dealing ? { opacity: 0, x: off.x, y: off.y, scale: 0.6, rotate: -20 } : false}
       animate={{ opacity: 1, x: 0, y: 0, scale: 1, rotate: 0 }}
-      transition={{ delay: dealing ? i * 0.08 * speedFactor() : 0, type: 'spring', stiffness: 220, damping: 22 }}
+      // x e y con molle diverse: la carta arriva con un arco invece che in linea retta, e si assesta con un piccolo rimbalzo
+      transition={{
+        delay: dealing ? i * 0.08 * speedFactor() : 0,
+        type: 'spring',
+        stiffness: 220,
+        damping: 22,
+        x: { type: 'spring', stiffness: 150, damping: 20, delay: dealing ? i * 0.08 * speedFactor() : 0 },
+        y: { type: 'spring', stiffness: 260, damping: 17, delay: dealing ? i * 0.08 * speedFactor() : 0 },
+        rotate: { type: 'spring', stiffness: 180, damping: 12, delay: dealing ? i * 0.08 * speedFactor() : 0 },
+      }}
     >
       {children}
     </motion.div>
@@ -748,6 +764,7 @@ export function seatSpots(k: number): { x: number; y: number }[] {
 
 /** Fumetto urlato sopra un giocatore (es. "BUGIARDO!" quando va a vedere) */
 export function Shout({ text = 'BUGIARDO!', className }: { text?: string; className?: string }) {
+  useEffect(() => shake(SHAKE.medio), [])
   return (
     <motion.div
       className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-neon-pink bg-night-950/95 px-3 py-1 font-display text-sm text-neon-pink shadow-[0_0_20px_rgb(255_43_214/0.6)] sm:text-base', className)}

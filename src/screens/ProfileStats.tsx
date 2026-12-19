@@ -9,7 +9,8 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
-import { Avatar } from '../ui/Avatar'
+import { Avatar, useMyAvatar } from '../ui/Avatar'
+import { useSettings } from '../core/settings'
 import { Modal } from '../ui/Modal'
 import { MedalModal, MedalProgress } from './MedalModal'
 import { FriendButton } from './Friends'
@@ -275,6 +276,30 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
 
 /** Profilo di un altro Negletto (dati online): statistiche per gioco, ELO e scontri diretti con te. */
 /** Testa a testa: dalle mie partite online contro di lui, per gioco (prima c'era solo il totale dell'ELO) */
+/** Testa a testa: i due avatar uno davanti all'altro e il testa a testa per gioco */
+function FaceOff({ uid, name, avatar, legacy }: { uid: string; name: string; avatar?: string; legacy?: { w: number; l: number } }) {
+  const myName = useSettings((x) => x.nickname) || 'Tu'
+  const myAvatar = useMyAvatar()
+  return (
+    <>
+      <div className="relative flex items-center justify-around rounded-2xl bg-gradient-to-r from-neon-blue/15 via-transparent to-neon-pink/15 py-4">
+        <motion.div initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex w-24 flex-col items-center text-center">
+          <Avatar name={myName} avatar={myAvatar} size={60} />
+          <span className="mt-1 w-full truncate text-xs text-neon-cyan">{myName}</span>
+        </motion.div>
+        <motion.span initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="font-display text-3xl text-neon-gold drop-shadow-[0_0_10px_#ffd166]">
+          VS
+        </motion.span>
+        <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex w-24 flex-col items-center text-center">
+          <Avatar name={name} avatar={avatar} size={60} />
+          <span className="mt-1 w-full truncate text-xs text-neon-pink">{name}</span>
+        </motion.div>
+      </div>
+      <HeadToHead uid={uid} name={name} legacy={legacy} />
+    </>
+  )
+}
+
 function HeadToHead({ uid, name, legacy }: { uid: string; name: string; legacy?: { w: number; l: number } }) {
   const mine = totalsOf(useStats()).h2h?.[uid]
   const rows = mine ? (Object.entries(mine.g) as [GameId, [number, number, number]][]).filter(([, t]) => t[0] + t[1] + t[2] > 0).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])) : []
@@ -325,6 +350,7 @@ const FRIEND_TABS = [
   ['trofei', 'Trofei'],
   ['giochi', 'Giochi'],
   ['sfide', 'Sfide'],
+  ['contro', 'Testa a testa'],
 ] as const
 type FriendTab = (typeof FRIEND_TABS)[number][0]
 
@@ -362,7 +388,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />
           </div>
           <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 my-3 flex gap-1 overflow-x-auto bg-night-900/95 px-1 py-1.5">
-            {FRIEND_TABS.map(([id, label]) => (
+            {FRIEND_TABS.filter(([id]) => id !== 'contro' || uid !== me).map(([id, label]) => (
               <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text' : 'border-white/15 text-muted')}>
                 {label}
               </button>
@@ -378,7 +404,6 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
                   </div>
                 ))}
               </div>
-              {uid !== me && <HeadToHead uid={uid} name={p.name} legacy={h2h} />}
               {uid !== me && <FriendButton uid={uid} name={p.name} avatar={p.avatar} />}
             </>
           )}
@@ -398,6 +423,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
               ))}
             </div>
           )}
+          {tab === 'contro' && uid !== me && <FaceOff name={p.name} avatar={p.avatar} uid={uid} legacy={h2h} />}
           {tab === 'sfide' && (
             <div className="grid grid-cols-2 gap-2 text-center">
               {[

@@ -257,7 +257,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           )}
           {!meOut && !hideMine && <p className="text-[11px] text-muted">I tuoi dadi · li vedi solo tu</p>}
         </div>
-        <TurnBanner show={myTurn} />
+        <TurnBanner show={myTurn} low />
       </div>
 
       {/* comandi */}
