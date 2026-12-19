@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BotLevel } from '../core/brand'
 import type { Engine, GameId, GameResult } from '../core/engine'
@@ -17,6 +18,9 @@ import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
+
+/** spiegazioni che fermano la partita finché sono aperte */
+export const useIntroHold = create<{ held: boolean }>(() => ({ held: false }))
 
 export type SeatKind = 'human' | 'bot' | 'remote'
 export interface Seat {
@@ -146,6 +150,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [locked, setLocked] = useState(false)
   /** pausa tra una smazzata e l'altra: nessuno muove (nemmeno i bot) finché non si va avanti */
   const [paused, setPaused] = useState(false)
+  /** spiegazione aperta sopra il tavolo (es. prima partita coi poteri): il gioco aspetta */
+  const held = useIntroHold((h) => h.held)
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
@@ -191,7 +197,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   // esecuzione della coda, una mossa alla volta, con le pause per le animazioni
   useEffect(() => {
-    if (pending || locked || paused || !queue.length) return
+    if (pending || locked || paused || held || !queue.length) return
     const move = queue[0]
     setQueue((q) => q.slice(1))
     const player = engine.current(state)
@@ -221,13 +227,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       }, stage)
     } else apply()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue, pending, locked, paused, state])
+  }, [queue, pending, locked, paused, held, state])
 
   const engineOver = engine.isOver(state) && !pending && !queue.length
   /** halted: partita chiusa da fuori (es. tempo scaduto) */
   const over = engineOver || halted
   const current = engine.current(state)
-  const busy = !!pending || locked || paused || queue.length > 0 || waitingEcho
+  const busy = !!pending || locked || paused || held || queue.length > 0 || waitingEcho
 
   const enqueue = useCallback(
     (move: M) => {

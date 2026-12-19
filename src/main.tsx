@@ -31,6 +31,16 @@ window.addEventListener('unhandledrejection', (e) => {
 })
 setTimeout(() => sessionStorage.removeItem('bisca:reloaded'), 10_000)
 
+// registro errori su Firebase (si carica solo quando serve): non i pezzi mancanti, né i soliti rumori del browser
+const NOISE = /ResizeObserver|Script error|Failed to fetch|NetworkError|Load failed|offline|AbortError/i
+const report = (err: unknown) => {
+  if (!err || isStale(err) || NOISE.test(String((err as { message?: string })?.message ?? err))) return
+  import('./online/errorLog').then((m) => m.reportError(err)).catch(() => {})
+}
+window.addEventListener('error', (e) => report(e.error ?? e.message))
+window.addEventListener('unhandledrejection', (e) => report(e.reason))
+;(window as unknown as { __biscaReport?: typeof report }).__biscaReport = report
+
 
 // HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
 createRoot(document.getElementById('root')!).render(

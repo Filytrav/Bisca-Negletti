@@ -10,6 +10,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
 
   componentDidCatch(error: Error) {
     console.error(error)
+    ;(window as unknown as { __biscaReport?: (e: unknown) => void }).__biscaReport?.(error)
   }
 
   render() {

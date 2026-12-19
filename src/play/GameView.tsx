@@ -5,7 +5,7 @@ import type { GameId, GameResult } from '../core/engine'
 import { POWER_CHARGE, POWER_RULES } from '../core/powers'
 import { TableSpotlight, type SeriesInfo } from './common'
 import { TableSnow } from './TableSnow'
-import type { MatchConfig } from './useMatch'
+import { useIntroHold, type MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence, motion } from 'motion/react'
 import { VsIntro } from './VsIntro'
@@ -138,6 +138,11 @@ function PowersIntro({ game }: { game: GameId }) {
       return false
     }
   })
+  // finché la spiegazione è aperta la partita è ferma (anche i bot)
+  useEffect(() => {
+    useIntroHold.setState({ held: open })
+    return () => useIntroHold.setState({ held: false })
+  }, [open])
   const close = () => {
     setOpen(false)
     try {

@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 81, date: '19/12/2026', items: ['La spiegazione della prima partita coi poteri ferma il gioco finché non la chiudi: i bot aspettano.', 'Se il gioco si rompe, l’errore arriva a Filippo da solo.'] },
   { v: 80, date: '19/12/2026', items: ['Nelle Impostazioni c’è “Novità”: il numero di versione e cosa è cambiato.', 'In Home c’è “Rigioca”: riapre l’ultima partita con le stesse regole e gli stessi avversari.'] },
   { v: 79, date: '19/12/2026', items: ['Disegni nuovi per gli accessori degli eventi a tema e per le medaglie della settimana.'] },
   { v: 78, date: '19/12/2026', items: ['Prima partita guidata: chi non ha mai giocato trova in Home una Briscola facile con i consigli su cosa toccare.'] },
