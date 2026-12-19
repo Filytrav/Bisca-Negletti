@@ -13,6 +13,7 @@ import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, PileSlot, SeatGrid } from './Seats'
 import { useFacts, useMatch } from './useMatch'
+import { GateButton, useRoundGate, type Gate } from './roundGate'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
@@ -79,21 +80,26 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const [introRound, setIntroRound] = useState(0)
   const deal = useDealIntro(`${cfg.seed}-${introRound}`, m.hold)
   const roundsSeen = useRef(0)
+  // il riepilogo resta finché non si preme "Avanti" (online: finché sono pronti tutti, al massimo 1 minuto)
   useEffect(() => {
     const done = s.round + (s.over ? 1 : 0)
     if (s.lastRound && done > roundsSeen.current) {
       roundsSeen.current = done
       if (!s.over) {
         setSummary(s.lastRound)
-        const round = s.round
-        const t = setTimeout(() => {
-          setSummary(null)
-          setIntroRound(round)
-        }, 4000)
-        return () => clearTimeout(t)
+        m.pause(true)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.round, s.over, s.lastRound])
+  const gate = useRoundGate(cfg, summary ? `smazzata-${s.round}` : null)
+  useEffect(() => {
+    if (!summary || !gate.done) return
+    setSummary(null)
+    setIntroRound(s.round)
+    m.pause(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.done, summary])
 
   const names = teamNames(cfg.seats, viewer)
   const facts = useFacts(cfg, m.history, viewer)
@@ -206,7 +212,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
-          <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} />}</AnimatePresence>
+          <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} gate={gate} />}</AnimatePresence>
         </SeatGrid>
 
         {/* scelta della presa quando ce n'è più di una */}
@@ -306,7 +312,7 @@ function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam
   )
 }
 
-function RoundSummary({ bd, myTeam, names, totals }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; totals: number[] }) {
+function RoundSummary({ bd, myTeam, names, totals, gate }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; totals: number[]; gate: Gate }) {
   return (
     <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="neon-panel w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
@@ -315,6 +321,7 @@ function RoundSummary({ bd, myTeam, names, totals }: { bd: TeamBreakdown[]; myTe
         <p className="mt-3 text-center text-sm text-muted">
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
         </p>
+        <GateButton gate={gate} />
       </motion.div>
     </motion.div>
   )

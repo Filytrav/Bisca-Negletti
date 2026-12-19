@@ -12,6 +12,7 @@ import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
 import { MiniFan, SeatGrid } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
+import { GateButton, useRoundGate } from './roundGate'
 import type { GameViewProps } from './GameView'
 
 const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
@@ -48,15 +49,23 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       sfx('chips')
       burst(0.5, 0.75, Math.min(60, 10 + d))
     } else if (d < 0) sfx('lose')
-    const hand = s.hand
-    const over = s.over
-    const t = setTimeout(() => {
-      setReveal(null)
-      if (!over) setIntroHand(hand)
-    }, 3400 * speedFactor())
+    // ultima mano: il riepilogo della partita arriva da solo; le altre aspettano "Avanti"
+    if (!s.over) {
+      m.pause(true)
+      return
+    }
+    const t = setTimeout(() => setReveal(null), 3400 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.hand, s.over])
+  const gate = useRoundGate(cfg, reveal && !s.over ? `mano-${s.hand}` : null, 3400)
+  useEffect(() => {
+    if (!reveal || s.over || !gate.done) return
+    setReveal(null)
+    setIntroHand(s.hand)
+    m.pause(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.done, reveal])
 
   // la mano appena chiusa va mostrata subito, anche prima che l'effetto imposti `reveal`
   const shown = reveal ?? (s.lastHand && s.hand > handsSeen.current ? s.lastHand : null)
@@ -196,6 +205,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
                 <Button variant="outline" onClick={() => m.submit({ t: 'stop' })}>Sto</Button>
               </>
             )}
+            {reveal && !s.over && <GateButton gate={gate} label="Prossima mano" />}
             {!myTurn && !m.over && !shown && !hiding && (
               <p className="text-sm text-muted">
                 {s.turn === viewer ? 'Tocca a te…' : s.turn === s.banco ? `Gioca il banco: ${cfg.seats[s.turn].name}` : `Tocca a ${cfg.seats[s.turn].name}`}

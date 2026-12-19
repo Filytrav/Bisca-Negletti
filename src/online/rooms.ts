@@ -126,6 +126,12 @@ export async function voteRematch(code: string, on: boolean) {
   await set(roomRef(code, `/rematchVotes/${user.uid}`), on ? true : null)
 }
 /** l'host conta le vittorie della stanza (posti dei vincitori) */
+/** "Avanti" tra una smazzata e l'altra: si usa lo stesso posto della rivincita (ognuno scrive solo il suo) */
+export async function setReady(code: string, key: string) {
+  const user = await ensureUser()
+  await set(roomRef(code, `/rematchVotes/${user.uid}`), key)
+}
+
 export const addTally = (code: string, seats: number[]) => update(roomRef(code), Object.fromEntries(seats.map((i) => [`tally/${i}`, increment(1)])))
 /** Torneo: l'host salva il risultato della partita appena finita. */
 export const saveTourResult = (code: string, idx: number, r: TourResult) => set(roomRef(code, `/tour/results/${idx}`), r)

@@ -144,6 +144,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [pending, setPending] = useState<{ move: M; player: number } | null>(null)
   const [queue, setQueue] = useState<M[]>([])
   const [locked, setLocked] = useState(false)
+  /** pausa tra una smazzata e l'altra: nessuno muove (nemmeno i bot) finché non si va avanti */
+  const [paused, setPaused] = useState(false)
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
@@ -167,6 +169,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     setQueue([])
     setPending(null)
     setLocked(false)
+    setPaused(false)
     setHistory([])
     enqueuedRef.current = 0
     appliedRef.current = 0
@@ -188,7 +191,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   // esecuzione della coda, una mossa alla volta, con le pause per le animazioni
   useEffect(() => {
-    if (pending || locked || !queue.length) return
+    if (pending || locked || paused || !queue.length) return
     const move = queue[0]
     setQueue((q) => q.slice(1))
     const player = engine.current(state)
@@ -218,13 +221,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       }, stage)
     } else apply()
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [queue, pending, locked, state])
+  }, [queue, pending, locked, paused, state])
 
   const engineOver = engine.isOver(state) && !pending && !queue.length
   /** halted: partita chiusa da fuori (es. tempo scaduto) */
   const over = engineOver || halted
   const current = engine.current(state)
-  const busy = !!pending || locked || queue.length > 0 || waitingEcho
+  const busy = !!pending || locked || paused || queue.length > 0 || waitingEcho
 
   const enqueue = useCallback(
     (move: M) => {
@@ -320,7 +323,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [engineOver])
 
-  return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine, hold }
+  return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine, hold, pause: setPaused }
 }
 
 /**

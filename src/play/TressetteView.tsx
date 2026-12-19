@@ -5,13 +5,13 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
-import { speedFactor } from '../core/settings'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
+import { GateButton, useRoundGate, type Gate } from './roundGate'
 import type { GameViewProps } from './GameView'
 
 const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26 }
@@ -50,15 +50,20 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       roundsSeen.current = done
       if (!s.over) {
         setSummary(s.lastRound)
-        const round = s.round
-        const t = setTimeout(() => {
-          setSummary(null)
-          setIntroRound(round)
-        }, 4000 * speedFactor())
-        return () => clearTimeout(t)
+        m.pause(true)
       }
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.round, s.over, s.lastRound])
+  // il riepilogo resta finché non si preme "Avanti" (online: finché sono pronti tutti, al massimo 1 minuto)
+  const gate = useRoundGate(cfg, summary ? `smazzata-${s.round}` : null)
+  useEffect(() => {
+    if (!summary || !gate.done) return
+    setSummary(null)
+    setIntroRound(s.round)
+    m.pause(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.done, summary])
 
   const pendingCard = m.pending?.move
   const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
@@ -216,7 +221,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
-          <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} />}</AnimatePresence>
+          <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} />}</AnimatePresence>
         </SeatGrid>
 
         {/* la mia mano */}
@@ -288,7 +293,7 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
   )
 }
 
-function RoundSummary({ r, myTeam, names, totals, target }: { r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number }) {
+function RoundSummary({ r, myTeam, names, totals, target, gate }: { r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number; gate: Gate }) {
   return (
     <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <motion.div className="neon-panel w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
@@ -298,6 +303,7 @@ function RoundSummary({ r, myTeam, names, totals, target }: { r: TressetteRound;
         <p className="mt-2 text-center text-sm text-muted">
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>
+        <GateButton gate={gate} />
       </motion.div>
     </motion.div>
   )

@@ -31,6 +31,7 @@ import type { ListResult } from '../core/playlist'
 import { PlaylistBoard } from './Playlist'
 import { Panel, Screen } from '../ui/Screen'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
+import { useRoomReady } from '../play/roundGate'
 
 const BOT_REPLACE_MS = 60_000
 
@@ -394,19 +395,30 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   // rivincita veloce: ognuno dice "pronto", quando ci sono tutti l'host fa ripartire
   const humans = room.seats.flatMap((s) => (s?.kind === 'human' && s.uid && room.presence[s.uid] ? [s] : []))
   const votes = room.rematchVotes ?? {}
-  const allReady = humans.length > 0 && humans.every((s) => votes[s.uid!])
+  // la rivincita vale true; una stringa è l'"Avanti" tra due smazzate
+  const allReady = humans.length > 0 && humans.every((s) => votes[s.uid!] === true)
   const setEnd = useOnlineEnd((x) => x.set)
   useEffect(() => {
     if (tour || playlist) return setEnd(null)
     setEnd({
-      ready: humans.map((s) => ({ name: s.name, avatar: s.avatar, ok: !!votes[s.uid!], me: s.uid === uid })),
-      mine: !!votes[uid],
+      ready: humans.map((s) => ({ name: s.name, avatar: s.avatar, ok: votes[s.uid!] === true, me: s.uid === uid })),
+      mine: votes[uid] === true,
       onVote: (on) => voteRematch(room.code, on).catch(console.error),
       tally: room.seats.map((s, i) => ({ name: s?.uid === uid ? 'Tu' : (s?.name ?? `Giocatore ${i + 1}`), wins: room.tally?.[i] ?? 0, me: s?.uid === uid })),
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [JSON.stringify(votes), JSON.stringify(room.tally), JSON.stringify(humans.map((h) => h.uid)), tour, playlist, uid])
   useEffect(() => () => setEnd(null), [setEnd])
+  // "Avanti" tra le smazzate: chi gioca questa partita ed è collegato
+  const gameHumans = lineup.flatMap((ri) => {
+    const s = ri >= 0 ? room.seats[ri] : null
+    return s?.kind === 'human' && s.uid && room.presence[s.uid] ? [{ uid: s.uid, name: s.name }] : []
+  })
+  useEffect(() => {
+    useRoomReady.setState({ code: room.code, me: uid, humans: gameHumans, votes })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.code, uid, JSON.stringify(gameHumans), JSON.stringify(votes)])
+  useEffect(() => () => useRoomReady.setState({ code: null, me: null, humans: [], votes: {} }), [])
   useEffect(() => {
     if (!isHost || tour || playlist || !allReady) return
     const t = setTimeout(() => rematchRoom(room.code).catch(console.error), 900)

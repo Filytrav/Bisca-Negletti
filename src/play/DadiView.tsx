@@ -12,6 +12,7 @@ import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { GateButton, useRoundGate } from './roundGate'
 import { useUiScale } from '../ui/uiScale'
 
 export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -54,13 +55,29 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       if (r.loser !== viewer && (r.caller === viewer || r.bid.by === viewer)) burst(0.5, 0.55, 40)
     }, 1300 * f))
     t.push(window.setTimeout(() => setStamp(null), 2600 * f))
-    t.push(window.setTimeout(() => {
-      setReveal(null)
-      setRolling(true)
-    }, 3900 * f))
+    // a fine partita il riepilogo arriva da solo; negli altri giri si va avanti col tasto
+    if (s.over)
+      t.push(window.setTimeout(() => {
+        setReveal(null)
+        setRolling(true)
+      }, 3900 * f))
+    else {
+      m.pause(true)
+      setCanGo(false)
+      t.push(window.setTimeout(() => setCanGo(true), 2600 * f))
+    }
     return () => t.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calls])
+  const [canGo, setCanGo] = useState(false)
+  const gate = useRoundGate(cfg, reveal && !s.over && canGo ? `giro-${calls}` : null, 1300)
+  useEffect(() => {
+    if (!reveal || s.over || !canGo || !gate.done) return
+    setReveal(null)
+    setRolling(true)
+    m.pause(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.done, reveal, canGo])
   // nuovo giro: i bicchieri si scuotono
   useEffect(() => {
     if (!rolling) return
@@ -199,13 +216,13 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 <span className="font-display text-3xl text-muted">×</span>
                 <Die v={bid.v} size={52 * big} />
               </motion.div>
-              {shown ? (
+              {shown && (
                 <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
                   Ce ne sono {shown.count} · {names[shown.loser]} {shown.loser === viewer ? 'perdi' : 'perde'} un dado
                 </motion.p>
-              ) : (
-                <p className="text-xs text-muted">Gli 1 valgono come jolly</p>
               )}
+              {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
+              {!shown && <p className="text-xs text-muted">Gli 1 valgono come jolly</p>}
             </>
           ) : (
             !busy && (

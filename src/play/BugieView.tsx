@@ -11,6 +11,7 @@ import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, 
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { GateButton, useRoundGate } from './roundGate'
 import { useCardSize } from './useCardSize'
 
 const RANK: Record<Exclude<Kind, 'J'>, number> = { F: 8, C: 9, R: 10 }
@@ -98,13 +99,29 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       if (r.loser !== viewer && (r.caller === viewer || r.by === viewer)) burst(0.5, 0.5, 40)
     }, 1100 * f))
     t.push(window.setTimeout(() => setStamp(null), 2500 * f))
-    t.push(window.setTimeout(() => {
-      setReveal(null)
-      setDealing(true)
-    }, 3900 * f))
+    // a fine partita il riepilogo arriva da solo; negli altri giri si va avanti col tasto
+    if (s.over)
+      t.push(window.setTimeout(() => {
+        setReveal(null)
+        setDealing(true)
+      }, 3900 * f))
+    else {
+      m.pause(true)
+      setCanGo(false)
+      t.push(window.setTimeout(() => setCanGo(true), 2500 * f))
+    }
     return () => t.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calls])
+  const [canGo, setCanGo] = useState(false)
+  const gate = useRoundGate(cfg, reveal && !s.over && canGo ? `giro-${calls}` : null, 1400)
+  useEffect(() => {
+    if (!reveal || s.over || !canGo || !gate.done) return
+    setReveal(null)
+    setDealing(true)
+    m.pause(false)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gate.done, reveal, canGo])
   useEffect(() => {
     if (!dealing) return
     sfx('deal')
@@ -250,6 +267,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
           ) : (
             !busy && <p className="rounded-2xl bg-night-950/70 px-4 py-1.5 text-sm">{myTurn ? 'Apri tu il giro' : `Apre ${cfg.seats[m.current].name}…`}</p>
           )}
+          {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         </div>
         <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
         <TurnBanner show={myTurn} />
