@@ -185,6 +185,8 @@ export interface StatsSnapshot {
   weekly?: Record<string, number>
   /** sfide degli eventi a tema vinte ("evento:id" → data, vedi core/themed.ts) */
   themed?: Record<string, number>
+  /** vetrina: i trofei che vedono gli altri (al massimo 8), con la data della scelta */
+  showcase?: { ids: string[]; at: number }
 }
 
 export interface H2H {
@@ -213,6 +215,8 @@ export interface Trophy {
   vs?: string
   /** Coppa di Natale: coppa e targa illustrate */
   natale?: boolean
+  /** targa di un evento a tema completato (Carnevale, Pasqua...) */
+  tema?: boolean
   /** cornice dell'avatar vinta con la coppa (es. "ev-oro") */
   frame?: string
 }
@@ -237,7 +241,12 @@ interface StatsState extends StatsSnapshot {
   markThemed: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
   recordH2H: (opponents: { uid: string; name: string }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
+  /** sceglie i trofei della vetrina */
+  setShowcase: (ids: string[]) => void
 }
+
+/** quanti trofei stanno nella vetrina (due mensole da 4) */
+export const SHOWCASE_MAX = 8
 
 export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   games: s.games,
@@ -255,6 +264,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   natale: s.natale ?? {},
   weekly: s.weekly ?? {},
   themed: s.themed ?? {},
+  ...(s.showcase ? { showcase: s.showcase } : {}),
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
@@ -381,6 +391,8 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     natale: mergeDates(all.map((x) => x.natale ?? {})),
     weekly: mergeDates(all.map((x) => x.weekly ?? {})),
     themed: mergeDates(all.map((x) => x.themed ?? {})),
+    // vetrina: vale l'ultima scelta fatta, su qualunque dispositivo
+    showcase: all.map((x) => x.showcase).filter((x): x is { ids: string[]; at: number } => !!x).sort((a, b) => b.at - a.at)[0],
   }
 }
 /** stessa cosa fatta su più dispositivi: vale la prima volta */
@@ -445,6 +457,9 @@ export const useStats = create<StatsState>()(
         const king = t.natale && t.place === 1 && !totalsOf(s).unlocked['natale-re']
         set({ trophies: [...(s.trophies ?? []), t], ...(king ? { unlocked: { ...s.unlocked, 'natale-re': Date.now() } } : {}) })
       },
+      setShowcase(ids) {
+        set({ showcase: { ids: ids.slice(0, SHOWCASE_MAX), at: Date.now() } })
+      },
       claimOwed() {
         const s = get()
         const ids = owedMedals(totalsOf(s))
@@ -481,7 +496,8 @@ export const useStats = create<StatsState>()(
         return fresh
       },
       recordTournament(won, trophy) {
-        if (trophy && won) get().addTrophy(trophy)
+        // chi vince prende la coppa, gli altri la targa del piazzamento
+        if (trophy) get().addTrophy(trophy)
         if (!won) return []
         const s = get()
         const first = !totalsOf(s).unlocked.torneo
@@ -616,6 +632,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, markWeekly: _w, markThemed: _th, claimOwed: _c, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, setShowcase: _sc, markXmas: _m, markWeekly: _w, markThemed: _th, claimOwed: _c, ...rest }) => rest },
   ),
 )
