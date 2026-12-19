@@ -23,6 +23,7 @@ export interface Profile {
   won: Record<GameId, number>
   h2h?: Record<string, { name: string; w: number; l: number }>
   [weekKey: `w_${string}`]: number
+  [monthKey: `m_${string}`]: number
 }
 
 export const START_ELO = 1000
@@ -37,6 +38,11 @@ export function weekKey(d = new Date()) {
   const week = Math.ceil(((t.getTime() - Date.UTC(y, 0, 1)) / 86400000 + 1) / 7)
   return `${y}W${String(week).padStart(2, '0')}`
 }
+
+/** Chiave del mese: es. 2026M12 */
+export const monthKey = (d = new Date()) => `${d.getFullYear()}M${String(d.getMonth() + 1).padStart(2, '0')}`
+/** la settimana appena finita */
+export const lastWeekKey = (d = new Date()) => weekKey(new Date(d.getTime() - 7 * 86400000))
 
 export async function getProfile(uid: string): Promise<Profile | null> {
   const s = await getDoc(doc(getFs(), 'users', uid))
@@ -83,6 +89,7 @@ export async function recordOnlineResult(game: GameId, opponents: { uid: string;
       played: { ...me.played, [game]: me.played[game] + 1 },
       won: { ...me.won, [game]: me.won[game] + (score === 1 ? 1 : 0) },
       [`w_${weekKey()}`]: increment(score === 1 ? 1 : 0),
+      [`m_${monthKey()}`]: increment(score === 1 ? 1 : 0),
       h2h,
       updatedAt: Date.now(),
     },
@@ -96,8 +103,7 @@ export async function topByElo(game: GameId, n = 50) {
   return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
 }
 
-export async function topThisWeek(n = 50) {
-  const key = `w_${weekKey()}`
+export async function topThisWeek(n = 50, key = `w_${weekKey()}`) {
   const q = query(collection(getFs(), 'users'), orderBy(key, 'desc'), limit(n))
   return (await getDocs(q)).docs.map((d) => ({ ...normalize(d.id, d.data()), wins: (d.data()[key] as number) ?? 0 }))
 }
