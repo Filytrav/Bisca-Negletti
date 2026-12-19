@@ -7,7 +7,7 @@ describe('partita guidata', () => {
   it('è una Briscola contro il bot facile con la guida accesa', () => {
     const cfg = guidedMatch()
     expect(cfg.game).toBe('briscola')
-    expect(cfg.opts.guida).toBe(true)
+    expect(cfg.opts?.guida).toBe(true)
     expect(cfg.seats[1]).toMatchObject({ kind: 'bot', level: 'facile' })
   })
   it('dice cosa toccare in ogni momento', () => {
