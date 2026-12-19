@@ -10,7 +10,7 @@ import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleInt
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, SeatGrid } from './Seats'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
@@ -44,11 +44,6 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const [choose, setChoose] = useState<{ card: CardId; options: Take[] } | null>(null)
   useEffect(() => setChoose(null), [s.last])
 
-  // furti fatti da me in questa partita (medaglia Ladro di mazzi)
-  const steals = useRef(0)
-  useEffect(() => {
-    steals.current = 0
-  }, [cfg.seed])
   // effetti: presa, furto
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
@@ -56,7 +51,6 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     const L = s.last
     sfx(L.take.kind === 'none' ? 'card' : L.take.kind === 'steal' ? 'steal' : 'take')
     if (L.take.kind === 'steal' && L.stolen > 0) {
-      if (L.player === viewer) steals.current++
       setStamp(L.stolen >= 6 ? `RUBATI ${L.stolen + 1}!` : 'RUBATO!')
       vibrate([40, 30, 70])
       cheer(cfg.seats[L.player])
@@ -76,6 +70,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   }
 
   const names = cfg.seats.map((x, i) => (i === viewer && cfg.mode !== 'local' ? 'Tu' : x.name))
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -84,7 +79,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       teamNames: names,
       details: <p className="text-center text-muted">Punti = carte nel mazzetto</p>,
       summary: { game: 'rubamazzo' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
-      live: () => ({ flags: steals.current >= 3 ? ['ladro'] : [] }),
+      live: () => ({ flags: facts().steals >= 3 ? ['ladro'] : [] }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

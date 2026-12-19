@@ -11,7 +11,7 @@ import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Sta
 import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
 import { MiniFan, SeatGrid } from './Seats'
-import { useMatch, type MatchConfig } from './useMatch'
+import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
 const spring = { type: 'spring' as const, stiffness: 260, damping: 26 }
@@ -33,14 +33,12 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const [introHand, setIntroHand] = useState(0)
   const deal = useDealIntro(`${cfg.seed}-${introHand}`, m.hold)
   const handsSeen = useRef(0)
-  const gotReale = useRef(false)
   useEffect(() => {
     const done = s.hand
     if (!s.lastHand || done <= handsSeen.current) return
     handsSeen.current = done
     const lh = s.lastHand
     setReveal(lh)
-    if (lh.reale[viewer] && !lh.bust[viewer]) gotReale.current = true
     lh.delta.forEach((x, p) => (x > 0 ? cheer(cfg.seats[p]) : lh.bust[p] ? cheer(cfg.seats[p], 'bad') : null))
     const d = lh.delta[viewer]
     if (lh.reale.some((r, p) => r && !lh.bust[p])) clutch('SETTE E MEZZO REALE!', lh.reale[viewer] ? 'gold' : 'pink')
@@ -89,6 +87,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   }, [histLen])
 
   const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -101,6 +100,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
       },
+      live: () => ({ reale: facts().reale }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
@@ -207,7 +207,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       {reveal && <ChipFlow key={s.hand} r={reveal} />}
-      <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, reale: gotReale.current }, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

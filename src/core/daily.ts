@@ -73,3 +73,27 @@ export function setAttempt(a: DailyAttempt) {
 
 /** ordine della classifica: prima chi ha vinto, poi il punteggio */
 export const dailyRank = (a: { won: boolean; score: number }, b: { won: boolean; score: number }) => Number(b.won) - Number(a.won) || b.score - a.score
+
+/** il tentativo di oggi come lo vede l'account (vale su tutti i dispositivi) */
+export interface DailyTry {
+  date: string
+  /** dispositivo su cui è iniziato */
+  device?: string
+  started: boolean
+  done: boolean
+  won?: boolean
+  score?: number
+}
+
+/**
+ * Mette insieme il tentativo del dispositivo e quello dell'account.
+ * - finito sull'account: vale quel risultato, anche qui
+ * - iniziato su un altro dispositivo e non finito: qui non si gioca (elsewhere)
+ * - finito qui ma l'account non lo sa (salvataggio non riuscito): va ricaricato (push)
+ */
+export function reconcileAttempt(local: DailyAttempt | null, remote: DailyTry | null, myDevice: string, date = todayKey()): { attempt: DailyAttempt | null; elsewhere: boolean; push: boolean } {
+  if (remote && remote.date === date && remote.done) return { attempt: { date, done: true, won: !!remote.won, score: remote.score ?? 0 }, elsewhere: false, push: false }
+  if (local?.done) return { attempt: local, elsewhere: false, push: true }
+  if (remote && remote.date === date && remote.started && remote.device && remote.device !== myDevice) return { attempt: local, elsewhere: true, push: false }
+  return { attempt: local, elsewhere: false, push: false }
+}

@@ -16,6 +16,7 @@ import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezz
 import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
 import { saveReplay, useReplayRun } from '../core/replays'
+import { matchFacts } from '../core/matchFacts'
 
 export type SeatKind = 'human' | 'bot' | 'remote'
 export interface Seat {
@@ -320,4 +321,17 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   }, [engineOver])
 
   return { state, pending, busy, over, result, current, canAct, submit, isHumanHere, history, engine, hold }
+}
+
+/**
+ * Conteggi di tutta la partita (scope, furti, bluff...) rifatti dalle mosse:
+ * valgono per tutte le smazzate e anche per le partite riprese. Si leggono al momento del riepilogo.
+ */
+export function useFacts(cfg: MatchConfig, history: { player: number; move: unknown }[], viewer: number) {
+  const ref = useRef({ cfg, history, viewer })
+  ref.current = { cfg, history, viewer }
+  return useCallback(() => {
+    const { cfg: c, history: h, viewer: v } = ref.current
+    return matchFacts({ game: c.game, seed: c.seed, seats: c.seats.length, opts: c.opts, moves: h, viewer: v })
+  }, [])
 }

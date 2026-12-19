@@ -12,7 +12,7 @@ import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, PileSlot, SeatGrid } from './Seats'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
@@ -96,6 +96,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   }, [s.round, s.over, s.lastRound])
 
   const names = teamNames(cfg.seats, viewer)
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result || !s.lastRound) return null
     const bd = s.lastRound.breakdown
@@ -108,8 +109,10 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         game: 'scopa' as const,
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
-        scope: bd[myTeam].scope,
-        settebello: bd[myTeam].settebello,
+      },
+      live: () => {
+        const x = facts()
+        return { scope: x.scope, settebello: x.settebelli > 0, settebelli: x.settebelli }
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

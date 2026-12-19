@@ -119,6 +119,8 @@ export interface HistoryEntry {
   opp?: number
 }
 
+const settebelliOf = (m: { settebello?: boolean; settebelli?: number }) => m.settebelli ?? (m.settebello ? 1 : 0)
+
 export interface MatchSummary {
   game: GameId
   outcome: 'win' | 'lose' | 'draw'
@@ -129,6 +131,8 @@ export interface MatchSummary {
   opponentPoints?: number
   scope?: number
   settebello?: boolean
+  /** smazzate in cui ho preso il settebello (Scopa a più smazzate) */
+  settebelli?: number
   kingsMade?: number
   reale?: boolean
   bestRound?: number
@@ -470,7 +474,7 @@ export const useStats = create<StatsState>()(
         g.last = Date.now()
         const streak = win ? s.streak + 1 : 0
         const totalScope = s.totalScope + (m.scope ?? 0)
-        const totalSettebelli = s.totalSettebelli + (m.settebello ? 1 : 0)
+        const totalSettebelli = s.totalSettebelli + settebelliOf(m)
         const bestCapture = Math.max(s.bestCapture, m.powers ? 0 : (m.bestCapture ?? 0))
 
         // record personali (il meglio fatto in una partita)
@@ -506,7 +510,7 @@ export const useStats = create<StatsState>()(
         check('centoventi', m.game === 'briscola' && (m.briscolaPoints ?? 0) >= 90)
         check('scopa-1', (m.scope ?? 0) >= 1)
         check('scopa-3', (m.scope ?? 0) >= 3)
-        check('settebello', totalsOf(s).totalSettebelli + (m.settebello ? 1 : 0) >= 10)
+        check('settebello', totalsOf(s).totalSettebelli + settebelliOf(m) >= 10)
         check('presa-3', (m.bestCapture ?? 0) >= 3)
         check('dama-5', (m.kingsMade ?? 0) >= 5)
         check('streak-5', streak >= 5)

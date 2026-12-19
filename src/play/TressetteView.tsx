@@ -11,7 +11,7 @@ import { CardView } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
-import { useMatch, type MatchConfig } from './useMatch'
+import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
 const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26 }
@@ -87,6 +87,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   }, [s.tricksPlayed, s.round])
 
   const names = teamNames(cfg.seats, viewer)
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -98,8 +99,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         game: 'tressette' as const,
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
-        bestRound: s.lastRound?.points[myTeam],
       },
+      live: () => ({ bestRound: facts().bestRound }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
@@ -107,10 +108,6 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (m.result) onOver?.(m.result, myTeam)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
-
-  // obiettivo "smazzata perfetta" anche nelle smazzate intermedie
-  const bestRound = useRef(0)
-  if (s.lastRound) bestRound.current = Math.max(bestRound.current, s.lastRound.points[myTeam])
 
   const canPlay = m.canAct && m.current === viewer && !handoff.needCover && !hiding
   const legal = canPlay ? new Set(tressette.legalMoves(s)) : new Set<CardId>()
@@ -254,7 +251,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, summary: { ...endInfo.summary, bestRound: bestRound.current }, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }

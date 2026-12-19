@@ -10,7 +10,7 @@ import { Button } from '../ui/Button'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 import { PowerBar, type PowerDef } from './PowerBar'
 
 const pct = (i: number) => ({ left: `${(i % N) * 10}%`, top: `${Math.floor(i / N) * 10}%`, width: '10%', height: '10%' })
@@ -343,17 +343,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   /** caselle evidenziate dal potere sotto il dito */
   const preview = hover === null || !power ? [] : power === 'bomb' ? crossCells(hover) : power === 'radar' ? scanCells(hover) : power === 'torpedo' ? Array.from({ length: N }, (_, k) => Math.floor(hover / N) * N + k) : []
 
-  // nave affondata con la mia bomba (sfida di Natale "Pacco bomba")
-  const bombSunk = useRef(false)
-  useEffect(() => {
-    bombSunk.current = false
-  }, [cfg.seed])
-  useEffect(() => {
-    const l = s.last
-    if (l?.by === viewer && l.power === 'bomb' && (l.shots ?? [l.shot]).some((x) => x.sunk !== null)) bombSunk.current = true
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [s.last])
 
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -362,7 +353,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       teamNames: [0, 1].map((p) => (p === viewer && !local ? 'Tu' : cfg.seats[p].name)),
       details: <p className="text-center text-muted">Punti = pezzi di nave nemica colpiti (su {FLEET.reduce((a, b) => a + b, 0)})</p>,
       summary: { game: 'navale' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
-      live: () => ({ flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : []), ...(bombSunk.current ? ['affonda-bomba'] : [])] }),
+      live: () => ({ flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : []), ...(facts().bombSunk ? ['affonda-bomba'] : [])] }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

@@ -8,7 +8,7 @@ import { CardView } from '../ui/CardView'
 import { SEAT_COLORS } from '../ui/Dice'
 import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner } from './common'
 import type { GameViewProps } from './GameView'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 
 /** colonne della griglia: più larga sul PC, più stretta sul telefono */
 function columns(total: number, wide: boolean) {
@@ -45,10 +45,8 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const [stamp, setStamp] = useState<{ text: string; color: 'gold' | 'pink' | 'blue' } | null>(null)
   // coppie di fila nello stesso turno (per la medaglia Filotto)
   const run = useRef(0)
-  const bestRun = useRef(0)
   useEffect(() => {
     run.current = 0
-    bestRun.current = 0
     setPeek([])
     setStamp(null)
   }, [cfg.seed])
@@ -67,7 +65,6 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         cheer(cfg.seats[L.by])
         if (L.by === viewer) {
           run.current++
-          bestRun.current = Math.max(bestRun.current, run.current)
         }
         if (run.current >= 3 && L.by === viewer) setStamp({ text: `${run.current} DI FILA!`, color: 'gold' })
         else setStamp({ text: 'COPPIA!', color: 'gold' })
@@ -84,10 +81,11 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   const pairs = total / 2
   const names = cfg.seats.map((x, i) => (i === viewer && cfg.mode !== 'local' ? 'Tu' : x.name))
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const mine = s.scores[viewer]
-    const flags = () => [...(bestRun.current >= 3 ? ['tre-di-fila'] : []), ...(bestRun.current >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : [])]
+    const flags = (best = facts().bestRun) => [...(best >= 3 ? ['tre-di-fila'] : []), ...(best >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : [])]
     return {
       result: m.result,
       viewerTeam: viewer,

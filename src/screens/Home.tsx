@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BOTS, BRAND, GAME_NAMES } from '../core/brand'
-import { clearAttempt, dailyChallenge, dailyRank, getAttempt, setAttempt } from '../core/daily'
+import { clearAttempt, dailyChallenge, dailyRank, getAttempt, reconcileAttempt, setAttempt } from '../core/daily'
 import { firebaseEnabled } from '../online/config'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
@@ -940,6 +940,7 @@ function DailyBanner() {
         const a = { date: ch.date, done: true, won: false, score: 0 }
         setAttempt(a)
         setAtt(a)
+        if (firebaseEnabled) import('../online/profiles').then(({ saveDaily }) => saveDaily(ch.date, ch.game, 0, false)).catch(() => {})
       } else {
         clearAttempt()
         setAtt(null)
@@ -947,7 +948,29 @@ function DailyBanner() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const start = () =>
+  // il tentativo sull'account: se è già finito o iniziato su un altro dispositivo qui non si rigioca
+  const [elsewhere, setElsewhere] = useState(false)
+  const checkAccount = async () => {
+    if (!firebaseEnabled) return { elsewhere: false, attempt: getAttempt(ch.date) }
+    const [{ getDailyTry, saveDaily }, { deviceId }] = await Promise.all([import('../online/profiles'), import('../online/sync')])
+    const remote = await Promise.race([getDailyTry(ch.date), new Promise<null>((ok) => setTimeout(() => ok(null), 4000))])
+    const r = reconcileAttempt(getAttempt(ch.date), remote, deviceId(), ch.date)
+    if (r.attempt && r.attempt.done) setAttempt(r.attempt)
+    if (r.push && r.attempt) saveDaily(ch.date, ch.game, r.attempt.score ?? 0, !!r.attempt.won).catch(() => {})
+    setAtt(r.attempt)
+    setElsewhere(r.elsewhere)
+    return r
+  }
+  useEffect(() => {
+    checkAccount().catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const start = async () => {
+    const r = await checkAccount().catch(() => null)
+    if (r && (r.elsewhere || r.attempt?.done)) return
+    go()
+  }
+  const go = () =>
     navigate('/partita', {
       state: {
         game: ch.game,
@@ -980,11 +1003,13 @@ function DailyBanner() {
                 ? `${attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
                 : inProgress
                   ? 'In corso: finiscila per entrare in classifica'
+                  : elsewhere
+                    ? 'Iniziata su un altro dispositivo: finiscila lì'
                   : 'Stesse carte per tutti, un solo tentativo'}
             </p>
           </div>
           <div className="flex shrink-0 flex-col gap-1.5">
-            {!attempt?.done && (
+            {!attempt?.done && !(elsewhere && !inProgress) && (
               <Button size="sm" icon={<Play size={14} />} onClick={inProgress ? resume : start}>
                 {inProgress ? 'Continua' : 'Gioca'}
               </Button>

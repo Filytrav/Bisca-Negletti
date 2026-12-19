@@ -11,7 +11,7 @@ import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, 
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 import { useUiScale } from '../ui/uiScale'
 
 export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -31,14 +31,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const calls = s.round + (s.over && s.last ? 1 : 0)
   const seen = useRef(calls)
   const [reveal, setReveal] = useState<DadiReveal | null>(null)
-  const caught = useRef(0)
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
   const [rolling, setRolling] = useState(true)
   useEffect(() => {
     if (calls <= seen.current || !s.last) return
     seen.current = calls
     const r = s.last
-    if (r.caller === viewer && r.loser === r.bid.by) caught.current++
     setReveal(r)
     // ultimo dado in gioco: sfida decisiva
     if (r.dice.filter((d) => d.length > 0).length <= 2 && r.dice.some((d) => d.length === 1)) clutch('SFIDA DECISIVA', 'pink')
@@ -77,7 +75,6 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   }, [rolling])
   useEffect(() => {
     seen.current = 0
-    caught.current = 0
     setReveal(null)
     setRolling(true)
   }, [cfg.seed])
@@ -113,6 +110,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const valid = validRaise(s.bid, q, v, total)
 
   const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const order = [...s.out].reverse()
@@ -126,8 +124,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           {order.length ? ` · poi ${order.map((p) => names[p]).join(', ')}` : ''}
         </p>
       ),
-      summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : [])], caught: caught.current, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
-      live: () => ({ caught: caught.current }),
+      summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : [])], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      live: () => ({ caught: facts().caught }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

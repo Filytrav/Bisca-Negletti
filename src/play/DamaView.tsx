@@ -9,7 +9,7 @@ import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, 
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { replayClock, serverNow } from '../online/clock'
-import { useMatch } from './useMatch'
+import { useFacts, useMatch } from './useMatch'
 import { PowerBar } from './PowerBar'
 
 interface Piece {
@@ -225,8 +225,6 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const [stamp, setStamp] = useState<string | null>(null)
   const [sparks, setSparks] = useState<{ key: number; sq: number; color: string }[]>([])
   const [crownDrop, setCrownDrop] = useState<{ key: number; sq: number } | null>(null)
-  const kingsMade = useRef(0)
-  const bestCapture = useRef(0)
   useEffect(() => {
     if (!s.lastMove || !s.moveCount) return
     const mv = s.lastMove
@@ -255,11 +253,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         vibrate([30, 30, 60])
       }, mv.path.length * 300 * f))
     }
-    if (moverSeat === viewer) bestCapture.current = Math.max(bestCapture.current, mv.captures.length)
     const end = mv.path[mv.path.length - 1]
     const promoted = Math.abs(s.board[end]) === 2 && rc(end)[0] === (moverWhite ? 0 : 7) && !wasKing.current.has(mv.path[0])
     if (promoted) {
-      if (moverSeat === viewer) kingsMade.current++
       timers.push(window.setTimeout(() => {
         sfx('king')
         setCrownDrop({ key: Math.random(), sq: end })
@@ -285,14 +281,11 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   useEffect(() => {
     wasKing.current = new Set(s.board.flatMap((v, i) => (Math.abs(v) === 2 ? [i] : [])))
   })
-  useEffect(() => {
-    kingsMade.current = 0
-    bestCapture.current = 0
-  }, [cfg.seed])
 
   const white = s.board.filter((v) => v > 0).length
   const black = s.board.filter((v) => v < 0).length
   const names = teamNames(cfg.seats, viewer)
+  const facts = useFacts(cfg, m.history, viewer)
   const result = flag !== null ? { teamScores: [white, black], winners: [1 - flag] } : m.result
   const endInfo = useMemo(() => {
     if (!result) return null
@@ -309,7 +302,10 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
       },
-      live: () => ({ kingsMade: kingsMade.current, bestCapture: bestCapture.current }),
+      live: () => {
+        const x = facts()
+        return { kingsMade: x.kingsMade, bestCapture: x.bestCapture }
+      },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result, flag])

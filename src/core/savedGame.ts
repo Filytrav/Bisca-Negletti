@@ -34,7 +34,13 @@ export function saveGame(g: Omit<SavedGame, 't'>) {
     const daily = g.cfg.opts?.daily
     if (daily) {
       const a = JSON.parse(localStorage.getItem('bisca-negletti:sfida') ?? 'null')
-      if (a && a.date === daily && !a.done && !a.started) localStorage.setItem('bisca-negletti:sfida', JSON.stringify({ ...a, started: true }))
+      if (a && a.date === daily && !a.done && !a.started) {
+        localStorage.setItem('bisca-negletti:sfida', JSON.stringify({ ...a, started: true }))
+        // e lo sa anche l'account: da un altro dispositivo non si rigioca
+        Promise.all([import('../online/profiles'), import('../online/sync')])
+          .then(([p, s]) => p.markDailyStarted(String(daily), s.deviceId()))
+          .catch(() => {})
+      }
     }
   } catch {
     /* spazio pieno o modalità privata: pazienza */

@@ -1,5 +1,6 @@
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, setDoc, where, increment, type DocumentData } from 'firebase/firestore'
+import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, where, increment, type DocumentData } from 'firebase/firestore'
 import type { GameId } from '../core/engine'
+import type { DailyTry } from '../core/daily'
 import { mergeSnapshots, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { myAvatarId, useSettings } from '../core/settings'
@@ -131,11 +132,43 @@ export interface DailyEntry {
   won: boolean
 }
 
-/** risultato della sfida di oggi nel proprio profilo (un campo solo: si sovrascrive ogni giorno) */
-export async function saveDaily(date: string, game: GameId, score: number, won: boolean) {
+/**
+ * Sfida del giorno sull'account: users/<uid>.dailyTry dice se il tentativo di oggi è già iniziato
+ * (e su quale dispositivo) o finito, così da un secondo dispositivo non si rigioca con le stesse carte.
+ * users/<uid>.daily è il risultato in classifica e si scrive una volta sola al giorno.
+ */
+export async function getDailyTry(date: string): Promise<DailyTry | null> {
+  const u = await ensureUser()
+  const snap = await getDoc(doc(getFs(), 'users', u.uid))
+  if (!snap.exists()) return null
+  const x = snap.data()
+  const done = x.daily?.date === date ? { done: true, won: !!x.daily.won, score: Number(x.daily.score ?? 0) } : null
+  if (done) return { date, device: x.dailyTry?.device, started: true, ...done }
+  return x.dailyTry?.date === date ? { date, device: x.dailyTry.device, started: true, done: false } : null
+}
+
+/** prima mossa della sfida: il tentativo è iniziato su questo dispositivo */
+export async function markDailyStarted(date: string, device: string) {
+  const u = await ensureUser()
+  const ref = doc(getFs(), 'users', u.uid)
+  await runTransaction(getFs(), async (t) => {
+    const x = (await t.get(ref)).data()
+    if (x?.dailyTry?.date === date || x?.daily?.date === date) return // già iniziato (qui o altrove)
+    t.set(ref, { dailyTry: { date, device, at: Date.now() } }, { merge: true })
+  })
+}
+
+/** risultato della sfida di oggi: se l'account ne ha già uno per oggi non si sovrascrive (false) */
+export async function saveDaily(date: string, game: GameId, score: number, won: boolean): Promise<boolean> {
   const u = await ensureUser()
   const se = useSettings.getState()
-  await setDoc(doc(getFs(), 'users', u.uid), { name: se.nickname || 'Negletto', avatar: myAvatarId(), daily: { date, game, score, won, at: Date.now() } }, { merge: true })
+  const ref = doc(getFs(), 'users', u.uid)
+  return runTransaction(getFs(), async (t) => {
+    const x = (await t.get(ref)).data()
+    if (x?.daily?.date === date) return false
+    t.set(ref, { name: se.nickname || 'Negletto', avatar: myAvatarId(), daily: { date, game, score, won, at: Date.now() } }, { merge: true })
+    return true
+  })
 }
 
 export async function dailyBoard(date: string): Promise<DailyEntry[]> {
