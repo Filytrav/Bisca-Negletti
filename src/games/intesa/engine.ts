@@ -1,5 +1,7 @@
 import type { Engine, GameResult } from '../../core/engine'
 import { createRng, shuffle } from '../../core/rng'
+import { normalizza, radice, rispostaGiusta } from './forme'
+import { PAROLE_BOT } from './indizi'
 import { PAROLE, type Difficolta } from './parole'
 
 /**
@@ -10,6 +12,11 @@ import { PAROLE, type Difficolta } from './parole'
  */
 export const MANCHE_MS = 60_000
 export const SPAREGGIO_MS = 15_000
+/** modalità scritta: manche più lunga, spareggio più lungo, 10 s per indizio e per rispondere */
+export const SCRITTA_MS = 90_000
+export const SPAREGGIO_SCRITTA_MS = 20_000
+export const INDIZIO_MS = 10_000
+export const RISPOSTA_MS = 10_000
 export const VIA_MS = 3000
 export const PASSO_MS = 2000
 export const GIUDIZIO_MS = 5000
@@ -31,6 +38,12 @@ export type IntesaMove =
   | { t: 'irregolare'; at: number }
   /** tempo scaduto: chiude la manche */
   | { t: 'tempo'; at: number }
+  /** scritta e Allenamento: la risposta scritta, la controlla il gioco */
+  | { t: 'risposta'; w: string; at: number }
+  /** scritta: un indizio di una parola sola, del suggeritore di turno */
+  | { t: 'indizio'; w: string; by: number; at: number }
+  /** scritta: il suggeritore di turno non ha scritto in tempo, tocca all'altro */
+  | { t: 'salta'; at: number }
 
 export type Esito = 'giusta' | 'sbagliata' | 'passo' | 'irregolare'
 
@@ -50,6 +63,14 @@ export interface IntesaState {
   seed: number
   raddoppio: boolean
   durMs: number
+  spMs: number
+  scritta: boolean
+  manchePerSquadra: number
+  /** scritta: indizi dati per la parola in corso e di chi è il turno */
+  clues: { by: number; w: string }[]
+  clueTurn: number
+  /** ora da cui conta il turno dell'indizio */
+  clueFrom: number
   teams: number[][]
   coop: boolean
   words: string[]
@@ -81,14 +102,15 @@ export function teamsFor(n: number): number[][] {
 /** chi indovina nella k-esima manche di una squadra: si gira, così indovinano tutti */
 const guesserOf = (team: number[], k: number) => team[k % team.length]
 
-export function wordsFor(seed: number, diff?: string): string[] {
+export function wordsFor(seed: number, diff?: string, bot = false): string[] {
+  if (bot) return shuffle([...PAROLE_BOT], createRng(seed ^ 0x1a7e5a))
   const pool = PAROLE.filter((p) => !diff || diff === 'tutte' || p.diff === (diff as Difficolta)).map((p) => p.parola)
   return shuffle(pool, createRng(seed ^ 0x1a7e5a))
 }
 
 /** tempo rimasto nella manche all'ora `now` */
 export function timeLeft(s: IntesaState, now: number) {
-  const dur = current(s)?.spareggio ? SPAREGGIO_MS : s.durMs
+  const dur = current(s)?.spareggio ? s.spMs : s.durMs
   if (s.phase === 'pronti' || s.phase === 'fine') return dur
   const running = s.phase === 'gioco' || s.phase === 'via' ? Math.max(0, now - s.runFrom) : 0
   return Math.max(0, dur - s.usedMs - running)
@@ -104,7 +126,28 @@ export function roleOf(s: IntesaState, seat: number): 'indovino' | 'suggeritore'
   return s.teams[m.team].includes(seat) ? 'suggeritore' : 'avversario'
 }
 
+/** scritta: i suggeritori della manche in corso, nell'ordine dei turni */
+export const suggeritori = (s: IntesaState) => {
+  const m = current(s)
+  return m ? s.teams[m.team].filter((p) => p !== m.guesser) : []
+}
+/** scritta: chi deve scrivere l'indizio adesso */
+export const diTurno = (s: IntesaState) => {
+  const sg = suggeritori(s)
+  return sg.length ? sg[s.clueTurn % sg.length] : -1
+}
+/** un indizio è valido se è una parola sola e non ha la radice della parola segreta */
+export function indizioValido(parola: string, w: string) {
+  const x = normalizza(w)
+  if (!x || x.includes(' ')) return false
+  const r = radice(parola)
+  const p = normalizza(parola)
+  return !x.startsWith(r) && !(p.length >= 3 && x.includes(p))
+}
+
 function nextWord(s: IntesaState) {
+  s.clues = []
+  s.clueFrom = Math.max(s.runFrom, s.clueFrom)
   s.word = s.words[s.next % s.words.length]
   s.wordStart = s.usedMs
   s.next++
@@ -112,7 +155,7 @@ function nextWord(s: IntesaState) {
 
 function plan(s: IntesaState): Manche | null {
   const played = s.manches.filter((m) => !m.spareggio)
-  const total = s.teams.length * MANCHE_PER_SQUADRA
+  const total = s.teams.length * s.manchePerSquadra
   if (played.length < total) {
     const team = played.length % s.teams.length
     const k = Math.floor(played.length / s.teams.length)
@@ -167,10 +210,16 @@ export const intesa: Engine<IntesaState, IntesaMove> = {
       n: numPlayers,
       seed,
       raddoppio: opts?.raddoppio !== false,
-      durMs: Number(opts?.durata) > 0 ? Number(opts?.durata) * 1000 : MANCHE_MS,
+      durMs: Number(opts?.durata) > 0 ? Number(opts?.durata) * 1000 : opts?.scritta ? SCRITTA_MS : MANCHE_MS,
+      spMs: opts?.scritta ? SPAREGGIO_SCRITTA_MS : SPAREGGIO_MS,
+      scritta: !!opts?.scritta,
+      manchePerSquadra: Number(opts?.manche) > 0 ? Number(opts?.manche) : MANCHE_PER_SQUADRA,
+      clues: [],
+      clueTurn: 0,
+      clueFrom: 0,
       teams,
       coop: teams.length === 1,
-      words: wordsFor(seed, opts?.diff as string | undefined),
+      words: wordsFor(seed, opts?.diff as string | undefined, opts?.bot === true),
       next: 0,
       manches: [],
       phase: 'pronti',
@@ -195,7 +244,7 @@ export const intesa: Engine<IntesaState, IntesaMove> = {
     return []
   },
   apply(prev, m) {
-    const s: IntesaState = { ...prev, manches: prev.manches.map((x) => ({ ...x, parole: [...x.parole] })), scores: [...prev.scores], doubles: [...prev.doubles], moveCount: prev.moveCount + 1 }
+    const s: IntesaState = { ...prev, clues: [...prev.clues], manches: prev.manches.map((x) => ({ ...x, parole: [...x.parole] })), scores: [...prev.scores], doubles: [...prev.doubles], moveCount: prev.moveCount + 1 }
     const man = current(s)
     // a tempo scaduto la manche si chiude prima di guardare la mossa (che non conta)
     if ((s.phase === 'gioco' || s.phase === 'via') && timeLeft(s, m.at) <= 0) {
@@ -211,6 +260,8 @@ export const intesa: Engine<IntesaState, IntesaMove> = {
         s.manches.push(p)
         s.phase = 'gioco'
         s.runFrom = m.at + VIA_MS
+        s.clueFrom = s.runFrom
+        s.clueTurn = 0
         s.usedMs = 0
         s.passes = PASSI
         nextWord(s)
@@ -222,14 +273,17 @@ export const intesa: Engine<IntesaState, IntesaMove> = {
         s.phase = 'prenotato'
         s.bookedAt = m.at
         return s
-      case 'esito': {
+      case 'esito':
+      case 'risposta': {
         if (s.phase !== 'prenotato') return s
-        score(s, m.ok ? 'giusta' : 'sbagliata')
+        const ok = m.t === 'esito' ? m.ok : rispostaGiusta(s.word ?? '', m.w)
+        score(s, ok ? 'giusta' : 'sbagliata')
         if (man?.spareggio) {
-          if (m.ok) man.ms = s.usedMs
+          if (ok) man.ms = s.usedMs
           endManche(s)
           return s
         }
+        s.clueFrom = m.at
         s.phase = 'gioco'
         s.bookedAt = null
         s.runFrom = m.at
@@ -242,7 +296,19 @@ export const intesa: Engine<IntesaState, IntesaMove> = {
         s.passes--
         score(s, 'passo')
         s.runFrom = m.at + PASSO_MS
+        s.clueFrom = s.runFrom
         nextWord(s)
+        return s
+      case 'indizio':
+        if (!s.scritta || s.phase !== 'gioco' || m.at < s.runFrom || m.by !== diTurno(s) || !indizioValido(s.word ?? '', m.w)) return s
+        s.clues.push({ by: m.by, w: m.w.trim() })
+        s.clueTurn++
+        s.clueFrom = m.at
+        return s
+      case 'salta':
+        if (!s.scritta || s.phase !== 'gioco' || m.at - Math.max(s.clueFrom, s.runFrom) < INDIZIO_MS) return s
+        s.clueTurn++
+        s.clueFrom = m.at
         return s
       case 'irregolare':
         if ((s.phase !== 'gioco' && s.phase !== 'prenotato') || s.coop) return s

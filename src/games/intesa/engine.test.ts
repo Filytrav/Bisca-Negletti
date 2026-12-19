@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { intesa, teamsFor, timeLeft, VIA_MS, type IntesaMove, type IntesaState } from './engine'
+import { indiziDi } from './indizi'
+import { indizioValido, intesa, teamsFor, timeLeft, VIA_MS, type IntesaMove, type IntesaState } from './engine'
 import { rispostaGiusta } from './forme'
 
 const play = (s: IntesaState, ms: IntesaMove[]) => ms.reduce((st, m) => intesa.apply(st, m), s)
@@ -51,5 +52,33 @@ describe('Intesa dei Negletti', () => {
 
   it('risposte con forme diverse', () => {
     expect(rispostaGiusta('gatto', 'i Gatti')).toBe(true)
+  })
+})
+
+describe('Intesa scritta e Allenamento', () => {
+  it('indizi a turno, radice bloccata, risposta controllata dal gioco', () => {
+    let s = intesa.create(5, 6, { scritta: true })
+    expect(s.durMs).toBe(90_000)
+    s = play(s, [{ t: 'via', at: 0 }])
+    const w = s.word!
+    const sugg = s.teams[0].filter((p) => p !== s.manches[0].guesser)
+    expect(indizioValido(w, w)).toBe(false)
+    expect(indizioValido('caffè', 'caffettiera')).toBe(false)
+    expect(indizioValido('caffè', 'tazzina')).toBe(true)
+    s = play(s, [{ t: 'indizio', w: 'tazzina', by: sugg[0], at: 4000 }])
+    expect(s.clues).toHaveLength(1)
+    // non è il suo turno: non vale
+    s = play(s, [{ t: 'indizio', w: 'nero', by: sugg[0], at: 5000 }])
+    expect(s.clues).toHaveLength(1)
+    s = play(s, [{ t: 'prenoto', at: 6000 }, { t: 'risposta', w: `il ${w.toUpperCase()}`, at: 7000 }])
+    expect(s.scores[0]).toBe(1)
+    expect(s.clues).toHaveLength(0)
+  })
+
+  it('Allenamento: una manche sola, parole con le frasi dei bot', () => {
+    const s = intesa.create(9, 3, { bot: true, manche: 1 })
+    expect(s.words.every((w) => indiziDi(w).length > 0)).toBe(true)
+    const end = play(s, [{ t: 'via', at: 0 }, { t: 'tempo', at: 70_000 }])
+    expect(intesa.isOver(end)).toBe(true)
   })
 })

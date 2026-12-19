@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 85, date: '19/12/2026', items: ['Intesa: arriva l’Allenamento, da solo per 60 secondi con due bot che ti danno gli indizi.', 'Intesa scritta online: indizi e risposte si scrivono, il gioco blocca i pezzi della parola segreta.', 'Da domani ogni tanto la Sfida del giorno è un Allenamento di Intesa, con le stesse parole per tutti.'] },
   { v: 84, date: '19/12/2026', items: ['Nuovo gioco: Intesa dei Negletti, da 2 a 6. Uno indovina, gli altri suggeriscono una parola a testa.', 'Si gioca Sul tavolo (un telefono solo) o In voce (ognuno col suo telefono). Medaglie Telepatia e Intesa vincente.'] },
   { v: 83, date: '19/12/2026', items: ['Online, se cade la rete il gioco si ricollega da solo e te lo dice in alto, senza ricaricare la pagina.', 'Se un bot ha preso il tuo posto mentre eri via, quando torni nella stanza te lo ridà.'] },
   { v: 81, date: '19/12/2026', items: ['La spiegazione della prima partita coi poteri ferma il gioco finché non la chiudi: i bot aspettano.', 'Se il gioco si rompe, l’errore arriva a Filippo da solo.'] },

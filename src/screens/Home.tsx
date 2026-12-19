@@ -992,10 +992,13 @@ function DailyBanner() {
         mySeat: 0,
         seed: ch.seed,
         opts: ch.opts,
-        seats: [
-          { name: nickname || 'Tu', kind: 'human', avatar },
-          { name: BOTS.difficile.name, kind: 'bot', level: 'difficile', avatar: 'bot-difficile' },
-        ],
+        seats:
+          ch.game === 'intesa'
+            ? [{ name: nickname || 'Tu', kind: 'human', avatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot', level: 'medio', avatar: 'bot-medio' }))]
+            : [
+                { name: nickname || 'Tu', kind: 'human', avatar },
+                { name: BOTS.difficile.name, kind: 'bot', level: 'difficile', avatar: 'bot-difficile' },
+              ],
       },
     })
   const resume = () => saved && navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })
@@ -1011,10 +1014,10 @@ function DailyBanner() {
           </motion.div>
           <div className="min-w-0 flex-1">
             <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>
-            <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} contro il Professore</p>
+            <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} {ch.game === 'intesa' ? '· 60 secondi' : 'contro il Professore'}</p>
             <p className="line-clamp-2 text-xs text-muted">
               {attempt?.done
-                ? `${attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
+                ? `${ch.game === 'intesa' ? 'Fatta' : attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
                 : inProgress
                   ? 'In corso: finiscila per entrare in classifica'
                   : elsewhere

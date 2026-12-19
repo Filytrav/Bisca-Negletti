@@ -936,6 +936,8 @@ function IntesaRules() {
           'Raddoppio: 2 a partita per squadra, la parola dopo vale doppio (anche in negativo).',
           'Indizio irregolare (la parola stessa, un pezzo di lei, gesti): gli avversari premono Irregolare e la squadra perde 1 punto.',
           'Tre manche per squadra, a turno indovinano tutti. In parità c’è lo spareggio: una parola, 15 secondi, vince chi la prende prima.',
+          'Scritta (online, senza chiamata): i suggeritori scrivono un indizio a testa, a turno, entro 10 secondi; il gioco blocca la parola segreta e i suoi pezzi. L’indovino scrive la risposta: quando inizia a scrivere il tempo si ferma e ha 10 secondi. Manche da 90 secondi, spareggio da 20.',
+          'Allenamento: da solo, 60 secondi. Due bot ti danno gli indizi una parola alla volta e tu scrivi la risposta. Ogni tanto è la Sfida del giorno, con le stesse parole per tutti.',
         ]}
       />
     </Section>

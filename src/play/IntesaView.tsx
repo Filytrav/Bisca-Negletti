@@ -3,7 +3,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { teamOfIn } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
-import { current, GIUDIZIO_MS, intesa, MANCHE_PER_SQUADRA, roleOf, timeLeft, type IntesaMove, type IntesaState } from '../games/intesa/engine'
+import { indiziDi } from '../games/intesa/indizi'
+import { setAttempt } from '../core/daily'
+import { current, diTurno, GIUDIZIO_MS, INDIZIO_MS, indizioValido, intesa, RISPOSTA_MS, roleOf, timeLeft, type IntesaMove, type IntesaState } from '../games/intesa/engine'
 import { serverNow } from '../online/clock'
 import { Avatar } from '../ui/Avatar'
 import { EndModal, ScoreChip, Stamp, TopBar } from './common'
@@ -33,6 +35,8 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   const sent = useRef(-1)
   const push = (mv: Act) => {
     const full = { ...mv, at: Math.round(serverNow()) } as IntesaMove
+    const daily = cfg.opts?.daily as string | undefined
+    if (daily && mv.t === 'via' && !moves.length) setAttempt({ date: daily, done: false, started: true })
     if (!online) return setLocal((l) => [...l, JSON.stringify(full)])
     if (sent.current === moves.length || !cfg.roomCode) return
     sent.current = moves.length
@@ -43,14 +47,18 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   const man = current(s)
   const left = timeLeft(s, now)
   const counting = s.phase === 'gioco' && now < s.runFrom
-  const viewer = online ? (cfg.mySeat ?? 0) : null
+  const bot = cfg.mode === 'bot'
+  /** si scrive: risposta (Allenamento e scritta) e indizi (scritta) */
+  const typed = bot || s.scritta
+  const viewer = online || bot ? (cfg.mySeat ?? 0) : null
   const role = viewer === null ? 'tavolo' : roleOf(s, viewer)
   const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
 
   // tempo scaduto e giudizio non dato: ci pensa il telefono
   useEffect(() => {
     if (s.phase === 'gioco' && left <= 0) push({ t: 'tempo' })
-    else if (s.phase === 'prenotato' && s.bookedAt !== null && now - s.bookedAt >= GIUDIZIO_MS) push({ t: 'esito', ok: true })
+    else if (s.phase === 'prenotato' && s.bookedAt !== null && now - s.bookedAt >= (typed ? RISPOSTA_MS : GIUDIZIO_MS)) push({ t: 'esito', ok: !typed })
+    else if (s.scritta && s.phase === 'gioco' && now >= s.runFrom && now - Math.max(s.clueFrom, s.runFrom) >= INDIZIO_MS) push({ t: 'salta' })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [now, s.phase])
 
@@ -107,13 +115,18 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
       result,
       viewerTeam: myTeam,
       teamNames,
-      details: <Riepilogo s={s} names={names} />,
+      details: (
+        <>
+          {bot && <Record score={s.scores[0]} daily={!!cfg.opts?.daily} />}
+          <Riepilogo s={s} names={names} />
+        </>
+      ),
       summary: { game: 'intesa' as const, flags, online, myScore: s.scores[s.coop ? 0 : myTeam], oppScore: s.coop ? 0 : s.scores[1 - myTeam] },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [!!result])
 
-  const total = s.teams.length * MANCHE_PER_SQUADRA
+  const total = s.teams.length * s.manchePerSquadra
   const played = s.manches.filter((m) => !m.spareggio).length
   const next = s.phase === 'pronti' ? nextPlan(s) : null
   const turnTeam = man && s.phase !== 'pronti' ? man.team : next?.team
@@ -163,9 +176,9 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
               {viewer === null
                 ? `${cfg.seats[next.guesser].name}, non guardare lo schermo! Il telefono va a chi suggerisce: ${s.teams[next.team].filter((p) => p !== next.guesser).map((p) => cfg.seats[p].name).join(' e ')}.`
                 : viewer === next.guesser
-                  ? 'Tu indovini: ascolta gli indizi e premi Prenoto quando hai la risposta.'
+                  ? typed ? 'Tu indovini: leggi gli indizi e scrivi la risposta (quando inizi a scrivere il tempo si ferma, hai 10 secondi).' : 'Tu indovini: ascolta gli indizi e premi Prenoto quando hai la risposta.'
                   : isMyTeam(next.team)
-                    ? 'Tu suggerisci: una parola a testa, a turno.'
+                    ? typed ? 'Tu suggerisci: scrivi una parola a testa, a turno, entro 10 secondi.' : 'Tu suggerisci: una parola a testa, a turno.'
                     : 'Tocca agli altri: controlla che gli indizi siano regolari.'}
             </p>
             {s.manches.length > 0 && <p className="mt-2 text-xs text-muted">Ultima manche: {current(s)?.parole.filter((p) => p.esito === 'giusta').length ?? 0} parole indovinate.</p>}
@@ -199,19 +212,22 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
                   </motion.p>
                 ) : (
                   <motion.p key="nascosta" className="font-display text-2xl text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    Ascolta gli indizi…
+                    {typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}
                   </motion.p>
                 )}
               </AnimatePresence>
               {s.double && <span className="absolute right-3 top-2 rounded-full bg-neon-gold px-2 py-0.5 font-display text-xs text-night-950">×2</span>}
             </div>
+            {typed && !counting && s.phase !== 'pronti' && <Clues s={s} now={now} bot={bot} names={names} />}
             <p className="text-xs text-muted">
               {!man?.spareggio && `Passo: ${s.passes} · `}
               Indovinate: {man?.parole.filter((p) => p.esito === 'giusta').length ?? 0}
             </p>
 
             {/* comandi */}
-            {s.phase === 'prenotato' ? (
+            {typed ? (
+              <Typed s={s} role={role} viewer={viewer ?? 0} bot={bot} counting={counting} names={names} now={now} push={push} canDouble={canDouble} />
+            ) : s.phase === 'prenotato' ? (
               <Judge role={role} guesser={names[man!.guesser]} left={GIUDIZIO_MS - (now - (s.bookedAt ?? now))} onJudge={(ok) => push({ t: 'esito', ok })} />
             ) : (
               <div className="flex w-full max-w-md flex-col items-center gap-3">
@@ -296,5 +312,120 @@ function Riepilogo({ s, names }: { s: IntesaState; names: string[] }) {
         </p>
       ))}
     </div>
+  )
+}
+
+/** gli indizi della parola in corso: scritti dai suggeritori o detti dai bot, una parola ogni 2,5 secondi */
+function Clues({ s, now, bot, names }: { s: IntesaState; now: number; bot: boolean; names: string[] }) {
+  const list = bot ? botClues(s, now).map((w, i) => ({ by: 1 + (i % 2), w })) : s.clues
+  return (
+    <div className="flex min-h-9 w-full max-w-md flex-wrap justify-center gap-1.5">
+      <AnimatePresence>
+        {list.map((c, i) => (
+          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border px-3 py-1 text-sm', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
+            {c.w}
+          </motion.span>
+        ))}
+      </AnimatePresence>
+    </div>
+  )
+}
+
+export const BOT_CLUE_MS = 2500
+/** quante parole delle frasi dei bot si vedono: il tempo della parola in corso (fermo col Prenoto) diviso 2,5 s */
+export function botClues(s: IntesaState, now: number) {
+  const all = indiziDi(s.word ?? '')
+  const running = s.phase === 'gioco' && now > s.runFrom ? now - s.runFrom : 0
+  const spent = s.usedMs + running - s.wordStart
+  return all.slice(0, Math.min(all.length, Math.floor(spent / BOT_CLUE_MS) + 1))
+}
+
+type Push = (mv: Act) => void
+/** comandi di Allenamento e scritta: si scrivono risposta e indizi */
+function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: { s: IntesaState; role: string; viewer: number; bot: boolean; counting: boolean; names: string[]; now: number; push: Push; canDouble: boolean }) {
+  const [text, setText] = useState('')
+  const [bad, setBad] = useState(false)
+  const man = current(s)
+  const word = s.word ?? ''
+  useEffect(() => setText(''), [word])
+  if (!man) return null
+  const guesser = role === 'indovino'
+  const myClue = !guesser && diTurno(s) === viewer
+  const booked = s.phase === 'prenotato'
+  const send = () => {
+    const w = text.trim()
+    if (!w) return
+    if (guesser) {
+      if (!booked) push({ t: 'prenoto' })
+      push({ t: 'risposta', w })
+      setText('')
+    } else if (indizioValido(word, w)) {
+      push({ t: 'indizio', w, by: viewer })
+      setText('')
+    } else {
+      setBad(true)
+      setTimeout(() => setBad(false), 1500)
+    }
+  }
+  const turnLeft = Math.max(0, INDIZIO_MS - (now - Math.max(s.clueFrom, s.runFrom)))
+  return (
+    <div className="flex w-full max-w-md flex-col items-center gap-2">
+      {booked && <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-neon-gold" style={{ width: `${(Math.max(0, RISPOSTA_MS - (now - (s.bookedAt ?? now))) / RISPOSTA_MS) * 100}%` }} /></div>}
+      {(guesser || myClue) && !counting ? (
+        <form
+          className="flex w-full gap-2"
+          onSubmit={(e) => {
+            e.preventDefault()
+            send()
+          }}
+        >
+          <input
+            value={text}
+            autoFocus
+            enterKeyHint="send"
+            autoCapitalize="off"
+            autoComplete="off"
+            onChange={(e) => {
+              setText(e.target.value)
+              // l'indovino che inizia a scrivere prenota: il tempo si ferma, 10 secondi per rispondere
+              if (guesser && !booked && e.target.value.trim()) push({ t: 'prenoto' })
+            }}
+            placeholder={guesser ? 'Scrivi la risposta…' : 'Il tuo indizio (una parola)'}
+            aria-label={guesser ? 'Risposta' : 'Indizio'}
+            className={clsx('min-w-0 flex-1 rounded-2xl border bg-night-950/80 px-4 py-3 text-lg outline-none', bad ? 'border-neon-pink' : 'border-neon-blue/60 focus:border-neon-cyan')}
+          />
+          <button type="submit" className="neon-btn rounded-2xl px-4 font-display">
+            {guesser ? 'Rispondi' : 'Invia'}
+          </button>
+        </form>
+      ) : (
+        <p className="text-sm text-muted">{booked ? `${names[man.guesser]} sta scrivendo la risposta…` : counting ? '' : `Tocca a ${names[diTurno(s)] ?? '…'} scrivere l’indizio (${Math.ceil(turnLeft / 1000)} s)`}</p>
+      )}
+      {bad && <p className="text-xs text-neon-pink">Una parola sola, e senza pezzi della parola segreta.</p>}
+      {myClue && !counting && <p className="text-xs text-muted">Tocca a te: {Math.ceil(turnLeft / 1000)} secondi</p>}
+      {!booked && !man.spareggio && (bot ? guesser : !guesser && role === 'suggeritore') && (
+        <div className="flex w-full gap-2">
+          <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border border-neon-blue/60 py-3 font-display text-neon-cyan disabled:opacity-40">
+            Passo ({s.passes})
+          </button>
+          {canDouble && <DoubleBtn left={s.doubles[man.team]} onClick={() => push({ t: 'raddoppio' })} />}
+        </div>
+      )}
+    </div>
+  )
+}
+
+const RECORD_KEY = 'bisca-negletti:intesa-record'
+/** Allenamento: il record di parole indovinate su questo telefono */
+function Record({ score, daily }: { score: number; daily: boolean }) {
+  const [prev] = useState(() => Number(localStorage.getItem(RECORD_KEY) ?? 0) || 0)
+  useEffect(() => {
+    if (score > prev) localStorage.setItem(RECORD_KEY, String(score))
+  }, [score, prev])
+  return (
+    <p className="mb-2 text-center font-display text-lg">
+      {score} parole{daily ? ' nella Sfida del giorno' : ''} ·{' '}
+      {score > prev ? <span className="text-neon-gold">nuovo record!</span> : <span className="text-muted">record {prev}</span>}
+    </p>
   )
 }

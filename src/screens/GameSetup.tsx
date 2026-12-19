@@ -1,7 +1,7 @@
 import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { BookOpen, Bot, Globe, Smartphone } from 'lucide-react'
+import { BookOpen, Bot, Globe, Keyboard, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
@@ -16,7 +16,7 @@ import { POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
-type Mode = 'bot' | 'online' | 'local'
+type Mode = 'bot' | 'online' | 'local' | 'scritta'
 
 export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const { gameId } = useParams()
@@ -64,13 +64,15 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           : game === 'memory'
             ? { pairs }
           : game === 'intesa'
-            ? { diff, raddoppio }
+            ? mode === 'bot'
+              ? { bot: true, manche: 1, raddoppio: false }
+              : { diff, raddoppio, ...(mode === 'scritta' ? { scritta: true } : {}) }
           : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
   const opts = powers ? { ...baseOpts, poteri: true } : baseOpts
 
   const start = async () => {
     setError(null)
-    if (mode === 'online') {
+    if (mode === 'online' || mode === 'scritta') {
       setBusy(true)
       try {
         const { createRoom } = await import('../online/rooms')
@@ -84,7 +86,9 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
       return
     }
     const seats: Seat[] =
-      mode === 'bot'
+      game === 'intesa' && mode === 'bot'
+        ? [{ name: nickname, kind: 'human', avatar: myAvatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot' as const, level: 'medio' as const, avatar: 'bot-medio' }))]
+        : mode === 'bot'
         ? Array.from({ length: n }, (_, i) =>
             i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: n > 2 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` },
           )
@@ -97,7 +101,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = intesa ? [
     { id: 'local', icon: <Smartphone size={22} />, title: 'Sul tavolo', text: 'Un telefono solo in mezzo: lo passate a chi suggerisce.' },
     { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
-    { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: '', disabled: 'In arrivo: da solo contro il tempo.' },
+    { id: 'scritta', icon: <Keyboard size={22} />, title: 'Scritta', text: 'Online senza chiamata: indizi e risposte si scrivono.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: 'Da solo: due bot ti suggeriscono, tu scrivi. 60 secondi.' },
   ] : [
     { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
     { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
@@ -165,12 +170,12 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
             </Field>
           )}
           {game === 'chiamata' && <p className="text-sm text-muted">Si gioca in 5: chiamante e compagno segreto contro gli altri tre.</p>}
-          {multi && (
+          {multi && !(intesa && mode === 'bot') && (
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4 | 5 | 6)} />
             </Field>
           )}
-          {intesa && (
+          {intesa && mode !== 'bot' && (
             <>
               <Field label="Parole">
                 <Seg options={[['tutte', 'Tutte'], ['facile', 'Facili'], ['media', 'Medie'], ['difficile', 'Difficili']]} value={diff} onChange={setDiff} />
@@ -215,7 +220,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
               <Seg options={[[11, '11'], [21, '21']]} value={target} onChange={(v) => setTarget(v as number)} />
             </Field>
           )}
-          {mode === 'bot' && (
+          {mode === 'bot' && !intesa && (
             <Field label="Avversario">
               <div className="flex flex-wrap gap-2">
                 {(Object.keys(BOTS) as BotLevel[]).map((l) => (
@@ -240,9 +245,9 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
       </Panel>
       <StickySpacer />
-      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? `Contro ${BOTS[level].name}` : ''}</>}>
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${BOTS[level].name}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
-          {mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
+          {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
         </Button>
       </StickyBar>
     </Screen>

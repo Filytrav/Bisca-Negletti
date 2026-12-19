@@ -29,11 +29,16 @@ const ROTATION: { game: GameId; opts: Record<string, unknown>; scoreLabel: strin
   { game: 'tressette', opts: { target: 21 }, scoreLabel: 'punti' },
 ]
 
+/** dal 20/12/2026 entra anche l'Intesa (Allenamento da 60 secondi, stesse parole per tutti) */
+const ROTATION_2: typeof ROTATION = [...ROTATION, { game: 'intesa', opts: { bot: true, manche: 1, raddoppio: false }, scoreLabel: 'parole' }]
+const ROTATION_2_FROM = '2026-12-20'
+
 const hash = hashString
 
 export function dailyChallenge(date = todayKey()): DailyChallenge {
   const day = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86_400_000)
-  const r = ROTATION[((day % ROTATION.length) + ROTATION.length) % ROTATION.length]
+  const rot = date >= ROTATION_2_FROM ? ROTATION_2 : ROTATION
+  const r = rot[((day % rot.length) + rot.length) % rot.length]
   return { date, game: r.game, seed: hash(`negletti-${date}`), opts: { ...r.opts, bestOf: 1, first: 0, daily: date }, scoreLabel: r.scoreLabel }
 }
 
