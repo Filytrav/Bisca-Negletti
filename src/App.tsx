@@ -11,6 +11,7 @@ import { totalsOf, useStats } from './core/stats'
 
 const Natale = lazy(() => import('./screens/Natale'))
 const MedalToast = lazy(() => import('./screens/MedalToast'))
+const WeeklyToast = lazy(() => import('./screens/Weekly'))
 const NataleGate = lazy(() => import('./screens/NataleGate'))
 const GameSetup = lazy(() => import('./screens/GameSetup'))
 const Play = lazy(() => import('./screens/Play'))
@@ -88,6 +89,7 @@ export default function App() {
         </Suspense>
         <Suspense fallback={null}>
           <MedalToast />
+          <WeeklyToast />
         </Suspense>
         {xmas && (
           <Suspense fallback={null}>

@@ -1,5 +1,5 @@
 // Service worker minimale: pagina sempre aggiornata dalla rete, asset in cache per l'uso offline.
-const CACHE = 'bisca-negletti-v74'
+const CACHE = 'bisca-negletti-v75'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {

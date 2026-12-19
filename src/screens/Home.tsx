@@ -26,6 +26,7 @@ import { POWER_GAMES } from '../core/powers'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
 import { NataleBanner } from './NataleBanner'
+import { WeeklyCard } from './Weekly'
 import { Screen } from '../ui/Screen'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 
@@ -83,6 +84,7 @@ export default function Home() {
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
             <NataleBanner />
             <DailyBanner />
+            <WeeklyCard />
             <TourCard />
           </div>
           <div className="lg:h-6" />

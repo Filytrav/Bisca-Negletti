@@ -3,7 +3,8 @@ import { persist } from 'zustand/middleware'
 import { GAME_NAMES } from './brand'
 import { GAME_IDS, type GameId } from './engine'
 import { isXmas, XMAS_CHALLENGES, xmasCount } from './natale'
-import { announceXmas } from './nataleUi'
+import { announceWeekly, announceXmas } from './nataleUi'
+import { weeklyHits, weeksFull } from './weekly'
 
 export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
 
@@ -32,6 +33,8 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'sfida-1', title: 'Sfidante', text: 'Vinci una sfida del giorno' },
   { id: 'sfida-7', title: 'Una settimana da re', text: 'Vinci 7 sfide del giorno' },
   { id: 'poteri-10', title: 'Superpoteri', text: 'Usa 10 poteri nella Sala dei poteri' },
+  { id: 'settimana-1', title: 'Settimana piena', text: 'Vinci tutte e 3 le sfide di una settimana' },
+  { id: 'settimana-4', title: 'Un mese di fila', text: 'Completa le sfide della settimana 4 volte' },
   { id: 'poteri-finale', title: 'Colpo di scena', text: 'Vinci nella Sala dei poteri con un potere all’ultima mossa' },
 ]
 
@@ -175,6 +178,8 @@ export interface StatsSnapshot {
   h2h?: Record<string, H2H>
   /** Natale dei Negletti: sfide e regali, con la data (vedi core/natale.ts) */
   natale?: Record<string, number>
+  /** sfide della settimana vinte ("lunedì:id" → data, vedi core/weekly.ts) */
+  weekly?: Record<string, number>
 }
 
 export interface H2H {
@@ -221,6 +226,8 @@ interface StatsState extends StatsSnapshot {
   claimOwed: () => string[]
   /** segna sfide o regali di Natale; restituisce solo quelli nuovi */
   markXmas: (ids: string[]) => string[]
+  /** segna sfide della settimana; restituisce solo quelle nuove */
+  markWeekly: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
   recordH2H: (opponents: { uid: string; name: string }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
 }
@@ -239,6 +246,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   powersUsed: s.powersUsed ?? 0,
   h2h: s.h2h ?? {},
   natale: s.natale ?? {},
+  weekly: s.weekly ?? {},
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
@@ -267,6 +275,8 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
     case 'streak-10': return { cur: bestStreak, goal: 10, record: true, unit: 'di fila' }
     case 'sfida-1': return { cur: t.dailyWins ?? 0, goal: 1 }
     case 'sfida-7': return { cur: t.dailyWins ?? 0, goal: 7 }
+    case 'settimana-1': return { cur: weeksFull(t), goal: 1, unit: 'settimane' }
+    case 'settimana-4': return { cur: weeksFull(t), goal: 4, unit: 'settimane' }
     case 'poteri-10': return { cur: t.powersUsed ?? 0, goal: 10, unit: 'poteri' }
     case 'torneo': return { cur: t.tournamentsWon ?? 0, goal: 1 }
     case 'scopa-1': return { cur: t.totalScope ?? 0, goal: 1 }
@@ -361,6 +371,7 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
     h2h: mergeH2H(all.map((x) => x.h2h ?? {})),
     natale: mergeDates(all.map((x) => x.natale ?? {})),
+    weekly: mergeDates(all.map((x) => x.weekly ?? {})),
   }
 }
 /** stessa cosa fatta su più dispositivi: vale la prima volta */
@@ -443,6 +454,14 @@ export const useStats = create<StatsState>()(
         ].filter((id) => !all.unlocked[id])
         if (fresh.length || medals.length) set({ natale, unlocked: { ...s.unlocked, ...Object.fromEntries(medals.map((id) => [id, now])) } })
         announceXmas(fresh.filter((id) => XMAS_CHALLENGES.some((c) => c.id === id)))
+        return fresh
+      },
+      markWeekly(ids) {
+        const s = get()
+        const all = totalsOf(s)
+        const fresh = ids.filter((id) => !all.weekly?.[id])
+        if (fresh.length) set({ weekly: { ...(s.weekly ?? {}), ...Object.fromEntries(fresh.map((id) => [id, Date.now()])) } })
+        announceWeekly(fresh)
         return fresh
       },
       recordTournament(won, trophy) {
@@ -565,6 +584,8 @@ export const useStats = create<StatsState>()(
           records,
           powersUsed,
         })
+        // sfide della settimana (prima delle medaglie: le settimane piene ne danno due)
+        get().markWeekly(weeklyHits(m))
         // vittorie, settebelli, sfide del giorno… si contano su tutti i dispositivi
         earned.push(...get().claimOwed())
         // Albero dei Negletti: la partita può valere per più sfide insieme
@@ -576,6 +597,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, claimOwed: _c, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, markXmas: _m, markWeekly: _w, claimOwed: _c, ...rest }) => rest },
   ),
 )

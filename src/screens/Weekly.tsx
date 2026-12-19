@@ -1,0 +1,100 @@
+import clsx from 'clsx'
+import { Check, Play } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect } from 'react'
+import { createPortal } from 'react-dom'
+import { useNavigate } from 'react-router-dom'
+import { sfx } from '../core/fx'
+import { useWeeklyNews, useXmasNews } from '../core/nataleUi'
+import { totalsOf, useStats } from '../core/stats'
+import { WEEKLY_POOL, weekChallenges, weekDaysLeft, weeklyCount, weeklyDone, weeksFull } from '../core/weekly'
+import { Button } from '../ui/Button'
+
+/** Riquadro in Home con le 3 sfide della settimana. */
+export function WeeklyCard() {
+  const navigate = useNavigate()
+  const t = totalsOf(useStats())
+  const list = weekChallenges()
+  const n = weeklyCount(t)
+  const left = weekDaysLeft()
+  const full = weeksFull(t)
+  return (
+    <motion.div className="neon-panel rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+      <div className="mb-2 flex items-baseline justify-between gap-2">
+        <h3 className="font-display text-base leading-tight sm:text-lg">Sfide della settimana</h3>
+        <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-cyan">{n === 3 ? 'Fatte!' : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+      </div>
+      <ul className="space-y-1.5">
+        {list.map((c) => {
+          const ok = weeklyDone(t, c.id)
+          return (
+            <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60')}>
+              <span className="w-6 shrink-0 text-center text-lg" aria-hidden>{c.icon}</span>
+              <span className="min-w-0 flex-1">
+                <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-neon-gold')}>{c.title}</span>
+                <span className="block text-[11px] leading-snug text-muted">{c.text}</span>
+              </span>
+              {ok ? (
+                <span className="shrink-0 rounded-full bg-neon-gold p-1 text-night-950" aria-label="Fatta">
+                  <Check size={14} />
+                </span>
+              ) : (
+                <Button size="sm" icon={<Play size={12} />} onClick={() => navigate(c.to)} aria-label={`Gioca: ${c.title}`}>
+                  Gioca
+                </Button>
+              )}
+            </li>
+          )
+        })}
+      </ul>
+      <p className="mt-2 text-[11px] text-muted">
+        {n}/3 questa settimana · {full === 0 ? 'Fai tutte e 3 per la medaglia Settimana piena' : full < 4 ? `Settimane piene: ${full}/4 per la medaglia Un mese di fila` : `Settimane piene: ${full}`}
+      </p>
+    </motion.div>
+  )
+}
+
+/** Avviso in alto quando vinci una sfida della settimana (aspetta quelli dell'Albero). */
+export default function WeeklyToast() {
+  const news = useWeeklyNews((s) => s.news)
+  const xmasBusy = useXmasNews((s) => s.news.length > 0)
+  const navigate = useNavigate()
+  const t = totalsOf(useStats())
+  const [week, id] = (news[0] ?? '').split(':')
+  const c = xmasBusy ? undefined : WEEKLY_POOL.find((x) => x.id === id)
+  useEffect(() => {
+    if (!news.length || xmasBusy) return
+    sfx('medal')
+    const tm = setTimeout(() => useWeeklyNews.setState((s) => ({ news: s.news.slice(1) })), 4500)
+    return () => clearTimeout(tm)
+  }, [news, xmasBusy])
+  const n = week ? weeklyCount(t, week) : 0
+  return createPortal(
+    <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[73] flex justify-center px-3">
+      <AnimatePresence mode="wait">
+        {c && (
+          <motion.button
+            key={news[0]}
+            onClick={() => {
+              useWeeklyNews.setState({ news: [] })
+              navigate('/')
+            }}
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(34_211_238/0.3)]"
+            initial={{ y: -90, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: -90, opacity: 0 }}
+            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
+          >
+            <span className="text-3xl" aria-hidden>{c.icon}</span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Sfida della settimana · {n}/3</span>
+              <span className="block truncate font-display">{c.title}</span>
+              {n === 3 && <span className="block text-xs text-neon-gold">Settimana piena!</span>}
+            </span>
+          </motion.button>
+        )}
+      </AnimatePresence>
+    </div>,
+    document.body,
+  )
+}
