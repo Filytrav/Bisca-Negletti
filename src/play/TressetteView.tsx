@@ -7,7 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
@@ -132,8 +132,9 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       >
         {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
         {cards.map((c, i) => (
-          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + i * 3 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
+          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
         ))}
+        <TrickGain k={s.tricksPlayed} points={freshTrick && cards.length ? Math.floor(thirdsOf(s.lastTrick?.cards.map((c) => c.card) ?? []) / 3) : 0} tone={mine ? 'blue' : 'pink'} />
       </PileSlot>
     )
   }
@@ -178,6 +179,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                       card={card}
                       width={cw}
                       transition={spring}
+                      slam
                       className="absolute"
                       style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
                       highlight={m.pending && i === table.length - 1 ? 'pink' : null}

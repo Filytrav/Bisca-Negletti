@@ -19,10 +19,16 @@ interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   dim?: boolean
   /** la carta arriva coperta e si gira (es. carta appena pescata in mano) */
   flipIn?: boolean
+  /** carta appena calata sul tavolo: un'onda di luce quando tocca il panno */
+  slam?: boolean
 }
 
+/** carte speciali (assi, settebello, re): riflesso olografico */
+export const isSpecialCard = (c: CardId) => rankOf(c) === 1 || rankOf(c) === 10 || c === 'D7'
+
 /** Carta da gioco: fronte dal deck pack attivo (o neon disegnato), retro dalle impostazioni. */
-export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, className, style, ...rest }: CardViewProps) {
+export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, slam, className, style, ...rest }: CardViewProps) {
+  const lite = useSettings((st) => st.lite)
   const height = Math.round(width * 1.6)
   const showFace = !!(faceUp && card)
   // si disegnano entrambi i lati solo se la carta ha cambiato lato almeno una volta (o deve girarsi arrivando)
@@ -66,7 +72,18 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
         ) : (
           <Back kind={back} />
         )}
+        {showFace && !lite && isSpecialCard(card!) && <span aria-hidden className="card-holo pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" />}
       </div>
+      {slam && !lite && (
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-neon-gold/80"
+          style={{ boxShadow: '0 0 18px #ffd166' }}
+          initial={{ scale: 1, opacity: 0 }}
+          animate={{ scale: [1, 1.35, 1.6], opacity: [0, 0.9, 0] }}
+          transition={{ duration: 0.6, delay: 0.28, ease: 'easeOut' }}
+        />
+      )}
     </motion.div>
   )
 }

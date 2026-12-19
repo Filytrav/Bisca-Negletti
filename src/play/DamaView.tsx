@@ -83,6 +83,20 @@ function Sparks({ left, top, color }: { left: string; top: string; color: string
         )
       })}
       <motion.span className="absolute inset-[15%] rounded-full" style={{ border: `3px solid ${color}` }} initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.5 }} />
+      {/* (E) la pedina mangiata va in pezzi: schegge luminose che volano, girano e cadono */}
+      {Array.from({ length: 7 }, (_, i) => {
+        const a = (i / 7) * Math.PI * 2 + 0.4
+        return (
+          <motion.span
+            key={`s${i}`}
+            className="absolute left-1/2 top-1/2"
+            style={{ width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderBottom: `11px solid ${i % 2 ? color : '#e5f6ff'}`, filter: `drop-shadow(0 0 4px ${color})` }}
+            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
+            animate={{ x: Math.cos(a) * 46, y: [0, Math.sin(a) * 40 - 12, Math.sin(a) * 40 + 26], rotate: 360 + i * 70, opacity: [1, 1, 0] }}
+            transition={{ duration: 0.85, ease: 'easeOut' }}
+          />
+        )
+      })}
     </div>
   )
 }
@@ -95,6 +109,11 @@ function CrownDrop({ left, top }: { left: string; top: string }) {
         <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: '#ffd166', fill: '#ffd16688', filter: 'drop-shadow(0 0 8px #ffd166)' }} />
       </motion.div>
       <motion.span className="absolute inset-0 rounded-full border-4 border-neon-gold" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.5], opacity: [0, 1, 0] }} transition={{ delay: 0.5, duration: 0.6 }} />
+      {/* (F) lampo quando la corona tocca la pedina, con raggi dorati */}
+      <motion.span className="absolute -inset-[60%] rounded-full" style={{ background: 'radial-gradient(circle, #fffbe6 0%, #ffd166aa 30%, transparent 65%)' }} initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: [0, 1, 0], scale: [0.3, 1.2, 1.5] }} transition={{ delay: 0.52, duration: 0.55 }} />
+      {Array.from({ length: 8 }, (_, i) => (
+        <motion.span key={i} className="absolute left-1/2 top-1/2 h-[3px] w-[70%] origin-left rounded-full bg-gradient-to-r from-neon-gold to-transparent" style={{ rotate: `${i * 45}deg` }} initial={{ scaleX: 0, opacity: 0 }} animate={{ scaleX: [0, 1.4], opacity: [0, 1, 0] }} transition={{ delay: 0.55, duration: 0.6 }} />
+      ))}
     </div>
   )
 }
@@ -403,6 +422,23 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
               <Sparks key={sp.key} {...pct(sp.sq)} color={sp.color} />
             ))}
             {crownDrop && <CrownDrop key={crownDrop.key} {...pct(crownDrop.sq)} />}
+            {/* (G) presa multipla: resta per un attimo la scia luminosa del percorso */}
+            {s.lastMove && s.lastMove.captures.length >= 2 && (
+              <motion.svg key={`trail-${s.moveCount}`} className="pointer-events-none absolute inset-0 z-20 h-full w-full" viewBox="0 0 8 8" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: (lastPath.length - 1) * 0.3 * speedFactor() + 0.6, duration: 0.8 }}>
+                <motion.polyline
+                  points={lastPath.map((q) => { const [r, c] = rc(view(q)); return `${c + 0.5},${r + 0.5}` }).join(' ')}
+                  fill="none"
+                  stroke={s.board[lastPath[lastPath.length - 1]] > 0 ? '#3ff0ff' : '#ff2bd6'}
+                  strokeWidth={0.12}
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  style={{ filter: 'drop-shadow(0 0 0.15px #fff)' }}
+                  initial={{ pathLength: 0 }}
+                  animate={{ pathLength: 1 }}
+                  transition={{ duration: (lastPath.length - 1) * 0.3 * speedFactor(), ease: 'easeInOut' }}
+                />
+              </motion.svg>
+            )}
           </AnimatePresence>
           <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
         </div>

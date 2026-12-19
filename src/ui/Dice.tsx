@@ -62,10 +62,11 @@ export function Cup({ color, lifted, n, size: baseSize = 64, shaking }: { color:
         className="absolute inset-0 overflow-visible"
         animate={
           shaking
-            ? { rotate: [0, -14, 12, -10, 8, 0], y: [0, -6, 0, -4, 0, 0], x: 0, opacity: 1, scale: 1 }
+            ? { rotate: [0, -14, 12, -10, 8, 0, 0], y: [0, -6, 0, -4, -size * 0.22, size * 0.04, 0], scaleY: [1, 1, 1, 1, 1.06, 0.86, 1], x: 0, opacity: 1, scale: 1 }
             : { x: lifted ? size * 0.45 : 0, y: lifted ? size * 0.08 : 0, rotate: lifted ? 75 : 0, opacity: lifted ? 0.45 : 1, scale: lifted ? 0.7 : 1 }
         }
-        transition={shaking ? { duration: 0.8 } : { type: 'spring', stiffness: 200, damping: 16 }}
+        style={{ originY: 1 }}
+        transition={shaking ? { duration: 0.85, times: [0, 0.15, 0.3, 0.45, 0.68, 0.8, 1] } : { type: 'spring', stiffness: 200, damping: 16 }}
       >
         <defs>
           <linearGradient id={`le${gid}`} x1="0" x2="1">
@@ -83,6 +84,17 @@ export function Cup({ color, lifted, n, size: baseSize = 64, shaking }: { color:
           </text>
         )}
       </motion.svg>
+      {/* il colpo del bicchiere sul tavolo: un'onda di polvere alla base */}
+      {shaking && (
+        <motion.span
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 -translate-x-1/2 rounded-[50%] border-2"
+          style={{ bottom: -size * 0.06, width: size, height: size * 0.28, borderColor: color }}
+          initial={{ scale: 0.4, opacity: 0 }}
+          animate={{ scale: [0.4, 0.4, 1.5], opacity: [0, 0.8, 0] }}
+          transition={{ duration: 0.5, delay: 0.66, times: [0, 0.1, 1] }}
+        />
+      )}
     </div>
   )
 }

@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom'
 import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
-import { teamOf, type GameId, type GameResult } from '../core/engine'
+import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { useReplayRun } from '../core/replays'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -263,6 +263,49 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
   )
 }
 
+/** giocatori della partita in corso (li imposta GameView): servono al podio del riepilogo */
+export const useEndSeats = create<{ seats: Seat[]; game: GameId | null }>(() => ({ seats: [], game: null }))
+
+/** Podio finale: l'avatar di chi vince sale sul gradino più alto. */
+function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }) {
+  const { seats, game } = useEndSeats()
+  if (!winners.length || !game || !seats.length) return null
+  const n = seats.length
+  // in Chiamata le squadre cambiano a ogni mano: lì solo il nome
+  const who = game === 'chiamata' ? [] : seats.map((st, i) => ({ st, team: teamOfIn(game, i, n) })).filter((x) => winners.includes(x.team)).slice(0, 3)
+  return (
+    <div className="mx-auto mt-3 flex w-48 flex-col items-center" aria-hidden>
+      <div className="relative z-10 flex items-end justify-center -space-x-3">
+        {who.map(({ st }, k) => (
+          <motion.div key={k} initial={{ y: 70, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 1.2 + k * 0.12, type: 'spring', stiffness: 240, damping: 13 }}>
+            <Avatar name={st.name} avatar={st.avatar ?? (st.kind === 'bot' && st.level ? `bot-${st.level}` : undefined)} bot={st.kind === 'bot'} size={who.length > 1 ? 40 : 52} />
+          </motion.div>
+        ))}
+        {!who.length && (
+          <motion.p className="max-w-[12rem] truncate font-display text-lg text-neon-gold" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 240, damping: 13 }}>
+            {winners.map((w) => names[w]).join(' e ')}
+          </motion.p>
+        )}
+      </div>
+      {/* tre gradini: il più alto al centro */}
+      <div className="flex w-full items-end gap-1">
+        {[0.45, 1, 0.3].map((h, k) => (
+          <motion.div
+            key={k}
+            className={clsx('flex flex-1 items-start justify-center rounded-t-md border-x border-t pt-0.5 font-display text-xs', k === 1 ? 'border-neon-gold/70 bg-neon-gold/20 text-neon-gold' : 'border-white/15 bg-white/5 text-muted')}
+            style={{ originY: 1 }}
+            initial={{ height: 0 }}
+            animate={{ height: 28 * h + 6 }}
+            transition={{ delay: 0.9 + (k === 1 ? 0 : 0.1), type: 'spring', stiffness: 200, damping: 18 }}
+          >
+            {k === 1 ? '1' : k === 0 ? '2' : '3'}
+          </motion.div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
 export interface EndInfo {
   result: GameResult
   viewerTeam: number
@@ -403,6 +446,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </h2>
             )}
             <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
+            <WinnerPodium winners={info.result.winners} names={info.teamNames} />
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
                 <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>
@@ -686,28 +730,36 @@ export function ShuffleIntro({ show, width = 64 }: { show: boolean; width?: numb
     <AnimatePresence>
       {show && (
         <motion.div className="pointer-events-none absolute inset-0 z-20 flex items-center justify-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, scale: 0.8, transition: { duration: 0.25 } }}>
-          <div className="relative" style={{ width, height: width * 1.6 }}>
+          {/* riffle: due metà inclinate che si intrecciano carta per carta, poi il ponte che le ricompatta */}
+          <motion.div
+            className="relative"
+            style={{ width, height: width * 1.6, transformPerspective: 600 }}
+            animate={{ scaleY: [1, 1, 1, 0.9, 1.04, 1], y: [0, 0, 0, -6, 0, 0] }}
+            transition={{ duration: 1.3 * f, times: [0, 0.5, 0.88, 0.93, 0.97, 1] }}
+          >
             {Array.from({ length: N * 2 }, (_, i) => {
-              const left = i % 2 === 0
+              const side = i % 2 === 0 ? -1 : 1
               const k = Math.floor(i / 2)
+              const drop = 0.48 + (i / (N * 2)) * 0.38
               return (
                 <motion.div
                   key={i}
                   className="absolute inset-0"
-                  initial={{ x: 0, y: -k * 1.5, rotate: 0 }}
+                  initial={{ x: 0, y: -k * 1.5, rotate: 0, rotateY: 0 }}
                   animate={{
-                    x: [0, left ? -width * 1.15 : width * 1.15, left ? -width * 1.15 : width * 1.15, 0],
-                    y: [-k * 1.5, -k * 1.5, -k * 1.5, -i * 1.2],
-                    rotate: [0, left ? -16 : 16, left ? -22 : 22, 0],
+                    x: [0, side * width * 1.1, side * width * 0.62, side * width * 0.62, 0],
+                    y: [-k * 1.5, -k * 1.5, -8 - k * 1.5, -8 - k * 1.5, -i * 1.2],
+                    rotate: [0, side * 14, side * 8, side * 8, 0],
+                    rotateY: [0, 0, side * -32, side * -32, 0],
                   }}
-                  transition={{ duration: 1.3 * f, times: [0, 0.3, 0.45, 0.6 + (i / (N * 2)) * 0.4], ease: 'easeInOut' }}
+                  transition={{ duration: 1.3 * f, times: [0, 0.25, 0.4, drop, Math.min(0.9, drop + 0.06)], ease: 'easeInOut' }}
                   style={{ zIndex: i }}
                 >
                   <CardView faceUp={false} width={width} />
                 </motion.div>
               )
             })}
-          </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -883,5 +935,24 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
       )}
     </AnimatePresence>,
     document.body,
+  )
+}
+
+/** "+N" che sale dal mazzetto delle prese, contando i punti appena presi. */
+export function TrickGain({ k, points, tone }: { k: unknown; points: number; tone: 'blue' | 'pink' }) {
+  return (
+    <AnimatePresence>
+      {points > 0 && (
+        <motion.span
+          key={String(k)}
+          className={clsx('pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap font-display text-lg font-bold', tone === 'blue' ? 'text-neon-blue glow-blue' : 'text-neon-pink glow-pink')}
+          initial={{ y: 0, opacity: 0, scale: 0.6 }}
+          animate={{ y: -34, opacity: [0, 1, 1, 0], scale: 1 }}
+          transition={{ duration: 1.6 * speedFactor(), delay: 0.35, times: [0, 0.15, 0.75, 1] }}
+        >
+          +<CountUp to={points} duration={0.6} delay={0.4} />
+        </motion.span>
+      )}
+    </AnimatePresence>
   )
 }

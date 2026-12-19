@@ -151,7 +151,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                 {s.table.map(({ player, card }, i) => {
                   const off = trickOffset(placeOf(player, viewer, 5), 5)
                   return (
-                    <CardView key={card} layoutId={card} card={card} width={cw} transition={spring} className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
+                    <CardView key={card} layoutId={card} card={card} width={cw} transition={spring} slam className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
                   )
                 })}
               </div>

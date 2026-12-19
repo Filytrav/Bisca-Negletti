@@ -31,6 +31,10 @@ function useShipImage(size: number) {
 }
 
 /** una nave sopra le caselle che occupa */
+/** la nave affondata si inclina e scende un poco (sempre la stessa animazione, non riparte a ogni disegno) */
+const SINK_H = { scale: 0.94, opacity: 0.85, rotate: [0, -6, 4], y: [0, 2, 4] }
+const SINK_V = { scale: 0.94, opacity: 0.85, rotate: [0, 4, -3], y: [0, 2, 4] }
+
 function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?: boolean; color: string; ghost?: 'ok' | 'bad'; selected?: boolean }) {
   const sorted = cells.slice().sort((a, b) => a - b)
   const horiz = sorted.length > 1 && sorted[1] - sorted[0] === 1
@@ -42,8 +46,14 @@ function Ship({ cells, sunk, color, ghost, selected }: { cells: number[]; sunk?:
       className="pointer-events-none absolute p-[1.2%]"
       style={{ left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? len * 10 : 10}%`, height: `${horiz ? 10 : len * 10}%` }}
       initial={{ scale: 0.6, opacity: 0 }}
-      animate={{ scale: selected ? 1.06 : 1, opacity: ghost ? 0.75 : 1 }}
+      animate={sunk ? (horiz ? SINK_H : SINK_V) : { scale: selected ? 1.06 : 1, opacity: ghost ? 0.75 : 1 }}
+      transition={sunk ? { duration: 1.6, ease: 'easeInOut' } : undefined}
     >
+      {/* (C) affondata: bolle che salgono per qualche secondo */}
+      {sunk &&
+        [0, 1, 2, 3, 4].map((i) => (
+          <motion.span key={`b${i}`} className="absolute z-10 rounded-full border border-[#bff9ff] bg-[#bff9ff]/20" style={{ width: 6 + (i % 3) * 3, height: 6 + (i % 3) * 3, left: `${15 + i * 17}%`, top: '50%' }} initial={{ y: 0, opacity: 0 }} animate={{ y: [-2, -28 - i * 4], opacity: [0, 1, 0] }} transition={{ delay: 0.3 + i * 0.25, duration: 1.4, repeat: 2, repeatDelay: 0.6 }} />
+        ))}
       {(ghost || selected) && <div className={clsx('absolute inset-0 rounded-lg border-2', ghost === 'bad' ? 'border-red-500 bg-red-500/25' : 'border-neon-gold bg-neon-gold/15')} />}
       {img ? (
         // disegno orizzontale: per le navi verticali lo giro di 90°
@@ -93,7 +103,14 @@ function Mark({ shot, fresh, small }: { shot: Shot; fresh: boolean; small?: bool
     <div className="pointer-events-none absolute flex items-center justify-center overflow-visible" style={pct(shot.cell)}>
       {fresh && (
         // il missile scende dall'alto con la scia
-        <motion.span className="absolute h-[70%] w-[18%] rounded-full bg-gradient-to-b from-transparent via-white to-neon-gold" style={{ boxShadow: '0 0 8px #ffd166' }} initial={{ y: small ? -60 : -220, opacity: 1 }} animate={{ y: 0, opacity: [1, 1, 0] }} transition={{ duration: 0.45, ease: 'easeIn' }} />
+        // (A) il missile parte dal lato di chi spara e arriva ad arco, girandosi verso il bersaglio
+        <motion.span
+          className="absolute z-10 h-[70%] w-[18%] rounded-full bg-gradient-to-b from-transparent via-white to-neon-gold"
+          style={{ boxShadow: '0 0 10px #ffd166, 0 0 20px #ff9a3b' }}
+          initial={small ? { x: 40, y: -70, rotate: 150, opacity: 1 } : { x: -90, y: 240, rotate: 30, opacity: 1 }}
+          animate={small ? { x: [40, 20, 0], y: [-70, -60, 0], rotate: [150, 170, 180], opacity: [1, 1, 0] } : { x: [-90, -45, 0], y: [240, -60, 0], rotate: [30, 90, 180], opacity: [1, 1, 1, 0] }}
+          transition={{ duration: 0.45, ease: 'easeIn', times: [0, 0.55, 1] }}
+        />
       )}
       {shot.hit ? (
         <>
@@ -115,6 +132,13 @@ function Mark({ shot, fresh, small }: { shot: Shot; fresh: boolean; small?: bool
                 [0, 1, 2].map((i) => (
                   <motion.span key={`f${i}`} className="absolute rounded-full bg-[#2a2d3a]" style={{ width: `${70 * k}%`, height: `${70 * k}%`, filter: 'blur(3px)' }} initial={{ y: 0, x: 0, scale: 0.3, opacity: 0 }} animate={{ y: -50 - i * 18, x: (i - 1) * 10, scale: 1.6, opacity: [0, 0.7, 0] }} transition={{ delay: D + 0.25 + i * 0.12, duration: 1.3, ease: 'easeOut' }} />
                 ))}
+            </>
+          )}
+          {/* (B) fiamma che resta accesa sulla nave colpita, con un filo di fumo */}
+          {!small && (
+            <>
+              <motion.span className="absolute bottom-[45%] h-[70%] w-[42%] origin-bottom rounded-[50%_50%_45%_45%/60%_60%_40%_40%]" style={{ background: 'linear-gradient(to top, #ff3b3b, #ff9a3b 45%, #ffd166 75%, transparent)', filter: 'blur(0.5px)', mixBlendMode: 'screen' }} initial={fresh ? { scaleY: 0 } : false} animate={{ scaleY: [0.8, 1.15, 0.9, 1.05, 0.8], skewX: [0, 6, -5, 3, 0] }} transition={{ delay: fresh ? D + 0.3 : 0, repeat: Infinity, duration: 0.9 }} />
+              <motion.span className="absolute h-[40%] w-[40%] rounded-full bg-[#3a3d4a]" style={{ filter: 'blur(3px)' }} animate={{ y: [-4, -34], scale: [0.5, 1.4], opacity: [0, 0.5, 0] }} transition={{ delay: fresh ? D + 0.6 : 0, repeat: Infinity, duration: 2.2, ease: 'easeOut' }} />
             </>
           )}
           {/* brace che resta accesa */}
@@ -482,6 +506,12 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
                     ),
                   )}
                 {theirShots.map((x) => <Mark key={x.cell} shot={x} small fresh={freshSet.has(`${enemy}-${x.cell}`)} />)}
+                {/* (D) l'avversario sta mirando: radar che gira sulla tua flotta */}
+                {s.phase === 'battle' && !m.over && m.current === enemy && (
+                  <motion.div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                    <motion.div className="absolute left-1/2 top-1/2 h-[150%] w-[150%] -translate-x-1/2 -translate-y-1/2" style={{ background: 'conic-gradient(from 0deg, transparent 0deg, rgb(255 43 214 / 0.32) 40deg, transparent 60deg)' }} animate={{ rotate: 360 }} transition={{ repeat: Infinity, duration: 2.4, ease: 'linear' }} />
+                  </motion.div>
+                )}
               </>,
             )}
             <div className="flex flex-col gap-2">

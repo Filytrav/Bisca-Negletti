@@ -145,14 +145,15 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                   const fresh = s.last && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
                   const fell = s.last?.fell?.includes(d.i)
                   const win = s.line?.includes(d.i)
+                  const winAt = s.line ? [...s.line].sort((a, b) => a - b).indexOf(d.i) : -1
                   return (
                     <motion.div
                       key={`${cfg.seed}-${d.i}-${fell ? s.moveCount : 0}`}
                       className="absolute"
                       style={{ left: `${d.c * W}%`, top: `${d.r * H}%`, width: `${W}%`, height: `${H}%` }}
                       initial={fresh ? { y: `${-(d.r + 1) * 100}%` } : fell ? { y: '-100%' } : false}
-                      animate={{ y: 0 }}
-                      transition={{ type: 'spring', stiffness: 260, damping: 15, mass: 0.8, duration: 0.5 * f }}
+                      animate={fresh ? { y: [`${-(d.r + 1) * 100}%`, '0%', '-16%', '0%', '-5%', '0%'], } : { y: 0 }}
+                      transition={fresh ? { duration: (0.32 + d.r * 0.05) * 1.9 * f, times: [0, 0.52, 0.68, 0.82, 0.91, 1], ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] } : { type: 'spring', stiffness: 260, damping: 15, mass: 0.8, duration: 0.5 * f }}
                       exit={{ y: '700%', opacity: 0, transition: { duration: 0.5, delay: (ROWS - d.r) * 0.03 } }}
                     >
                       {d.v === JOLLY ? <JollyDisc /> : <img src={IMG[d.v - 1]} alt="" draggable={false} className="absolute inset-[5%] h-[90%] w-[90%] object-contain drop-shadow-[0_2px_2px_rgb(0_0_0/0.6)]" />}
@@ -165,7 +166,8 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                           style={{ boxShadow: '0 0 18px #ffd166, inset 0 0 12px #ffd166' }}
                           initial={{ scale: 0.5, opacity: 0 }}
                           animate={{ scale: [1, 1.12, 1], opacity: 1 }}
-                          transition={{ delay: 0.45 * f, scale: { repeat: Infinity, duration: 1 } }}
+                          // la quaterna si accende un gettone alla volta, in fila
+                          transition={{ delay: (0.45 + Math.max(0, winAt) * 0.2) * f, scale: { repeat: Infinity, duration: 1, delay: (0.45 + Math.max(0, winAt) * 0.2) * f } }}
                         />
                       )}
                     </motion.div>
@@ -195,8 +197,8 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                     const [x2, y2] = p(b)
                     return (
                       <>
-                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffd166" strokeWidth="26" strokeLinecap="round" opacity={0.35} style={{ filter: 'blur(6px)' }} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.45 }} />
-                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff6d5" strokeWidth="9" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.45 }} style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} />
+                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffd166" strokeWidth="26" strokeLinecap="round" opacity={0.35} style={{ filter: 'blur(6px)' }} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.75 * f, ease: "linear" }} />
+                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff6d5" strokeWidth="9" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.75 * f, ease: "linear" }} style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} />
                       </>
                     )
                   })()}

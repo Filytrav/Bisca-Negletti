@@ -3,7 +3,7 @@ import { loadSaved, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameId, GameResult } from '../core/engine'
 import { POWER_CHARGE, POWER_RULES } from '../core/powers'
-import { TableSpotlight, type SeriesInfo } from './common'
+import { TableSpotlight, useEndSeats, type SeriesInfo } from './common'
 import { TableSnow } from './TableSnow'
 import { useIntroHold, type MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
@@ -52,6 +52,9 @@ const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, laz
 export function GameView(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
+  useEffect(() => {
+    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game })
+  }, [props.cfg.seats, props.cfg.game])
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay'
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)

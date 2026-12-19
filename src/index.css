@@ -573,3 +573,8 @@ html.lite .xmas-star-on { animation: none; }
   to { --pc-angle: 360deg; }
 }
 html.lite .power-cover::before { animation: none; }
+
+/* riflesso olografico delle carte speciali */
+.card-holo::before { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 38%, rgba(255,43,214,.28) 45%, rgba(63,240,255,.32) 50%, rgba(255,209,102,.28) 55%, transparent 62%); mix-blend-mode: screen; animation: cardHolo 3.6s ease-in-out infinite; }
+@keyframes cardHolo { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .card-holo::before { animation: none; opacity: .5; } }

@@ -7,7 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
+import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
 import { briscolaTip, GuideTip } from './guide'
 import { useCardSize } from './useCardSize'
@@ -118,8 +118,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       <PileSlot w={small} count={count} tone={mine ? 'blue' : 'pink'} label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}>
         {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
         {cards.map((c, i) => (
-          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + i * 3 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
+          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
         ))}
+        <TrickGain k={s.tricksPlayed} points={freshTrick && cards.length ? (s.lastTrick?.points ?? 0) : 0} tone={mine ? 'blue' : 'pink'} />
       </PileSlot>
     )
   }
@@ -169,6 +170,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                       card={card}
                       width={cw}
                       transition={spring}
+                      slam
                       className="absolute"
                       style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
                       highlight={m.pending && i === table.length - 1 ? 'pink' : null}
