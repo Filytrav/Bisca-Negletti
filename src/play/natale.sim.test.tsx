@@ -48,6 +48,12 @@ async function play(game: GameId, View: ComponentType<GameViewProps>, opts: Reco
     moves.push(JSON.stringify(m))
     r.rerender(ui())
     await wait(6000)
+    // tra un giro e l'altro si va avanti col tasto, come al tavolo
+    const avanti = r.queryByText(/Prossimo giro|Avanti|Prossima mano/)
+    if (avanti) {
+      act(() => avanti.closest('button')!.click())
+      await wait(2000)
+    }
   }
   await wait(9000)
   expect(e.isOver(s)).toBe(true)
