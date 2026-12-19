@@ -32,6 +32,7 @@ import { PlaylistBoard } from './Playlist'
 import { Panel, Screen } from '../ui/Screen'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 import { useRoomReady } from '../play/roundGate'
+import { withRules } from '../core/replays'
 
 const BOT_REPLACE_MS = 60_000
 
@@ -342,7 +343,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       seed: room.seed,
       // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
       // torneo: in due comincia chi ha vinto il lancio della moneta e poi si alterna; in più si gira il tavolo
-      opts: room.tour ? { ...room.opts, first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.opts,
+      opts: withRules({ opts: room.tour ? { ...room.opts, first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.opts }, room.rules).opts,
       mode: 'online',
       roomCode: room.code,
       isHost,
@@ -350,7 +351,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       mySeat: spectator ? 0 : gameSeat,
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup)],
+    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup), room.rules],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])

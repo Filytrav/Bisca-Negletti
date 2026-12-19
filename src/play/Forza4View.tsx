@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { Bomb, Lock, Sparkles } from 'lucide-react'
-import { COLS, dropRow, F4_COST, F4_MAX_ENERGY, JOLLY, ROWS, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
+import { COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
 import { PowerBar, type PowerDef } from './PowerBar'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames, TopBar } from './common'
 import { clutch } from './Clutch'
@@ -100,9 +100,9 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
     setPower(null)
   }
   const POWERS: PowerDef<Forza4Power>[] = [
-    { id: 'block', name: 'Blocco', text: 'una colonna per un turno', icon: <Lock size={18} />, cost: F4_COST.block, off: !!s.blocked },
-    { id: 'bomb', name: 'Bomba', text: 'via un gettone suo', icon: <Bomb size={18} />, cost: F4_COST.bomb },
-    { id: 'jolly', name: 'Jolly', text: 'vale per tutti e due', icon: <Sparkles size={18} />, cost: F4_COST.jolly },
+    { id: 'block', name: 'Blocco', text: 'una colonna per un turno', icon: <Lock size={18} />, cost: f4Cost(s).block, off: !!s.blocked },
+    { id: 'bomb', name: 'Bomba', text: 'via un gettone suo', icon: <Bomb size={18} />, cost: f4Cost(s).bomb },
+    { id: 'jolly', name: 'Jolly', text: 'vale per tutti e due', icon: <Sparkles size={18} />, cost: f4Cost(s).jolly },
   ]
   const discs = s.board.flatMap((v, i) => (v ? [{ i, v, r: Math.floor(i / COLS), c: i % COLS }] : []))
   const left = [0, 1].map((p) => 21 - discs.filter((d) => d.v === p + 1).length)

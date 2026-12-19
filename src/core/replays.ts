@@ -24,14 +24,21 @@ export interface Replay {
   scores: number[]
   winners: number[]
   online?: boolean
+  /** regole dei poteri con cui è stata giocata (2 = costi nuovi, dalla v73); assente = costi vecchi */
+  rules?: number
 }
+
+/** versione delle regole dei poteri di oggi */
+export const RULES = 2
+/** partite nate prima dei costi nuovi: si rigiocano coi costi di allora */
+export const withRules = <T extends { opts?: Record<string, unknown> }>(x: T, rules?: number): T => (rules && rules >= 2 ? x : { ...x, opts: { ...(x.opts ?? {}), costi: 1 } })
 
 const KEY = 'bisca-negletti:replays'
 const MAX = 15
 
 export function loadReplays(): Replay[] {
   try {
-    return JSON.parse(localStorage.getItem(KEY) ?? '[]') as Replay[]
+    return (JSON.parse(localStorage.getItem(KEY) ?? '[]') as Replay[]).map((r) => withRules(r, r.rules))
   } catch {
     return []
   }
@@ -40,7 +47,8 @@ export function loadReplays(): Replay[] {
 export function saveReplay(r: Replay) {
   try {
     const list = loadReplays().filter((x) => x.id !== r.id)
-    localStorage.setItem(KEY, JSON.stringify([r, ...list].slice(0, MAX)))
+    // i replay vecchi, riletti, hanno già costi: 1 nelle regole: da qui in poi valgono come nuovi
+    localStorage.setItem(KEY, JSON.stringify([{ ...r, rules: RULES }, ...list.map((x) => ({ ...x, rules: RULES }))].slice(0, MAX)))
   } catch {
     /* spazio pieno: pazienza */
   }

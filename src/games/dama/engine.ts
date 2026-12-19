@@ -22,11 +22,17 @@ export interface DamaMove {
 export type DamaPowerMove = { t: 'armor'; sq: number } | { t: 'double' } | { t: 'swap'; a: number; b: number }
 export type DamaAnyMove = DamaMove | DamaPowerMove
 export type DamaPower = DamaPowerMove['t']
-export const DAMA_COST: Record<DamaPower, number> = { armor: 2, swap: 3, double: 4 }
+export const DAMA_COST: Record<DamaPower, number> = { armor: 3, swap: 4, double: 5 }
+/** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
+export const DAMA_COST_V1: Record<DamaPower, number> = { armor: 2, swap: 3, double: 4 }
+/** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
+export const damaCost = (s: { oldCosts?: boolean }) => (s.oldCosts ? DAMA_COST_V1 : DAMA_COST)
 export const DAMA_MAX_ENERGY = 6
 export const isPower = (m: DamaAnyMove): m is DamaPowerMove => 't' in m
 
 export interface DamaState {
+  /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
+  oldCosts?: boolean
   board: Board
   turn: 0 | 1
   quietPlies: number
@@ -171,7 +177,7 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
   create: (_seed, _n, opts) => {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: DamaState = { board: initialBoard(), turn: first, quietPlies: 0, lastMove: null, moveCount: 0 }
-    return opts?.poteri ? { ...base, powers: true, energy: first === 0 ? [1, 0] : [0, 1], armor: [], double: null, used: [0, 0], lastPower: null } : base
+    return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], armor: [], double: null, used: [0, 0], lastPower: null } : base
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -181,9 +187,9 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
     const me = s.turn
     const e = s.energy![me]
     const mine = s.board.flatMap((p, sq) => (p * sign(me) > 0 ? [sq] : []))
-    if (e >= DAMA_COST.armor && !s.armor!.some((a) => a.owner === me)) for (const sq of mine) moves.push({ t: 'armor', sq })
-    if (e >= DAMA_COST.double && !s.double) moves.push({ t: 'double' })
-    if (e >= DAMA_COST.swap)
+    if (e >= damaCost(s).armor && !s.armor!.some((a) => a.owner === me)) for (const sq of mine) moves.push({ t: 'armor', sq })
+    if (e >= damaCost(s).double && !s.double) moves.push({ t: 'double' })
+    if (e >= damaCost(s).swap)
       for (const a of mine) for (const b of mine) if (a < b && s.board[a] !== s.board[b]) moves.push({ t: 'swap', a, b })
     return moves
   },
@@ -192,9 +198,9 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
     const me = s.turn
     if (isPower(m)) {
       if (!s.powers) throw new Error('Poteri non attivi')
-      if (s.energy![me] < DAMA_COST[m.t]) throw new Error('Energia insufficiente')
+      if (s.energy![me] < damaCost(s)[m.t]) throw new Error('Energia insufficiente')
       const energy = s.energy!.slice() as [number, number]
-      energy[me] -= DAMA_COST[m.t]
+      energy[me] -= damaCost(s)[m.t]
       const used = s.used!.slice() as [number, number]
       used[me]++
       const n = (s.lastPower?.n ?? 0) + 1

@@ -22,11 +22,17 @@ export type NavaleMove =
   | { t: 'radar'; cell: number }
   | { t: 'shield'; ship: number }
   | { t: 'bomb'; cell: number }
+  /** siluro lungo una riga (parte da sinistra) o, dalla v73, lungo una colonna (parte dall'alto) */
   | { t: 'torpedo'; row: number }
+  | { t: 'torpedo'; col: number }
 
 export type NavalePower = 'radar' | 'shield' | 'bomb' | 'torpedo'
 /** costo in energia */
-export const POWER_COST: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4 }
+export const POWER_COST: Record<NavalePower, number> = { radar: 3, shield: 3, bomb: 4, torpedo: 4 }
+/** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
+export const POWER_COST_V1: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4 }
+/** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
+export const navaleCost = (s: { oldCosts?: boolean }) => (s.oldCosts ? POWER_COST_V1 : POWER_COST)
 export const MAX_ENERGY = 6
 
 export interface Shot {
@@ -43,6 +49,8 @@ export interface Scan {
 }
 
 export interface NavaleState {
+  /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
+  oldCosts?: boolean
   phase: 'place' | 'battle'
   ships: (number[][] | null)[]
   /** colpi sparati da ciascun giocatore sulla griglia dell'altro */
@@ -156,7 +164,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: NavaleState = { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
     if (!opts?.poteri) return base
-    return { ...base, powers: true, energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0] }
+    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0] }
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -168,10 +176,13 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const moves: NavaleMove[] = free.map((cell) => ({ t: 'shot' as const, cell }))
     if (!s.powers) return moves
     const e = s.energy![s.turn]
-    if (e >= POWER_COST.bomb) for (const cell of free) moves.push({ t: 'bomb', cell })
-    if (e >= POWER_COST.torpedo) for (let row = 0; row < N; row++) if (free.some((c) => Math.floor(c / N) === row)) moves.push({ t: 'torpedo', row })
-    if (e >= POWER_COST.radar) for (const cell of free) moves.push({ t: 'radar', cell })
-    if (e >= POWER_COST.shield && s.shield![s.turn] === null) {
+    if (e >= navaleCost(s).bomb) for (const cell of free) moves.push({ t: 'bomb', cell })
+    if (e >= navaleCost(s).torpedo) {
+      for (let row = 0; row < N; row++) if (free.some((c) => Math.floor(c / N) === row)) moves.push({ t: 'torpedo', row })
+      for (let col = 0; col < N; col++) if (free.some((c) => c % N === col)) moves.push({ t: 'torpedo', col })
+    }
+    if (e >= navaleCost(s).radar) for (const cell of free) moves.push({ t: 'radar', cell })
+    if (e >= navaleCost(s).shield && s.shield![s.turn] === null) {
       const hits = new Set(s.shots[1 - s.turn].filter((x) => x.hit).map((x) => x.cell))
       s.ships[s.turn]!.forEach((sh, i) => {
         if (!sh.every((c) => hits.has(c))) moves.push({ t: 'shield', ship: i })
@@ -192,12 +203,12 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const me = s.turn
     if (m.t !== 'shot' && !s.powers) throw new Error('Poteri non attivi')
     if (m.t !== 'shot') {
-      const cost = POWER_COST[m.t]
+      const cost = navaleCost(s)[m.t]
       if (s.energy![me] < cost) throw new Error('Energia insufficiente')
     }
     const pay = (st: NavaleState, power: NavalePower): NavaleState => {
       const energy = st.energy!.slice() as [number, number]
-      energy[me] -= POWER_COST[power]
+      energy[me] -= navaleCost(s)[power]
       const used = st.used!.slice() as [number, number]
       used[me]++
       return { ...st, energy, used }
@@ -230,16 +241,16 @@ export const navale: Engine<NavaleState, NavaleMove> = {
       if (already.has(m.cell)) throw new Error('Casella già colpita')
       targets = crossCells(m.cell).filter((c) => !already.has(c))
     } else {
-      // siluro: da sinistra, attraversa l'acqua finché incontra una nave
+      // siluro: da sinistra lungo la riga (o dall'alto lungo la colonna), attraversa l'acqua finché incontra una nave
       targets = []
       const shipCellsSet = new Set(enemy.flat())
       for (let k = 0; k < N; k++) {
-        const c = m.row * N + k
+        const c = 'col' in m ? k * N + m.col : m.row * N + k
         if (already.has(c)) continue
         targets.push(c)
         if (shipCellsSet.has(c)) break
       }
-      if (!targets.length) throw new Error('Riga già tutta colpita')
+      if (!targets.length) throw new Error('Linea già tutta colpita')
     }
 
     let st: NavaleState = m.t === 'shot' ? s : pay(s, m.t)

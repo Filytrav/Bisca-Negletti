@@ -14,15 +14,16 @@ describe('Briscola con i poteri', () => {
   })
 
   it('sbircia: aggiunge una carta dell’avversario, senza perdere il turno', () => {
-    let s: BriscolaState = { ...start(), energy: [2, 0] }
+    let s: BriscolaState = { ...start(), energy: [3, 0] }
     s = briscola.apply(s, { t: 'peek' })
+    expect(s.energy![0]).toBe(0) // costa 3
     expect(s.turn).toBe(0)
     expect(s.peeks).toHaveLength(1)
     expect(s.hands[1]).toContain(s.peeks![0].card)
   })
 
   it('cambio: la briscola scoperta va in mano, il seme resta', () => {
-    let s: BriscolaState = { ...start(), energy: [3, 0] }
+    let s: BriscolaState = { ...start(), energy: [6, 0] } // costa 6, il massimo
     const trump = s.trump
     const bc = s.briscolaCard
     const mine = s.hands[0][0]
@@ -33,7 +34,8 @@ describe('Briscola con i poteri', () => {
   })
 
   it('raddoppio: i punti della presa contano due volte per chi vince', () => {
-    let s: BriscolaState = { ...start(), energy: [4, 0] }
+    expect(() => briscola.apply({ ...start(), energy: [4, 0] }, { t: 'double' })).toThrow()
+    let s: BriscolaState = { ...start(), energy: [5, 0] }
     s = briscola.apply(s, { t: 'double' })
     s = briscola.apply(s, s.hands[0][0])
     s = briscola.apply(s, s.hands[1][0])
@@ -41,6 +43,11 @@ describe('Briscola con i poteri', () => {
     const team = t.winner
     expect(s.bonus![team]).toBe(team === 0 ? t.points : 0)
     void cardPoints
+  })
+
+  it('partite salvate coi costi vecchi continuano coi costi vecchi', () => {
+    const old = { ...briscola.create(4, 2, { poteri: true, first: 0, costi: 1 }), energy: [2, 0] } as BriscolaState
+    expect(briscola.apply(old, { t: 'peek' }).energy![0]).toBe(0)
   })
 
   it('due bot con i poteri finiscono la partita', () => {

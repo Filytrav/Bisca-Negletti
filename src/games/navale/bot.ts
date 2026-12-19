@@ -1,6 +1,6 @@
 import type { BotLevel } from '../../core/brand'
 import { createRng } from '../../core/rng'
-import { crossCells, FLEET, N, navale, POWER_COST, randomFleet, type NavaleMove, type NavaleState } from './engine'
+import { crossCells, FLEET, N, navale, navaleCost, randomFleet, type NavaleMove, type NavaleState } from './engine'
 
 const neighbors = (c: number) => {
   const r = Math.floor(c / N)
@@ -27,12 +27,12 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
     const myShips = s.ships[me]!
     const theirHits = new Set(s.shots[1 - me].filter((x) => x.hit).map((x) => x.cell))
     // scudo sulla nave più grande già colpita ma ancora a galla
-    if (e >= POWER_COST.shield && s.shield![me] === null && rand() < 0.5) {
+    if (e >= navaleCost(s).shield && s.shield![me] === null && rand() < 0.5) {
       const hurt = myShips.map((sh, i) => ({ i, hit: sh.filter((c) => theirHits.has(c)).length, len: sh.length })).filter((x) => x.hit > 0 && x.hit < x.len)
       if (hurt.length) return { t: 'shield', ship: hurt.sort((a, b) => b.len - a.len)[0].i }
     }
     // bomba accanto a un colpo aperto
-    if (e >= POWER_COST.bomb && open.length) {
+    if (e >= navaleCost(s).bomb && open.length) {
       const around = open.flatMap(neighbors).filter(free)
       if (around.length) {
         const best = around.sort((a, b) => crossCells(b).filter(free).length - crossCells(a).filter(free).length)[0]
@@ -40,17 +40,20 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
       }
     }
     // siluro sulla riga più libera quando non c'è niente da inseguire
-    if (e >= POWER_COST.torpedo + (level === 'difficile' ? 0 : 1) && !open.length) {
-      let row = 0
+    if (e >= navaleCost(s).torpedo + (level === 'difficile' ? 0 : 1) && !open.length) {
+      // righe e colonne: si sceglie la linea con più acqua libera
+      let best: NavaleMove | null = null
       let bestFree = -1
       for (let r = 0; r < N; r++) {
-        const f = Array.from({ length: N }, (_, k) => r * N + k).filter(free).length + rand()
-        if (f > bestFree) {
-          bestFree = f
-          row = r
+        for (const vertical of [false, true]) {
+          const f = Array.from({ length: N }, (_, k) => (vertical ? k * N + r : r * N + k)).filter(free).length + rand()
+          if (f > bestFree) {
+            bestFree = f
+            best = vertical ? { t: 'torpedo', col: r } : { t: 'torpedo', row: r }
+          }
         }
       }
-      if (bestFree >= 1) return { t: 'torpedo', row }
+      if (best && bestFree >= 1) return best
     }
   }
 

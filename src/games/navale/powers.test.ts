@@ -33,13 +33,24 @@ describe('battaglia navale con i poteri', () => {
     expect(t.shots[0]).toHaveLength(N) // riga tutta d'acqua
   })
 
+  it('siluro in verticale: parte dall’alto lungo la colonna e si ferma sulla prima nave', () => {
+    const s0: NavaleState = { ...start(), energy: [4, 0] }
+    expect(navale.legalMoves(s0)).toContainEqual({ t: 'torpedo', col: 0 })
+    const s = navale.apply(s0, { t: 'torpedo', col: 0 })
+    const cells = s.shots[0].map((x) => x.cell)
+    // ogni colpo è nella colonna 0, dall'alto, e solo l'ultimo può essere a segno
+    expect(cells.every((c, i) => c === i * N)).toBe(true)
+    expect(s.shots[0].slice(0, -1).every((x) => !x.hit)).toBe(true)
+    expect(s.energy![0]).toBe(0)
+  })
+
   it('bomba a croce e scudo che assorbe un colpo', () => {
-    let s: NavaleState = { ...start(), energy: [0, 2] }
+    let s: NavaleState = { ...start(), energy: [0, 3] }
     s = { ...s, turn: 1 }
     s = navale.apply(s, { t: 'shield', ship: 0 }) // il giocatore 1 protegge la portaerei
     expect(s.turn).toBe(1) // lo scudo non finisce il turno
     s = navale.apply(s, { t: 'shot', cell: 99 })
-    s = { ...s, energy: [3, 0] }
+    s = { ...s, energy: [4, 0] }
     s = navale.apply(s, { t: 'bomb', cell: 11 }) // croce: 1, 10, 11, 12, 21
     expect(s.last?.blocked).toBe(true)
     const cells = s.shots[0].map((x) => x.cell).sort((a, b) => a - b)
@@ -48,7 +59,7 @@ describe('battaglia navale con i poteri', () => {
   })
 
   it('radar: conta le caselle di nave nel 3×3 senza finire il turno', () => {
-    let s: NavaleState = { ...start(), energy: [2, 0] }
+    let s: NavaleState = { ...start(), energy: [3, 0] }
     s = navale.apply(s, { t: 'radar', cell: 11 })
     expect(s.scans![0]).toEqual([{ cell: 11, count: 6 }])
     expect(s.turn).toBe(0)

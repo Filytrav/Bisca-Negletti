@@ -18,7 +18,7 @@ describe('Forza 4 con i poteri', () => {
     s = forza4.apply(s, 3) // ciano in basso
     s = forza4.apply(s, 3) // magenta sopra
     s = forza4.apply(s, 3) // ciano sopra
-    s = { ...s, energy: [0, 3] }
+    s = { ...s, energy: [0, 4] }
     s = forza4.apply(s, { t: 'bomb', cell: at(5, 3) }) // magenta fa saltare il ciano in basso
     expect(s.board[at(5, 3)]).toBe(2)
     expect(s.board[at(4, 3)]).toBe(1)
@@ -29,14 +29,14 @@ describe('Forza 4 con i poteri', () => {
   it('jolly: vale per chi lo gioca', () => {
     let s = fresh()
     for (const c of [0, 0, 1, 1, 2, 2]) s = forza4.apply(s, c) // ciano 0,1,2 in basso
-    s = { ...s, energy: [4, 0] }
+    s = { ...s, energy: [5, 0] }
     s = forza4.apply(s, { t: 'jolly', col: 3 })
     expect(s.board[at(5, 3)]).toBe(JOLLY)
     expect(s.winner).toBe(0)
   })
 
   it('blocco: l’avversario non può usare la colonna per un turno', () => {
-    let s: Forza4State = { ...fresh(), energy: [2, 0] }
+    let s: Forza4State = { ...fresh(), energy: [3, 0] }
     s = forza4.apply(s, { t: 'block', col: 3 })
     expect(s.turn).toBe(0)
     s = forza4.apply(s, 0)

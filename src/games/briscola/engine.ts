@@ -13,6 +13,8 @@ export interface Trick {
 }
 
 export interface BriscolaState {
+  /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
+  oldCosts?: boolean
   n: 2 | 4
   /** mazzo da cui si pesca dall'inizio; l'ultima carta è la briscola scoperta */
   deck: CardId[]
@@ -47,7 +49,11 @@ export interface BriscolaState {
 export type BriscolaPowerMove = { t: 'peek' } | { t: 'swap'; card: CardId } | { t: 'double' }
 export type BriscolaMove = CardId | BriscolaPowerMove
 export type BriscolaPower = BriscolaPowerMove['t']
-export const BRISCOLA_COST: Record<BriscolaPower, number> = { peek: 2, swap: 3, double: 4 }
+export const BRISCOLA_COST: Record<BriscolaPower, number> = { peek: 3, swap: 6, double: 5 }
+/** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
+export const BRISCOLA_COST_V1: Record<BriscolaPower, number> = { peek: 2, swap: 3, double: 4 }
+/** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
+export const briscolaCost = (s: { oldCosts?: boolean }) => (s.oldCosts ? BRISCOLA_COST_V1 : BRISCOLA_COST)
 export const BRISCOLA_MAX_ENERGY = 6
 
 export function trickWinner(cards: { player: number; card: CardId }[], trump: Suit): number {
@@ -93,7 +99,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       turn: ((r) => (opts?.first !== undefined ? Number(opts.first) : r))(Math.floor(rand() * n)),
       lastTrick: null,
       tricksPlayed: 0,
-      ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null } : {}),
+      ...(opts?.poteri ? { powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null } : {}),
     }
   },
 
@@ -106,9 +112,9 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
     if (!s.powers) return moves
     const e = s.energy![s.turn]
     const opp = (s.turn + 1) % s.n
-    if (e >= BRISCOLA_COST.peek && s.hands[opp].some((c) => !s.peeks!.some((p) => p.by === s.turn && p.card === c))) moves.push({ t: 'peek' })
-    if (e >= BRISCOLA_COST.swap && s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) for (const card of s.hands[s.turn]) moves.push({ t: 'swap', card })
-    if (e >= BRISCOLA_COST.double && s.double == null) moves.push({ t: 'double' })
+    if (e >= briscolaCost(s).peek && s.hands[opp].some((c) => !s.peeks!.some((p) => p.by === s.turn && p.card === c))) moves.push({ t: 'peek' })
+    if (e >= briscolaCost(s).swap && s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) for (const card of s.hands[s.turn]) moves.push({ t: 'swap', card })
+    if (e >= briscolaCost(s).double && s.double == null) moves.push({ t: 'double' })
     return moves
   },
 
@@ -172,9 +178,9 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
 function applyPower(s: BriscolaState, m: BriscolaPowerMove): BriscolaState {
   if (!s.powers) throw new Error('Poteri non attivi')
   const me = s.turn
-  if (s.energy![me] < BRISCOLA_COST[m.t]) throw new Error('Energia insufficiente')
+  if (s.energy![me] < briscolaCost(s)[m.t]) throw new Error('Energia insufficiente')
   const energy = s.energy!.slice()
-  energy[me] -= BRISCOLA_COST[m.t]
+  energy[me] -= briscolaCost(s)[m.t]
   const used = s.used!.slice()
   used[me]++
   const n = (s.lastPower?.n ?? 0) + 1

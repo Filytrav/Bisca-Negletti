@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SUIT_NAMES, sortHand } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
-import { BRISCOLA_COST, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
+import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { clutch } from './Clutch'
@@ -202,9 +202,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           <div className="flex justify-center px-3">
             <PowerBar
               powers={[
-                { id: 'peek', name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: BRISCOLA_COST.peek },
-                { id: 'swap', name: 'Cambio', text: 'prendi la briscola', icon: <Repeat size={18} />, cost: BRISCOLA_COST.swap, off: !(s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) },
-                { id: 'double', name: 'Raddoppio', text: 'questa presa ×2', icon: <Flame size={18} />, cost: BRISCOLA_COST.double, off: s.double != null },
+                { id: 'peek', name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: briscolaCost(s).peek },
+                { id: 'swap', name: 'Cambio', text: 'prendi la briscola', icon: <Repeat size={18} />, cost: briscolaCost(s).swap, off: !(s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) },
+                { id: 'double', name: 'Raddoppio', text: 'questa presa ×2', icon: <Flame size={18} />, cost: briscolaCost(s).double, off: s.double != null },
               ]}
               energy={s.energy?.[viewer] ?? 0}
               max={BRISCOLA_MAX_ENERGY}

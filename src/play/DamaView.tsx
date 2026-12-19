@@ -4,7 +4,7 @@ import { Crown, FastForward, Repeat, Shield } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { DAMA_COST, DAMA_MAX_ENERGY, isDark, isPower, rc, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
+import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -410,9 +410,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         {s.powers && (
           <PowerBar
             powers={[
-              { id: 'armor', name: 'Corazza', text: 'immangiabile 2 turni', icon: <Shield size={18} />, cost: DAMA_COST.armor, off: (s.armor ?? []).some((a) => a.owner === m.current) },
-              { id: 'swap', name: 'Scambio', text: 'due tuoi pezzi', icon: <Repeat size={18} />, cost: DAMA_COST.swap },
-              { id: 'double', name: 'Doppio passo', text: 'muovi due volte', icon: <FastForward size={18} />, cost: DAMA_COST.double, off: !!s.double },
+              { id: 'armor', name: 'Corazza', text: 'immangiabile 2 turni', icon: <Shield size={18} />, cost: damaCost(s).armor, off: (s.armor ?? []).some((a) => a.owner === m.current) },
+              { id: 'swap', name: 'Scambio', text: 'due tuoi pezzi', icon: <Repeat size={18} />, cost: damaCost(s).swap },
+              { id: 'double', name: 'Doppio passo', text: 'muovi due volte', icon: <FastForward size={18} />, cost: damaCost(s).double, off: !!s.double },
             ]}
             energy={s.energy?.[m.current] ?? 0}
             max={DAMA_MAX_ENERGY}

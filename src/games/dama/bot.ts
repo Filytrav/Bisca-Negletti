@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { applyToBoard, boardMoves, DAMA_COST, legalMovesFor, rc, type Board, type DamaAnyMove, type DamaMove, type DamaState } from './engine'
+import { applyToBoard, boardMoves, damaCost, legalMovesFor, rc, type Board, type DamaAnyMove, type DamaMove, type DamaState } from './engine'
 
 /** valutazione dal punto di vista del Bianco */
 function evaluate(b: Board): number {
@@ -72,8 +72,8 @@ function powerMove(s: DamaState, level: BotLevel, rand: () => number): DamaAnyMo
   const me = s.turn
   const e = s.energy![me]
   const mine = boardMoves(s)
-  if (e >= DAMA_COST.double && !s.double && mine.length && mine[0].captures.length && rand() < 0.7) return { t: 'double' }
-  if (e >= DAMA_COST.armor && !s.armor!.some((a) => a.owner === me)) {
+  if (e >= damaCost(s).double && !s.double && mine.length && mine[0].captures.length && rand() < 0.7) return { t: 'double' }
+  if (e >= damaCost(s).armor && !s.armor!.some((a) => a.owner === me)) {
     // cosa può mangiare l'avversario se tocca a lui adesso
     const theirs = legalMovesFor(s.board, (1 - me) as 0 | 1)
     if (theirs.length && theirs[0].captures.length) {

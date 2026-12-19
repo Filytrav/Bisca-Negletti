@@ -1,5 +1,6 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
+import { RULES } from '../core/replays'
 import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
@@ -40,6 +41,8 @@ export interface Room {
   tour?: RoomTour
   /** serata: più giochi di fila nella stessa stanza, senza premi */
   playlist?: RoomPlaylist
+  /** regole dei poteri della partita in corso (2 = costi nuovi); assente = partita iniziata prima della v73 */
+  rules?: number
   /** stanza visibile nell'elenco delle stanze pubbliche */
   public?: boolean
 }
@@ -117,9 +120,9 @@ export async function joinRoom(code: string, name: string, avatar?: string): Pro
 }
 
 export const setSeat = (code: string, i: number, seat: RoomSeat | null) => set(roomRef(code, `/seats/${i}`), seat)
-export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, startedAt: serverTimestamp() })
+export const startRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, startedAt: serverTimestamp(), rules: RULES })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
-export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp() })
+export const rematchRoom = (code: string) => update(roomRef(code), { status: 'playing', moves: null, seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp(), rules: RULES })
 /** rivincita veloce: dico che sono pronto (o ci ripenso) */
 export async function voteRematch(code: string, on: boolean) {
   const user = await ensureUser()
@@ -139,7 +142,7 @@ export const saveTourResult = (code: string, idx: number, r: TourResult) => set(
 export const showTourBoard = (code: string) => set(roomRef(code, '/tour/phase'), 'board')
 /** Torneo: fa partire la partita numero idx della scaletta. */
 export const startTourMatch = (code: string, idx: number, m: TourMatch) =>
-  update(roomRef(code), { game: m.game, opts: m.opts, seed: randomSeed(), moves: null, startedAt: serverTimestamp(), status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
+  update(roomRef(code), { game: m.game, opts: m.opts, seed: randomSeed(), moves: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
 export const leaveSeat = async (code: string, i: number) => remove(roomRef(code, `/seats/${i}`))
 
 /** Scrive la mossa numero `index` solo se nessuno l'ha già scritta (le regole lo impongono). */
@@ -268,7 +271,7 @@ export const showListBoard = (code: string) => set(roomRef(code, '/playlist/phas
 /** Serata: fa partire il gioco numero idx. In due si alterna chi comincia. */
 export function startListMatch(code: string, idx: number, m: ListMatch, n: number) {
   const lineup = lineupFor(m.game, n, idx)
-  return update(roomRef(code), { game: m.game, opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
+  return update(roomRef(code), { game: m.game, opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
 }
 /** Serata: si ricomincia la stessa lista da capo. */
 export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/idx': 0, 'playlist/phase': 'board' })

@@ -16,12 +16,18 @@ export const ROWS = 6
  */
 export type Forza4Move = number | { t: 'bomb'; cell: number } | { t: 'jolly'; col: number } | { t: 'block'; col: number }
 export type Forza4Power = 'bomb' | 'jolly' | 'block'
-export const F4_COST: Record<Forza4Power, number> = { block: 2, bomb: 3, jolly: 4 }
+export const F4_COST: Record<Forza4Power, number> = { block: 3, bomb: 4, jolly: 5 }
+/** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
+export const F4_COST_V1: Record<Forza4Power, number> = { block: 2, bomb: 3, jolly: 4 }
+/** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
+export const f4Cost = (s: { oldCosts?: boolean }) => (s.oldCosts ? F4_COST_V1 : F4_COST)
 export const F4_MAX_ENERGY = 6
 /** valore del gettone jolly sulla griglia */
 export const JOLLY = 3
 
 export interface Forza4State {
+  /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
+  oldCosts?: boolean
   board: number[]
   turn: 0 | 1
   moveCount: number
@@ -115,7 +121,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   create: (_seed, _n, opts) => {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: Forza4State = { board: Array(COLS * ROWS).fill(0), turn: first, moveCount: 0, last: null, line: null, winner: null, over: false }
-    return opts?.poteri ? { ...base, powers: true, energy: first === 0 ? [1, 0] : [0, 1], blocked: null, used: [0, 0] } : base
+    return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], blocked: null, used: [0, 0] } : base
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -126,9 +132,9 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
     const moves: Forza4Move[] = [...cols]
     if (!s.powers) return moves
     const e = s.energy![s.turn]
-    if (e >= F4_COST.block && !s.blocked) for (let c = 0; c < COLS; c++) if (!s.board[at(0, c)]) moves.push({ t: 'block', col: c })
-    if (e >= F4_COST.bomb) s.board.forEach((v, cell) => v === 2 - s.turn && moves.push({ t: 'bomb', cell }))
-    if (e >= F4_COST.jolly) for (const c of cols) moves.push({ t: 'jolly', col: c })
+    if (e >= f4Cost(s).block && !s.blocked) for (let c = 0; c < COLS; c++) if (!s.board[at(0, c)]) moves.push({ t: 'block', col: c })
+    if (e >= f4Cost(s).bomb) s.board.forEach((v, cell) => v === 2 - s.turn && moves.push({ t: 'bomb', cell }))
+    if (e >= f4Cost(s).jolly) for (const c of cols) moves.push({ t: 'jolly', col: c })
     return moves
   },
   apply(s, mv) {
@@ -137,11 +143,11 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
     const blockedCol = s.blocked && s.blocked.for === me ? s.blocked.col : -1
     if (typeof mv !== 'number') {
       if (!s.powers) throw new Error('Poteri non attivi')
-      if (s.energy![me] < F4_COST[mv.t]) throw new Error('Energia insufficiente')
+      if (s.energy![me] < f4Cost(s)[mv.t]) throw new Error('Energia insufficiente')
     }
     const pay = (t: Forza4Power) => {
       const energy = s.energy!.slice() as [number, number]
-      energy[me] -= F4_COST[t]
+      energy[me] -= f4Cost(s)[t]
       const used = s.used!.slice() as [number, number]
       used[me]++
       return { energy, used }

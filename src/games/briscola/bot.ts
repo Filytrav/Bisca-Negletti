@@ -2,7 +2,7 @@ import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { shuffle } from '../../core/rng'
-import { BRISCOLA_COST, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaState } from './engine'
+import { briscolaCost, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaState } from './engine'
 
 const pts = (c: CardId) => POINTS[rankOf(c)]
 const str = (c: CardId) => STRENGTH[rankOf(c)]
@@ -89,11 +89,11 @@ function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): Brisc
   const me = s.turn
   const e = s.energy![me]
   const hand = s.hands[me]
-  if (e >= BRISCOLA_COST.swap && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
+  if (e >= briscolaCost(s).swap && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
     const give = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
     if (give.length) return { t: 'swap', card: give[0] }
   }
-  if (e >= BRISCOLA_COST.double && s.double == null && s.table.length) {
+  if (e >= briscolaCost(s).double && s.double == null && s.table.length) {
     const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
     const win = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], s.trump) === me)
     if (win.length && tablePts + Math.max(...win.map(pts)) >= 10) return { t: 'double' }
