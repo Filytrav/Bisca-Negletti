@@ -1,4 +1,5 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
+import { APP_VERSION } from '../core/appVersion'
 import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
 import type { GameId } from '../core/engine'
@@ -28,7 +29,8 @@ export interface Room {
   moves: { m: string; by: string; /** ora del server della mossa */ t?: number }[]
   /** ora del server di inizio partita (orologio della Dama) */
   startedAt?: number
-  presence: Record<string, boolean>
+  /** uid → versione del gioco di chi è collegato (true: pagina di prima della v70) */
+  presence: Record<string, boolean | number>
   rematch?: number
   /** rivincita veloce: chi è pronto (uid → true) */
   rematchVotes?: Record<string, boolean>
@@ -157,7 +159,8 @@ export function subscribeRoom(code: string, cb: (room: Room | null) => void) {
 export async function trackPresence(code: string) {
   const user = await ensureUser()
   const r = roomRef(code, `/presence/${user.uid}`)
-  await set(r, true)
+  // la presenza vale la versione del gioco: online due versioni diverse non giocano insieme
+  await set(r, APP_VERSION)
   onDisconnect(r).remove()
   return () => remove(r)
 }

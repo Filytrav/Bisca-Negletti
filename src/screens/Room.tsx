@@ -30,6 +30,7 @@ import { standings } from '../core/tournament'
 import type { ListResult } from '../core/playlist'
 import { PlaylistBoard } from './Playlist'
 import { Panel, Screen } from '../ui/Screen'
+import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 
 const BOT_REPLACE_MS = 60_000
 
@@ -104,6 +105,13 @@ export default function Room() {
     return () => clearTimeout(t)
   }, [room, uid, hostNow])
 
+  // versioni diverse non giocano insieme: chi ha la pagina vecchia la ricarica (la partita è salvata nella stanza)
+  const ver = room && uid ? roomVersions(room.seats, room.presence, uid) : null
+  const [stale, setStale] = useState(false)
+  useEffect(() => {
+    if (ver?.meOld && !reloadFor(ver.newest)) setStale(true)
+  }, [ver?.meOld, ver?.newest])
+
   if (!firebaseEnabled) return <Message title="Online non attivo" text="Per giocare online va configurato Firebase: trovi i passaggi nel README del progetto." />
   if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
   if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
@@ -116,9 +124,32 @@ export default function Room() {
       <>
         <Lobby room={room} uid={uid} />
         <RoomChat code={room.code} room={room} uid={uid} />
+        <VersionNotice ver={ver} stale={stale} block={false} />
       </>
     )
-  return <OnlineMatch room={room} uid={uid} mySeat={mySeat} />
+  return (
+    <>
+      <OnlineMatch room={room} uid={uid} mySeat={mySeat} />
+      <VersionNotice ver={ver} stale={stale} block />
+    </>
+  )
+}
+
+/** avviso quando nella stanza ci sono versioni diverse del gioco; durante la partita blocca il tavolo */
+function VersionNotice({ ver, stale, block }: { ver: RoomVersions | null; stale: boolean; block: boolean }) {
+  if (!ver || (!ver.meOld && !ver.old.length)) return null
+  const text = ver.meOld
+    ? stale
+      ? 'C’è una versione nuova del gioco: ricarica la pagina per continuare.'
+      : 'Aggiorno il gioco alla versione nuova…'
+    : `${ver.old.join(', ')} ${ver.old.length > 1 ? 'devono' : 'deve'} aggiornare il gioco: chiudere e riaprire la pagina. Con versioni diverse non si può giocare insieme.`
+  return (
+    <div className={block ? 'fixed inset-0 z-[70] flex items-center justify-center bg-night-950/85 p-6' : 'pointer-events-none fixed inset-x-0 top-3 z-[70] flex justify-center px-3'}>
+      <p role="status" className="pointer-events-auto max-w-sm rounded-2xl border border-neon-gold bg-night-900 px-4 py-3 text-center text-sm text-neon-gold shadow-[0_0_14px_rgb(255_209_102/0.4)]">
+        {text}
+      </p>
+    </div>
+  )
 }
 
 function Message({ title, text }: { title: string; text: string }) {
@@ -137,6 +168,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const [copied, setCopied] = useState(false)
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
   const full = room.seats.every(Boolean)
+  const ver = roomVersions(room.seats, room.presence, uid)
+  const sameVersion = !ver.meOld && !ver.old.length
   const link = shareLink(room.code)
   // stanza pubblica: l'host tiene aggiornata la voce nell'elenco finché si è in attesa
   const seatsKey = room.seats.map((s) => s?.uid ?? s?.name ?? '-').join('|')
@@ -274,8 +307,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               ))}
             </select>
           </label>
-          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full} onClick={() => startRoom(room.code)}>
-            {full ? 'Si gioca!' : 'Aspetto la crew'}
+          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion} onClick={() => startRoom(room.code)}>
+            {!full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
           </Button>
         </div>
       ) : (

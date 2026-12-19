@@ -27,6 +27,7 @@ import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
 import { NataleBanner } from './NataleBanner'
 import { Screen } from '../ui/Screen'
+import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 
 type Cat = 'carte' | 'tavolo' | 'party'
 const GAMES: { id: GameId; players: string; cat: Cat }[] = [
@@ -45,6 +46,11 @@ const GAMES: { id: GameId; players: string; cat: Cat }[] = [
 ]
 
 export default function Home() {
+  // versione nuova: si aggiorna da sola qui in Home, senza avviso (le partite in corso sono salvate)
+  const latest = useLatestVersion((x) => x.latest)
+  useEffect(() => {
+    if (latest && latest > APP_VERSION) reloadFor(latest)
+  }, [latest])
   const nickname = useSettings((s) => s.nickname)
   const avatar = useMyAvatar()
   const [askName, setAskName] = useState(!nickname)

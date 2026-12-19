@@ -9,6 +9,7 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { initMusic } from './core/music'
 import './index.css'
+import { startUpdateWatch } from './core/appVersion'
 
 // Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
 // (es. "Failed to fetch dynamically imported module" quando crei una stanza): si ricarica da sola una volta.
@@ -41,6 +42,9 @@ createRoot(document.getElementById('root')!).render(
 )
 
 initMusic()
+
+// versione nuova pubblicata: la Home ricarica la pagina da sola (mai durante una partita)
+startUpdateWatch()
 
 // PWA: installabile e utilizzabile anche offline contro i bot
 if ('serviceWorker' in navigator && import.meta.env.PROD) {
