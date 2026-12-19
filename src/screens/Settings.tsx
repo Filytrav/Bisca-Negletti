@@ -171,9 +171,12 @@ function InfoBadge({ onClick }: { onClick: () => void }) {
           onClick()
         }
       }}
-      className="absolute right-1 top-1 rounded-full bg-night-950/80 p-1 text-neon-cyan"
+      // area da toccare di 40 punti, il cerchietto resta piccolo
+      className="absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-1.5 text-neon-cyan"
     >
-      <Info size={12} />
+      <span className="rounded-full bg-night-950/80 p-1">
+        <Info size={14} />
+      </span>
     </span>
   )
 }

@@ -23,7 +23,8 @@ import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { PrizeBox } from '../ui/PrizeBox'
-import { Panel, Screen } from '../ui/Screen'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
+import { Modal } from '../ui/Modal'
 
 type Mode = 'bot' | 'online' | 'local'
 
@@ -157,13 +158,22 @@ export default function TournamentSetup() {
         )}
         {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: {players > 2 ? 'gli amici entrano' : 'l’amico entra'} con il codice, oppure ci metti {players > 2 ? 'dei bot' : 'un bot'}.</p>}
         {error && <p className="mt-3 text-sm text-neon-pink">{error}</p>}
-        <div className="mt-6 flex justify-end">
-          <Button size="lg" onClick={start} disabled={busy || total < 2}>
-            {total < 2 ? 'Almeno 2 partite' : mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Inizia il torneo'}
-          </Button>
-        </div>
       </Panel>
       <p className="mt-4 text-center text-xs text-muted">Vittoria 3 punti, pareggio 1, sconfitta 0. Vittoria schiacciante +1. A pari punti contano le partite vinte, poi chi ha vinto l’ultima.</p>
+      <StickySpacer />
+      <StickyBar
+        summary={
+          <>
+            <span className="font-semibold text-text">{total} partite</span> · {players} giocatori
+            <br />
+            {mode === 'online' ? 'Online' : mode === 'local' ? 'Passa il telefono' : `Contro ${BOTS[level].name}`}
+          </>
+        }
+      >
+        <Button size="lg" onClick={start} disabled={busy || total < 2}>
+          {total < 2 ? 'Almeno 2 partite' : mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Inizia il torneo'}
+        </Button>
+      </StickyBar>
     </Screen>
   )
 }
@@ -308,30 +318,30 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
                 {info && <p className="text-[11px] text-neon-cyan">{info}</p>}
               </div>
               {fields.length > 0 && (
-                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('rounded-full border p-1.5 transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
-                  <SlidersHorizontal size={14} />
+                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('flex h-10 w-10 items-center justify-center rounded-full border transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
+                  <SlidersHorizontal size={18} />
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan disabled:opacity-30">
-                  <Minus size={14} />
+                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-neon-blue/50 text-neon-cyan disabled:opacity-30">
+                  <Minus size={18} />
                 </button>
                 <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
-                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="rounded-full border border-neon-pink/50 p-1.5 text-neon-pink disabled:opacity-30">
-                  <Plus size={14} />
+                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-neon-pink/50 text-neon-pink disabled:opacity-30">
+                  <Plus size={18} />
                 </button>
               </div>
               </div>
-              {openOpts === g && (
-                <motion.div className="mt-3 flex flex-wrap gap-x-6 gap-y-3 rounded-2xl bg-night-950/50 p-3" initial={{ opacity: 0, y: -6 }} animate={{ opacity: 1, y: 0 }}>
+              <Modal open={openOpts === g} onClose={() => setOpenOpts(null)} title={`Regole: ${name}`} footer={<Button onClick={() => setOpenOpts(null)}>Fatto</Button>}>
+                <div className="flex flex-col gap-4">
                   {fields.map((f) => (
                     <div key={f.key}>
                       <p className="mb-1.5 font-tech text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
                       <Seg options={f.choices} value={optsOf(g)[f.key] as string | number} onChange={(v) => setGameOpts((o) => ({ ...o, [g]: { ...(o[g] ?? {}), [f.key]: v } }))} />
                     </div>
                   ))}
-                </motion.div>
-              )}
+                </div>
+              </Modal>
             </li>
             )
           })}

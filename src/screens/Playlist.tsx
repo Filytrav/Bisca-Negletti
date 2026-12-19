@@ -16,7 +16,7 @@ import { hasPowers, TOUR_OPTS, type TourGame } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { Panel, Screen } from '../ui/Screen'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { Seg } from './GameSetup'
 
 const POWER_CHIP = 'flex items-center gap-2 rounded-xl border border-neon-gold/60 bg-neon-gold/10 py-1 pl-1 pr-3 text-xs font-semibold text-neon-gold transition hover:border-neon-gold'
@@ -157,12 +157,13 @@ export default function PlaylistSetup() {
           </>
         )}
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
-        <div className="mt-6 flex justify-end">
-          <Button size="lg" icon={<ListMusic size={18} />} onClick={create} disabled={busy || !firebaseEnabled || !valid.length}>
-            {busy ? 'Creo la stanza…' : 'Crea la stanza'}
-          </Button>
-        </div>
       </Panel>
+      <StickySpacer />
+      <StickyBar summary={<><span className="font-semibold text-text">{valid.length} {valid.length === 1 ? 'gioco' : 'giochi'}</span> in scaletta</>}>
+        <Button size="lg" icon={<ListMusic size={18} />} onClick={create} disabled={busy || !firebaseEnabled || !valid.length}>
+          {busy ? 'Creo la stanza…' : 'Crea la stanza'}
+        </Button>
+      </StickyBar>
     </Screen>
   )
 }

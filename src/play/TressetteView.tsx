@@ -225,8 +225,10 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const ok = legal.has(c)
-              // le carte si sovrappongono quanto basta per stare tutte nello schermo
-              const avail = Math.min(window.innerWidth - 24, 900)
+              // le carte si sovrappongono quanto basta per stare tutte nello schermo,
+              // contando anche quanto sporgono le carte inclinate ai lati del ventaglio
+              const tilt = arr.length > 6 ? 2 : 6
+              const avail = Math.min(window.innerWidth - 24, 900) - (arr.length > 6 ? W * 0.5 : 0)
               const overlap = -Math.max(4, arr.length > 1 ? (arr.length * W - avail) / (arr.length - 1) : 0)
               return (
                 <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? overlap : 0 }}>
@@ -236,7 +238,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                     width={W}
                     transition={spring}
                     className={clsx(ok ? 'cursor-pointer' : 'cursor-default', canPlay && !ok && 'opacity-45 saturate-50')}
-                    style={{ rotate: (i - mid) * (arr.length > 6 ? 3 : 6), y: Math.abs(i - mid) * (arr.length > 6 ? 3 : 6), transformOrigin: 'bottom center' }}
+                    style={{ rotate: (i - mid) * tilt, y: Math.abs(i - mid) * tilt, transformOrigin: 'bottom center' }}
                     whileHover={ok ? { y: -16, scale: 1.04 } : undefined}
                     whileTap={ok ? { scale: 0.97 } : undefined}
                     highlight={ok ? 'blue' : null}

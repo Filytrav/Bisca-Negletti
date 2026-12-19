@@ -121,7 +121,7 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
       <button onClick={() => setConfirm(true)} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
         <LogOut size={18} />
       </button>
-      <h1 className="truncate whitespace-nowrap font-display text-base neon-text sm:text-xl">{GAME_NAMES[game].name}</h1>
+      <h1 className="line-clamp-2 min-w-0 font-display text-sm leading-tight neon-text sm:text-xl">{GAME_NAMES[game].classic}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
         {/* qui, nelle partite online, compare il pulsante di chat e reazioni */}

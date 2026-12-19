@@ -43,3 +43,19 @@ export function Screen({ title, back, children, actions, wide }: ScreenProps) {
 export function Panel({ children, className = '', pink }: { children: React.ReactNode; className?: string; pink?: boolean }) {
   return <div className={clsx('neon-panel rounded-3xl p-5', pink && 'neon-panel-pink', className)}>{children}</div>
 }
+
+/**
+ * Barra fissa in basso con un riepilogo e il tasto per partire: così il tasto è sempre a portata di dito,
+ * anche nelle pagine lunghe (torneo, evento, serata). La pagina sotto lascia lo spazio con StickySpacer.
+ */
+export function StickyBar({ summary, children }: { summary?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neon-blue/30 bg-night-950/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+      <div className="mx-auto flex max-w-5xl items-center gap-3">
+        <div className="min-w-0 flex-1 text-xs leading-snug text-muted">{summary}</div>
+        <div className="shrink-0">{children}</div>
+      </div>
+    </div>
+  )
+}
+export const StickySpacer = () => <div aria-hidden className="h-24 shrink-0" />

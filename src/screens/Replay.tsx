@@ -17,7 +17,7 @@ const when = (t: number) => new Date(t).toLocaleString('it-IT', { day: 'numeric'
 export default function ReplayList() {
   const list = useMemo(loadReplays, [])
   return (
-    <Screen title="Replay" back="/profilo">
+    <Screen title="Replay" back="/profilo?scheda=statistiche">
       <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.</p>
       {!list.length && <p className="text-center text-muted">Ancora niente: gioca una partita e la ritrovi qui.</p>}
       <div className="space-y-2">

@@ -192,11 +192,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           }}
           bl={
             /* mazzo */
-            <div className="relative" style={{ width: small + 6, height: small * 1.6 + 14 }}>
+            <div className="relative" style={{ width: small + 6, height: small * 1.6 + 26 }}>
               {s.deck.slice(0, n * 3).map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -Math.min(i, 3) * 1.5, y: -Math.min(i, 3) * 1.5 }} />
               ))}
-              {s.deck.length > 0 && <span className="absolute bottom-0 left-0 font-tech text-[10px] text-muted">{s.deck.length} carte</span>}
+              {/* la scritta sta sotto il mazzo, non sopra le carte */}
+              {s.deck.length > 0 && <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] leading-none text-muted" style={{ width: small }}>{s.deck.length} carte</span>}
             </div>
           }
           tr={pile(1 - myTeam)}

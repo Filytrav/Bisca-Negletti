@@ -14,7 +14,7 @@ import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 import { Button } from '../ui/Button'
-import { Panel, Screen } from '../ui/Screen'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local'
 
@@ -218,12 +218,13 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           )}
         </div>
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
-        <div className="mt-6 flex justify-end">
-          <Button size="lg" onClick={start} disabled={busy}>
-            {mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
-          </Button>
-        </div>
       </Panel>
+      <StickySpacer />
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'online' ? 'Online' : mode === 'local' ? 'Passa il telefono' : mode === 'bot' ? `Contro ${BOTS[level].name}` : ''}</>}>
+        <Button size="lg" onClick={start} disabled={busy}>
+          {mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
+        </Button>
+      </StickyBar>
     </Screen>
   )
 }

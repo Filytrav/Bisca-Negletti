@@ -18,10 +18,25 @@ import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
 import { ReplayRow } from './Replay'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 
+const PROFILE_TABS = [
+  ['profilo', 'Profilo'],
+  ['aspetto', 'Aspetto'],
+  ['trofei', 'Trofei'],
+  ['statistiche', 'Statistiche'],
+] as const
+type ProfileTab = (typeof PROFILE_TABS)[number][0]
+
 export default function Profile() {
+  // schede: il profilo era lungo quasi 9 schermate; la scheda sta nell'indirizzo (es. /profilo?scheda=trofei)
+  const [params, setParams] = useSearchParams()
+  const tab: ProfileTab = PROFILE_TABS.some(([id]) => id === params.get('scheda')) ? (params.get('scheda') as ProfileTab) : 'profilo'
+  const setTab = (id: ProfileTab) => {
+    setParams(id === 'profilo' ? {} : { scheda: id }, { replace: true })
+    window.scrollTo({ top: 0 })
+  }
   const { nickname, set, avatar, frame, hat } = useSettings()
   const [info, setInfo] = useState<UnlockTarget>(null)
   const account = useSyncStatus((x) => x.account)
@@ -57,33 +72,49 @@ export default function Profile() {
 
   return (
     <Screen title="Profilo" back="/">
-      <Panel pink>
-        <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-          <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
-          <div className="w-full flex-1 space-y-3">
-            <label className="block text-sm text-muted">
-              Nickname
-              <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none disabled:opacity-60" />
-              {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
-            </label>
-            {firebaseEnabled && (
-              <>
+      <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-night-950/85 px-4 py-2 backdrop-blur-md">
+        {PROFILE_TABS.map(([id, label]) => (
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text shadow-[var(--shadow-neon-pink)]' : 'border-white/15 text-muted')}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === 'profilo' && (
+        <>
+          <Panel pink>
+            <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+              <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
+              <div className="w-full flex-1 space-y-3">
                 <label className="block text-sm text-muted">
-                  Codice crew (uguale per tutti gli amici, es. NEGLETTI)
-                  <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 font-tech tracking-widest text-text focus:border-neon-cyan focus:outline-none" />
+                  Nickname
+                  <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none disabled:opacity-60" />
+                  {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
-                </div>
-              </>
-            )}
-          </div>
-        </div>
-      </Panel>
+                {firebaseEnabled && (
+                  <>
+                    <label className="block text-sm text-muted">
+                      Codice crew (uguale per tutti gli amici, es. NEGLETTI)
+                      <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 font-tech tracking-widest text-text focus:border-neon-cyan focus:outline-none" />
+                    </label>
+                    <div className="flex flex-wrap gap-2">
+                      <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </Panel>
 
-      {firebaseEnabled && <SyncPanel google={google} onGoogle={(e) => setGoogle(e)} />}
+          {firebaseEnabled && <SyncPanel google={google} onGoogle={(e) => setGoogle(e)} />}
 
-      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Avatar</h2>
+          {firebaseEnabled && <FriendsSection me={myUid} />}
+        </>
+      )}
+
+      {tab === 'aspetto' && (
+        <>
+      <h2 className="mb-3 font-display text-xl neon-text">Avatar</h2>
       <div className="grid grid-cols-6 gap-3 sm:grid-cols-12">
         {Array.from({ length: 12 }, (_, i) => (
           <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900' : 'opacity-70 hover:opacity-100')}>
@@ -108,8 +139,8 @@ export default function Profile() {
                 <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
                 <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
               </button>
-              <button onClick={() => setInfo({ type: 'frame', game: g })} aria-label={`Come si sblocca la cornice ${GAME_NAMES[g].classic}`} className={clsx('absolute right-0 top-0 rounded-full p-1', ok ? 'text-neon-cyan' : 'text-muted')}>
-                {ok ? <Info size={13} /> : <Lock size={12} />}
+              <button onClick={() => setInfo({ type: 'frame', game: g })} aria-label={`Come si sblocca la cornice ${GAME_NAMES[g].classic}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-1.5', ok ? 'text-neon-cyan' : 'text-muted')}>
+                {ok ? <Info size={15} /> : <Lock size={14} />}
               </button>
             </div>
           )
@@ -148,18 +179,23 @@ export default function Profile() {
           </button>
         </>
       )}
+        </>
+      )}
+
+      {tab === 'trofei' && (
+        <>
+          <TrophyCabinet />
+          <AchievementsSection unlocked={unlocked} totals={all} />
+        </>
+      )}
+
+      {tab === 'statistiche' && (
+        <>
+          <ProfileStats />
+          <ReplaySection />
+        </>
+      )}
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
-
-      <TrophyCabinet />
-
-      <ReplaySection />
-
-      <h2 className="mb-3 mt-8 font-display text-xl neon-text">Statistiche</h2>
-      <ProfileStats />
-
-      <AchievementsSection unlocked={unlocked} totals={all} />
-
-      {firebaseEnabled && <FriendsSection me={myUid} />}
     </Screen>
   )
 }

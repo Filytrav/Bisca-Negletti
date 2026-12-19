@@ -15,7 +15,7 @@ import { firebaseEnabled } from '../online/config'
 import type { NegEvent } from '../online/events'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { Panel, Screen } from '../ui/Screen'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { eventCup, TrophyCup } from '../ui/TrophyCup'
 import { PrizeBox } from '../ui/PrizeBox'
 import { isXmas } from '../core/natale'
@@ -373,12 +373,20 @@ export function EventCreate() {
         )}
         <PrizeBox className={natale ? '' : 'mt-5'} prize={natale ? { color: 'oro', emblem: 'logo', natale: true } : { ...prize, frame }} avatar={avatar} />
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
-        <div className="mt-6 flex justify-end">
-          <Button size="lg" onClick={create} disabled={busy}>
-            {busy ? 'Creo…' : 'Crea evento'}
-          </Button>
-        </div>
       </Panel>
+      <StickySpacer />
+      <StickyBar
+        summary={
+          <>
+            <span className="font-semibold text-text">{maxPlayers} posti</span> · {Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)} partite a sfida
+            {error && <span className="block text-neon-pink">{error}</span>}
+          </>
+        }
+      >
+        <Button size="lg" onClick={create} disabled={busy}>
+          {busy ? 'Creo…' : 'Crea evento'}
+        </Button>
+      </StickyBar>
     </Screen>
   )
 }

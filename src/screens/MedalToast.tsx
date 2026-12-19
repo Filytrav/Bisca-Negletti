@@ -29,7 +29,7 @@ export default function MedalToast() {
             key={a.id}
             onClick={() => {
               useMedalNews.setState({ news: [] })
-              navigate('/profilo')
+              navigate('/profilo?scheda=trofei')
             }}
             className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-gold/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
             initial={{ y: -90, opacity: 0 }}
