@@ -10,6 +10,7 @@ import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { HAT, XMAS_ART } from '../core/natale'
+import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
 
 const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
 
@@ -108,6 +109,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
         {img ? <img src={img} alt="" className="h-full w-full object-cover" draggable={false} /> : avatar ? <AvatarArt id={avatar} /> : initials || '?'}
       </div>
       {frame && !offline && <AvatarFrame game={frame} size={size} />}
+      {hat && ACCESSORIES[hat] && !offline && <AccessoryOn acc={ACCESSORIES[hat]} size={size} />}
       {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * 0.16, top: -size * 0.27, transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
       {bot && (
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">
@@ -159,5 +161,17 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
       />
       {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#e5f6ff] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
     </>
+  )
+}
+
+/** accessorio di un evento a tema sopra l'avatar: il disegno se c'è, altrimenti l'emoji */
+function AccessoryOn({ acc, size }: { acc: Accessory; size: number }) {
+  const { top, left, size: w, rotate = 0 } = acc.place
+  const style = { left: size * left, top: size * top, width: size * w, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }
+  if (acc.art) return <img src={accessoryUrl(acc.id)} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={style} />
+  return (
+    <span aria-hidden className="pointer-events-none absolute z-[1] text-center leading-none" style={{ ...style, fontSize: size * w * 0.85 }}>
+      {acc.emoji}
+    </span>
   )
 }

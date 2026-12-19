@@ -19,6 +19,7 @@ import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
 import { ReplayRow } from './Replay'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
+import { ownedAccessories } from '../core/themed'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 
 const PROFILE_TABS = [
@@ -165,18 +166,25 @@ export default function Profile() {
         ))}
       </div>
 
-      {xmasDone(all, 'cappello') && (
+      {(xmasDone(all, 'cappello') || ownedAccessories(all).length > 0) && (
         <>
           <h2 className="mb-3 mt-8 font-display text-xl neon-text">Accessori</h2>
-          <button onClick={() => set({ hat: hat ? null : HAT })} aria-pressed={!!hat} className={clsx('flex items-center gap-4 rounded-2xl p-3 pr-5 text-left transition', hat ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40')}>
-            <span className="pt-2">
-              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~~${HAT}`} size={48} />
-            </span>
-            <span>
-              <span className="block text-sm font-semibold">Cappello Natale 2026</span>
-              <span className="block text-xs text-muted">{hat ? 'Indossato · tocca per toglierlo' : 'Tocca per indossarlo'}</span>
-            </span>
-          </button>
+          <div className="flex flex-wrap gap-3">
+            {[...(xmasDone(all, 'cappello') ? [{ id: HAT, name: 'Cappello Natale 2026' }] : []), ...ownedAccessories(all)].map((a) => {
+              const on = hat === a.id
+              return (
+                <button key={a.id} onClick={() => set({ hat: on ? null : a.id })} aria-pressed={on} className={clsx('flex items-center gap-4 rounded-2xl p-3 pr-5 text-left transition', on ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40')}>
+                  <span className="pt-2">
+                    <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~~${a.id}`} size={48} />
+                  </span>
+                  <span>
+                    <span className="block text-sm font-semibold">{a.name}</span>
+                    <span className="block text-xs text-muted">{on ? 'Indossato · tocca per toglierlo' : 'Tocca per indossarlo'}</span>
+                  </span>
+                </button>
+              )
+            })}
+          </div>
         </>
       )}
         </>
