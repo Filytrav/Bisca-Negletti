@@ -12,7 +12,12 @@ export const SUIT_NAME: Record<FrenchSuit, string> = { h: 'cuori', d: 'quadri', 
 export const FRENCH_COLOR: Record<FrenchSuit, string> = { h: '#ff3d7f', d: '#ffd166', c: '#3dff8a', s: '#3fb8ff' }
 const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: 'Re' }
 
-export const frenchFaceUrl = (f: FrenchFigure, s: FrenchSuit) => `${import.meta.env.BASE_URL}decks/francese/${f}-${s}.webp`
+/**
+ * Mazzo francese, separato da quello italiano: le figure stanno in public/decks/francese (J-h.webp, Q-d.webp...).
+ * Per cambiarle basta sostituire i file e alzare questo numero, così i telefoni scaricano quelle nuove.
+ */
+export const FRENCH_DECK_VERSION = 1
+export const frenchFaceUrl = (f: FrenchFigure, s: FrenchSuit) => `${import.meta.env.BASE_URL}decks/francese/${f}-${s}.webp?v=${FRENCH_DECK_VERSION}`
 
 const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: '#ffd166' }
 

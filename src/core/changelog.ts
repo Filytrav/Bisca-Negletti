@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 89, date: '19/12/2026', items: ['I mazzi sono due e separati: italiano (40 carte) e francese (le figure delle Carte bugiarde). Si guardano da Impostazioni → Guarda i mazzi.'] },
   { v: 88, date: '19/12/2026', items: ['Nel profilo di un amico c’è la scheda Testa a testa: voi due faccia a faccia e chi è avanti, gioco per gioco.', 'Nei momenti grandi il tavolo trema (poco, e niente con Effetti leggeri); le carte arrivano in mano con un arco.', 'In partita il nome del gioco è corto e su una riga; sui telefoni piccoli la Briscola chiamata non accavalla più i nomi.', 'Il Regolamento mostra subito la linguetta del gioco scelto; nella pagina del mazzo ci sono anche le figure francesi.'] },
   { v: 87, date: '19/12/2026', items: ['Le finestre lunghe (profilo di un amico, statistiche, classifiche) ora scorrono: titolo e X restano in alto.', 'Il profilo di un amico ha le schede: Profilo, Trofei, Giochi, Sfide.'] },
   { v: 86, date: '19/12/2026', items: ['Intesa dei Negletti adesso compare tra i giochi in Home (prima si apriva solo da link).'] },

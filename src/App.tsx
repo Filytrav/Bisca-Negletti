@@ -72,6 +72,7 @@ export default function App() {
               <Route path="/profilo" element={<Profile />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
               <Route path="/mazzo" element={<DeckGallery />} />
+              <Route path="/mazzo/:deckId" element={<DeckGallery />} />
               <Route path="/torneo" element={<TournamentSetup />} />
               <Route path="/torneo/gioco" element={<TournamentPlay />} />
               <Route path="/eventi" element={<EventsScreen />} />

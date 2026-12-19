@@ -23,3 +23,10 @@
 
 Usa solo immagini di cui hai i diritti, in pubblico dominio o con licenza libera
 (ad esempio i mazzi regionali su Wikimedia Commons), e scrivi la fonte nei `credits`.
+
+## Mazzo francese (Carte bugiarde)
+
+È un mazzo separato da quello italiano. Le 12 figure stanno in `public/decks/francese` con questi nomi:
+`J-h.webp`, `Q-h.webp`, `K-h.webp` (cuori), `-d` quadri, `-c` fiori, `-s` picche. Formato 3:4 (432×576).
+Per aggiornarle: sostituisci i file e alza `FRENCH_DECK_VERSION` in `src/ui/FrenchCard.tsx`.
+Le carte numerate e gli assi non hanno immagini: li disegna il gioco.

@@ -120,7 +120,7 @@ export default function SettingsScreen() {
               <CardView key={c} card={c} width={58} />
             ))}
           </div>
-          <Link to="/mazzo" className="mt-2 inline-block text-sm text-neon-cyan underline">Guarda tutte le 40 carte</Link>
+          <Link to="/mazzo" className="mt-2 inline-block text-sm text-neon-cyan underline">Guarda i mazzi (italiano e francese)</Link>
           {deck?.credits && <p className="mt-2 text-xs text-muted">Crediti: {deck.credits}</p>}
           <p className="mt-2 text-xs text-muted">
             Per aggiungere un mazzo (ad esempio le Napoletane) leggi <code className="text-neon-cyan">public/decks/LEGGIMI.md</code>.
