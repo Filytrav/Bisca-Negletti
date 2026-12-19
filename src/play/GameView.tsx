@@ -44,6 +44,7 @@ const LOADERS = {
   memory: () => import('./MemoryView'),
   dadi: () => import('./DadiView'),
   bugie: () => import('./BugieView'),
+  intesa: () => import('./IntesaView'),
 }
 const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, lazy(l)])) as Record<keyof typeof LOADERS, ReturnType<typeof lazy>>
 
@@ -54,7 +55,7 @@ export function GameView(props: GameViewProps) {
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay'
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
-  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && !resuming && !props.cfg.opts?.daily
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   const viewCfg = useMemo(

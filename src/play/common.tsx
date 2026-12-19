@@ -491,7 +491,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 ))}
               </div>
             )}
-            {!online && !tour.active && (
+            {!online && !tour.active && info?.summary.game !== 'intesa' && (
               <button onClick={() => navigate('/replay')} className="mt-4 inline-flex items-center gap-1.5 text-xs text-neon-cyan">
                 <Play size={12} /> Rivedi la partita
               </button>

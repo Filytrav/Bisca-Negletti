@@ -38,6 +38,7 @@ export const PLAYERS: Record<GameId, number[]> = {
   chiamata: [5],
   navale: [2],
   memory: [2, 3, 4],
+  intesa: [4, 5, 6],
 }
 
 export const gamesFor = (n: number) => GAME_IDS.filter((g) => PLAYERS[g].includes(n))

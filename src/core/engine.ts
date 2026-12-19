@@ -1,11 +1,14 @@
-export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4' | 'dadi' | 'bugie' | 'rubamazzo' | 'chiamata' | 'navale' | 'memory'
+export type GameId = 'briscola' | 'scopa' | 'tressette' | 'settemezzo' | 'dama' | 'forza4' | 'dadi' | 'bugie' | 'rubamazzo' | 'chiamata' | 'navale' | 'memory' | 'intesa'
 
-export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'navale', 'memory']
+export const GAME_IDS: GameId[] = ['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'navale', 'memory', 'intesa']
 
 /** Sette e mezzo si gioca ognuno per sé; gli altri giochi di carte in 4 sono a coppie. */
 /** giochi in cui ognuno gioca per sé, anche in 4 o più */
 export const SOLO_GAMES: GameId[] = ['settemezzo', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'memory']
-export const teamOfIn = (game: GameId, player: number, numPlayers: number) => (SOLO_GAMES.includes(game) ? player : teamOf(player, numPlayers))
+/** giochi a squadre fisse decise dal motore (non entrano nelle scalette da 2 o 3) */
+export const TEAM_GAMES: GameId[] = ['intesa']
+export const teamOfIn = (game: GameId, player: number, numPlayers: number) =>
+  TEAM_GAMES.includes(game) ? (numPlayers <= 3 ? 0 : player % 2) : SOLO_GAMES.includes(game) ? player : teamOf(player, numPlayers)
 
 export interface GameResult {
   /** punteggio per squadra (2 giocatori: squadra = giocatore; 4 giocatori: squadra = indice % 2) */

@@ -65,6 +65,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   rubamazzo: [['rubamazzo-ladro', 'Ladro di mazzi', 'Ruba 3 mazzetti nella stessa partita'], ['rubamazzo-gigante', 'Mazzo gigante', 'Finisci con almeno 26 carte']],
   chiamata: [['chiamata-chiamante', 'Chiamata vincente', 'Vinci l’asta e vinci la mano col tuo compagno'], ['chiamata-socio', 'Socio segreto', 'Vinci da compagno segreto del chiamante']],
   memory: [['memory-filotto', 'Filotto', 'Trova 4 coppie di fila nello stesso turno'], ['memory-elefante', 'Memoria d’elefante', 'Vinci prendendo almeno due terzi delle coppie']],
+  intesa: [['intesa-telepatia', 'Telepatia', 'Indovina una parola in meno di 3 secondi'], ['intesa-dieci', 'Intesa vincente', 'Indovina 10 parole in una manche']],
   navale: [['navale-intatta', 'Flotta intatta', 'Vinci senza perdere nemmeno una nave'], ['navale-cecchino', 'Cecchino', 'Vinci sparando al massimo 45 colpi']],
 }
 
@@ -78,7 +79,8 @@ export const GAME_ACHIEVEMENTS: Record<GameId, Achievement[]> = Object.fromEntri
         { id: `${g}-veterano`, title: `Veterano di ${name}`, text: `Vinci 15 partite a ${name}`, game: g, tier: 'bronzo', kind: 'veterano' },
         { id: `${g}-serie`, title: `${name} in serie`, text: `Vinci 5 partite di fila a ${name}`, game: g, tier: 'argento', kind: 'serie' },
         ...SPECIAL[g].map(([id, title, text]) => ({ id, title, text, game: g, tier: 'oro' as Tier, kind: 'speciale' as const })),
-        { id: `${g}-prof`, title: `Professore di ${name}`, text: `Batti il bot difficile a ${name}`, game: g, tier: 'oro', kind: 'prof' },
+        // Intesa non ha bot: niente Professore
+        ...(g === 'intesa' ? [] : [{ id: `${g}-prof`, title: `Professore di ${name}`, text: `Batti il bot difficile a ${name}`, game: g, tier: 'oro' as Tier, kind: 'prof' as const }]),
       ],
     ]
   }),
@@ -570,6 +572,8 @@ export const useStats = create<StatsState>()(
         check('memory-elefante', win && m.game === 'memory' && flag('elefante'))
         check('navale-intatta', win && m.game === 'navale' && flag('flotta-intatta'))
         check('navale-cecchino', win && m.game === 'navale' && flag('cecchino'))
+        check('intesa-telepatia', m.game === 'intesa' && flag('telepatia'))
+        check('intesa-dieci', m.game === 'intesa' && flag('dieci'))
         // medaglie comuni a tutti i giochi (contano bot, amici e partite in locale)
         // sfida del giorno
         const dailyWins = (s.dailyWins ?? 0) + (currentDaily && win ? 1 : 0)

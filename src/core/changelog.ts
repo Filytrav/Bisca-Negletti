@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 84, date: '19/12/2026', items: ['Nuovo gioco: Intesa dei Negletti, da 2 a 6. Uno indovina, gli altri suggeriscono una parola a testa.', 'Si gioca Sul tavolo (un telefono solo) o In voce (ognuno col suo telefono). Medaglie Telepatia e Intesa vincente.'] },
   { v: 83, date: '19/12/2026', items: ['Online, se cade la rete il gioco si ricollega da solo e te lo dice in alto, senza ricaricare la pagina.', 'Se un bot ha preso il tuo posto mentre eri via, quando torni nella stanza te lo ridà.'] },
   { v: 81, date: '19/12/2026', items: ['La spiegazione della prima partita coi poteri ferma il gioco finché non la chiudi: i bot aspettano.', 'Se il gioco si rompe, l’errore arriva a Filippo da solo.'] },
   { v: 80, date: '19/12/2026', items: ['Nelle Impostazioni c’è “Novità”: il numero di versione e cosa è cambiato.', 'In Home c’è “Rigioca”: riapre l’ultima partita con le stesse regole e gli stessi avversari.'] },

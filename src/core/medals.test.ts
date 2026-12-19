@@ -6,8 +6,8 @@ const base = useStats.getState()
 beforeEach(() => useStats.setState({ ...base, unlocked: {}, history: [], streak: 0, games: Object.fromEntries(Object.entries(base.games).map(([k]) => [k, { played: 0, won: 0, streak: 0, bestStreak: 0 }])) as typeof base.games }))
 
 describe('medaglie per gioco', () => {
-  it('ogni gioco ha 5 medaglie e un platino', () => {
-    for (const list of Object.values(GAME_ACHIEVEMENTS)) expect(list).toHaveLength(5)
+  it('ogni gioco ha 5 medaglie (Intesa 4, senza bot) e un platino', () => {
+    for (const [g, list] of Object.entries(GAME_ACHIEVEMENTS)) expect(list).toHaveLength(g === 'intesa' ? 4 : 5)
     expect(PLATINUM.briscola.tier).toBe('platino')
   })
   it('professore, serie e veterano contano per il gioco giusto', () => {

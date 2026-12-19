@@ -4,7 +4,7 @@ import { Bot, Copy, Crown, Play as PlayIcon, Share2, UserX, Globe } from 'lucide
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
-import { SOLO_GAMES, teamOf, teamOfIn, type GameResult } from '../core/engine'
+import { SOLO_GAMES, teamOfIn, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
@@ -278,7 +278,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                     {s.name}
                     {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
                   </p>
-                  {room.n === 4 && !SOLO_GAMES.includes(room.game) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOf(i, 4) + 1}</p>}
+                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
                   {isHost && s.uid !== uid && (
                     <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
                       <UserX size={12} /> Libera posto

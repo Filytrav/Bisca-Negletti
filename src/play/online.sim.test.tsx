@@ -68,7 +68,8 @@ describe('online simulato', () => {
   })
   afterEach(() => vi.useRealTimers())
 
-  const cases: [GameId, number][] = GAME_IDS.flatMap((g) => (g === 'chiamata' ? [[g, 5]] : [[g, 2]]) as [GameId, number][])
+  // Intesa non ha bot: si gioca a voce, la prova è nei test del suo motore
+  const cases: [GameId, number][] = GAME_IDS.filter((g) => g !== 'intesa').flatMap((g) => (g === 'chiamata' ? [[g, 5]] : [[g, 2]]) as [GameId, number][])
   cases.push(['briscola', 4], ['memory', 3], ['dadi', 4], ['rubamazzo', 3])
   it.each(cases)('%s in %i: la partita finisce uguale per tutti', async (game, n) => {
     const r = await simulate(game, n, 4242)

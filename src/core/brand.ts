@@ -21,6 +21,7 @@ export const GAME_NAMES = {
   chiamata: { name: 'Chiamata dei Negletti', classic: 'Briscola chiamata', tagline: 'In cinque, e il compagno è un mistero' },
   navale: { name: 'Battaglia dei Negletti', classic: 'Battaglia navale', tagline: 'Colpito. Affondato. Bullizzato.' },
   memory: { name: 'Memory dei Negletti', classic: 'Memory', tagline: 'Chi si ricorda, vince. Chi no, offre.' },
+  intesa: { name: 'Intesa dei Negletti', classic: 'Intesa', tagline: 'Una parola a testa, e che Dio ce la mandi buona' },
 } as const
 
 export type BotLevel = 'facile' | 'medio' | 'difficile'

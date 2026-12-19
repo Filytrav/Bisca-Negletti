@@ -46,6 +46,7 @@ export default function Rules() {
       {game === 'chiamata' && <ChiamataRules />}
       {game === 'navale' && <NavaleRules />}
       {game === 'memory' && <MemoryRules />}
+      {game === 'intesa' && <IntesaRules />}
       {POWER_GAMES.includes(game) && <PowerRules game={game} />}
     </Screen>
   )
@@ -916,6 +917,26 @@ function MemoryRules() {
             ]}
           />
         }
+      />
+    </Section>
+  )
+}
+
+function IntesaRules() {
+  return (
+    <Section title="Come si gioca">
+      <img src={`${import.meta.env.BASE_URL}art/covers/intesa.webp`} alt="" className="mb-4 w-full max-w-md rounded-2xl" />
+      <List
+        items={[
+          'Da 2 a 6 giocatori. In 2 o 3 giocate insieme; da 4 in su due squadre (posti pari contro posti dispari).',
+          'Sul tavolo: un telefono solo, lo tengono i suggeritori. In voce: ognuno col suo telefono, vicini o in chiamata.',
+          'A ogni manche uno della squadra indovina e gli altri suggeriscono: una parola a testa, a turno, per arrivare alla parola segreta.',
+          'Una manche dura 60 secondi. L’indovino preme Prenoto per rispondere: il tempo si ferma e i suggeritori dicono se è giusta (dopo 5 secondi vale giusta).',
+          'Giusta +1, sbagliata −1. Hai 3 Passo a manche (0 punti, 2 secondi di pausa).',
+          'Raddoppio: 2 a partita per squadra, la parola dopo vale doppio (anche in negativo).',
+          'Indizio irregolare (la parola stessa, un pezzo di lei, gesti): gli avversari premono Irregolare e la squadra perde 1 punto.',
+          'Tre manche per squadra, a turno indovinano tutti. In parità c’è lo spareggio: una parola, 15 secondi, vince chi la prende prima.',
+        ]}
       />
     </Section>
   )

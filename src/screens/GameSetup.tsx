@@ -23,18 +23,18 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = useMyAvatar()
-  const [mode, setMode] = useState<Mode>('bot')
+  const [mode, setMode] = useState<Mode>(gameId === 'intesa' ? 'local' : 'bot')
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {
     const base = import.meta.env.BASE_URL
     const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
     if (gameId === 'dama' || gameId === 'forza4') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
     const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
-    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale')
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa')
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])
-  const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(2)
+  const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(gameId === 'intesa' ? 4 : 2)
   const [giri, setGiri] = useState(3)
   const [pairs, setPairs] = useState(12)
   const [tTarget, setTTarget] = useState(21)
@@ -43,13 +43,15 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
   const [bestOf, setBestOf] = useState(1)
   const [clock, setClock] = useState(0)
+  const [diff, setDiff] = useState('tutte')
+  const [raddoppio, setRaddoppio] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
   if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory'].includes(game)
-  const multi = game === 'dadi' || game === 'bugie'
+  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa'].includes(game)
+  const multi = game === 'dadi' || game === 'bugie' || game === 'intesa'
   const n = powers ? 2 : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const baseOpts =
@@ -61,6 +63,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           ? { giri }
           : game === 'memory'
             ? { pairs }
+          : game === 'intesa'
+            ? { diff, raddoppio }
           : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
   const opts = powers ? { ...baseOpts, poteri: true } : baseOpts
 
@@ -89,7 +93,12 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
     navigate('/partita', { state: cfg })
   }
 
-  const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = [
+  const intesa = game === 'intesa'
+  const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = intesa ? [
+    { id: 'local', icon: <Smartphone size={22} />, title: 'Sul tavolo', text: 'Un telefono solo in mezzo: lo passate a chi suggerisce.' },
+    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: '', disabled: 'In arrivo: da solo contro il tempo.' },
+  ] : [
     { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
     { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
     { id: 'local', icon: <Smartphone size={22} />, title: 'Passa il telefono', text: 'Sullo stesso dispositivo.' },
@@ -161,6 +170,17 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
               <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4 | 5 | 6)} />
             </Field>
           )}
+          {intesa && (
+            <>
+              <Field label="Parole">
+                <Seg options={[['tutte', 'Tutte'], ['facile', 'Facili'], ['media', 'Medie'], ['difficile', 'Difficili']]} value={diff} onChange={setDiff} />
+              </Field>
+              <Field label="Raddoppio">
+                <Seg options={[[1, 'Sì'], [0, 'No']]} value={raddoppio ? 1 : 0} onChange={(v) => setRaddoppio(v === 1)} />
+              </Field>
+              <p className="basis-full text-sm text-muted">{n <= 3 ? 'In 2 o 3 giocate insieme: provate a fare più parole possibile.' : 'Due squadre: posti pari contro posti dispari, a turno uno indovina e gli altri suggeriscono.'}</p>
+            </>
+          )}
           {game === 'settemezzo' && (
             <Field label="Banco a testa">
               <Seg options={[[2, '2 volte'], [3, '3 volte'], [5, '5 volte']]} value={giri} onChange={(v) => setGiri(v as number)} />
@@ -220,7 +240,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
       </Panel>
       <StickySpacer />
-      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'online' ? 'Online' : mode === 'local' ? 'Passa il telefono' : mode === 'bot' ? `Contro ${BOTS[level].name}` : ''}</>}>
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? `Contro ${BOTS[level].name}` : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
           {mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
         </Button>

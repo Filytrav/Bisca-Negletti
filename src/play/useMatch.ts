@@ -10,6 +10,7 @@ import { rubamazzo } from '../games/rubamazzo/engine'
 import { chiamata, type ChiamataMove } from '../games/chiamata/engine'
 import { navale, type NavaleMove } from '../games/navale/engine'
 import { memory, type MemoryState } from '../games/memory/engine'
+import { intesa } from '../games/intesa/engine'
 import { dadi, type DadiMove } from '../games/dadi/engine'
 import { bugie, type BugieMove } from '../games/bugie/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
@@ -49,7 +50,7 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory, intesa }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
