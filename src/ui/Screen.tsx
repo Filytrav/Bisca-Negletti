@@ -40,8 +40,8 @@ export function Screen({ title, back, children, actions, wide }: ScreenProps) {
   )
 }
 
-export function Panel({ children, className = '', pink }: { children: React.ReactNode; className?: string; pink?: boolean }) {
-  return <div className={clsx('neon-panel rounded-3xl p-5', pink && 'neon-panel-pink', className)}>{children}</div>
+export function Panel({ children, className = '', pink, id }: { children: React.ReactNode; className?: string; pink?: boolean; id?: string }) {
+  return <div id={id} className={clsx('neon-panel rounded-3xl p-5', pink && 'neon-panel-pink', className)}>{children}</div>
 }
 
 /**

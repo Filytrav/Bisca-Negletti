@@ -32,6 +32,7 @@ import { PlaylistBoard } from './Playlist'
 import { Panel, Screen } from '../ui/Screen'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 import { useRoomReady } from '../play/roundGate'
+import { cleanOpts, saveLast } from '../core/lastMatch'
 import { withRules } from '../core/replays'
 
 const BOT_REPLACE_MS = 60_000
@@ -332,6 +333,11 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const lineup = room.playlist?.phase === 'match' && room.playlist.lineup ? room.playlist.lineup : room.seats.map((_, i) => i)
   const gameSeat = lineup.indexOf(mySeat)
   const spectator = gameSeat < 0
+  useEffect(() => {
+    // per "Rigioca" in Home: una stanza nuova con lo stesso gioco e le stesse regole (non per tornei e serate)
+    if (!room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [room.seed])
   const cfg: MatchConfig = useMemo(
     () => ({
       game: room.game,

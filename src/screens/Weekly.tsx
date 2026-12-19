@@ -13,12 +13,54 @@ import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { GAME_IDS } from '../core/engine'
 import { guidedMatch } from '../play/guide'
+import { GAME_NAMES } from '../core/brand'
+import { loadLast } from '../core/lastMatch'
+import { randomSeed } from '../core/rng'
+import { myAvatarId, useSettings } from '../core/settings'
+import { RotateCcw } from 'lucide-react'
+import { useState } from 'react'
+
+/** "Rigioca": riapre l'ultima partita con le stesse regole e gli stessi avversari (online: stanza nuova, stesso gioco). */
+export function ReplayLastCard() {
+  const navigate = useNavigate()
+  const [last] = useState(loadLast)
+  const [busy, setBusy] = useState(false)
+  if (!last) return null
+  const game = last.online ? last.game : last.cfg.game
+  const powers = !!(last.online ? last.opts : last.cfg.opts)?.poteri
+  const name = `${GAME_NAMES[game].classic}${powers ? ' coi poteri' : ''}`
+  const who = last.online ? 'online con gli amici' : last.cfg.mode === 'bot' ? `contro ${last.cfg.seats.filter((x) => x.kind === 'bot').map((x) => x.name).join(', ')}` : 'passa il telefono'
+  const go = async () => {
+    if (!last.online) return navigate('/partita', { state: { ...last.cfg, seed: randomSeed() } })
+    setBusy(true)
+    try {
+      const { createRoom } = await import('../online/rooms')
+      const st = useSettings.getState()
+      navigate(`/stanza/${await createRoom(last.game, last.n, st.nickname, last.opts, myAvatarId(st))}`)
+    } catch {
+      setBusy(false)
+      navigate(`/gioco/${last.game}`)
+    }
+  }
+  return (
+    <div className="neon-panel flex items-center gap-3 rounded-3xl p-3">
+      <span className="text-2xl" aria-hidden>🔁</span>
+      <div className="min-w-0 flex-1">
+        <h3 className="truncate font-display text-base leading-tight">{name}</h3>
+        <p className="truncate text-[11px] text-muted">Ultima partita, {who}</p>
+      </div>
+      <Button size="sm" icon={<RotateCcw size={12} />} disabled={busy} onClick={go}>
+        Rigioca
+      </Button>
+    </div>
+  )
+}
 
 /** Per chi non ha ancora giocato: una Briscola contro il bot facile con i consigli sopra la mano. */
 export function GuidedCard() {
   const navigate = useNavigate()
   const t = totalsOf(useStats())
-  if (GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
+  if (loadLast() || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
   return (
     <motion.div className="neon-panel flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'rgb(63 240 255 / 0.6)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
       <span className="text-3xl" aria-hidden>🎓</span>

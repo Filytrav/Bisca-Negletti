@@ -1,6 +1,6 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import clsx from 'clsx'
-import { Link } from 'react-router-dom'
+import { Link, useLocation } from 'react-router-dom'
 import { useDecks } from '../core/decks'
 import { CARD_STYLES, THEMES, useSettings, type AnimSpeed, type CardBack, type Theme } from '../core/settings'
 import { CardView } from '../ui/CardView'
@@ -12,11 +12,18 @@ import { totalsOf, useStats } from '../core/stats'
 import { Info, Lock } from 'lucide-react'
 import { Panel, Screen } from '../ui/Screen'
 import { Seg } from './GameSetup'
+import { APP_VERSION } from '../core/appVersion'
+import { CHANGELOG } from '../core/changelog'
 
 export default function SettingsScreen() {
   const s = useSettings()
   const totals = totalsOf(useStats())
   const [info, setInfo] = useState<UnlockTarget>(null)
+  const [allNews, setAllNews] = useState(false)
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash === '#novita') setTimeout(() => document.getElementById('novita')?.scrollIntoView({ behavior: 'smooth' }), 300)
+  }, [hash])
   const decks = useDecks()
   const deck = decks.find((d) => d.id === s.deckId) ?? decks[0]
 
@@ -118,6 +125,23 @@ export default function SettingsScreen() {
           <p className="mt-2 text-xs text-muted">
             Per aggiungere un mazzo (ad esempio le Napoletane) leggi <code className="text-neon-cyan">public/decks/LEGGIMI.md</code>.
           </p>
+        </Panel>
+        <Panel className="sm:col-span-2" id="novita">
+          <h2 className="mb-1 font-display text-xl">Novità</h2>
+          <p className="mb-3 text-sm text-muted">Stai usando la versione {APP_VERSION}.</p>
+          <ul className="space-y-3">
+            {CHANGELOG.slice(0, allNews ? undefined : 4).map((c) => (
+              <li key={c.v}>
+                <p className="font-tech text-xs uppercase tracking-widest text-neon-cyan">Versione {c.v} · {c.date}</p>
+                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
+                  {c.items.map((x) => <li key={x}>{x}</li>)}
+                </ul>
+              </li>
+            ))}
+          </ul>
+          {!allNews && CHANGELOG.length > 4 && (
+            <button onClick={() => setAllNews(true)} className="mt-3 text-sm text-neon-cyan underline">Mostra tutte</button>
+          )}
         </Panel>
       </div>
     <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={s.nickname} avatar={avatarId(s.avatar)} />

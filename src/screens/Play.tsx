@@ -5,6 +5,7 @@ import { randomSeed } from '../core/rng'
 import { setCurrentDaily } from '../core/stats'
 import type { GameResult } from '../core/engine'
 import { GameView } from '../play/GameView'
+import { cleanOpts, saveLast } from '../core/lastMatch'
 import type { MatchConfig } from '../play/useMatch'
 
 /** Partita locale (contro bot o passa il telefono). La configurazione arriva dalla schermata di setup. */
@@ -21,6 +22,12 @@ export default function Play() {
     return () => setCurrentDaily(null)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [daily])
+
+  // per "Rigioca" in Home (non la sfida del giorno né la partita guidata)
+  useEffect(() => {
+    if (cfg && !daily && !cfg.opts?.guida && !cfg.opts?.tour) saveLast({ cfg: { game: cfg.game, seats: cfg.seats, opts: cleanOpts(cfg.opts), mode: cfg.mode, mySeat: cfg.mySeat } })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg?.seed])
 
   if (!cfg) return <Navigate to="/" replace />
   const onOver = (result: GameResult, viewerTeam: number) => {

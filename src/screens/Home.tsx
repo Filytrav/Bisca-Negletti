@@ -26,7 +26,7 @@ import { POWER_GAMES } from '../core/powers'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
 import { NataleBanner } from './NataleBanner'
-import { GuidedCard, ThemedCard, WeeklyCard } from './Weekly'
+import { GuidedCard, ReplayLastCard, ThemedCard, WeeklyCard } from './Weekly'
 import { Screen } from '../ui/Screen'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 
@@ -78,6 +78,7 @@ export default function Home() {
         <div className="lg:col-start-1 lg:row-start-1">
           <RoomResumeBanner />
           <ResumeBanner />
+          <ReplayLastCard />
         </div>
         <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <SectionTitle icon="⭐">In evidenza</SectionTitle>
@@ -98,7 +99,10 @@ export default function Home() {
         </div>
       </div>
 
-      <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">{BRAND.siteName.toUpperCase()} · v1.0</p>
+      <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">
+        {BRAND.siteName.toUpperCase()} · v{APP_VERSION} ·{' '}
+        <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
+      </p>
 
       <WelcomeModal open={askName} onClose={() => setAskName(false)} />
     </Screen>
