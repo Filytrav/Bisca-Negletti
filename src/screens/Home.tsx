@@ -26,7 +26,7 @@ import { POWER_GAMES } from '../core/powers'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
 import { NataleBanner } from './NataleBanner'
-import { ThemedCard, WeeklyCard } from './Weekly'
+import { GuidedCard, ThemedCard, WeeklyCard } from './Weekly'
 import { Screen } from '../ui/Screen'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 
@@ -82,6 +82,7 @@ export default function Home() {
         <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
           <SectionTitle icon="⭐">In evidenza</SectionTitle>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
+            <GuidedCard />
             <NataleBanner />
             <ThemedCard />
             <DailyBanner />

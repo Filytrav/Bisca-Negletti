@@ -11,6 +11,27 @@ import { WEEKLY_POOL, weekChallenges, weekDaysLeft, weeklyCount, weeklyDone, wee
 import { eventDaysLeft, liveEvent, THEMED_EVENTS, themedCount, themedDone } from '../core/themed'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { GAME_IDS } from '../core/engine'
+import { guidedMatch } from '../play/guide'
+
+/** Per chi non ha ancora giocato: una Briscola contro il bot facile con i consigli sopra la mano. */
+export function GuidedCard() {
+  const navigate = useNavigate()
+  const t = totalsOf(useStats())
+  if (GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
+  return (
+    <motion.div className="neon-panel flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'rgb(63 240 255 / 0.6)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+      <span className="text-3xl" aria-hidden>🎓</span>
+      <div className="min-w-0 flex-1">
+        <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>
+        <p className="text-[11px] leading-snug text-muted">Una Briscola facile: il gioco ti dice cosa toccare e perché.</p>
+      </div>
+      <Button size="sm" icon={<Play size={12} />} onClick={() => navigate('/partita', { state: guidedMatch() })}>
+        Inizia
+      </Button>
+    </motion.div>
+  )
+}
 
 /** Riquadro in Home con le 3 sfide della settimana. */
 export function WeeklyCard() {

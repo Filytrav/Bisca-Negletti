@@ -11,7 +11,7 @@ describe('eventi a tema', () => {
     for (const e of THEMED_EVENTS) {
       expect(e.from < e.to).toBe(true)
       expect(e.challenges).toHaveLength(5)
-      expect(e.challenges.every((c) => c.test && c.title)).toBe(true)
+      expect(e.challenges.every((c) => typeof c.test === 'function' && c.title)).toBe(true)
       expect(e.need).toBeLessThanOrEqual(5)
     }
     expect(liveEvent(new Date('2027-02-05T12:00:00Z'))?.id).toBe('carnevale27')

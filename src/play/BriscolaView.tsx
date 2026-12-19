@@ -9,6 +9,7 @@ import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type 
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { clutch } from './Clutch'
+import { briscolaTip, GuideTip } from './guide'
 import { useCardSize } from './useCardSize'
 import { PowerBar } from './PowerBar'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
@@ -221,6 +222,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         )}
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+          {cfg.opts?.guida === true && !m.over && !deal.intro && !deal.dealing && <GuideTip text={briscolaTip({ ...s, table }, viewer, canPlay, cfg.seats[(viewer + 1) % n].name)} />}
           <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
             <>
               {sortHand(hand(viewer)).map((c, i, arr) => {
