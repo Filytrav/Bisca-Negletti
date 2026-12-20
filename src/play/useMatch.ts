@@ -118,11 +118,12 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'blackjack') {
     const s = state as BlackjackState
     const m = move as BJMove
-    if (m.t === 'bet') return 250
+    if (m.t === 'bet') return blackjack.apply(s, m).phase === 'play' ? 400 : 500
     // fine mano: il banco scopre e tira, poi si paga
     const after = blackjack.apply(s, m)
-    if (after.hand !== s.hand || after.over) return 3800
-    return m.t === 'stand' ? 350 : 650
+    if (after.hand !== s.hand || after.over) return 4500
+    // dopo l'ultima puntata si distribuisce una carta alla volta
+    return m.t === 'stand' ? 700 : 1100
   }
   if (game === 'settemezzo') {
     const s = state as SetteMezzoState

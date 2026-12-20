@@ -4,7 +4,7 @@ import { Coins } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { blackjack, isBlackjack, rankOf, suitOf, totalOf, type BJCard, type BJHand, type BJHandResult, type BJMove, type BJOutcome, type BlackjackState } from '../games/blackjack/engine'
+import { BETS, blackjack, isBlackjack, rankOf, suitOf, totalOf, type BJCard, type BJHand, type BJHandResult, type BJMove, type BJOutcome, type BlackjackState } from '../games/blackjack/engine'
 import { Button } from '../ui/Button'
 import { DON_FICHES, DonFichesFace } from '../ui/DonFiches'
 import { CardView } from '../ui/CardView'
@@ -19,21 +19,29 @@ import type { GameViewProps } from './GameView'
 const OUTCOME_TEXT: Record<BJOutcome, string> = { blackjack: 'Blackjack!', win: 'Vinta', push: 'Pari', lose: 'Persa', bust: 'Sballato' }
 
 /** Una carta del Blackjack: figure illustrate, assi e numeri disegnati; coperta = retro del mazzo. */
-function BJCardView({ id, width, faceUp = true, i = 0 }: { id: BJCard; width: number; faceUp?: boolean; i?: number }) {
+/** le carte escono dal sabot (in alto a destra) e scivolano al loro posto, una alla volta */
+function BJCardView({ id, width, faceUp = true, delay = 0, flip }: { id: BJCard; width: number; faceUp?: boolean; delay?: number; flip?: boolean }) {
   const r = rankOf(id)
   const s = suitOf(id)
-  const anim = { initial: { y: -90, x: 30, opacity: 0, rotate: 8 }, animate: { y: 0, x: 0, opacity: 1, rotate: 0 }, transition: { type: 'spring' as const, stiffness: 260, damping: 22, delay: i * 0.05 } }
+  const f = speedFactor()
+  const anim = flip
+    ? { initial: { rotateY: 90, scale: 1.08 }, animate: { rotateY: 0, scale: 1 }, transition: { duration: 0.45 * f, delay: delay * f, ease: 'easeOut' as const } }
+    : {
+        initial: { x: 160, y: -220, opacity: 0, rotate: 25, scale: 0.8 },
+        animate: { x: 0, y: 0, opacity: 1, rotate: 0, scale: 1 },
+        transition: { duration: 0.55 * f, delay: delay * f, ease: [0.2, 0.8, 0.3, 1] as [number, number, number, number], opacity: { duration: 0.15 * f, delay: delay * f } },
+      }
   if (!faceUp) return <CardView faceUp={false} width={width} {...anim} />
   if (r === 'J' || r === 'Q' || r === 'K') return <FrenchCard figure={r as FrenchFigure} suit={s} width={width} {...anim} />
   return <FrenchPipCard rank={r as FrenchRank} suit={s} width={width} {...anim} />
 }
 
-function Fan({ cards, width, hideSecond, active }: { cards: BJCard[]; width: number; hideSecond?: boolean; active?: boolean }) {
+function Fan({ cards, width, hideSecond, active, delayOf, flipSecond }: { cards: BJCard[]; width: number; hideSecond?: boolean; active?: boolean; delayOf?: (i: number) => number; flipSecond?: number }) {
   return (
     <div className={clsx('flex items-end rounded-xl p-1 transition', active && 'bg-neon-cyan/10 ring-2 ring-neon-cyan/70')}>
       {cards.map((c, i) => (
         <div key={c} style={{ marginLeft: i ? -width * (cards.length > 4 ? 0.62 : 0.4) : 0, zIndex: i }}>
-          <BJCardView id={c} width={width} faceUp={!(hideSecond && i === 1)} i={i} />
+          <BJCardView key={hideSecond && i === 1 ? 'hole' : 'face'} id={c} width={width} faceUp={!(hideSecond && i === 1)} delay={i === 1 && flipSecond !== undefined ? flipSecond : (delayOf?.(i) ?? 0)} flip={i === 1 && flipSecond !== undefined} />
         </div>
       ))}
     </div>
@@ -84,6 +92,9 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     handsSeen.current = s.hand
     const lh = s.lastHand
     setReveal(lh)
+    const wait = (0.9 + Math.max(0, lh.dealer.length - 2) * 0.75) * 1000 * speedFactor()
+    const extra = lh.dealer.slice(2).map((_, i) => setTimeout(() => sfx('deal'), (0.9 + i * 0.75) * 1000 * speedFactor()))
+    const fx = setTimeout(() => {
     lh.delta.forEach((d, p) => (d > 0 ? cheer(cfg.seats[p]) : d < 0 ? cheer(cfg.seats[p], 'bad') : null))
     const mine = lh.outcomes[viewer] ?? []
     if (mine.includes('blackjack')) {
@@ -95,15 +106,23 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       sfx('chips')
       burst(0.5, 0.75, Math.min(60, 10 + d))
     } else if (d < 0) sfx('lose')
+    }, wait)
     if (!s.over) {
       m.pause(true)
-      return
+      return () => {
+        clearTimeout(fx)
+        extra.forEach(clearTimeout)
+      }
     }
-    const t = setTimeout(() => setReveal(null), 3400 * speedFactor())
-    return () => clearTimeout(t)
+    const t = setTimeout(() => setReveal(null), 3400 * speedFactor() + wait)
+    return () => {
+      clearTimeout(t)
+      clearTimeout(fx)
+      extra.forEach(clearTimeout)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.hand, s.over])
-  const gate = useRoundGate(cfg, reveal && !s.over ? `mano-${s.hand}` : null, 3400)
+  const gate = useRoundGate(cfg, reveal && !s.over ? `mano-${s.hand}` : null, 3400 + (reveal ? (0.9 + Math.max(0, reveal.dealer.length - 2) * 0.75) * 1000 : 0))
   useEffect(() => {
     if (!reveal || s.over || !gate.done) return
     setReveal(null)
@@ -115,6 +134,43 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const dealer = shown ? shown.dealer : s.dealer
   const hideHole = !shown && s.phase === 'play'
   const handsOf = (p: number): BJHand[] => (shown ? shown.hands[p] : s.seats[p]) ?? []
+
+  // distribuzione una carta alla volta: giro dei giocatori, poi il banco, due volte
+  const STEP = 0.42
+  const playing = Array.from({ length: n }, (_, p) => p).filter((p) => handsOf(p).length > 0)
+  const k = playing.length
+  const dealDelay = (p: number, hand: number, i: number) => (hand === 0 && i < 2 ? (i * (k + 1) + playing.indexOf(p)) * STEP : 0)
+  const dealtHand = useRef(-1)
+  const [dealing, setDealing] = useState(false)
+  useEffect(() => {
+    if (s.phase !== 'play' || dealtHand.current === s.hand) return
+    dealtHand.current = s.hand
+    const f = speedFactor()
+    const total = 2 * (k + 1)
+    const ms = (total * STEP + 0.5) * 1000 * f
+    m.hold(ms)
+    setDealing(true)
+    const ticks = Array.from({ length: total }, (_, i) => setTimeout(() => sfx('deal'), (i * STEP + 0.2) * 1000 * f))
+    const t = setTimeout(() => setDealing(false), ms)
+    return () => {
+      ticks.forEach(clearTimeout)
+      clearTimeout(t)
+      setDealing(false)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.phase, s.hand])
+  // fine mano: il banco gira la coperta, poi tira le sue carte una alla volta; solo dopo si vedono i risultati
+  const dealerExtra = shown ? Math.max(0, shown.dealer.length - 2) : 0
+  const revealAt = shown ? 0.9 + dealerExtra * 0.75 : 0
+  const [settled, setSettled] = useState(false)
+  useEffect(() => {
+    setSettled(false)
+    if (!shown) return
+    const t = setTimeout(() => setSettled(true), revealAt * 1000 * speedFactor())
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shown])
+  const result = shown && settled ? shown : null
 
   // suoni e timbri delle mosse
   const histLen = m.history.length
@@ -185,12 +241,12 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
             <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO · {DON_FICHES.toUpperCase()}</span>
           </span>
           <div style={{ minHeight: dealerW * 1.6 }} className="flex items-end">
-            <Fan cards={dealer} width={dealerW} hideSecond={hideHole} />
+            <Fan cards={dealer} width={dealerW} hideSecond={hideHole} flipSecond={shown ? 0.25 : undefined} delayOf={(i) => (i < 2 ? (i * (k + 1) + k) * STEP : shown ? 0.9 + (i - 2) * 0.75 : 0)} />
           </div>
-          <TotalPill cards={dealer} hideSecond={hideHole} big />
-          {shown ? (
-            <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('font-display text-xl', shown.delta[viewer] > 0 ? 'text-neon-gold' : shown.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
-              {shown.delta[viewer] > 0 ? `+${shown.delta[viewer]} fiches` : shown.delta[viewer] < 0 ? `${shown.delta[viewer]} fiches` : (shown.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
+          {!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} big />}
+          {result ? (
+            <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('font-display text-xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
+              {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
             </motion.p>
           ) : (
             <p className="font-tech text-[9px] tracking-wider text-muted/70">IL BANCO TIRA FINO A 17 · BLACKJACK PAGA 3 A 2</p>
@@ -208,16 +264,16 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
                   <div className="flex gap-1">
                     {hs.map((h, i) => (
                       <div key={i} className="flex flex-col items-center gap-0.5">
-                        <Fan cards={h.cards} width={small} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
+                        <Fan cards={h.cards} width={small} delayOf={(j) => dealDelay(p, i, j)} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
                         <div className="flex items-center gap-1">
                           <BetChip v={h.bet} />
-                          <TotalPill cards={h.cards} outcome={shown?.outcomes[p]?.[i]} />
+                          {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[p]?.[i]} />}
                         </div>
                       </div>
                     ))}
                     {!hs.length && <span className="py-2 text-[11px] text-muted">{s.chips[p] < 5 ? 'Senza fiches' : s.phase === 'bet' && s.turn === p ? 'Punta…' : 'Aspetta'}</span>}
                   </div>
-                  {shown && shown.delta[p] !== 0 && <span className={clsx('font-display text-sm', shown.delta[p] > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{shown.delta[p] > 0 ? '+' : ''}{shown.delta[p]}</span>}
+                  {result && result.delta[p] !== 0 && <span className={clsx('font-display text-sm', result.delta[p] > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{result.delta[p] > 0 ? '+' : ''}{result.delta[p]}</span>}
                 </div>
               )
             })}
@@ -235,20 +291,15 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
             <div key={i} className="flex flex-col items-center gap-1">
               <div className="flex items-center gap-1.5">
                 <BetChip v={h.bet} />
-                <TotalPill cards={h.cards} outcome={shown?.outcomes[viewer]?.[i]} big />
+                {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />}
               </div>
-              <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
+              <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} delayOf={(j) => dealDelay(viewer, i, j)} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
             </div>
           ))}
           {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
         </div>
         <div className="flex min-h-12 flex-wrap items-center justify-center gap-2">
-          {betting &&
-            moves.map((mv) => (
-              <Button key={mv.t === 'bet' ? mv.a : 0} icon={<Coins size={16} />} onClick={() => m.submit(mv)}>
-                {mv.t === 'bet' ? mv.a : ''}
-              </Button>
-            ))}
+          {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}
           {myTurn && s.phase === 'play' && (
             <>
               <Button onClick={() => m.submit({ t: 'hit' })}>Carta</Button>
@@ -266,6 +317,45 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+    </div>
+  )
+}
+
+/** Puntata: fiches veloci (5, 10, 25, 50, tutto) oppure la cifra che vuoi con − e +. */
+function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void }) {
+  const [a, setA] = useState(() => Math.min(10, chips))
+  const clamp = (v: number) => Math.max(1, Math.min(chips, Math.round(v)))
+  const step = a >= 50 ? 10 : a >= 20 ? 5 : 1
+  return (
+    <div className="flex w-full max-w-sm flex-col items-center gap-2">
+      <div className="flex flex-wrap justify-center gap-1.5">
+        {[...BETS.filter((b) => b < chips), chips].map((b, i, all) => (
+          <button
+            key={b}
+            onClick={() => setA(b)}
+            className={clsx('flex h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-dashed px-2 font-display text-sm shadow-[0_3px_0_rgb(0_0_0/0.4)] transition active:translate-y-0.5', a === b ? 'border-white bg-neon-gold text-night-950' : 'border-white/60 bg-night-900 text-neon-gold')}
+          >
+            {i === all.length - 1 ? `Tutto ${b}` : b}
+          </button>
+        ))}
+      </div>
+      <div className="flex items-center gap-2">
+        <Button variant="outline" aria-label="Meno" onClick={() => setA((x) => clamp(x - step))}>−</Button>
+        <input
+          type="number"
+          inputMode="numeric"
+          min={1}
+          max={chips}
+          value={a}
+          onChange={(e) => setA(clamp(Number(e.target.value) || 1))}
+          className="h-11 w-20 rounded-xl border border-neon-gold/60 bg-night-950/70 text-center font-display text-lg text-neon-gold focus:outline-none"
+          aria-label="Fiches da puntare"
+        />
+        <Button variant="outline" aria-label="Più" onClick={() => setA((x) => clamp(x + step))}>+</Button>
+        <Button icon={<Coins size={16} />} onClick={() => onBet(clamp(a))}>
+          Punta {clamp(a)}
+        </Button>
+      </div>
     </div>
   )
 }

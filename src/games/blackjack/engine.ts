@@ -13,7 +13,8 @@ export const RANKS: BJRank[] = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10
 export const SUITS: BJSuit[] = ['h', 'd', 'c', 's']
 export const START_CHIPS = 100
 export const BETS = [5, 10, 25, 50] as const
-export const MIN_BET = BETS[0]
+/** puntata minima: si può puntare quanto si vuole, da 1 fiche a tutte */
+export const MIN_BET = 1
 export const DECKS = 2
 
 export type BJMove = { t: 'bet'; a: number } | { t: 'hit' } | { t: 'stand' } | { t: 'double' } | { t: 'split' }
@@ -170,7 +171,9 @@ export const blackjack: Engine<BlackjackState, BJMove> = {
     if (s.over || s.turn < 0) return []
     const p = s.turn
     if (s.phase === 'bet') {
-      const bets = BETS.filter((b) => b <= s.chips[p])
+      // puntate veloci (più "tutto"); con apply vale qualsiasi cifra da 1 alle fiches che hai
+      const c = s.chips[p]
+      const bets = [...BETS.filter((b) => b < c), c]
       return bets.map((a) => ({ t: 'bet', a }) as BJMove)
     }
     const h = s.seats[p][s.sub]
@@ -185,7 +188,10 @@ export const blackjack: Engine<BlackjackState, BJMove> = {
   },
 
   apply(s, m) {
-    const legal = blackjack.legalMoves(s).some((x) => x.t === m.t && (x.t !== 'bet' || (m.t === 'bet' && x.a === m.a)))
+    const legal =
+      m.t === 'bet'
+        ? s.phase === 'bet' && !s.over && s.turn >= 0 && Number.isInteger(m.a) && m.a >= MIN_BET && m.a <= s.chips[s.turn]
+        : blackjack.legalMoves(s).some((x) => x.t === m.t)
     if (!legal) throw new Error(`Mossa illegale: ${JSON.stringify(m)}`)
     const p = s.turn
     if (m.t === 'bet') {
