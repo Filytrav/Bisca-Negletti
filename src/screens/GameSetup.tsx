@@ -34,7 +34,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])
-  const [players, setPlayers] = useState<2 | 3 | 4 | 5 | 6>(gameId === 'intesa' ? 4 : 2)
+  const [players, setPlayers] = useState<1 | 2 | 3 | 4 | 5 | 6>(gameId === 'intesa' ? 4 : gameId === 'blackjack' ? 1 : 2)
+  const [mani, setMani] = useState(10)
   const [giri, setGiri] = useState(3)
   const [pairs, setPairs] = useState(12)
   const [tTarget, setTTarget] = useState(21)
@@ -52,7 +53,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const game = gameId as GameId
   const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa'].includes(game)
   const multi = game === 'dadi' || game === 'bugie' || game === 'intesa'
-  const n = powers ? 2 : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
+  const n = powers ? 2 : game === 'blackjack' ? players : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const baseOpts =
     game === 'scopa'
@@ -61,6 +62,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         ? { target: tTarget }
         : game === 'settemezzo'
           ? { giri }
+          : game === 'blackjack'
+            ? { mani }
           : game === 'memory'
             ? { pairs }
           : game === 'intesa'
@@ -144,7 +147,18 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
 
       <Panel className="mt-6">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
-          {cards && game !== 'settemezzo' && !powers && (
+          {game === 'blackjack' && (
+            <>
+              <Field label="Giocatori">
+                <Seg options={[[1, 'Da solo'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 1 | 2 | 3 | 4 | 5 | 6)} />
+              </Field>
+              <Field label="Mani">
+                <Seg options={[[5, '5'], [10, '10'], [15, '15']]} value={mani} onChange={(v) => setMani(v as number)} />
+              </Field>
+              <p className="basis-full text-sm text-muted">Tutti contro il banco, che gioca da solo. Si parte con 100 fiches: {n === 1 ? 'vinci se finisci con più fiches di quante ne avevi.' : 'vince chi ne ha di più alla fine.'}</p>
+            </>
+          )}
+          {cards && game !== 'settemezzo' && game !== 'blackjack' && !powers && (
             <Field label="Giocatori">
               <Seg options={[[2, '2'], [4, '4 a coppie']]} value={n} onChange={(v) => setPlayers(v as 2 | 4)} />
             </Field>

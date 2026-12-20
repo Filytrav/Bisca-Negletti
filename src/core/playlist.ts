@@ -30,6 +30,7 @@ export const PLAYERS: Record<GameId, number[]> = {
   scopa: [2, 4],
   tressette: [2, 4],
   settemezzo: [2, 3, 4],
+  blackjack: [1, 2, 3, 4, 5, 6],
   dama: [2],
   forza4: [2],
   dadi: [2, 3, 4, 5, 6],

@@ -6,6 +6,7 @@ export const TITLES: Record<GameId, string> = {
   scopa: 'Re della Scopa',
   tressette: 'Maestro del Tressette',
   settemezzo: 'Banco umano',
+  blackjack: 'Conta-carte',
   dama: 'Stratega della Dama',
   forza4: 'Signore dei gettoni',
   dadi: 'Re del bicchiere',

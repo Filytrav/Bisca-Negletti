@@ -36,6 +36,7 @@ const GAMES: { id: GameId; players: string; cat: Cat }[] = [
   { id: 'scopa', players: '2 o 4', cat: 'carte' },
   { id: 'tressette', players: '2 o 4', cat: 'carte' },
   { id: 'settemezzo', players: '2-4', cat: 'carte' },
+  { id: 'blackjack', players: '1-6', cat: 'carte' },
   { id: 'dama', players: '2', cat: 'tavolo' },
   { id: 'forza4', players: '2', cat: 'tavolo' },
   { id: 'dadi', players: '2-6', cat: 'party' },

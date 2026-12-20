@@ -44,6 +44,7 @@ export default function Rules() {
       {game === 'scopa' && <ScopaRules />}
       {game === 'tressette' && <TressetteRules />}
       {game === 'settemezzo' && <SetteMezzoRules />}
+      {game === 'blackjack' && <BlackjackRules />}
       {game === 'dama' && <DamaRules />}
       {game === 'forza4' && <Forza4Rules />}
       {game === 'dadi' && <DadiRules />}
@@ -321,6 +322,45 @@ const MATTA_FRAMES: StoryFrame[] = [
   { caption: 'Con un 3 la matta diventa 4: fai 7.', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('a', 'C3', 30, 0, { r: 5 })] },
   { caption: 'Con una figura diventa 7: è sette e mezzo reale, pagato doppio.', badge: 'REALE ×2', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('b', 'C8', 30, 0, { r: 5, hl: 'gold' })] },
 ]
+
+function BlackjackRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <TwoCol
+          text={
+            <List
+              items={[
+                'Da 1 a 6 giocatori, tutti contro il banco, che gioca da solo. Si usa il mazzo francese (due mazzi mescolati a ogni mano).',
+                'Ognuno parte con 100 fiches. A inizio mano punti 5, 10, 25 o 50 fiches.',
+                'Ricevi due carte scoperte; il banco ne ha una scoperta e una coperta.',
+                'L’obiettivo è arrivare a 21 o andarci vicino senza superarlo. Se superi 21 hai sballato e perdi subito la puntata.',
+                'Al tuo turno: Carta (ne chiedi un’altra), Sto (ti fermi), Raddoppia (raddoppi la puntata, prendi una sola carta e ti fermi), Dividi (con due carte dello stesso valore fai due mani, ognuna con la sua puntata).',
+                'Quando tutti hanno finito, il banco scopre la sua carta e tira finché non arriva almeno a 17.',
+              ]}
+            />
+          }
+          demo={
+            <Panel>
+              <p className="mb-2 text-sm text-muted">Valore delle carte</p>
+              <List items={['Dal 2 al 10: il loro numero.', 'Fante, Donna e Re: 10.', 'Asso: 1 oppure 11, come conviene.']} />
+            </Panel>
+          }
+        />
+      </Section>
+      <Section title="Pagamenti">
+        <List
+          items={[
+            'Blackjack (Asso + una carta da 10 con le prime due carte): vinci una volta e mezza la puntata.',
+            'Se batti il banco, o il banco sballa, vinci quanto hai puntato.',
+            'A pari punteggio riprendi la puntata. Se il banco ha più di te, la perdi.',
+            'Da solo vinci la partita se alla fine hai più di 100 fiches; in più giocatori vince chi ne ha di più.',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
 
 function SetteMezzoRules() {
   return (

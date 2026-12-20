@@ -12,6 +12,7 @@ import { dadiBot } from '../games/dadi/bot'
 import { bugieBot } from '../games/bugie/bot'
 import { scopaBot } from '../games/scopa/bot'
 import { setteMezzoBot } from '../games/settemezzo/bot'
+import { blackjackBot } from '../games/blackjack/bot'
 import { tressetteBot } from '../games/tressette/bot'
 
 export interface BotRequest {
@@ -31,6 +32,7 @@ self.onmessage = (e: MessageEvent<BotRequest>) => {
   else if (game === 'scopa') move = scopaBot(s, level)
   else if (game === 'tressette') move = tressetteBot(s, level)
   else if (game === 'settemezzo') move = setteMezzoBot(s, level)
+  else if (game === 'blackjack') move = blackjackBot(s, level)
   else if (game === 'forza4') move = forza4Bot(s, level)
   else if (game === 'rubamazzo') move = rubamazzoBot(s, level)
   else if (game === 'chiamata') move = chiamataBot(s, level)

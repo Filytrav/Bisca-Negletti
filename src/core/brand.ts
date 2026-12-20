@@ -13,6 +13,7 @@ export const GAME_NAMES = {
   scopa: { name: 'Scopa dei Negletti', classic: 'Scopa', tagline: 'Settebello, primiera e scope' },
   tressette: { name: 'Tressette dei Negletti', classic: 'Tressette', tagline: 'Tre, due, asso e l’ultima' },
   settemezzo: { name: 'Sette e mezzo dei Negletti', classic: 'Sette e mezzo', tagline: 'Matta, banco e sballati' },
+  blackjack: { name: 'Blackjack dei Negletti', classic: 'Blackjack', tagline: 'Ventuno o niente' },
   dama: { name: 'Dama dei Negletti', classic: 'Dama italiana', tagline: 'Presa obbligatoria, niente pietà' },
   forza4: { name: 'Forza 4 dei Negletti', classic: 'Forza 4', tagline: 'Quattro in fila e sei leggenda' },
   dadi: { name: 'Dadi dei Negletti', classic: 'Dadi bugiardi', tagline: 'Bicchieri coperti, facce di bronzo' },

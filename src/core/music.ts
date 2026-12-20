@@ -15,6 +15,7 @@ export const SCENE_OF: Record<string, Scene> = {
   scopa: 'bisca',
   tressette: 'bisca',
   settemezzo: 'casino',
+  blackjack: 'casino',
   dama: 'mente',
   forza4: 'mente',
   dadi: 'bugie',

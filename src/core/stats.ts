@@ -58,6 +58,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   scopa: [['scopa-3', 'Spazzino', 'Fai 3 scope nella stessa partita'], ['settebello', 'Il bello dei sette', 'Prendi il settebello 10 volte']],
   tressette: [['napoli', 'Smazzata perfetta', 'Fai almeno 9 punti in una smazzata'], ['tressette-lezione', 'Lezione di Tressette', 'Vinci facendo almeno il doppio dei punti dell’avversario']],
   settemezzo: [['reale', 'Sette e mezzo reale', 'Fai 7½ con due carte'], ['settemezzo-raddoppio', 'Fiches raddoppiate', 'Vinci finendo con almeno 200 fiches']],
+  blackjack: [['blackjack-21', 'Blackjack!', 'Fai 21 con le prime due carte'], ['blackjack-banco', 'Banco rotto', 'Vinci finendo con almeno 200 fiches']],
   dama: [['presa-3', 'Combo x3', 'Mangia 3 pezzi in una mossa'], ['dama-5', 'Fabbrica di dame', 'Fai 5 dame in una partita']],
   forza4: [['forza4-lampo', 'Forza 4 lampo', 'Vinci usando al massimo 6 gettoni'], ['forza4-diagonale', 'Colpo d’angolo', 'Vinci con un quattro in diagonale']],
   dadi: [['occhio-falco', 'Occhio di falco', 'Smaschera 3 bugiardi in una partita'], ['dadi-ultimo', 'Ultimo dado', 'Vinci con un solo dado rimasto']],
@@ -308,6 +309,7 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
     case 'occhio-falco': return rec(3, 'bugiardi')
     case 'faccia-bronzo': return rec(3, 'bluff')
     case 'settemezzo-raddoppio': return rec(200, 'fiches')
+    case 'blackjack-banco': return rec(200, 'fiches')
     case 'rubamazzo-gigante': return rec(26, 'carte')
     case 'forza4-lampo': return r[id] === undefined ? null : rec(6, 'gettoni')
   }
@@ -545,6 +547,7 @@ export const useStats = create<StatsState>()(
         best('occhio-falco', m.caught)
         best('faccia-bronzo', m.bluffs)
         best('settemezzo-raddoppio', sc0, win && m.game === 'settemezzo')
+        best('blackjack-banco', sc0, win && m.game === 'blackjack')
         best('rubamazzo-gigante', sc0, m.game === 'rubamazzo')
         best('forza4-lampo', m.discsUsed, win && m.game === 'forza4')
 
@@ -577,6 +580,8 @@ export const useStats = create<StatsState>()(
         const sc = m.myScore ?? 0
         check('tressette-lezione', win && m.game === 'tressette' && sc >= 2 * (m.oppScore ?? 0))
         check('settemezzo-raddoppio', win && m.game === 'settemezzo' && sc >= 200)
+        check('blackjack-21', m.game === 'blackjack' && flag('blackjack'))
+        check('blackjack-banco', win && m.game === 'blackjack' && sc >= 200)
         check('forza4-diagonale', win && m.game === 'forza4' && flag('diagonale'))
         check('dadi-ultimo', win && m.game === 'dadi' && flag('ultimo-dado'))
         check('bugie-intatto', win && m.game === 'bugie' && flag('vite-intatte'))

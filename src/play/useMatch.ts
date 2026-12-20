@@ -15,6 +15,7 @@ import { dadi, type DadiMove } from '../games/dadi/engine'
 import { bugie, type BugieMove } from '../games/bugie/engine'
 import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
 import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
+import { blackjack, type BJMove, type BlackjackState } from '../games/blackjack/engine'
 import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
 import { saveReplay, useReplayRun } from '../core/replays'
@@ -50,7 +51,7 @@ export interface MatchConfig {
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory, intesa }
+export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, blackjack, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory, intesa }
 
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
@@ -110,6 +111,15 @@ function postMs(game: GameId, state: unknown, move: unknown) {
     if (s.table.length !== s.n - 1) return 250
     const lastOfRound = s.hands.every((h) => h.length <= 1) && s.deck.length === 0
     return lastOfRound ? 4200 : 700 // riepilogo smazzata
+  }
+  if (game === 'blackjack') {
+    const s = state as BlackjackState
+    const m = move as BJMove
+    if (m.t === 'bet') return 250
+    // fine mano: il banco scopre e tira, poi si paga
+    const after = blackjack.apply(s, m)
+    if (after.hand !== s.hand || after.over) return 3800
+    return m.t === 'stand' ? 350 : 650
   }
   if (game === 'settemezzo') {
     const s = state as SetteMezzoState

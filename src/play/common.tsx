@@ -114,7 +114,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
 }
 
 /** Barra in alto: esci, nome del gioco, punteggio. */
-const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa', tressette: 'Tressette', settemezzo: '7 e mezzo', dama: 'Dama', forza4: 'Forza 4', dadi: 'Dadi', bugie: 'Bugie', rubamazzo: 'Rubamazzo', chiamata: 'Chiamata', navale: 'Navale', memory: 'Memory', intesa: 'Intesa' }
+const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa', tressette: 'Tressette', settemezzo: '7 e mezzo', blackjack: 'Blackjack', dama: 'Dama', forza4: 'Forza 4', dadi: 'Dadi', bugie: 'Bugie', rubamazzo: 'Rubamazzo', chiamata: 'Chiamata', navale: 'Navale', memory: 'Memory', intesa: 'Intesa' }
 
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
