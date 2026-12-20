@@ -45,6 +45,7 @@ export default function Rules() {
       {game === 'tressette' && <TressetteRules />}
       {game === 'settemezzo' && <SetteMezzoRules />}
       {game === 'blackjack' && <BlackjackRules />}
+      {game === 'tombola' && <TombolaRules />}
       {game === 'dama' && <DamaRules />}
       {game === 'forza4' && <Forza4Rules />}
       {game === 'dadi' && <DadiRules />}
@@ -322,6 +323,32 @@ const MATTA_FRAMES: StoryFrame[] = [
   { caption: 'Con un 3 la matta diventa 4: fai 7.', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('a', 'C3', 30, 0, { r: 5 })] },
   { caption: 'Con una figura diventa 7: è sette e mezzo reale, pagato doppio.', badge: 'REALE ×2', items: [c('m', 'D10', -30, 0, { r: -5, hl: 'gold' }), c('b', 'C8', 30, 0, { r: 5, hl: 'gold' })] },
 ]
+
+function TombolaRules() {
+  return (
+    <>
+      <Section title="Come si gioca">
+        <List
+          items={[
+            'Si gioca solo durante gli eventi della Tombola (la prima è la Tombolata delle feste, fino al 6 gennaio). Da 2 a 6, con gli amici o coi bot.',
+            'Ognuno compra da 1 a 3 cartelle, 10 fiches l’una: le fiches vanno tutte nel piatto.',
+            'Ogni cartella ha 15 numeri su 3 righe. I numeri li estrae Don Fiches, uno ogni 4 secondi, e dice la sua frase della smorfia napoletana.',
+            'Le cartelle si segnano da sole. Chi ha il telefono che estrae può mettere in pausa; il Tabellone mostra tutti i numeri usciti.',
+          ]}
+        />
+      </Section>
+      <Section title="Premi">
+        <List
+          items={[
+            'Ambo (2 numeri sulla stessa riga) 10% del piatto, terno 15%, quaterna 20%, cinquina (riga intera) 25%, tombola (tutta la cartella) 30%.',
+            'I premi vanno in ordine: prima l’ambo, poi il terno, e così via. Se due fanno lo stesso premio con lo stesso numero, si dividono la vincita.',
+            'Alla fine vince chi ha più fiches nette (premi vinti meno le cartelle comprate).',
+          ]}
+        />
+      </Section>
+    </>
+  )
+}
 
 function BlackjackRules() {
   return (

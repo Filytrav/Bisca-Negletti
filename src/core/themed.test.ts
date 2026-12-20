@@ -25,7 +25,7 @@ describe('eventi a tema', () => {
 
   it('con 4 sfide su 5 si vince l’accessorio e resta', () => {
     const d = new Date('2027-02-05T12:00:00Z')
-    const e = THEMED_EVENTS[0]
+    const e = THEMED_EVENTS.find((x) => x.id === 'carnevale27')!
     for (const c of e.challenges.slice(0, 4)) useStats.getState().markThemed(themedHits(big(c.game, c.to.startsWith('/poteri')), d))
     const t = totalsOf(useStats.getState())
     expect(themedCount(t, e)).toBe(4)

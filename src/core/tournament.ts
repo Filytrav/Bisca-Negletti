@@ -10,7 +10,7 @@ import { PLAYERS } from './playlist'
  * Quando si aggiunge un gioco, TypeScript obbliga a dargli opzioni e bonus qui sotto
  * (oppure ad aggiungerlo a NOT_IN_TOUR), così il torneo resta sempre aggiornato.
  */
-export const NOT_IN_TOUR = ['chiamata', 'intesa', 'blackjack'] as const
+export const NOT_IN_TOUR = ['chiamata', 'intesa', 'blackjack', 'tombola'] as const
 export type TourGame = Exclude<GameId, (typeof NOT_IN_TOUR)[number]>
 export const isTourGame = (g: GameId): g is TourGame => !(NOT_IN_TOUR as readonly string[]).includes(g)
 export const TOUR_GAMES = GAME_IDS.filter(isTourGame)

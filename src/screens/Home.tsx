@@ -23,6 +23,7 @@ const EventsLine = lazy(() => import('./Events').then((m) => ({ default: m.Event
 import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
 import { POWER_GAMES } from '../core/powers'
+import { tombolaOpen } from '../core/themed'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { MedalModal } from './MedalModal'
 import { NataleBanner } from './NataleBanner'
@@ -37,6 +38,7 @@ const GAMES: { id: GameId; players: string; cat: Cat }[] = [
   { id: 'tressette', players: '2 o 4', cat: 'carte' },
   { id: 'settemezzo', players: '2-4', cat: 'carte' },
   { id: 'blackjack', players: '1-6', cat: 'carte' },
+  { id: 'tombola', players: '2-6', cat: 'party' },
   { id: 'dama', players: '2', cat: 'tavolo' },
   { id: 'forza4', players: '2', cat: 'tavolo' },
   { id: 'dadi', players: '2-6', cat: 'party' },
@@ -201,7 +203,8 @@ function GamesSection() {
       /* niente */
     }
   }
-  const list = f === 'tutti' ? GAMES : GAMES.filter((g) => g.cat === f)
+  const open = GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen())
+  const list = f === 'tutti' ? open : open.filter((g) => g.cat === f)
   return (
     <section aria-label="Scegli un gioco">
       <SectionTitle icon="🎮">Giochi</SectionTitle>

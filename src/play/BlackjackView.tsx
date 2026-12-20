@@ -6,6 +6,7 @@ import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { blackjack, isBlackjack, rankOf, suitOf, totalOf, type BJCard, type BJHand, type BJHandResult, type BJMove, type BJOutcome, type BlackjackState } from '../games/blackjack/engine'
 import { Button } from '../ui/Button'
+import { DON_FICHES, DonFichesFace } from '../ui/DonFiches'
 import { CardView } from '../ui/CardView'
 import { FrenchCard, FrenchPipCard, type FrenchFigure, type FrenchRank } from '../ui/FrenchCard'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, cheer } from './common'
@@ -135,7 +136,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [histLen])
 
-  const names = n === 1 ? ['Tu', 'Banco'] : cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = n === 1 ? ['Tu', DON_FICHES] : cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -179,7 +180,10 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-3 pt-2">
         {/* banco */}
         <div className="flex shrink-0 flex-col items-center gap-1.5">
-          <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO</span>
+          <span className="flex items-center gap-2">
+            <DonFichesFace size={34} talking={!!shown} />
+            <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO · {DON_FICHES.toUpperCase()}</span>
+          </span>
           <div style={{ minHeight: dealerW * 1.6 }} className="flex items-end">
             <Fan cards={dealer} width={dealerW} hideSecond={hideHole} />
           </div>

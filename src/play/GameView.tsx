@@ -38,6 +38,7 @@ const LOADERS = {
   tressette: () => import('./TressetteView'),
   settemezzo: () => import('./SetteMezzoView'),
   blackjack: () => import('./BlackjackView'),
+  tombola: () => import('./TombolaView'),
   dama: () => import('./DamaView'),
   forza4: () => import('./Forza4View'),
   rubamazzo: () => import('./RubamazzoView'),
@@ -60,7 +61,7 @@ export function GameView(props: GameViewProps) {
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay'
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
-  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   const viewCfg = useMemo(

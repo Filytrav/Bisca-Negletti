@@ -30,10 +30,29 @@ export interface ThemedEvent {
   challenges: WeeklyChallenge[]
 }
 
+const flag = (m: MatchSummary, f: string) => !!m.flags?.includes(f)
+const PRIZE_FLAGS = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola']
+/** sfida della Tombola (non sta nell'elenco della settimana) */
+const tomb = (id: string, icon: string, title: string, text: string, test: (m: MatchSummary) => boolean): WeeklyChallenge => ({ id, icon, title, text, game: 'tombola', to: '/gioco/tombola', test })
+/** la Tombola si può giocare solo mentre c'è un evento della Tombola */
+export const tombolaOpen = (d = new Date()) => !!liveEvent(d)?.id.startsWith('tombola')
+
 /** prende una sfida dall'elenco della settimana e le dà il nome del tema */
 const as = (id: string, icon: string, title: string): WeeklyChallenge => ({ ...WEEKLY_POOL.find((c) => c.id === id)!, icon, title })
 
 export const THEMED_EVENTS: ThemedEvent[] = [
+  {
+    // la Tombola si gioca solo durante questo evento (e i prossimi a tema Tombola)
+    id: 'tombola26', name: 'Tombolata delle feste', icon: '🎄', from: '2026-12-20', to: '2027-01-06', need: 4,
+    accessory: { id: 'cilindro26', name: 'Cilindro di Don Fiches', emoji: '🎩', place: { top: -0.5, left: 0.1, size: 0.8, rotate: -6 } },
+    challenges: [
+      tomb('tombola-ambo', '🎄', 'Primo ambo', 'Fai un ambo in una tombolata', (m) => flag(m, 'ambo')),
+      tomb('tombola-cinquina', '✋', 'Cinquina!', 'Fai una cinquina', (m) => flag(m, 'cinquina')),
+      tomb('tombola-fatta', '🎉', 'Tombola!', 'Fai tombola', (m) => flag(m, 'tombola')),
+      tomb('tombola-vinci', '💰', 'Piatto ricco', 'Vinci una tombolata (più fiches di tutti)', (m) => m.outcome === 'win'),
+      tomb('tombola-una', '🍀', 'Cartella fortunata', 'Vinci un premio giocando con una cartella sola', (m) => flag(m, 'una-cartella') && PRIZE_FLAGS.some((f) => flag(m, f))),
+    ],
+  },
   {
     id: 'carnevale27', name: 'Carnevale dei Negletti', icon: '🎭', from: '2027-02-01', to: '2027-02-14', need: 4,
     accessory: { id: 'maschera27', name: 'Maschera di Carnevale', emoji: '🎭', art: true, place: { top: 0.2, left: 0.15, size: 0.7 } },

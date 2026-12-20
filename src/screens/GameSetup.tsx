@@ -51,8 +51,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
 
   if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
   const game = gameId as GameId
-  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa'].includes(game)
-  const multi = game === 'dadi' || game === 'bugie' || game === 'intesa'
+  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa', 'tombola'].includes(game)
+  const multi = game === 'dadi' || game === 'bugie' || game === 'intesa' || game === 'tombola'
   const n = powers ? 2 : game === 'blackjack' ? players : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
   const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
   const baseOpts =

@@ -58,6 +58,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   scopa: [['scopa-3', 'Spazzino', 'Fai 3 scope nella stessa partita'], ['settebello', 'Il bello dei sette', 'Prendi il settebello 10 volte']],
   tressette: [['napoli', 'Smazzata perfetta', 'Fai almeno 9 punti in una smazzata'], ['tressette-lezione', 'Lezione di Tressette', 'Vinci facendo almeno il doppio dei punti dell’avversario']],
   settemezzo: [['reale', 'Sette e mezzo reale', 'Fai 7½ con due carte'], ['settemezzo-raddoppio', 'Fiches raddoppiate', 'Vinci finendo con almeno 200 fiches']],
+  tombola: [['tombola-tombola', 'Tombola!', 'Fai tombola'], ['tombola-cinquina', 'Cinquina d’oro', 'Fai cinquina con una cartella sola']],
   blackjack: [['blackjack-21', 'Blackjack!', 'Fai 21 con le prime due carte'], ['blackjack-banco', 'Banco rotto', 'Vinci finendo con almeno 200 fiches']],
   dama: [['presa-3', 'Combo x3', 'Mangia 3 pezzi in una mossa'], ['dama-5', 'Fabbrica di dame', 'Fai 5 dame in una partita']],
   forza4: [['forza4-lampo', 'Forza 4 lampo', 'Vinci usando al massimo 6 gettoni'], ['forza4-diagonale', 'Colpo d’angolo', 'Vinci con un quattro in diagonale']],
@@ -580,6 +581,8 @@ export const useStats = create<StatsState>()(
         const sc = m.myScore ?? 0
         check('tressette-lezione', win && m.game === 'tressette' && sc >= 2 * (m.oppScore ?? 0))
         check('settemezzo-raddoppio', win && m.game === 'settemezzo' && sc >= 200)
+        check('tombola-tombola', m.game === 'tombola' && flag('tombola'))
+        check('tombola-cinquina', m.game === 'tombola' && flag('cinquina') && flag('una-cartella'))
         check('blackjack-21', m.game === 'blackjack' && flag('blackjack'))
         check('blackjack-banco', win && m.game === 'blackjack' && sc >= 200)
         check('forza4-diagonale', win && m.game === 'forza4' && flag('diagonale'))
