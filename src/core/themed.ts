@@ -44,7 +44,7 @@ export const THEMED_EVENTS: ThemedEvent[] = [
   {
     // la Tombola si gioca solo durante questo evento (e i prossimi a tema Tombola)
     id: 'tombola26', name: 'Tombolata delle feste', icon: '🎄', from: '2026-12-20', to: '2027-01-06', need: 4,
-    accessory: { id: 'cilindro26', name: 'Cilindro di Don Fiches', emoji: '🎩', place: { top: -0.5, left: 0.1, size: 0.8, rotate: -6 } },
+    accessory: { id: 'cilindro26', name: 'Cilindro di Don Fiches', emoji: '🎩', art: true, place: { top: -0.5, left: 0.1, size: 0.8, rotate: -6 } },
     challenges: [
       tomb('tombola-ambo', '🎄', 'Primo ambo', 'Fai un ambo in una tombolata', (m) => flag(m, 'ambo')),
       tomb('tombola-cinquina', '✋', 'Cinquina!', 'Fai una cinquina', (m) => flag(m, 'cinquina')),

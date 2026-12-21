@@ -2,16 +2,16 @@ import clsx from 'clsx'
 import { Link, useParams } from 'react-router-dom'
 import { RANKS, SUITS, SUIT_NAMES, type CardId } from '../core/cards'
 import { CardView } from '../ui/CardView'
-import { FRENCH_SUITS, FrenchCard, SUIT_NAME } from '../ui/FrenchCard'
+import { FRENCH_SUITS, FrenchCard, FrenchPipCard, SUIT_NAME } from '../ui/FrenchCard'
 import { Screen } from '../ui/Screen'
 
 /**
  * I mazzi, ognuno per conto suo: l'italiano (40 carte, quello scelto nelle Impostazioni)
- * e il francese (le figure delle Carte bugiarde, cartella public/decks/francese).
+ * e il francese (Blackjack e Carte bugiarde, cartella public/decks/francese).
  */
 const DECKS = [
   { id: 'italiano', name: 'Mazzo italiano', text: '40 carte: Briscola, Scopa, Tressette e gli altri giochi di carte.' },
-  { id: 'francese', name: 'Mazzo francese', text: 'Fanti, Donne e Re delle Carte bugiarde.' },
+  { id: 'francese', name: 'Mazzo francese', text: 'Le 52 carte di Blackjack e Carte bugiarde.' },
 ] as const
 
 export default function DeckGallery() {
@@ -65,9 +65,12 @@ export default function DeckGallery() {
           {FRENCH_SUITS.map((suit) => (
             <section key={suit}>
               <h2 className="mb-2 font-display text-lg capitalize text-muted">{SUIT_NAME[suit]}</h2>
-              <div className="flex gap-3">
+              <div className="flex flex-wrap gap-2">
+                {(['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'] as const).map((r) => (
+                  <FrenchPipCard key={r} rank={r} suit={suit} width={60} />
+                ))}
                 {(['J', 'Q', 'K'] as const).map((f) => (
-                  <FrenchCard key={f} figure={f} suit={suit} width={88} />
+                  <FrenchCard key={f} figure={f} suit={suit} width={60} />
                 ))}
               </div>
             </section>

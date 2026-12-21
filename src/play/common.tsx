@@ -4,7 +4,7 @@ import { ArrowRight, Crown, Flame, Play, Zap, GraduationCap, Home, LogOut, Music
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
+import { COMMON_HOLE, COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
@@ -627,6 +627,15 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
         {!locked && <div className="medal-shine pointer-events-none absolute inset-[15%] overflow-hidden rounded-full opacity-60" />}
       </div>
     )
+  if (a.kind === 'veterano' || a.kind === 'serie' || a.kind === 'prof') {
+    const hole = size * COMMON_HOLE
+    return (
+      <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
+        <img src={coverUrl(a.game)} alt="" loading="lazy" className="absolute rounded-full object-cover" style={{ left: (size - hole) / 2, top: (size - hole) / 2, width: hole, height: hole }} />
+        <img src={medalUrl(COMMON_MEDALS[a.kind])} alt="" loading="lazy" className="absolute inset-0 h-full w-full" />
+      </div>
+    )
+  }
   const Icon = KIND_ICON[a.kind ?? 'speciale']
   const plat = a.tier === 'platino'
   return (

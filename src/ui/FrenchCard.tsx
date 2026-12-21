@@ -16,7 +16,7 @@ const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: '
  * Mazzo francese, separato da quello italiano: le figure stanno in public/decks/francese (J-h.webp, Q-d.webp...).
  * Per cambiarle basta sostituire i file e alzare questo numero, così i telefoni scaricano quelle nuove.
  */
-export const FRENCH_DECK_VERSION = 1
+export const FRENCH_DECK_VERSION = 2
 export const frenchFaceUrl = (f: FrenchFigure, s: FrenchSuit) => `${import.meta.env.BASE_URL}decks/francese/${f}-${s}.webp?v=${FRENCH_DECK_VERSION}`
 
 const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: '#ffd166' }
@@ -61,7 +61,7 @@ const RANK_NAME: Record<FrenchRank, string> = { A: 'Asso', 2: 'Due', 3: 'Tre', 4
  * Carte numerate e assi illustrati: quando arrivano le immagini (public/decks/francese/7-h.webp, A-s.webp…)
  * si aggiungono qui e il gioco le usa al posto dei semi disegnati.
  */
-export const FRENCH_PIP_ART = new Set<string>([])
+export const FRENCH_PIP_ART = new Set<string>((['A', '2', '3', '4', '5', '6', '7', '8', '9', '10'] as const).flatMap((r) => ['h', 'd', 'c', 's'].map((s) => `${r}-${s}`)))
 
 /** posizione dei semi sulla carta (x, y in percentuale del riquadro centrale) */
 const L = 27, C = 50, R = 73
