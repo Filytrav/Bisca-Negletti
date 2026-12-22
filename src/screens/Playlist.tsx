@@ -178,7 +178,7 @@ export interface ListPlayer {
 }
 
 /** Tra un gioco e l'altro: la lista con i vincitori, le vittorie di ognuno e il prossimo gioco. Alla fine, chi ne ha vinti di più. */
-export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNext, onRestart }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; bets?: ListBets | null; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void }) {
+export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNext, onRestart, extra }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; bets?: ListBets | null; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void; /** scelta dei poteri del prossimo gioco */ extra?: React.ReactNode }) {
   const navigate = useNavigate()
   const played = results.filter(Boolean).length
   const done = played >= seq.length
@@ -273,6 +273,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
         })}
       </ul>
 
+      {!done && extra && <div className="mt-6">{extra}</div>}
       <div className="mt-6 flex flex-col items-center gap-3">
         {!done && (onNext ? <Button size="lg" icon={<Play size={18} />} onClick={onNext}>Gioca: {GAME_NAMES[seq[played].game].classic}</Button> : <p className="text-sm text-muted">L’host fa partire il prossimo gioco…</p>)}
         {done && onRestart && (

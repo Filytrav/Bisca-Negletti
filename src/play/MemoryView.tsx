@@ -1,10 +1,11 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { Eye, RotateCw, Shuffle } from 'lucide-react'
+import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
+import { hasPower } from '../core/picks'
 import { speedFactor } from '../core/settings'
-import { MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, type MemoryState } from '../games/memory/engine'
+import { covered, isLocked, MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, type MemoryState } from '../games/memory/engine'
 import { CardView } from '../ui/CardView'
 import { SEAT_COLORS } from '../ui/Dice'
 import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner, isMe } from './common'
@@ -71,9 +72,14 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         if (run.current >= 3 && L.by === viewer) setStamp({ text: `${run.current} DI FILA!`, color: 'gold' })
         else setStamp({ text: 'COPPIA!', color: 'gold' })
       }, 250 * f))
+      // Terza carta: quella di troppo resta un attimo, poi si ricopre
+      if (L.c !== undefined) {
+        setPeek([L.c])
+        t.push(window.setTimeout(() => setPeek([]), 1100 * f))
+      }
     } else {
       if (L.by === viewer) run.current = 0
-      setPeek([L.a, L.b])
+      setPeek([L.a, L.b, ...(L.c !== undefined ? [L.c] : [])])
       t.push(window.setTimeout(() => setPeek([]), 1350 * f))
     }
     t.push(window.setTimeout(() => setStamp(null), 1000 * f))
@@ -82,7 +88,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   }, [s.moveCount])
 
   // poteri
-  const [pick, setPick] = useState<{ t: 'peek' } | { t: 'swap'; a: number | null } | null>(null)
+  const [pick, setPick] = useState<{ t: 'peek' } | { t: 'lock' } | { t: 'swap'; a: number | null } | null>(null)
   /** Lampo: la carta la vede solo chi l'ha guardata, gli altri vedono quale */
   const [spy, setSpy] = useState<{ i: number; mine: boolean } | null>(null)
   /** Mescola: chi l'ha fatto vede quali carte ha scambiato */
@@ -92,7 +98,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     if (!lp) return
     const mine = isMe(lp.by, viewer) || cfg.mode === 'local'
     sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' ? 'whoosh' : 'unlock')
-    setStamp(lp.t === 'peek' && mine ? null : { text: lp.t === 'peek' ? 'LAMPO!' : lp.t === 'swap' ? 'MESCOLA!' : 'BIS PRONTO!', color: 'gold' })
+    setStamp(lp.t === 'peek' && mine ? null : { text: { peek: 'LAMPO!', swap: 'MESCOLA!', bis: 'BIS PRONTO!', lock: 'LUCCHETTO!', third: 'TERZA CARTA!' }[lp.t], color: 'gold' })
     if (lp.t === 'peek') setSpy({ i: lp.cells[0], mine })
     if (lp.t === 'swap' && mine) setMoved(lp.cells)
     const t = [window.setTimeout(() => setStamp(null), 1000 * f), window.setTimeout(() => (setSpy(null), setMoved([])), 1700 * f)]
@@ -128,8 +134,8 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const canPlay = m.canAct && peek.length === 0 && !spy
   useEffect(() => setPick(null), [m.canAct, s.lastPower?.n])
   const flip = (i: number) => {
-    if (!canPlay || s.taken[i] !== null || i === s.open) return
-    if (pick?.t === 'peek') return void m.submit({ t: 'peek', i })
+    if (!canPlay || !covered(s, i)) return
+    if (pick?.t === 'peek' || pick?.t === 'lock') return void m.submit({ t: pick.t, i })
     if (pick?.t === 'swap') {
       if (pick.a === null) return setPick({ t: 'swap', a: i })
       if (pick.a === i) return setPick({ t: 'swap', a: null })
@@ -166,16 +172,16 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, ${cardW}px)`, gap }}>
           {s.cards.map((card, i) => {
             const owner = s.taken[i]
-            const up = owner !== null || i === s.open || peek.includes(i) || (!!spy?.mine && spy.i === i)
+            const up = owner !== null || i === s.open || i === s.open2 || peek.includes(i) || (!!spy?.mine && spy.i === i)
             const fresh = s.last?.match && (s.last.a === i || s.last.b === i)
             const color = owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : null
             return (
               <motion.button
                 key={`${cfg.seed}-${i}`}
                 onClick={() => flip(i)}
-                disabled={!canPlay || owner !== null || i === s.open}
+                disabled={!canPlay || !covered(s, i)}
                 aria-label={up ? `Carta ${i + 1} scoperta` : `Carta ${i + 1}`}
-                className={clsx('relative rounded-[10%/6.25%]', canPlay && owner === null && i !== s.open && 'cursor-pointer')}
+                className={clsx('relative rounded-[10%/6.25%]', canPlay && covered(s, i) && 'cursor-pointer')}
                 initial={{ opacity: 0, y: -30, rotate: -8 }}
                 animate={{
                   opacity: owner !== null ? 0.5 : 1,
@@ -184,10 +190,15 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
                   scale: fresh ? [1, 1.15, 0.92] : owner !== null ? 0.92 : 1,
                 }}
                 transition={{ delay: s.moveCount === 0 ? i * 0.025 : 0, duration: fresh ? 0.6 : 0.3 }}
-                whileHover={canPlay && owner === null && i !== s.open ? { y: -4 } : undefined}
+                whileHover={canPlay && covered(s, i) ? { y: -4 } : undefined}
                 whileTap={canPlay && owner === null ? { scale: 0.94 } : undefined}
               >
                 <CardView card={card} faceUp={up} width={cardW} />
+                {s.lock?.i === i && owner === null && (
+                  <span className={clsx('pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10%/6.25%]', isLocked(s, i) ? 'bg-night-950/60' : '')} style={{ boxShadow: '0 0 0 2px #ffd166' }}>
+                    <span className="rounded-full bg-neon-gold p-1 text-night-950 shadow-[0_0_10px_#ffd166]"><Lock size={Math.max(12, Math.round(cardW * 0.28))} /></span>
+                  </span>
+                )}
                 {color && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: `0 0 0 2px ${color}, 0 0 12px ${color}` }} />}
                 {(spy?.i === i || moved.includes(i) || (pick?.t === 'swap' && pick.a === i)) && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: '0 0 0 3px #ffd166, 0 0 16px #ffd166' }} />}
                 {peek.includes(i) && <motion.span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%] border-2 border-neon-pink" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.6], x: [0, -4, 4, -2, 0] }} transition={{ delay: 0.45 * f, duration: 0.4 }} />}
@@ -203,16 +214,18 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <div className="flex justify-center px-3 pt-1">
           <PowerBar
             powers={[
-              { id: 'peek', name: 'Lampo', text: 'guardi una carta', icon: <Eye size={18} />, cost: MEMORY_COST.peek },
-              { id: 'bis', name: 'Bis', text: s.bis && m.current === viewer ? 'pronto!' : 'se sbagli rigiochi', icon: <RotateCw size={18} />, cost: MEMORY_COST.bis, off: !!s.bis },
-              { id: 'swap', name: 'Mescola', text: 'scambi due carte', icon: <Shuffle size={18} />, cost: MEMORY_COST.swap, off: s.open !== null || s.taken.filter((t) => t === null).length < 2 },
-            ]}
+              { id: 'peek' as const, name: 'Lampo', text: 'guardi una carta', icon: <Eye size={18} />, cost: MEMORY_COST.peek },
+              { id: 'bis' as const, name: 'Bis', text: s.bis && m.current === viewer ? 'pronto!' : 'se sbagli rigiochi', icon: <RotateCw size={18} />, cost: MEMORY_COST.bis, off: !!s.bis },
+              { id: 'swap' as const, name: 'Mescola', text: 'scambi due carte', icon: <Shuffle size={18} />, cost: MEMORY_COST.swap, off: s.open !== null || s.taken.filter((t) => t === null).length < 2 },
+              { id: 'lock' as const, name: 'Lucchetto', text: 'blocchi una carta', icon: <Lock size={18} />, cost: MEMORY_COST.lock, off: !!s.lock },
+              { id: 'third' as const, name: 'Terza carta', text: s.third && m.current === viewer ? 'pronta!' : 'se sbagli ne giri 3', icon: <Layers size={18} />, cost: MEMORY_COST.third, off: !!s.third },
+            ].filter((p) => hasPower('memory', s, viewer, p.id))}
             energy={s.energy![viewer]}
             max={MEMORY_MAX_ENERGY}
             active={pick?.t ?? null}
             disabled={!canPlay}
             onPick={(t) => {
-              if (t === 'bis') return void m.submit({ t: 'bis' })
+              if (t === 'bis' || t === 'third') return void m.submit({ t })
               setPick(pick?.t === t ? null : t === 'swap' ? { t, a: null } : { t })
             }}
             className="max-w-[520px]"
@@ -222,7 +235,8 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
       <div className="flex min-h-12 items-center justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <TurnBanner show={m.canAct && !m.over} />
-        {pick && <p className="text-sm text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
+        {pick && <p className="text-sm text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
+        {!pick && m.canAct && typeof s.open2 === 'number' && <p className="text-sm text-neon-gold">Gira la terza carta!</p>}
         {!m.canAct && !m.over && <p className="text-sm text-muted">Tocca a {cfg.seats[m.current].name}…</p>}
       </div>
 

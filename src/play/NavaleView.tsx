@@ -1,17 +1,18 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bomb, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-react'
+import { Bomb, Move, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
 import { speedFactor } from '../core/settings'
-import { crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState, type Shot } from '../games/navale/engine'
+import { berths, untouched, crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState, type Shot } from '../games/navale/engine'
 import { Button } from '../ui/Button'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useFacts, useMatch } from './useMatch'
 import { PowerBar, type PowerDef } from './PowerBar'
+import { hasPower } from '../core/picks'
 
 const pct = (i: number) => ({ left: `${(i % N) * 10}%`, top: `${Math.floor(i / N) * 10}%`, width: '10%', height: '10%' })
 
@@ -184,6 +185,7 @@ const powersFor = (s: { oldCosts?: boolean }): PowerDef<NavalePower>[] => [
   { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} />, cost: navaleCost(s).shield },
   { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} />, cost: navaleCost(s).bomb },
   { id: 'torpedo', name: 'Siluro', text: 'riga o colonna', icon: <Waves size={18} />, cost: navaleCost(s).torpedo },
+  { id: 'move', name: 'Manovra', text: 'sposti una nave', icon: <Move size={18} />, cost: navaleCost(s).move },
 ]
 
 export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -334,6 +336,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const scansKey = (s.scans?.[0].length ?? 0) + (s.scans?.[1].length ?? 0)
   const shieldKey = `${s.shield?.[0]}-${s.shield?.[1]}`
   const prevScans = useRef(scansKey)
+  const moveKey = s.lastMoveBy?.n ?? 0
+  const prevMove = useRef(moveKey)
   const prevShield = useRef(shieldKey)
   useEffect(() => {
     if (scansKey > prevScans.current) {
@@ -345,6 +349,12 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       setStamp({ text: 'SCUDO ATTIVO', color: 'blue' })
       setTimeout(() => setStamp(null), 1100 * f)
     }
+    if (moveKey > prevMove.current) {
+      sfx('whoosh')
+      setStamp({ text: 'MANOVRA!', color: 'blue' })
+      setTimeout(() => setStamp(null), 1100 * f)
+    }
+    prevMove.current = moveKey
     prevScans.current = scansKey
     prevShield.current = shieldKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -358,8 +368,30 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   useEffect(() => {
     if (!myTurn) setPower(null)
   }, [myTurn])
+  // manovra: la griglia grande mostra la mia flotta, scelgo la nave e poi il posto
+  const [mv, setMv] = useState<{ ship: number; cells: number[] | null } | null>(null)
+  useEffect(() => setMv(null), [power, myTurn])
+  const spots = mv ? berths(s, viewer, mv.ship) : []
+  const pickMove = (cell: number) => {
+    const ship = s.ships[viewer]!.findIndex((sh) => sh.includes(cell))
+    if (ship >= 0 && ship !== mv?.ship) {
+      if (!untouched(s, viewer, ship)) return vibrate(30)
+      sfx('card')
+      return setMv({ ship, cells: null })
+    }
+    if (!mv) return
+    // toccando di nuovo lo stesso posto la nave gira
+    const here = spots.filter((c) => c.includes(cell))
+    if (!here.length) return vibrate(30)
+    const same = mv.cells?.includes(cell) ? isHoriz(mv.cells) : null
+    const dir = same === null ? isHoriz(mv.cells ?? s.ships[viewer]![mv.ship]) : !same
+    sfx('card')
+    setMv({ ...mv, cells: here.filter((c) => isHoriz(c) === dir).sort((a, b) => a.indexOf(cell) - b.indexOf(cell))[0] ?? (same === null ? here[0] : mv.cells) })
+  }
+  const moving = power === 'move' && myTurn
   const energy = s.energy?.[viewer] ?? 0
   const fire = (cell: number) => {
+    if (moving) return pickMove(cell)
     if (power === 'bomb') m.submit({ t: 'bomb', cell })
     else if (power === 'radar') m.submit({ t: 'radar', cell })
     else if (power === 'torpedo') m.submit(torpedoDir === 'col' ? { t: 'torpedo', col: cell % N } : { t: 'torpedo', row: Math.floor(cell / N) })
@@ -406,7 +438,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           Array.from({ length: N * N }, (_, i) => (
             <button
               key={i}
-              aria-label={`Spara in ${String.fromCharCode(65 + Math.floor(i / N))}${(i % N) + 1}`}
+              aria-label={`${moving ? 'Casella' : 'Spara in'} ${String.fromCharCode(65 + Math.floor(i / N))}${(i % N) + 1}`}
               disabled={!clickable(i)}
               onClick={() => fire(i)}
               onPointerEnter={() => setHover(i)}
@@ -456,11 +488,17 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <PlayerTag seat={cfg.seats[enemy]} active={m.current === enemy && !m.over} align="left" offline={offline?.includes(enemy)} />
-              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">acque nemiche</span>
+              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">{moving ? <span className="text-neon-cyan">la tua flotta</span> : 'acque nemiche'}</span>
             </div>
             {grid(
               true,
-              <>
+              moving ? (
+                <>
+                  {myShips?.map((cells, k) => (mv?.ship === k && mv.cells ? null : <Ship key={`m${k}`} cells={cells} sunk={sunkOfMine.has(k)} color="#3ff0ff" selected={mv?.ship === k || (!mv && untouched(s, viewer, k))} />))}
+                  {mv?.cells && <Ship key={`g${mv.cells.join()}`} cells={mv.cells} color="#3ff0ff" ghost="ok" />}
+                  {theirShots.map((x) => <Mark key={x.cell} shot={x} fresh={false} />)}
+                </>
+              ) : <>
                 {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Ship key={k} cells={cells} sunk={sunkOfEnemy.has(k)} color="#ff2bd6" /> : null))}
                 {myShots.map((x) => <Mark key={x.cell} shot={x} fresh={freshSet.has(`${viewer}-${x.cell}`)} />)}
                 {/* radar: riquadro 3×3 con quante caselle di nave c'erano */}
@@ -477,11 +515,11 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
                 })}
                 {preview.map((c) => <div key={`p${c}`} className="pointer-events-none absolute rounded-sm bg-neon-gold/35 ring-1 ring-neon-gold" style={pct(c)} />)}
               </>,
-              (i) => myTurn && (power === 'torpedo' ? true : !shotSet.has(i)),
+              (i) => myTurn && (moving || power === 'torpedo' ? true : !shotSet.has(i)),
             )}
             {s.powers && (
               <PowerBar
-                powers={powersFor(s).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
+                powers={powersFor(s).filter((p) => hasPower('navale', s, viewer, p.id)).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
                 energy={energy}
                 max={MAX_ENERGY}
                 active={power}
@@ -519,8 +557,11 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
               <span className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">la tua flotta</span>
               {myTurn && (
                 <motion.span className="font-display text-sm text-neon-cyan glow-blue" animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>
-                  {power === 'shield' ? 'Tocca una tua nave da proteggere' : power === 'torpedo' ? (torpedoDir === 'col' ? 'Scegli la colonna del siluro' : 'Scegli la riga del siluro') : power === 'bomb' ? 'Dove sganci la bomba?' : power === 'radar' ? 'Dove guardi col radar?' : 'Fuoco! Scegli dove sparare'}
+                  {moving ? (!mv ? 'Tocca la nave da spostare (mai colpita)' : !mv.cells ? 'Tocca dove metterla' : 'Tocca ancora per girarla, poi conferma') : power === 'shield' ? 'Tocca una tua nave da proteggere' : power === 'torpedo' ? (torpedoDir === 'col' ? 'Scegli la colonna del siluro' : 'Scegli la riga del siluro') : power === 'bomb' ? 'Dove sganci la bomba?' : power === 'radar' ? 'Dove guardi col radar?' : 'Fuoco! Scegli dove sparare'}
                 </motion.span>
+              )}
+              {moving && mv?.cells && (
+                <Button size="sm" onClick={() => { m.submit({ t: 'move', ship: mv.ship, cells: mv.cells! }); setPower(null) }}>Sposta qui</Button>
               )}
               {myTurn && power === 'torpedo' && (
                 <div className="flex gap-2" role="group" aria-label="Direzione del siluro">

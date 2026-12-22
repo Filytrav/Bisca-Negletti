@@ -26,6 +26,6 @@ export function loadLast(): LastMatch | null {
 
 /** opzioni da non ripetere (sfida del giorno, partita guidata, stato del torneo) */
 export function cleanOpts(opts: Record<string, unknown> = {}) {
-  const { daily: _d, guida: _g, first: _f, ...rest } = opts
+  const { daily: _d, guida: _g, first: _f, picks: _p, ...rest } = opts
   return rest
 }

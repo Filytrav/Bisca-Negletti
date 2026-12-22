@@ -1,8 +1,9 @@
 import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
+import { hasPower } from '../../core/picks'
 import { shuffle } from '../../core/rng'
-import { isPlay, playMoves, scopa, SCOPA_COST, type ScopaMove, type ScopaPlay, type ScopaPowerMove, type ScopaState } from './engine'
+import { isPlay, playMoves, scopa, SCOPA_COST, type ScopaMove, type ScopaPlay, type ScopaPower, type ScopaPowerMove, type ScopaState } from './engine'
 
 /** valore "strategico" di una carta per i punti di fine smazzata */
 function value(c: CardId) {
@@ -76,8 +77,8 @@ function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaPl
 /** poteri: Calamita se la giocata dopo rende molto di più (settebello, sette), altrimenti Scopa d'oro */
 function powerMove(s: ScopaState, level: BotLevel, rand: () => number): ScopaPowerMove | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
-  const e = s.energy![s.turn]
-  if (e >= SCOPA_COST.magnet) {
+  const can = (t: ScopaPower) => s.energy![s.turn] >= SCOPA_COST[t] && hasPower('scopa', s, s.turn, t)
+  if (can('magnet')) {
     const now = scoreMove(s, heuristicMove(s))
     let best: ScopaPowerMove | null = null
     let gain = 9
@@ -92,7 +93,16 @@ function powerMove(s: ScopaState, level: BotLevel, rand: () => number): ScopaPow
     }
     if (best) return best
   }
-  if (e >= SCOPA_COST.gold && !s.gold![s.turn]) return { t: 'gold' }
+  if (can('gold') && !s.gold![s.turn]) return { t: 'gold' }
+  const best = heuristicMove(s)
+  // lucchetto: dopo la mia carta resterebbe una scopa facile, o il settebello
+  if (can('lock') && !s.lock) {
+    const left = best.take.length ? s.table.filter((c) => !best.take.includes(c)) : s.table
+    const after = best.take.length ? left : [...left, best.card]
+    if (left.length && after.length && (left.includes('D7') || tableSum(after) <= 10)) return { t: 'lock', card: left.reduce((a, b) => (value(b) > value(a) ? b : a)) }
+  }
+  // scarto: nessuna presa, si cambia la carta meno utile
+  if (can('redraw') && s.deck.length && !best.take.length && scoreMove(s, best) < -2) return { t: 'redraw', card: best.card }
   return null
 }
 

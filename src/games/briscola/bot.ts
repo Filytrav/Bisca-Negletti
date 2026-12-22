@@ -1,8 +1,9 @@
 import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
+import { hasPower } from '../../core/picks'
 import { shuffle } from '../../core/rng'
-import { briscolaCost, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaState } from './engine'
+import { briscolaCost, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaPower, type BriscolaState } from './engine'
 
 const pts = (c: CardId) => POINTS[rankOf(c)]
 const str = (c: CardId) => STRENGTH[rankOf(c)]
@@ -87,16 +88,30 @@ function monteCarlo(s: BriscolaState, samples: number, rand: () => number): Card
 function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): BriscolaMove | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
   const me = s.turn
-  const e = s.energy![me]
+  const can = (t: BriscolaPower) => s.energy![me] >= briscolaCost(s)[t] && hasPower('briscola', s, me, t)
   const hand = s.hands[me]
-  if (e >= briscolaCost(s).swap && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
+  if (can('swap') && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
     const give = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
     if (give.length) return { t: 'swap', card: give[0] }
   }
-  if (e >= briscolaCost(s).double && s.double == null && s.table.length) {
+  if (can('double') && s.double == null && s.table.length) {
     const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
     const win = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], s.trump) === me)
     if (win.length && tablePts + Math.max(...win.map(pts)) >= 10) return { t: 'double' }
+  }
+  // assicurazione: sta per lasciare un carico agli altri
+  if (can('insure') && !s.insured?.includes(me)) {
+    const card = heuristicMove(s)
+    const table = [...s.table, { player: me, card }]
+    if (pts(card) >= 10 && (!s.table.length || teamOf(trickWinner(table, s.trump), s.n) !== teamOf(me, s.n))) return { t: 'insure' }
+  }
+  // scarto: una carta che non serve a niente
+  if (can('redraw') && s.deck.length > 4) {
+    const junk = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
+    const load = hand.filter((c) => suitOf(c) !== s.trump && pts(c) >= 10)
+    // in mano solo carichi scoperti, oppure niente di buono
+    if (load.length >= 2) return { t: 'redraw', card: load[0] }
+    if (junk.length === hand.length) return { t: 'redraw', card: junk[0] }
   }
   return null
 }

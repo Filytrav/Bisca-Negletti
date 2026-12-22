@@ -17,6 +17,7 @@ import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { Seg } from './GameSetup'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { firebaseEnabled } from '../online/config'
+import { PicksCard } from '../play/PowerPicker'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -203,6 +204,7 @@ export function TournamentPlay() {
   const players: TourPlayer[] = tour.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: s.kind === 'bot' }))
 
   if (playing === null) {
+    const next = tour.seq[results.length]
     return (
       <TournamentBoard
         name={tour.name}
@@ -212,6 +214,7 @@ export function TournamentPlay() {
         players={players}
         viewer={0}
         onNext={() => setPlaying(results.length)}
+        extra={next?.opts?.poteri ? <><PicksCard key={next.game} game={next.game} />{tour.mode === 'local' && <PicksCard key={`${next.game}2`} game={next.game} guest title="Poteri degli altri" />}</> : undefined}
         onRestart={() => {
           const seed = randomSeed()
           setTour({ ...tour, seed, seq: rematchSequence(tour.seq, seed) })

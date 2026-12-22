@@ -2,7 +2,8 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSaved, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameId, GameResult } from '../core/engine'
-import { powerEvery, POWER_CHARGE, POWER_RULES } from '../core/powers'
+import { localPicks } from '../core/picks'
+import { powerEvery, POWER_CHARGE, POWER_INFO } from '../core/powers'
 import { TableSpotlight, useEndSeats, type SeriesInfo } from './common'
 import { TableSnow } from './TableSnow'
 import { useIntroHold, type MatchConfig } from './useMatch'
@@ -64,10 +65,17 @@ export function GameView(props: GameViewProps) {
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
-  const viewCfg = useMemo(
-    () => (toss && toss.seed === props.cfg.seed ? { ...props.cfg, opts: { ...props.cfg.opts, first: toss.first } } : props.cfg),
-    [props.cfg, toss],
+  // poteri scelti prima della partita: online arrivano dalla stanza, qui si leggono all'inizio di ogni partita
+  const { game: gid, seed, seats, mode, opts } = props.cfg
+  const picks = useMemo(
+    () => (opts?.poteri && !opts.picks && !props.cfg.resume && (mode === 'bot' || mode === 'local') ? localPicks(gid, seed, seats) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gid, seed],
   )
+  const viewCfg = useMemo(() => {
+    const first = toss && toss.seed === props.cfg.seed ? { first: toss.first } : null
+    return first || picks ? { ...props.cfg, opts: { ...props.cfg.opts, ...first, ...(picks ? { picks } : {}) } } : props.cfg
+  }, [props.cfg, toss, picks])
   // musica del gioco (nel torneo quella del torneo), poi si torna a quella del menu
   useEffect(() => {
     const tour = props.nextLabel !== undefined
@@ -132,14 +140,14 @@ export function GameView(props: GameViewProps) {
       <TableSpotlight />
       <TableSnow />
       <ClutchLayer />
-      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' ? <PowersIntro game={props.cfg.game} /> : null}
+      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
   )
 }
 
 const SEEN_KEY = 'bisca-negletti:poteri-visti'
 /** La prima partita coi poteri di un gioco: spiegazione veloce di energia e poteri (una volta per gioco). */
-function PowersIntro({ game }: { game: GameId }) {
+function PowersIntro({ game, picks }: { game: GameId; picks?: string[] }) {
   const [open, setOpen] = useState(() => {
     try {
       return !(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]).includes(game)
@@ -172,9 +180,9 @@ function PowersIntro({ game }: { game: GameId }) {
               Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
             </p>
             <ul className="mt-3 space-y-1.5">
-              {(POWER_RULES[game] ?? []).map(([t, d]) => (
-                <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
-                  <b className="text-neon-cyan">{t}</b> <span className="text-muted">{d}</span>
+              {(POWER_INFO[game] ?? []).filter((p) => !picks || picks.includes(p.id)).map((p) => (
+                <li key={p.id} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
+                  <b className="text-neon-cyan">{p.name} ⚡{p.cost}</b> <span className="text-muted">{p.text}</span>
                 </li>
               ))}
             </ul>

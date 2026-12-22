@@ -12,7 +12,8 @@ import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
-import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
+import { powerEvery, POWER_CHARGE, POWER_GAMES } from '../core/powers'
+import { PicksCard, PowerPicker, useMyPicks } from '../play/PowerPicker'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
@@ -121,7 +122,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         </Link>
       </div>
 
-      {powers && <PowersRules game={game} />}
+      {powers && <PowersSetup game={game} local={mode === 'local'} />}
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
         {modes.map((m, i) => (
@@ -289,21 +290,20 @@ export function Seg<T extends string | number>({ options, value, onChange }: { o
   )
 }
 
-/** Come funzionano i poteri del gioco (in cima alla schermata) */
-function PowersRules({ game }: { game: GameId }) {
-  const list = POWER_RULES
-  const charge = POWER_CHARGE
+/** Come si carica l'energia e scelta dei 3 poteri (in cima alla schermata) */
+function PowersSetup({ game, local }: { game: GameId; local: boolean }) {
+  const [picks, setPicks] = useMyPicks(game)
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
-      <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Come si carica</p>
-      <p className="mb-3 text-sm text-muted">+1 energia {powerEvery(game)} e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
-      <ul className="grid gap-2 sm:grid-cols-2">
-        {(list[game] ?? []).map(([t, d]) => (
-          <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
-            <b className="text-neon-cyan">{t}</b> <span className="text-muted">{d}</span>
-          </li>
-        ))}
-      </ul>
+      <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Scegli i tuoi 3 poteri</p>
+      <p className="mb-3 text-sm text-muted">Tocca un potere per prenderlo: esce quello che hai scelto per primo. {local ? 'Anche il secondo giocatore sceglie i suoi, qui sotto.' : 'Anche l’avversario ne avrà 3.'}</p>
+      <PowerPicker game={game} value={picks} onChange={setPicks} />
+      {local && (
+        <div className="mt-3">
+          <PicksCard game={game} guest title="Poteri del giocatore 2" />
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">Come si carica: +1 energia {powerEvery(game)} e {POWER_CHARGE[game]} (massimo 6). I poteri si usano tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
     </div>
   )
 }

@@ -1,4 +1,5 @@
 import type { Engine, GameResult } from '../../core/engine'
+import { hasPower, picksOf } from '../../core/picks'
 import { createRng } from '../../core/rng'
 
 /**
@@ -25,12 +26,14 @@ export type NavaleMove =
   /** siluro lungo una riga (parte da sinistra) o, dalla v73, lungo una colonna (parte dall'alto) */
   | { t: 'torpedo'; row: number }
   | { t: 'torpedo'; col: number }
+  /** manovra: sposta una propria nave mai colpita (non finisce il turno) */
+  | { t: 'move'; ship: number; cells: number[] }
 
-export type NavalePower = 'radar' | 'shield' | 'bomb' | 'torpedo'
+export type NavalePower = 'radar' | 'shield' | 'bomb' | 'torpedo' | 'move'
 /** costo in energia */
-export const POWER_COST: Record<NavalePower, number> = { radar: 3, shield: 3, bomb: 4, torpedo: 4 }
+export const POWER_COST: Record<NavalePower, number> = { radar: 3, shield: 3, bomb: 4, torpedo: 4, move: 5 }
 /** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
-export const POWER_COST_V1: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4 }
+export const POWER_COST_V1: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4, move: 5 }
 /** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
 export const navaleCost = (s: { oldCosts?: boolean }) => (s.oldCosts ? POWER_COST_V1 : POWER_COST)
 export const MAX_ENERGY = 6
@@ -79,6 +82,10 @@ export interface NavaleState {
   scans?: [Scan[], Scan[]]
   /** poteri usati da ciascuno */
   used?: [number, number]
+  /** poteri scelti da ognuno prima della partita */
+  picks?: string[][]
+  /** ultima manovra: serve solo per avvisare, non dice quale nave */
+  lastMoveBy?: { by: 0 | 1; n: number } | null
 }
 
 const around = (c: number, diag: boolean) => {
@@ -151,6 +158,24 @@ export function randomFleet(rand: () => number): number[][] {
   }
 }
 
+/** la nave non è mai stata colpita: si può spostare */
+export const untouched = (s: NavaleState, p: number, ship: number) => !s.shots[1 - p].some((x) => s.ships[p]![ship]?.includes(x.cell))
+/** posti dove il giocatore p può spostare una nave: acqua mai colpita e senza altre navi */
+export function berths(s: NavaleState, p: number, ship: number): number[][] {
+  if (!untouched(s, p, ship)) return []
+  const taken = new Set([...s.shots[1 - p].map((x) => x.cell), ...s.ships[p]!.flatMap((sh, i) => (i === ship ? [] : sh))])
+  const now = [...s.ships[p]![ship]].sort((a, b) => a - b).join()
+  const len = s.ships[p]![ship].length
+  const out: number[][] = []
+  for (const step of [1, N])
+    for (let r = 0; r < (step === N ? N - len + 1 : N); r++)
+      for (let c = 0; c < (step === 1 ? N - len + 1 : N); c++) {
+        const cells = Array.from({ length: len }, (_, k) => r * N + c + k * step)
+        if (cells.join() !== now && !cells.some((x) => taken.has(x))) out.push(cells)
+      }
+  return out
+}
+
 export const shipCells = (ships: number[][]) => new Set(ships.flat())
 
 export function allSunk(ships: number[][], shots: Shot[]) {
@@ -164,7 +189,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: NavaleState = { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
     if (!opts?.poteri) return base
-    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0] }
+    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0], ...picksOf('navale', opts, 2) }
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -176,13 +201,15 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const moves: NavaleMove[] = free.map((cell) => ({ t: 'shot' as const, cell }))
     if (!s.powers) return moves
     const e = s.energy![s.turn]
-    if (e >= navaleCost(s).bomb) for (const cell of free) moves.push({ t: 'bomb', cell })
-    if (e >= navaleCost(s).torpedo) {
+    const can = (t: NavalePower) => e >= navaleCost(s)[t] && hasPower('navale', s, s.turn, t)
+    if (can('move')) s.ships[s.turn]!.forEach((_, ship) => berths(s, s.turn, ship).forEach((cells) => moves.push({ t: 'move', ship, cells })))
+    if (can('bomb')) for (const cell of free) moves.push({ t: 'bomb', cell })
+    if (can('torpedo')) {
       for (let row = 0; row < N; row++) if (free.some((c) => Math.floor(c / N) === row)) moves.push({ t: 'torpedo', row })
       for (let col = 0; col < N; col++) if (free.some((c) => c % N === col)) moves.push({ t: 'torpedo', col })
     }
-    if (e >= navaleCost(s).radar) for (const cell of free) moves.push({ t: 'radar', cell })
-    if (e >= navaleCost(s).shield && s.shield![s.turn] === null) {
+    if (can('radar')) for (const cell of free) moves.push({ t: 'radar', cell })
+    if (can('shield') && s.shield![s.turn] === null) {
       const hits = new Set(s.shots[1 - s.turn].filter((x) => x.hit).map((x) => x.cell))
       s.ships[s.turn]!.forEach((sh, i) => {
         if (!sh.every((c) => hits.has(c))) moves.push({ t: 'shield', ship: i })
@@ -203,6 +230,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const me = s.turn
     if (m.t !== 'shot' && !s.powers) throw new Error('Poteri non attivi')
     if (m.t !== 'shot') {
+      if (!hasPower('navale', s, me, m.t)) throw new Error('Potere non scelto')
       const cost = navaleCost(s)[m.t]
       if (s.energy![me] < cost) throw new Error('Energia insufficiente')
     }
@@ -222,6 +250,13 @@ export const navale: Engine<NavaleState, NavaleMove> = {
       const scans = s.scans!.slice() as [Scan[], Scan[]]
       scans[me] = [...scans[me], { cell: m.cell, count }]
       return { ...pay(s, 'radar'), scans }
+    }
+    if (m.t === 'move') {
+      const cells = [...m.cells].sort((a, b) => a - b)
+      if (!s.ships[me]![m.ship] || !berths(s, me, m.ship).some((b) => b.join() === cells.join())) throw new Error('Manovra non valida')
+      const ships = s.ships.slice()
+      ships[me] = s.ships[me]!.map((sh, i) => (i === m.ship ? cells : sh))
+      return { ...pay(s, 'move'), ships, lastMoveBy: { by: me, n: (s.lastMoveBy?.n ?? 0) + 1 } }
     }
     if (m.t === 'shield') {
       if (s.shield![me] !== null) throw new Error('Scudo già attivo')

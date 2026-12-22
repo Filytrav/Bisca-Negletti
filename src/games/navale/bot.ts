@@ -1,6 +1,7 @@
 import type { BotLevel } from '../../core/brand'
+import { hasPower } from '../../core/picks'
 import { createRng } from '../../core/rng'
-import { crossCells, FLEET, N, navale, navaleCost, randomFleet, type NavaleMove, type NavaleState } from './engine'
+import { berths, crossCells, FLEET, N, navale, navaleCost, randomFleet, type NavaleMove, type NavalePower, type NavaleState } from './engine'
 
 const neighbors = (c: number) => {
   const r = Math.floor(c / N)
@@ -23,24 +24,31 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
 
   // poteri: il bot li usa con un po' di criterio (Nonna Ping meno spesso)
   if (s.powers && level !== 'facile' ? true : s.powers && rand() < 0.4) {
-    const e = s.energy![me]
+    const can = (t: NavalePower, extra = 0) => s.energy![me] >= navaleCost(s)[t] + extra && hasPower('navale', s, me, t)
     const myShips = s.ships[me]!
     const theirHits = new Set(s.shots[1 - me].filter((x) => x.hit).map((x) => x.cell))
     // scudo sulla nave più grande già colpita ma ancora a galla
-    if (e >= navaleCost(s).shield && s.shield![me] === null && rand() < 0.5) {
+    if (can('shield') && s.shield![me] === null && rand() < 0.5) {
       const hurt = myShips.map((sh, i) => ({ i, hit: sh.filter((c) => theirHits.has(c)).length, len: sh.length })).filter((x) => x.hit > 0 && x.hit < x.len)
       if (hurt.length) return { t: 'shield', ship: hurt.sort((a, b) => b.len - a.len)[0].i }
     }
     // bomba accanto a un colpo aperto
-    if (e >= navaleCost(s).bomb && open.length) {
+    if (can('bomb') && open.length) {
       const around = open.flatMap(neighbors).filter(free)
       if (around.length) {
         const best = around.sort((a, b) => crossCells(b).filter(free).length - crossCells(a).filter(free).length)[0]
         return { t: 'bomb', cell: best }
       }
     }
+    // manovra: a metà partita porta una nave intatta accanto all'acqua già colpita, dove si cerca meno
+    if (can('move') && !open.length && s.shots[1 - me].length > 25 && rand() < 0.5) {
+      const tried = new Set(s.shots[1 - me].map((x) => x.cell))
+      const spots = myShips.flatMap((_, ship) => berths(s, me, ship).map((cells) => ({ ship, cells, near: cells.flatMap(neighbors).filter((c) => tried.has(c)).length + rand() })))
+      const best = spots.sort((a, b) => b.near - a.near)[0]
+      if (best) return { t: 'move', ship: best.ship, cells: best.cells }
+    }
     // siluro sulla riga più libera quando non c'è niente da inseguire
-    if (e >= navaleCost(s).torpedo + (level === 'difficile' ? 0 : 1) && !open.length) {
+    if (can('torpedo', level === 'difficile' ? 0 : 1) && !open.length) {
       // righe e colonne: si sceglie la linea con più acqua libera
       let best: NavaleMove | null = null
       let bestFree = -1

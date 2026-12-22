@@ -35,6 +35,8 @@ interface Props {
   /** prossima partita: se manca, si aspetta l'host */
   onNext?: () => void
   onRestart?: () => void
+  /** sopra il tasto: la scelta dei poteri della prossima partita */
+  extra?: React.ReactNode
 }
 
 /** icona del gioco: la sua copertina in miniatura (vale anche per i giochi futuri) */
@@ -43,7 +45,7 @@ function GameIcon({ game }: { game: TourMatch['game'] }) {
 }
 
 /** Tabellone del torneo: classifica, partite giocate e prossima sfida. A fine torneo diventa il podio. */
-export function TournamentBoard({ name, prize, seq, results, players, viewer, onNext, onRestart }: Props) {
+export function TournamentBoard({ name, prize, seq, results, players, viewer, onNext, onRestart, extra }: Props) {
   const navigate = useNavigate()
   const n = players.length
   const st = standings(results, n)
@@ -149,6 +151,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
 
       <BonusLegend seq={seq} current={next?.game ?? null} />
 
+      {next && extra && <div className="mt-6 space-y-2">{extra}</div>}
       <div className="mt-6 flex justify-center gap-3">
         {next && onNext && (
           <Button size="lg" icon={<Play size={18} />} onClick={onNext}>

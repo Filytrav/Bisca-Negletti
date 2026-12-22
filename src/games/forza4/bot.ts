@@ -1,5 +1,6 @@
 import type { BotLevel } from '../../core/brand'
-import { at, COLS, dropRow, f4Cost, forza4, JOLLY, lineFor, lineThrough, ROWS, type Forza4Move, type Forza4State } from './engine'
+import { hasPower } from '../../core/picks'
+import { at, COLS, dropRow, f4Cost, forza4, JOLLY, lineFor, lineThrough, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from './engine'
 
 const ORDER = [3, 2, 4, 1, 5, 0, 6]
 
@@ -13,6 +14,7 @@ function evaluate(b: number[], me: number): number {
     let m = 0
     let o = 0
     for (const x of cells) {
+      if (b[x] === WALL) return 0
       if (b[x] === me) m++
       else if (b[x] === op) o++
     }
@@ -120,13 +122,13 @@ function threats(b: number[], who: number) {
 /** poteri: jolly che vince, blocco contro una minaccia, bomba contro la doppia minaccia */
 function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4Move | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
-  const e = s.energy![s.turn]
+  const can = (t: Forza4Power) => s.energy![s.turn] >= f4Cost(s)[t] && hasPower('forza4', s, s.turn, t)
   const me = s.turn + 1
   const op = 3 - me
   const b = s.board.slice()
   const legal = cols(s)
   if (winningMove(s, me) >= 0) return null
-  if (e >= f4Cost(s).jolly)
+  if (can('jolly'))
     for (const c of legal) {
       const r = dropRow(b, c)
       b[at(r, c)] = JOLLY
@@ -136,7 +138,13 @@ function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4M
       if (mine && !theirs) return { t: 'jolly', col: c }
     }
   const th = threats(b, op)
-  if (th.length >= 2 && e >= f4Cost(s).bomb) {
+  // dal basso: se la colonna che sale fa quaterna, o toglie tutte le minacce quando sono almeno due
+  if (can('under'))
+    for (const c of legal) {
+      const next = forza4.apply(s, { t: 'under', col: c })
+      if (next.winner === s.turn || (th.length >= 2 && next.winner === null && !threats(next.board.slice(), op).length)) return { t: 'under', col: c }
+    }
+  if (th.length >= 2 && can('bomb')) {
     // il gettone avversario che, tolto, lascia meno minacce
     let best = -1
     let bestN = th.length
@@ -154,7 +162,7 @@ function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4M
     })
     if (best >= 0) return { t: 'bomb', cell: best }
   }
-  if (th.length >= 2 && e >= f4Cost(s).block && !s.blocked) return { t: 'block', col: th[0] }
+  if (th.length >= 2 && can('block') && !s.blocked) return { t: 'block', col: th[0] }
   return null
 }
 

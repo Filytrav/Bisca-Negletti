@@ -1,5 +1,6 @@
 import { fullDeck, rankOf, suitOf, SUITS, type CardId, type Rank } from '../../core/cards'
 import { teamOf, type Engine, type GameResult } from '../../core/engine'
+import { hasPower, picksOf } from '../../core/picks'
 import { createRng, shuffle } from '../../core/rng'
 
 export const PRIMIERA: Record<Rank, number> = { 7: 21, 6: 18, 1: 16, 5: 15, 4: 14, 3: 13, 2: 12, 8: 10, 9: 10, 10: 10 }
@@ -10,14 +11,14 @@ export interface ScopaPlay {
   take: CardId[]
 }
 
-/** Sala dei poteri: Sbircia, Calamita (una mia carta con una del tavolo), Scopa d'oro. Non fanno perdere il turno. */
-export type ScopaPower = 'peek' | 'magnet' | 'gold'
-export type ScopaPowerMove = { t: 'peek' } | { t: 'magnet'; give: CardId; get: CardId } | { t: 'gold' }
+/** Sala dei poteri: Sbircia, Calamita (una mia carta con una del tavolo), Scopa d'oro, Scarto (una mia carta col mazzo), Lucchetto (l'avversario non può prendere una carta del tavolo). Non fanno perdere il turno. */
+export type ScopaPower = 'peek' | 'magnet' | 'gold' | 'redraw' | 'lock'
+export type ScopaPowerMove = { t: 'peek' } | { t: 'magnet'; give: CardId; get: CardId } | { t: 'gold' } | { t: 'redraw'; card: CardId } | { t: 'lock'; card: CardId }
 export type ScopaMove = ScopaPlay | ScopaPowerMove
-export const isPlay = (m: ScopaMove): m is ScopaPlay => 'card' in m
+export const isPlay = (m: ScopaMove): m is ScopaPlay => !('t' in m)
 
 export const SCOPA_MAX_ENERGY = 6
-export const SCOPA_COST: Record<ScopaPower, number> = { peek: 3, magnet: 5, gold: 6 }
+export const SCOPA_COST: Record<ScopaPower, number> = { peek: 3, magnet: 5, gold: 6, redraw: 4, lock: 4 }
 /** si guadagna 1 energia ogni due carte giocate */
 export const SCOPA_CARDS_PER_ENERGY = 2
 
@@ -66,6 +67,10 @@ export interface ScopaState {
   goldScope?: number[]
   /** Calamita usata in questo turno: la carta giocata non può fare scopa */
   magnet?: boolean
+  /** poteri scelti da ognuno prima della partita */
+  picks?: string[][]
+  /** Lucchetto: carta del tavolo che il giocatore "for" non può prendere nel suo prossimo turno */
+  lock?: { card: CardId; for: number } | null
   used?: number[]
   lastPower?: { by: number; t: ScopaPower; n: number; at: number; give?: CardId; get?: CardId } | null
 }
@@ -78,7 +83,7 @@ function deal(base: Omit<ScopaState, 'deck' | 'table' | 'hands' | 'taken' | 'sco
   const hands: CardId[][] = Array.from({ length: base.n }, () => [])
   const perHand = scopone ? 10 : 3
   for (let r = 0; r < perHand; r++) for (let k = 1; k <= base.n; k++) hands[(base.dealer + k) % base.n].push(deck.shift()!)
-  return { ...base, ...(base.powers ? { peeks: [], goldScope: [0, 0] } : {}), deck, table, hands, taken: [[], []], scope: [0, 0], lastCapturer: null, turn: (base.dealer + 1) % base.n }
+  return { ...base, ...(base.powers ? { peeks: [], goldScope: [0, 0], lock: null } : {}), deck, table, hands, taken: [[], []], scope: [0, 0], lastCapturer: null, turn: (base.dealer + 1) % base.n }
 }
 
 function subsetsSumming(cards: CardId[], target: number): CardId[][] {
@@ -127,23 +132,28 @@ export function breakdown(taken: CardId[][], scope: number[], gold: number[] = [
   })
 }
 
+/** il giocatore di turno ha una carta del tavolo bloccata? */
+export const lockedFor = (s: ScopaState) => !!s.lock && s.lock.for === s.turn
+
 /** le carte che si possono giocare adesso (senza i poteri) */
 export function playMoves(s: ScopaState): ScopaPlay[] {
   if (s.over) return []
   const moves: ScopaPlay[] = []
+  // la carta col lucchetto per me è come se non ci fosse
+  const table = lockedFor(s) ? s.table.filter((c) => c !== s.lock!.card) : s.table
   for (const card of s.hands[s.turn]) {
     const r = rankOf(card)
-    const equal = s.table.filter((t) => rankOf(t) === r)
+    const equal = table.filter((t) => rankOf(t) === r)
     // Scopa d'assi: l'asso prende tutto il tavolo (se in tavola non c'è già un asso)
-    if (s.variant === 'assi' && r === 1 && !equal.length && s.table.length) {
-      moves.push({ card, take: s.table.slice() })
+    if (s.variant === 'assi' && r === 1 && !equal.length && table.length) {
+      moves.push({ card, take: table.slice() })
       continue
     }
     if (equal.length) {
       for (const e of equal) moves.push({ card, take: [e] })
       continue
     }
-    const sums = subsetsSumming(s.table, r)
+    const sums = subsetsSumming(table, r)
     if (sums.length) for (const take of sums) moves.push({ card, take })
     else moves.push({ card, take: [] })
   }
@@ -160,15 +170,19 @@ function powerMoves(s: ScopaState): ScopaPowerMove[] {
   if (!s.powers || s.over) return []
   const e = s.energy![s.turn]
   const out: ScopaPowerMove[] = []
-  if (e >= SCOPA_COST.peek && unseen(s).length) out.push({ t: 'peek' })
-  if (e >= SCOPA_COST.magnet) for (const give of s.hands[s.turn]) for (const get of s.table) out.push({ t: 'magnet', give, get })
-  if (e >= SCOPA_COST.gold && !s.gold![s.turn]) out.push({ t: 'gold' })
+  const can = (t: ScopaPower) => e >= SCOPA_COST[t] && hasPower('scopa', s, s.turn, t)
+  if (can('peek') && unseen(s).length) out.push({ t: 'peek' })
+  if (can('magnet')) for (const give of s.hands[s.turn]) for (const get of s.table) if (!lockedFor(s) || get !== s.lock!.card) out.push({ t: 'magnet', give, get })
+  if (can('gold') && !s.gold![s.turn]) out.push({ t: 'gold' })
+  if (can('redraw') && s.deck.length) for (const card of s.hands[s.turn]) out.push({ t: 'redraw', card })
+  if (can('lock') && !s.lock) for (const card of s.table) out.push({ t: 'lock', card })
   return out
 }
 
 function applyPower(s: ScopaState, m: ScopaPowerMove): ScopaState {
   if (!s.powers || s.over) throw new Error('Poteri non attivi')
   const me = s.turn
+  if (!hasPower('scopa', s, me, m.t)) throw new Error('Potere non scelto')
   if (s.energy![me] < SCOPA_COST[m.t]) throw new Error('Energia insufficiente')
   const energy = s.energy!.map((e, p) => (p === me ? e - SCOPA_COST[m.t] : e))
   const used = s.used!.map((u, p) => (p === me ? u + 1 : u))
@@ -182,15 +196,32 @@ function applyPower(s: ScopaState, m: ScopaPowerMove): ScopaState {
     return { ...base, peeks: [...s.peeks!, { by: me, card }], lastPower: { by: me, t: 'peek', n, at } }
   }
   if (m.t === 'magnet') {
-    if (!s.hands[me].includes(m.give) || !s.table.includes(m.get)) throw new Error('Carta non valida')
+    if (!s.hands[me].includes(m.give) || !s.table.includes(m.get) || (lockedFor(s) && s.lock!.card === m.get)) throw new Error('Carta non valida')
     return {
       ...base,
       hands: s.hands.map((h, p) => (p === me ? h.map((c) => (c === m.give ? m.get : c)) : h)),
       table: s.table.map((c) => (c === m.get ? m.give : c)),
       magnet: true,
+      lock: s.lock?.card === m.get ? null : (s.lock ?? null),
       peeks: s.peeks!.filter((p) => p.card !== m.give),
       lastPower: { by: me, t: 'magnet', n, at, give: m.give, get: m.get },
     }
+  }
+  if (m.t === 'redraw') {
+    if (!s.deck.length || !s.hands[me].includes(m.card)) throw new Error('Carta non valida')
+    const [drawn, ...rest] = s.deck
+    const k = Math.floor(createRng(s.seed * 29 + at * 137 + n)() * (rest.length + 1))
+    return {
+      ...base,
+      hands: s.hands.map((h, p) => (p === me ? h.map((c) => (c === m.card ? drawn : c)) : h)),
+      deck: [...rest.slice(0, k), m.card, ...rest.slice(k)],
+      peeks: s.peeks!.filter((p) => p.card !== m.card),
+      lastPower: { by: me, t: 'redraw', n, at },
+    }
+  }
+  if (m.t === 'lock') {
+    if (s.lock || !s.table.includes(m.card)) throw new Error('Carta non valida')
+    return { ...base, lock: { card: m.card, for: (me + 1) % s.n }, lastPower: { by: me, t: 'lock', n, at } }
   }
   if (s.gold![me]) throw new Error('Scopa d’oro già pronta')
   return { ...base, gold: s.gold!.map((g, p) => g || p === me), lastPower: { by: me, t: 'gold', n, at } }
@@ -206,7 +237,7 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
     if (variant === 'scopone' && n !== 4) variant = 'classica'
     // il mazziere è chi siede prima di chi inizia (lancio della moneta), altrimenti a caso
     const dealer = opts?.first !== undefined ? (Number(opts.first) + n - 1) % n : Math.floor(createRng(seed ^ 0x5eed)() * n)
-    return deal({ n, variant, target, seed, round: 0, dealer, totals: [0, 0], lastMove: null, lastRound: null, over: false, ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), played: Array(n).fill(0), gold: Array(n).fill(false), used: Array(n).fill(0), lastPower: null } : {}) })
+    return deal({ n, variant, target, seed, round: 0, dealer, totals: [0, 0], lastMove: null, lastRound: null, over: false, ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), played: Array(n).fill(0), gold: Array(n).fill(false), used: Array(n).fill(0), lastPower: null, ...picksOf('scopa', opts, n) } : {}) })
   },
 
   current: (s) => s.turn,
@@ -250,6 +281,8 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
       extra = {
         played,
         magnet: false,
+        // il lucchetto dura solo il turno dell'avversario, o finché la carta è sul tavolo
+        lock: s.lock && s.lock.for !== me && table.includes(s.lock.card) ? s.lock : null,
         energy: s.energy!.map((e, p) => (p === me ? Math.min(SCOPA_MAX_ENERGY, e + gain) : e)),
         peeks: s.peeks!.filter((p) => p.card !== m.card),
         gold: golden ? s.gold!.map((g, p) => g && p !== me) : s.gold,

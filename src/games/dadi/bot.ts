@@ -1,5 +1,6 @@
 import type { BotLevel } from '../../core/brand'
-import { dadi, DADI_COST, matches, totalDice, validRaise, type DadiMove, type DadiState } from './engine'
+import { hasPower } from '../../core/picks'
+import { dadi, DADI_COST, matches, totalDice, validRaise, type DadiMove, type DadiPower, type DadiState } from './engine'
 
 /** probabilità di avere almeno k successi su n prove con probabilità p */
 export function atLeast(n: number, k: number, p: number) {
@@ -14,14 +15,16 @@ export function atLeast(n: number, k: number, p: number) {
   return sum
 }
 
-const P = 1 / 3 // un dado sconosciuto vale V oppure è jolly
+// un dado sconosciuto vale V oppure è jolly (se in questo giro i jolly valgono)
+const chanceOf = (s: DadiState) => (s.noJoker ? 1 / 6 : 1 / 3)
 
 /** probabilità che la puntata (q, v) sia vera vista da `me` */
 function chance(s: DadiState, me: number, q: number, v: number, bluffBonus = 0) {
   // i dadi visti con l'Occhiata contano come i miei
   const spied = (s.peeks ?? []).filter((k) => k.by === me).map((k) => s.dice[k.p][k.i])
-  const mine = matches(s.dice[me], v) + matches(spied, v)
+  const mine = matches(s.dice[me], v, s.noJoker) + matches(spied, v, s.noJoker)
   const unknown = totalDice(s) - s.dice[me].length - spied.length
+  const P = chanceOf(s)
   const p = atLeast(unknown, q - mine, P)
   if (!bluffBonus) return p
   return (1 - bluffBonus) * p + bluffBonus * atLeast(unknown, q - mine - 1, P)
@@ -31,12 +34,13 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
   const me = s.turn
   const total = totalDice(s)
   const myDice = s.dice[me]
+  const P = chanceOf(s)
 
   // le puntate possibili più basse per ogni valore
   const raises: { q: number; v: number; p: number }[] = []
   for (let v = 2; v <= 6; v++) {
     let q = s.bid ? (v > s.bid.v ? s.bid.q : s.bid.q + 1) : 1
-    if (!s.bid) q = Math.max(1, Math.floor(matches(myDice, v) + (total - myDice.length) * P) - (level === 'difficile' ? 0 : 1))
+    if (!s.bid) q = Math.max(1, Math.floor(matches(myDice, v, s.noJoker) + (total - myDice.length) * P) - (level === 'difficile' ? 0 : 1))
     if (validRaise(s.bid, q, v, total)) raises.push({ q, v, p: chance(s, me, q, v) })
   }
   if (!s.bid) {
@@ -58,10 +62,14 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
   // poteri: quando ogni scelta è rischiosa
   if (s.powers && !(level === 'facile' && rand() < 0.6)) {
     const e = s.energy![me]
+    const can = (t: DadiPower) => e >= DADI_COST[t] && hasPower('dadi', s, me, t)
     const safe = Math.max(best?.p ?? 0, 1 - pTrue)
-    if (safe < 0.62 && e >= DADI_COST.chute && !s.chute![me]) return { t: 'chute' }
-    if (safe < 0.55 && e >= DADI_COST.reroll && myDice.length >= 3 && !s.chute![me]) return { t: 'reroll' }
-    if (safe < 0.6 && e >= DADI_COST.peek && e < DADI_COST.reroll && total - myDice.length > (s.peeks ?? []).filter((k) => k.by === me).length) return { t: 'peek' }
+    // niente jolly: la puntata dell'altro diventa quasi di sicuro una bugia
+    if (can('nojoker') && !s.noJoker && safe < 0.75 && 1 - chance({ ...s, noJoker: true }, me, s.bid.q, s.bid.v, bonus) > Math.max(0.75, safe + 0.15)) return { t: 'nojoker' }
+    if (safe < 0.62 && can('chute') && !s.chute![me]) return { t: 'chute' }
+    if (safe < 0.55 && can('extra') && !s.extra?.[me] && !s.chute![me]) return { t: 'extra' }
+    if (safe < 0.55 && can('reroll') && myDice.length >= 3 && !s.chute![me]) return { t: 'reroll' }
+    if (safe < 0.6 && can('peek') && e < DADI_COST.reroll && total - myDice.length > (s.peeks ?? []).filter((k) => k.by === me).length) return { t: 'peek' }
   }
 
   if (level === 'facile') {

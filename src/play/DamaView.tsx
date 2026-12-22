@@ -1,16 +1,17 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, FastForward, Repeat, Shield } from 'lucide-react'
+import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
+import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, retreatTo, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { replayClock, serverNow } from '../online/clock'
 import { useFacts, useMatch } from './useMatch'
 import { PowerBar } from './PowerBar'
+import { hasPower } from '../core/picks'
 
 interface Piece {
   id: number
@@ -207,10 +208,12 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     setPower(null)
     setSwapA(null)
   }, [s.moveCount, canPlay])
+  // la barra resta la mia anche nel turno dell'avversario
+  const bar = cfg.mode === 'local' ? m.current : viewer
   const mySign = m.current === 0 ? 1 : -1
   const armored = new Map((s.armor ?? []).map((a) => [a.sq, a]))
   const movable = new Set(legal.map((x) => x.path[0]))
-  const targets = sel !== null ? legal.filter((x) => x.path[0] === sel) : []
+  const targets = power === 'retreat' ? (swapA === null ? [] : retreatTo(s, swapA).map((to) => ({ path: [swapA, to], captures: [] as number[] }))) : sel !== null ? legal.filter((x) => x.path[0] === sel) : []
   const mustCapture = legal.length > 0 && legal[0].captures.length > 0
 
   const clickSquare = (sq: number) => {
@@ -220,6 +223,21 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         m.submit({ t: 'armor', sq })
         setPower(null)
       }
+      return
+    }
+    if (power === 'freeze') {
+      if (s.board[sq] * mySign < 0) {
+        m.submit({ t: 'freeze', sq })
+        setPower(null)
+      }
+      return
+    }
+    if (power === 'retreat') {
+      if (swapA !== null && retreatTo(s, swapA).includes(sq)) {
+        m.submit({ t: 'retreat', from: swapA, to: sq })
+        setPower(null)
+        setSwapA(null)
+      } else if (retreatTo(s, sq).length) setSwapA(swapA === sq ? null : sq)
       return
     }
     if (power === 'swap') {
@@ -290,8 +308,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    sfx(lp.t === 'swap' ? 'whoosh' : 'unlock')
-    setStamp(lp.t === 'armor' ? 'CORAZZA!' : lp.t === 'swap' ? 'SCAMBIO!' : 'DOPPIO PASSO!')
+    sfx(lp.t === 'swap' || lp.t === 'retreat' ? 'whoosh' : 'unlock')
+    setStamp({ armor: 'CORAZZA!', swap: 'SCAMBIO!', double: 'DOPPIO PASSO!', freeze: 'GELO!', retreat: 'RITIRATA!' }[lp.t])
     const t = setTimeout(() => setStamp(null), 1100 * speedFactor())
     return () => clearTimeout(t)
   }, [s.lastPower?.n])
@@ -342,7 +360,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const bottom = 1 - top
 
   const lastPath = s.lastMove?.path ?? []
-  const powerHint = power === 'armor' ? 'Tocca il pezzo da corazzare' : power === 'swap' ? (swapA === null ? 'Tocca il primo pezzo' : 'Tocca il secondo (diverso)') : s.double?.stage === 'second' && s.double.by === m.current ? 'Doppio passo: muovi ancora!' : null
+  const powerHint = power === 'armor' ? 'Tocca il pezzo da corazzare' : power === 'swap' ? (swapA === null ? 'Tocca il primo pezzo' : 'Tocca il secondo (diverso)') : power === 'freeze' ? 'Tocca il pezzo da gelare' : power === 'retreat' ? (swapA === null ? 'Tocca la pedina' : 'Tocca la casa dietro') : canPlay && s.frozen?.owner === m.current ? 'Un tuo pezzo è gelato' : s.double?.stage === 'second' && s.double.by === m.current ? 'Doppio passo: muovi ancora!' : null
   const f = speedFactor()
 
   return (
@@ -404,7 +422,12 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                     transition={{ duration: frames ? (lastPath.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
                     exit={{ scale: 0, opacity: 0, rotate: 90, transition: { delay: (lastPath.length - 1) * 0.3 * f * 0.6, duration: 0.3 } }}
                   >
-                    <PieceView v={p.v} selected={sel === p.sq || swapA === p.sq} hint={(selectable && mustCapture && !power) || ((power === 'armor' || power === 'swap') && p.v * mySign > 0 && canPlay)} />
+                    <PieceView v={p.v} selected={sel === p.sq || swapA === p.sq} hint={(selectable && mustCapture && !power) || (canPlay && (power === 'armor' || power === 'swap' ? p.v * mySign > 0 : power === 'freeze' ? p.v * mySign < 0 : power === 'retreat' && retreatTo(s, p.sq).length > 0))} />
+                    {s.frozen?.sq === p.sq && (
+                      <motion.span className="absolute inset-[4%] flex items-center justify-center rounded-full border-[3px] border-[#bff9ff] bg-[#bff9ff]/40" style={{ boxShadow: '0 0 12px #bff9ff' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+                        <Snowflake className="h-1/2 w-1/2 text-white drop-shadow-[0_0_4px_#0a1e3c]" />
+                      </motion.span>
+                    )}
                     {armored.has(p.sq) && (
                       <motion.span className="absolute inset-[4%] flex items-start justify-end rounded-full border-[3px] border-neon-gold" style={{ boxShadow: '0 0 12px #ffd166, inset 0 0 10px #ffd16688' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
                         <span className="-mr-1 -mt-1 flex items-center rounded-full bg-neon-gold px-1 text-[9px] font-bold text-night-950">
@@ -446,11 +469,13 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         {s.powers && (
           <PowerBar
             powers={[
-              { id: 'armor', name: 'Corazza', text: 'immangiabile 2 turni', icon: <Shield size={18} />, cost: damaCost(s).armor, off: (s.armor ?? []).some((a) => a.owner === m.current) },
-              { id: 'swap', name: 'Scambio', text: 'due tuoi pezzi', icon: <Repeat size={18} />, cost: damaCost(s).swap },
-              { id: 'double', name: 'Doppio passo', text: 'muovi due volte', icon: <FastForward size={18} />, cost: damaCost(s).double, off: !!s.double },
-            ]}
-            energy={s.energy?.[m.current] ?? 0}
+              { id: 'armor' as const, name: 'Corazza', text: 'immangiabile 2 turni', icon: <Shield size={18} />, cost: damaCost(s).armor, off: (s.armor ?? []).some((a) => a.owner === bar) },
+              { id: 'swap' as const, name: 'Scambio', text: 'due tuoi pezzi', icon: <Repeat size={18} />, cost: damaCost(s).swap },
+              { id: 'double' as const, name: 'Doppio passo', text: 'muovi due volte', icon: <FastForward size={18} />, cost: damaCost(s).double, off: !!s.double },
+              { id: 'freeze' as const, name: 'Gelo', text: 'un suo pezzo fermo', icon: <Snowflake size={18} />, cost: damaCost(s).freeze, off: !!s.frozen },
+              { id: 'retreat' as const, name: 'Ritirata', text: 'pedina indietro', icon: <Undo2 size={18} />, cost: damaCost(s).retreat },
+            ].filter((p) => hasPower('dama', s, bar, p.id))}
+            energy={s.energy?.[bar] ?? 0}
             max={DAMA_MAX_ENERGY}
             active={power}
             disabled={!canPlay || s.double?.stage === 'second'}

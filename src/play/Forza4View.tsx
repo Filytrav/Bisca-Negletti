@@ -2,9 +2,10 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
+import { hasPower } from '../core/picks'
 import { speedFactor } from '../core/settings'
-import { Bomb, Lock, Sparkles } from 'lucide-react'
-import { COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
+import { ArrowUpFromLine, Bomb, BrickWall, Lock, Sparkles } from 'lucide-react'
+import { COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
 import { PowerBar, type PowerDef } from './PowerBar'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames, TopBar } from './common'
 import { clutch } from './Clutch'
@@ -41,9 +42,9 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       vibrate([50, 30, 70])
       setStamp({ text: 'BOMBA!', color: 'gold' })
       t.push(window.setTimeout(() => setStamp(null), 1100 * f))
-    } else if (s.last.power === 'jolly') {
-      sfx('unlock')
-      setStamp({ text: 'JOLLY!', color: 'gold' })
+    } else if (s.last.power) {
+      sfx(s.last.power === 'jolly' ? 'unlock' : s.last.power === 'wall' ? 'stamp' : 'whoosh')
+      setStamp({ text: s.last.power === 'jolly' ? 'JOLLY!' : s.last.power === 'wall' ? 'MURO!' : 'DAL BASSO!', color: 'gold' })
       t.push(window.setTimeout(() => setStamp(null), 1100 * f))
     } else sfx('drop')
     if (s.line) {
@@ -96,19 +97,25 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       return setPower(null)
     }
     if (!legal.includes(c)) return
-    m.submit(power === 'jolly' ? { t: 'jolly', col: c } : c)
+    m.submit(power === 'jolly' || power === 'wall' || power === 'under' ? { t: power, col: c } : c)
     setPower(null)
   }
-  const POWERS: PowerDef<Forza4Power>[] = [
-    { id: 'block', name: 'Blocco', text: 'una colonna per un turno', icon: <Lock size={18} />, cost: f4Cost(s).block, off: !!s.blocked },
+  const ALL: PowerDef<Forza4Power>[] = [
+    { id: 'block', name: 'Blocco', text: 'chiudi una colonna', icon: <Lock size={18} />, cost: f4Cost(s).block, off: !!s.blocked },
     { id: 'bomb', name: 'Bomba', text: 'via un gettone suo', icon: <Bomb size={18} />, cost: f4Cost(s).bomb },
     { id: 'jolly', name: 'Jolly', text: 'vale per tutti e due', icon: <Sparkles size={18} />, cost: f4Cost(s).jolly },
+    { id: 'wall', name: 'Muro', text: 'non vale per nessuno', icon: <BrickWall size={18} />, cost: f4Cost(s).wall },
+    { id: 'under', name: 'Dal basso', text: 'la colonna sale', icon: <ArrowUpFromLine size={18} />, cost: f4Cost(s).under },
   ]
+  // la barra resta la mia anche nel turno dell'avversario
+  const bar = cfg.mode === 'local' ? me : viewer
+  const POWERS = ALL.filter((p) => hasPower('forza4', s, bar, p.id))
+  const under = s.last?.power === 'under'
   const discs = s.board.flatMap((v, i) => (v ? [{ i, v, r: Math.floor(i / COLS), c: i % COLS }] : []))
   const left = [0, 1].map((p) => 21 - discs.filter((d) => d.v === p + 1).length)
   const top = viewer === 0 ? 1 : 0
   const bottom = 1 - top
-  const ghost = hover !== null && legal.includes(hover) ? { c: hover, r: dropRow(s.board, hover) } : null
+  const ghost = hover !== null && legal.includes(hover) ? { c: hover, r: power === 'under' ? ROWS - 1 : dropRow(s.board, hover) } : null
 
   return (
     <div className="relative z-10 flex h-dvh flex-col">
@@ -142,8 +149,9 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             <div className="absolute inset-[2%] overflow-hidden">
               <AnimatePresence>
                 {discs.map((d) => {
-                  const fresh = s.last && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
-                  const fell = s.last?.fell?.includes(d.i)
+                  const fresh = s.last && !under && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
+                  // dal basso: sale tutta la colonna, compreso il gettone nuovo
+                  const fell = s.last?.fell?.includes(d.i) || (under && s.last!.col === d.c && s.last!.row === d.r)
                   const win = s.line?.includes(d.i)
                   const winAt = s.line ? [...s.line].sort((a, b) => a - b).indexOf(d.i) : -1
                   return (
@@ -151,12 +159,12 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                       key={`${cfg.seed}-${d.i}-${fell ? s.moveCount : 0}`}
                       className="absolute"
                       style={{ left: `${d.c * W}%`, top: `${d.r * H}%`, width: `${W}%`, height: `${H}%` }}
-                      initial={fresh ? { y: `${-(d.r + 1) * 100}%` } : fell ? { y: '-100%' } : false}
+                      initial={fresh ? { y: `${-(d.r + 1) * 100}%` } : fell ? { y: under ? '100%' : '-100%' } : false}
                       animate={fresh ? { y: [`${-(d.r + 1) * 100}%`, '0%', '-16%', '0%', '-5%', '0%'], } : { y: 0 }}
                       transition={fresh ? { duration: (0.32 + d.r * 0.05) * 1.9 * f, times: [0, 0.52, 0.68, 0.82, 0.91, 1], ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] } : { type: 'spring', stiffness: 260, damping: 15, mass: 0.8, duration: 0.5 * f }}
                       exit={{ y: '700%', opacity: 0, transition: { duration: 0.5, delay: (ROWS - d.r) * 0.03 } }}
                     >
-                      {d.v === JOLLY ? <JollyDisc /> : <img src={IMG[d.v - 1]} alt="" draggable={false} className="absolute inset-[5%] h-[90%] w-[90%] object-contain drop-shadow-[0_2px_2px_rgb(0_0_0/0.6)]" />}
+                      {d.v === JOLLY ? <JollyDisc /> : d.v === WALL ? <WallDisc /> : <img src={IMG[d.v - 1]} alt="" draggable={false} className="absolute inset-[5%] h-[90%] w-[90%] object-contain drop-shadow-[0_2px_2px_rgb(0_0_0/0.6)]" />}
                       {power === 'bomb' && d.v === 2 - me && canPlay && (
                         <button aria-label="Fai saltare questo gettone" onClick={() => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) }} className="absolute inset-[4%] z-20 animate-pulse rounded-full border-4 border-neon-gold bg-neon-gold/20" />
                       )}
@@ -240,7 +248,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
                   onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(c)}
                   onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}
                   onClick={() => play(c)}
-                  className={clsx('h-full flex-1 transition', power === 'bomb' && 'pointer-events-none', canPlay && legal.includes(c) && 'hover:bg-white/5', power === 'block' && !s.board[c] && 'hover:bg-red-500/15', power === 'jolly' && legal.includes(c) && 'hover:bg-neon-gold/15')}
+                  className={clsx('h-full flex-1 transition', power === 'bomb' && 'pointer-events-none', canPlay && legal.includes(c) && 'hover:bg-white/5', power === 'block' && !s.board[c] && 'hover:bg-red-500/15', (power === 'jolly' || power === 'wall' || power === 'under') && legal.includes(c) && 'hover:bg-neon-gold/15')}
                 />
               ))}
             </div>
@@ -251,7 +259,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
         {s.powers && (
           <PowerBar
             powers={POWERS}
-            energy={s.energy?.[me] ?? 0}
+            energy={s.energy?.[bar] ?? 0}
             max={F4_MAX_ENERGY}
             active={power}
             disabled={!canPlay}
@@ -260,7 +268,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             className="max-w-[560px]"
           />
         )}
-        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : 'Tocca una colonna') : undefined} />
+        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : power === 'wall' ? 'Dove metti il muro?' : power === 'under' ? 'Quale colonna sale?' : 'Tocca una colonna') : undefined} />
       </div>
 
       <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
@@ -273,6 +281,15 @@ function JollyDisc() {
   return (
     <div className="absolute inset-[7%] flex items-center justify-center rounded-full border-2 border-neon-gold" style={{ background: 'conic-gradient(#3ff0ff 0 50%, #ff2bd6 50% 100%)', boxShadow: '0 0 12px #ffd166, inset 0 0 10px rgb(0 0 0 / 0.5)' }}>
       <Sparkles className="h-1/2 w-1/2 text-white drop-shadow-[0_0_6px_#ffd166]" />
+    </div>
+  )
+}
+
+/** gettone muro: grigio, non vale per nessuno */
+function WallDisc() {
+  return (
+    <div className="absolute inset-[7%] flex items-center justify-center rounded-full border-2 border-slate-300" style={{ background: 'radial-gradient(circle at 35% 30%, #9aa3b8, #4a5268 70%)', boxShadow: 'inset 0 0 10px rgb(0 0 0 / 0.5)' }}>
+      <BrickWall className="h-1/2 w-1/2 text-white" />
     </div>
   )
 }

@@ -1,5 +1,6 @@
 import type { BotLevel } from '../../core/brand'
-import { applyToBoard, boardMoves, damaCost, legalMovesFor, rc, type Board, type DamaAnyMove, type DamaMove, type DamaState } from './engine'
+import { hasPower } from '../../core/picks'
+import { applyToBoard, boardMoves, damaCost, legalMovesFor, rc, retreatTo, type Board, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from './engine'
 
 /** valutazione dal punto di vista del Bianco */
 function evaluate(b: Board): number {
@@ -23,10 +24,11 @@ interface SearchCtx {
   aborted: boolean
 }
 
-function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: number, ctx: SearchCtx): number {
+function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: number, ctx: SearchCtx, frozen = -1): number {
   if ((++ctx.nodes & 1023) === 0 && performance.now() > ctx.deadline) ctx.aborted = true
   if (ctx.aborted) return 0
-  const moves = legalMovesFor(b, turn)
+  let moves = legalMovesFor(b, turn, undefined, frozen)
+  if (!moves.length && frozen >= 0) moves = legalMovesFor(b, turn)
   const color = turn === 0 ? 1 : -1
   if (!moves.length) return -100000 - depth
   // le prese non contano nella profondità (evita l'effetto orizzonte)
@@ -53,7 +55,7 @@ function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => 
     // piccolo rumore per non giocare sempre identico
     const ordered = moves.slice().sort(() => rand() - 0.5)
     for (const m of ordered) {
-      const v = -negamax(applyToBoard(s.board, m, s.turn), (1 - s.turn) as 0 | 1, depth - 1, -Infinity, -iterScore, ctx)
+      const v = -negamax(applyToBoard(s.board, m, s.turn), (1 - s.turn) as 0 | 1, depth - 1, -Infinity, -iterScore, ctx, s.frozen?.owner !== s.turn && !m.captures.includes(s.frozen?.sq ?? -1) ? s.frozen?.sq : -1)
       if (ctx.aborted) break
       if (v > iterScore) {
         iterScore = v
@@ -70,10 +72,26 @@ function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => 
 function powerMove(s: DamaState, level: BotLevel, rand: () => number): DamaAnyMove | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
   const me = s.turn
-  const e = s.energy![me]
+  const can = (t: DamaPower) => s.energy![me] >= damaCost(s)[t] && hasPower('dama', s, me, t)
   const mine = boardMoves(s)
-  if (e >= damaCost(s).double && !s.double && mine.length && mine[0].captures.length && rand() < 0.7) return { t: 'double' }
-  if (e >= damaCost(s).armor && !s.armor!.some((a) => a.owner === me)) {
+  if (can('double') && !s.double && mine.length && mine[0].captures.length && rand() < 0.7) return { t: 'double' }
+  // sta per perdere pezzi e non può mangiare: gela chi mangia, o si ritira
+  if (!mine[0]?.captures.length && ((can('freeze') && !s.frozen) || can('retreat'))) {
+    const foe = (1 - me) as 0 | 1
+    const worst = (b: Board, frozen = -1) => Math.max(0, ...legalMovesFor(b, foe, undefined, frozen).map((m) => m.captures.length))
+    const now = worst(s.board)
+    if (now) {
+      const eaters = [...new Set(legalMovesFor(s.board, foe).filter((m) => m.captures.length).map((m) => m.path[0]))]
+      if (can('freeze') && !s.frozen) {
+        const best = eaters.map((sq) => ({ sq, left: worst(s.board, sq) })).sort((a, b) => a.left - b.left)[0]
+        if (best && best.left < now) return { t: 'freeze', sq: best.sq }
+      }
+      if (can('retreat'))
+        for (const from of new Set(legalMovesFor(s.board, foe).flatMap((m) => m.captures)))
+          for (const to of retreatTo(s, from)) if (!worst(applyToBoard(s.board, { path: [from, to], captures: [] }, me))) return { t: 'retreat', from, to }
+    }
+  }
+  if (can('armor') && !s.armor!.some((a) => a.owner === me)) {
     // cosa può mangiare l'avversario se tocca a lui adesso
     const theirs = legalMovesFor(s.board, (1 - me) as 0 | 1)
     if (theirs.length && theirs[0].captures.length) {

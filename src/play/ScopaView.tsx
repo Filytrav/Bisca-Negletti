@@ -1,12 +1,13 @@
 import { sortHand } from '../core/cards'
 import clsx from 'clsx'
-import { Eye, Magnet, Star } from 'lucide-react'
+import { Eye, Lock, Magnet, Star, Undo2 } from 'lucide-react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
-import { isPlay, playMoves, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
+import { hasPower } from '../core/picks'
+import { isPlay, lockedFor, playMoves, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
 import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
@@ -46,13 +47,18 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   // poteri
   /** Calamita: prima la mia carta da dare, poi quella del tavolo da prendere */
   const [magnet, setMagnet] = useState<{ give: CardId | null } | null>(null)
-  useEffect(() => setMagnet(null), [canPlay, s.lastPower?.n])
+  /** Scarto (una mia carta) e Lucchetto (una del tavolo) */
+  const [pick, setPick] = useState<'redraw' | 'lock' | null>(null)
+  useEffect(() => {
+    setMagnet(null)
+    setPick(null)
+  }, [canPlay, s.lastPower?.n])
   const peeked = new Set((s.peeks ?? []).filter((x) => x.by === viewer && isMe(viewer, viewer)).map((x) => x.card))
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'magnet' ? 'whoosh' : 'unlock')
-    setStamp(lp.t === 'peek' ? 'SBIRCIA!' : lp.t === 'magnet' ? 'CALAMITA!' : 'ORO PRONTO!')
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'magnet' || lp.t === 'redraw' ? 'whoosh' : 'unlock')
+    setStamp({ peek: 'SBIRCIA!', magnet: 'CALAMITA!', gold: 'ORO PRONTO!', redraw: 'SCARTO!', lock: 'LUCCHETTO!' }[lp.t])
     const t = setTimeout(() => setStamp(null), 1100)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -61,6 +67,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const play = (card: CardId) => {
     if (!canPlay) return
     if (magnet) return setMagnet({ give: card })
+    if (pick === 'redraw') return void m.submit({ t: 'redraw', card })
+    if (pick) return setPick(null)
     const opts = legal.filter((x) => x.card === card)
     if (opts.length === 1) {
       setSelected(null)
@@ -208,9 +216,13 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                 {(deal.intro ? [] : s.table).map((c, ti) => {
                   const takenNow = pend?.take.includes(c)
                   const option = selected && options.some((o) => o.take.includes(c))
+                  const locked = s.lock?.card === c
+                  // col lucchetto la calamita non la prende
+                  const onTap = magnet?.give && !(locked && lockedFor(s)) ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : pick === 'lock' ? () => m.submit({ t: 'lock', card: c }) : undefined
                   return (
-                    <DealIn key={c} dealing={deal.dealing} i={ti} from="center">
-                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow || magnet?.give ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} className={clsx(magnet?.give && 'cursor-pointer')} onClick={magnet?.give ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : undefined} />
+                    <DealIn key={c} dealing={deal.dealing} i={ti} from="center" className="relative">
+                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow || onTap || locked ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} className={clsx(onTap && 'cursor-pointer')} onClick={onTap} />
+                      {locked && <motion.span className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 rounded-full bg-neon-gold p-1 text-night-950 shadow-[0_0_10px_#ffd166]" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={14} /></motion.span>}
                     </DealIn>
                   )
                 })}
@@ -230,7 +242,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           }
           tr={pile(1 - myTeam)}
           br={pile(myTeam)}
-          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={magnet ? (magnet.give ? 'scegli la carta dal tavolo' : 'scegli la tua carta da dare') : canPlay ? 'tocca a te' : undefined} />}
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={magnet ? (magnet.give ? 'scegli la carta dal tavolo' : 'scegli la tua carta da dare') : pick ? (pick === 'lock' ? 'scegli la carta da bloccare' : 'scegli la carta da scartare') : canPlay && lockedFor(s) ? 'una carta è bloccata' : canPlay ? 'tocca a te' : undefined} />}
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
@@ -241,17 +253,24 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           <div className="relative z-10 flex justify-center px-3 pb-2">
             <PowerBar
               powers={[
-                { id: 'peek', name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: SCOPA_COST.peek, off: s.hands.every((h, p) => teamOf(p, n) === myTeam || h.every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c))) },
-                { id: 'magnet', name: 'Calamita', text: 'scambia col tavolo', icon: <Magnet size={18} />, cost: SCOPA_COST.magnet, off: !s.table.length },
-                { id: 'gold', name: 'Scopa d’oro', text: s.gold![viewer] ? 'pronta!' : 'prossima scopa ×2', icon: <Star size={18} />, cost: SCOPA_COST.gold, off: s.gold![viewer] },
-              ]}
+                { id: 'peek' as const, name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: SCOPA_COST.peek, off: s.hands.every((h, p) => teamOf(p, n) === myTeam || h.every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c))) },
+                { id: 'magnet' as const, name: 'Calamita', text: 'scambia col tavolo', icon: <Magnet size={18} />, cost: SCOPA_COST.magnet, off: !s.table.length },
+                { id: 'gold' as const, name: 'Scopa d’oro', text: s.gold![viewer] ? 'pronta!' : 'prossima scopa ×2', icon: <Star size={18} />, cost: SCOPA_COST.gold, off: s.gold![viewer] },
+                { id: 'redraw' as const, name: 'Scarto', text: 'cambi una carta', icon: <Undo2 size={18} />, cost: SCOPA_COST.redraw, off: !s.deck.length },
+                { id: 'lock' as const, name: 'Lucchetto', text: 'blocchi una carta', icon: <Lock size={18} />, cost: SCOPA_COST.lock, off: !s.table.length || !!s.lock },
+              ].filter((p) => hasPower('scopa', s, viewer, p.id))}
               energy={s.energy![viewer]}
               max={SCOPA_MAX_ENERGY}
-              active={magnet ? 'magnet' : null}
+              active={magnet ? 'magnet' : pick}
               disabled={!canPlay}
               onPick={(p) => {
+                setSelected(null)
+                if (p === 'redraw' || p === 'lock') {
+                  setMagnet(null)
+                  return setPick(pick === p ? null : p)
+                }
+                setPick(null)
                 if (p === 'magnet') {
-                  setSelected(null)
                   return setMagnet(magnet ? null : { give: null })
                 }
                 m.submit({ t: p })
@@ -298,7 +317,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center' }}
                   animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
                   whileHover={canPlay ? { y: -16 } : undefined}
-                  highlight={magnet ? 'gold' : sel ? 'pink' : canPlay ? 'blue' : null}
+                  highlight={magnet || pick === 'redraw' ? 'gold' : sel ? 'pink' : canPlay ? 'blue' : null}
                   flipIn
                   onClick={() => play(c)}
                 />

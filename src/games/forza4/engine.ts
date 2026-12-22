@@ -1,4 +1,5 @@
 import type { Engine, GameResult } from '../../core/engine'
+import { hasPower, picksOf } from '../../core/picks'
 
 /**
  * Forza 4: griglia 7 colonne × 6 righe. Casella = riga * 7 + colonna, riga 0 in alto.
@@ -13,17 +14,21 @@ export const ROWS = 6
  * - bomba: toglie un gettone avversario, quelli sopra cadono giù
  * - jolly: lascia cadere un gettone che vale per tutti e due
  * - blocco: la colonna non si può usare nel prossimo turno dell'avversario (non finisce il turno)
+ * - muro: lascia cadere un gettone che non vale per nessuno
+ * - dal basso: infila il gettone sotto la colonna, che sale di una casella
  */
-export type Forza4Move = number | { t: 'bomb'; cell: number } | { t: 'jolly'; col: number } | { t: 'block'; col: number }
-export type Forza4Power = 'bomb' | 'jolly' | 'block'
-export const F4_COST: Record<Forza4Power, number> = { block: 3, bomb: 4, jolly: 5 }
+export type Forza4Move = number | { t: 'bomb'; cell: number } | { t: 'jolly'; col: number } | { t: 'block'; col: number } | { t: 'wall'; col: number } | { t: 'under'; col: number }
+export type Forza4Power = 'bomb' | 'jolly' | 'block' | 'wall' | 'under'
+export const F4_COST: Record<Forza4Power, number> = { block: 3, bomb: 4, jolly: 5, wall: 3, under: 4 }
 /** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
-export const F4_COST_V1: Record<Forza4Power, number> = { block: 2, bomb: 3, jolly: 4 }
+export const F4_COST_V1: Record<Forza4Power, number> = { block: 2, bomb: 3, jolly: 4, wall: 3, under: 4 }
 /** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
 export const f4Cost = (s: { oldCosts?: boolean }) => (s.oldCosts ? F4_COST_V1 : F4_COST)
 export const F4_MAX_ENERGY = 6
 /** valore del gettone jolly sulla griglia */
 export const JOLLY = 3
+/** gettone muro: non vale per nessuno */
+export const WALL = 4
 
 export interface Forza4State {
   /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
@@ -49,6 +54,8 @@ export interface Forza4State {
   /** colonna bloccata e per chi */
   blocked?: { col: number; for: 0 | 1 } | null
   used?: [number, number]
+  /** poteri scelti da ognuno prima della partita */
+  picks?: string[][]
 }
 
 export const at = (r: number, c: number) => r * COLS + c
@@ -98,7 +105,7 @@ export function findLine(b: number[], v: number): number[] | null {
 /** quaterna (o più) che passa per la casella appena giocata */
 export function lineThrough(b: number[], r: number, c: number): number[] | null {
   const v = b[at(r, c)]
-  if (!v) return null
+  if (!v || v === WALL) return null
   if (v === JOLLY) return lineFor(b, r, c, 1) ?? lineFor(b, r, c, 2)
   for (const [dr, dc] of DIRS) {
     const cells = [at(r, c)]
@@ -121,7 +128,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   create: (_seed, _n, opts) => {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: Forza4State = { board: Array(COLS * ROWS).fill(0), turn: first, moveCount: 0, last: null, line: null, winner: null, over: false }
-    return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], blocked: null, used: [0, 0] } : base
+    return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], blocked: null, used: [0, 0], ...picksOf('forza4', opts, 2) } : base
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -132,9 +139,10 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
     const moves: Forza4Move[] = [...cols]
     if (!s.powers) return moves
     const e = s.energy![s.turn]
-    if (e >= f4Cost(s).block && !s.blocked) for (let c = 0; c < COLS; c++) if (!s.board[at(0, c)]) moves.push({ t: 'block', col: c })
-    if (e >= f4Cost(s).bomb) s.board.forEach((v, cell) => v === 2 - s.turn && moves.push({ t: 'bomb', cell }))
-    if (e >= f4Cost(s).jolly) for (const c of cols) moves.push({ t: 'jolly', col: c })
+    const can = (t: Forza4Power) => e >= f4Cost(s)[t] && hasPower('forza4', s, s.turn, t)
+    if (can('block') && !s.blocked) for (let c = 0; c < COLS; c++) if (!s.board[at(0, c)]) moves.push({ t: 'block', col: c })
+    if (can('bomb')) s.board.forEach((v, cell) => v === 2 - s.turn && moves.push({ t: 'bomb', cell }))
+    for (const t of ['jolly', 'wall', 'under'] as const) if (can(t)) for (const c of cols) moves.push({ t, col: c })
     return moves
   },
   apply(s, mv) {
@@ -143,6 +151,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
     const blockedCol = s.blocked && s.blocked.for === me ? s.blocked.col : -1
     if (typeof mv !== 'number') {
       if (!s.powers) throw new Error('Poteri non attivi')
+      if (!hasPower('forza4', s, me, mv.t)) throw new Error('Potere non scelto')
       if (s.energy![me] < f4Cost(s)[mv.t]) throw new Error('Energia insufficiente')
     }
     const pay = (t: Forza4Power) => {
@@ -181,20 +190,40 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
       line = mine ?? theirs
       winner = mine ? me : theirs ? ((1 - me) as 0 | 1) : null
       extra = pay('bomb')
+    } else if (typeof mv !== 'number' && mv.t === 'under') {
+      const col = mv.col
+      if (col === blockedCol) throw new Error('Colonna bloccata')
+      if (board[at(0, col)]) throw new Error('Colonna piena')
+      // tutta la colonna sale di una casella e il gettone nuovo sta sotto
+      const fell: number[] = []
+      for (let r = 0; r < ROWS - 1; r++) {
+        board[at(r, col)] = board[at(r + 1, col)]
+        if (board[at(r, col)]) fell.push(at(r, col))
+      }
+      board[at(ROWS - 1, col)] = me + 1
+      last = { col, row: ROWS - 1, power: 'under', fell }
+      const mine = findLine(board, me + 1)
+      const theirs = mine ? null : findLine(board, 2 - me)
+      line = mine ?? theirs
+      winner = mine ? me : theirs ? ((1 - me) as 0 | 1) : null
+      extra = pay('under')
     } else {
       const col = typeof mv === 'number' ? mv : mv.col
       if (col === blockedCol) throw new Error('Colonna bloccata')
       const row = dropRow(board, col)
       if (row < 0) throw new Error('Colonna piena')
-      const jolly = typeof mv !== 'number'
-      board[at(row, col)] = jolly ? JOLLY : me + 1
-      last = { col, row, ...(jolly ? { power: 'jolly' as const } : {}) }
+      const jolly = typeof mv !== 'number' && mv.t === 'jolly'
+      const wall = typeof mv !== 'number' && mv.t === 'wall'
+      board[at(row, col)] = jolly ? JOLLY : wall ? WALL : me + 1
+      last = { col, row, ...(jolly ? { power: 'jolly' as const } : wall ? { power: 'wall' as const } : {}) }
       if (jolly) {
         const mine = lineFor(board, row, col, me + 1)
         const theirs = mine ? null : lineFor(board, row, col, 2 - me)
         line = mine ?? theirs
         winner = mine ? me : theirs ? ((1 - me) as 0 | 1) : null
         extra = pay('jolly')
+      } else if (wall) {
+        extra = pay('wall')
       } else {
         line = lineThrough(board, row, col)
         winner = line ? me : null

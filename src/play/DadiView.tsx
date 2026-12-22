@@ -1,8 +1,9 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
+import { Ban, Dices, Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
+import { hasPower } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
@@ -102,11 +103,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    setStamp({ text: lp.t === 'peek' ? 'OCCHIATA!' : lp.t === 'reroll' ? 'NUOVI DADI!' : 'PARACADUTE!', color: 'gold' })
+    setStamp({ text: { peek: 'OCCHIATA!', reroll: 'NUOVI DADI!', chute: 'PARACADUTE!', nojoker: 'NIENTE JOLLY!', extra: 'DADO IN PIÙ!' }[lp.t], color: 'gold' })
     if (lp.t === 'reroll') {
       setReroller(lp.by)
       sfx('diceShake')
-    } else sfx(lp.t === 'peek' ? 'reveal' : 'unlock')
+    } else if (lp.t === 'extra') sfx('diceShake')
+    else sfx(lp.t === 'peek' ? 'reveal' : 'unlock')
     const t = setTimeout(() => {
       setStamp(null)
       setReroller(null)
@@ -131,9 +133,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   useEffect(() => {
     if (!myTurn) return
     if (!s.bid) {
-      const best = [2, 3, 4, 5, 6].sort((a, b) => matches(s.dice[viewer], b) - matches(s.dice[viewer], a))[0]
+      const best = [2, 3, 4, 5, 6].sort((a, b) => matches(s.dice[viewer], b, s.noJoker) - matches(s.dice[viewer], a, s.noJoker))[0]
       setV(best)
-      setQ(Math.max(1, matches(s.dice[viewer], best)))
+      setQ(Math.max(1, matches(s.dice[viewer], best, s.noJoker)))
     } else if (s.bid.v < 6) {
       setQ(s.bid.q)
       setV(s.bid.v + 1)
@@ -181,7 +183,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="dadi">
         <ScoreChip label="Dadi in gioco" value={total} />
-        <ScoreChip label="Tuoi" value={s.count[viewer]} color="pink" />
+        <ScoreChip label="Tuoi" value={s.count[viewer] + (s.extra?.[viewer] && !shown ? 1 : 0)} color="pink" />
       </TopBar>
 
       <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
@@ -196,9 +198,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} dadi${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">
-                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={(rolling || reroller === p) && !shown} size={(n > 4 ? 46 : 54) * big} />}
+                  {!out && <Cup color={color} n={s.dice[p].length || s.count[p]} lifted={!!shown} shaking={(rolling || reroller === p) && !shown} size={(n > 4 ? 46 : 54) * big} />}
                   {!shown && s.chute?.[p] && (
                     <span className="absolute -left-5 top-0 rounded-full border border-neon-gold bg-night-950/90 p-1 text-neon-gold" title="Paracadute aperto"><Umbrella size={13} /></span>
                   )}
@@ -219,7 +221,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 {shown && dice.length > 0 && (
                   <motion.div className="-mt-7 flex max-w-[6.5rem] flex-wrap justify-center gap-0.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
                     {dice.map((d, k) => {
-                      const ok = d === shown.bid.v || d === 1
+                      const ok = d === shown.bid.v || (d === 1 && !shown.noJoker)
                       return <Die key={k} v={d} size={(n > 4 ? 18 : 22) * big} color={color} hit={ok} dim={!ok} />
                     })}
                   </motion.div>
@@ -252,12 +254,13 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 </motion.p>
               )}
               {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
-              {!shown && <p className="text-xs text-muted">Gli 1 valgono come jolly</p>}
+              {!shown && (s.noJoker ? <p className="rounded-full border border-neon-gold bg-night-950/90 px-3 py-0.5 text-xs text-neon-gold">In questo giro gli 1 non sono jolly</p> : <p className="text-xs text-muted">Gli 1 valgono come jolly</p>)}
             </>
           ) : (
             !busy && (
               <p className="rounded-2xl bg-night-950/70 px-4 py-2 text-center text-sm">
                 {myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}
+                {s.noJoker && <span className="block text-xs text-neon-gold">In questo giro gli 1 non sono jolly</span>}
               </p>
             )
           )}
@@ -275,7 +278,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             <div className="flex gap-2">
               <AnimatePresence mode="popLayout">
                 {diceOf(viewer).map((d, i) => {
-                  const ok = shown && (d === shown.bid.v || d === 1)
+                  const ok = shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
                   return (
                     <motion.div key={`${s.round}-${reroller === viewer ? 'r' : ''}${i}`} exit={{ y: 60, opacity: 0, rotate: 90 }}>
                       <Die3D v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} roll={rolling || reroller === viewer} delay={0.55 + i * 0.08} seed={(s.round * 7 + i * 13 + cfg.seed) >>> 0} />
@@ -295,10 +298,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         {s.powers && !meOut && (
           <PowerBar
             powers={[
-              { id: 'peek', name: 'Occhiata', text: 'un dado altrui', icon: <Eye size={18} />, cost: DADI_COST.peek, off: (s.peeks ?? []).filter((x) => x.by === viewer).length >= total - s.count[viewer] },
-              { id: 'reroll', name: 'Nuovi dadi', text: 'ritiri i tuoi', icon: <RefreshCw size={18} />, cost: DADI_COST.reroll },
-              { id: 'chute', name: 'Paracadute', text: 'non perdi il dado', icon: <Umbrella size={18} />, cost: DADI_COST.chute, off: s.chute![viewer] },
-            ]}
+              { id: 'peek' as const, name: 'Occhiata', text: 'un dado altrui', icon: <Eye size={18} />, cost: DADI_COST.peek, off: (s.peeks ?? []).filter((x) => x.by === viewer).length >= total - s.dice[viewer].length },
+              { id: 'reroll' as const, name: 'Nuovi dadi', text: 'ritiri i tuoi', icon: <RefreshCw size={18} />, cost: DADI_COST.reroll },
+              { id: 'chute' as const, name: 'Paracadute', text: 'non perdi il dado', icon: <Umbrella size={18} />, cost: DADI_COST.chute, off: s.chute![viewer] },
+              { id: 'nojoker' as const, name: 'Niente jolly', text: 'gli 1 non valgono', icon: <Ban size={18} />, cost: DADI_COST.nojoker, off: s.noJoker },
+              { id: 'extra' as const, name: 'Dado in più', text: 'solo in questo giro', icon: <Dices size={18} />, cost: DADI_COST.extra, off: s.extra?.[viewer] },
+            ].filter((p) => hasPower('dadi', s, viewer, p.id))}
             energy={s.energy![viewer]}
             max={DADI_MAX_ENERGY}
             active={null}

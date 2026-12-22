@@ -89,12 +89,14 @@ function postMs(game: GameId, state: unknown, move: unknown) {
     const mv = move as MemoryMove
     if (typeof mv !== 'number') return mv.t === 'peek' ? 1900 : 1000 // poteri: tempo per guardare la carta
     if (s.open === null) return 250
+    if (s.third && s.open2 == null && s.cards[s.open] !== s.cards[mv]) return 700 // aspetta la terza carta
+    if (s.open2 != null) return s.cards[s.open] === s.cards[mv] || s.cards[s.open2] === s.cards[mv] ? 1200 : 1700
     // seconda carta: si guarda la coppia (se è sbagliata un po' di più)
     return s.cards[s.open] === s.cards[mv] ? 900 : 1500
   }
   if (game === 'navale') {
     const t = (move as NavaleMove).t
-    return t === 'place' ? 300 : t === 'radar' || t === 'shield' ? 700 : 1300
+    return t === 'place' ? 300 : t === 'radar' || t === 'shield' || t === 'move' ? 700 : 1300
   }
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito
   if (game === 'dadi') return (move as DadiMove).t === 'call' ? 5000 : (move as DadiMove).t === 'reroll' ? 1300 : 900
