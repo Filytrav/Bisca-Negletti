@@ -7,7 +7,7 @@ import { createRng } from '../core/rng'
 import { speedFactor } from '../core/settings'
 import { crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState, type Shot } from '../games/navale/engine'
 import { Button } from '../ui/Button'
-import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff } from './common'
+import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useFacts, useMatch } from './useMatch'
@@ -376,7 +376,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     return {
       result: m.result,
       viewerTeam: viewer,
-      teamNames: [0, 1].map((p) => (p === viewer && !local ? 'Tu' : cfg.seats[p].name)),
+      teamNames: [0, 1].map((p) => (isMe(p, viewer) && !local ? 'Tu' : cfg.seats[p].name)),
       details: <p className="text-center text-muted">Punti = pezzi di nave nemica colpiti (su {FLEET.reduce((a, b) => a + b, 0)})</p>,
       summary: { game: 'navale' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
       live: () => ({ flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : []), ...(facts().bombSunk ? ['affonda-bomba'] : [])] }),

@@ -7,7 +7,7 @@ import { speedFactor } from '../core/settings'
 import { cardValue, fmt, scoreOf, settemezzo, type SHandResult, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
+import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
 import { useCardSize } from './useCardSize'
 import { MiniFan, SeatGrid } from './Seats'
@@ -95,7 +95,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [histLen])
 
-  const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null

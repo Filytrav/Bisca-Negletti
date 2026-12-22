@@ -6,7 +6,7 @@ import { speedFactor } from '../core/settings'
 import type { MemoryState } from '../games/memory/engine'
 import { CardView } from '../ui/CardView'
 import { SEAT_COLORS } from '../ui/Dice'
-import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner } from './common'
+import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useFacts, useMatch } from './useMatch'
 
@@ -80,7 +80,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   }, [s.moveCount])
 
   const pairs = total / 2
-  const names = cfg.seats.map((x, i) => (i === viewer && cfg.mode !== 'local' ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) && cfg.mode !== 'local' ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null

@@ -7,7 +7,7 @@ import { speedFactor } from '../core/settings'
 import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
 import { Cup, Die, Die3D, SEAT_COLORS } from '../ui/Dice'
-import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
@@ -126,7 +126,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   }, [myTurn, s.moveCount])
   const valid = validRaise(s.bid, q, v, total)
 
-  const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null

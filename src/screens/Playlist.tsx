@@ -1,12 +1,14 @@
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { ArrowDown, ArrowUp, Crown, Home, ListMusic, Play, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Coins, Crown, Home, ListMusic, Play, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
+import { betDelta, chipsOf, type ListBets } from '../core/bets'
 import type { GameId } from '../core/engine'
+import { bestMoments, MOMENTS } from '../core/moments'
 import { sfx, victoryConfetti } from '../core/fx'
 import { describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
 import { lineupFor, lineupText, listStandings, type ListMatch, type ListResult } from '../core/playlist'
@@ -17,6 +19,7 @@ import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
+import { EveningMoments } from './EveningMoments'
 import { Seg } from './GameSetup'
 
 const POWER_CHIP = 'flex items-center gap-2 rounded-xl border border-neon-gold/60 bg-neon-gold/10 py-1 pl-1 pr-3 text-xs font-semibold text-neon-gold transition hover:border-neon-gold'
@@ -77,7 +80,7 @@ export default function PlaylistSetup() {
 
   return (
     <Screen title="Serata" back="/">
-      <p className="-mt-4 mb-5 text-muted">Una lista di giochi da fare uno dopo l’altro nella stessa stanza online, con gli stessi amici. Niente punti torneo né coppe: alla fine si vede solo chi ne ha vinti di più.</p>
+      <p className="-mt-4 mb-5 text-muted">Una lista di giochi da fare uno dopo l’altro nella stessa stanza online, con gli stessi amici. Niente punti torneo né coppe: alla fine si vede chi ne ha vinti di più, con i momenti migliori da condividere. Chi guarda un gioco può scommettere fiches finte su chi vince.</p>
       {!firebaseEnabled && <p className="mb-4 text-neon-pink">La serata si gioca online: serve Firebase configurato.</p>}
       <Panel>
         <label className="block">
@@ -175,7 +178,7 @@ export interface ListPlayer {
 }
 
 /** Tra un gioco e l'altro: la lista con i vincitori, le vittorie di ognuno e il prossimo gioco. Alla fine, chi ne ha vinti di più. */
-export function PlaylistBoard({ name, seq, results, players, viewer, onNext, onRestart }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void }) {
+export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNext, onRestart }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; bets?: ListBets | null; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void }) {
   const navigate = useNavigate()
   const played = results.filter(Boolean).length
   const done = played >= seq.length
@@ -190,6 +193,14 @@ export function PlaylistBoard({ name, seq, results, players, viewer, onNext, onR
       victoryConfetti()
     } else sfx('medal')
   }, [done, st.leaders, viewer])
+  const names = players.map((p, i) => p.name || `Giocatore ${i + 1}`)
+  // le fiches si vedono solo se qualcuno ha scommesso
+  const betsOf = (i: number) => Object.entries(bets?.[i] ?? {}).filter(([, b]) => b)
+  const anyBet = seq.some((_, i) => results[i] && betsOf(i).length > 0)
+  const gamblers = [...new Set(seq.flatMap((_, i) => betsOf(i).map(([s]) => Number(s))))]
+  const richest = Math.max(...gamblers.map((i) => chipsOf(i, bets, results)))
+  const kings = gamblers.filter((i) => chipsOf(i, bets, results) === richest)
+  const best = done ? bestMoments(seq.map((m, i) => ({ game: m.game, moments: results[i]?.moments }))) : []
   const who = (i: number) => (i === viewer ? 'Tu' : players[i]?.name ?? `Giocatore ${i + 1}`)
 
   return (
@@ -220,9 +231,18 @@ export function PlaylistBoard({ name, seq, results, players, viewer, onNext, onR
             <p className="w-full truncate text-center text-xs font-semibold">{who(i)}</p>
             <p className={clsx('font-display text-2xl', i === viewer ? 'text-neon-cyan' : 'text-neon-pink')}>{st.wins[i]}</p>
             <p className="text-[10px] text-muted">vint{st.wins[i] === 1 ? 'o' : 'i'}</p>
+            {anyBet && (
+              <p className="flex items-center gap-1 text-xs text-neon-gold" aria-label={`${chipsOf(i, bets, results)} fiches`}>
+                <Coins size={12} /> {chipsOf(i, bets, results)}
+              </p>
+            )}
           </motion.div>
         ))}
       </div>
+
+      {done && anyBet && richest > 100 && <p className="mt-3 text-center text-sm text-neon-gold">Re delle scommesse: {kings.map(who).join(' e ')}, con {richest} fiches</p>}
+
+      {done && <EveningMoments title={name} headline={st.leaders.length === 1 ? `Vince ${names[st.leaders[0]]}` : st.leaders.length ? `Pari in testa: ${st.leaders.map((i) => names[i]).join(', ')}` : 'Nessun vincitore'} moments={best} names={names} wins={st.wins} />}
 
       <ul className="mt-6 space-y-2">
         {seq.map((m, i) => {
@@ -236,6 +256,16 @@ export function PlaylistBoard({ name, seq, results, players, viewer, onNext, onR
                   {i + 1}. {GAME_NAMES[m.game].classic}
                 </p>
                 <p className="truncate text-xs text-muted">{r ? (r.winners.length ? `Vince ${r.winners.map(who).join(' e ')}` : 'Pareggio') : current ? 'Si gioca adesso' : 'Da giocare'}</p>
+                {!done && r?.moments?.[0] && (
+                  <p className="truncate text-xs text-neon-gold">
+                    {MOMENTS[r.moments[0].k].title}: {r.moments[0].s.map(who).join(' e ')}
+                  </p>
+                )}
+                {r && betsOf(i).length > 0 && (
+                  <p className="text-xs text-muted">
+                    Scommesse: {betsOf(i).map(([s, b]) => `${who(Number(s))} ${betDelta(b, r) > 0 ? '+' : ''}${betDelta(b, r)}`).join(', ')}
+                  </p>
+                )}
               </div>
               {r && r.winners.includes(viewer) && <Crown size={16} className="text-neon-gold" />}
             </motion.li>

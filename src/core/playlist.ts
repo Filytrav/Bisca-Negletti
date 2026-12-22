@@ -1,4 +1,6 @@
+import type { ListBets } from './bets'
 import { GAME_IDS, type GameId } from './engine'
+import type { Moment } from './moments'
 
 /**
  * Serata: una lista di partite da giocare una dopo l'altra nella stessa stanza online.
@@ -13,6 +15,8 @@ export interface ListResult {
   winners: number[]
   /** punteggio di ogni posto */
   scores: number[]
+  /** i colpi migliori della partita (posti della stanza) */
+  moments?: Moment[]
 }
 export interface RoomPlaylist {
   name: string
@@ -22,6 +26,8 @@ export interface RoomPlaylist {
   /** chi gioca il gioco in corso: posti della stanza, -1 = bot aggiunto per arrivare al numero giusto */
   lineup?: number[]
   results?: Record<number, ListResult>
+  /** scommesse di chi guarda: le registra l'host */
+  bets?: ListBets
 }
 
 /** con quanti giocatori si può fare ogni gioco */

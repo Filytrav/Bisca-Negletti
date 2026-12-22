@@ -9,7 +9,7 @@ import { SMORFIA } from '../games/tombola/smorfia'
 import { Button } from '../ui/Button'
 import { DON_FICHES, DonFichesFace } from '../ui/DonFiches'
 import { Modal } from '../ui/Modal'
-import { EndModal, HandoffCover, ScoreChip, TopBar, TurnBanner, useHandoff, cheer } from './common'
+import { EndModal, HandoffCover, ScoreChip, TopBar, TurnBanner, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -82,7 +82,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.drawn.length])
 
-  const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) ? 'Tu' : x.name))
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const mine = s.won.filter((w) => w.winners.some(([p]) => p === viewer)).map((w) => w.prize)

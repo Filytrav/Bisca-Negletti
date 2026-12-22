@@ -445,7 +445,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 ))}
               </h2>
             )}
-            <p className="mt-1 text-muted">{lines[Math.floor(line * lines.length)]}</p>
+            <p className="mt-1 text-muted">{tour.spectator ? 'Questa l’hai guardata dalla panchina.' : lines[Math.floor(line * lines.length)]}</p>
             <WinnerPodium winners={info.result.winners} names={info.teamNames} />
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
@@ -676,6 +676,9 @@ export function CountUp({ to, className, duration = 1.2, delay = 0, ticks = fals
   return <span className={clsx('tabular', className)}>{v}</span>
 }
 
+/** sono io? Chi guarda soltanto vede il tavolo dal primo posto, ma non è lui a giocare. */
+export const isMe = (i: number, viewer: number) => i === viewer && !useTourCtx.getState().spectator
+
 /** Nomi delle squadre: "Tu" / "Tu e Marco" / nome avversario. */
 export function teamNames(seats: Seat[], viewer: number) {
   const n = seats.length
@@ -683,7 +686,7 @@ export function teamNames(seats: Seat[], viewer: number) {
     seats
       .map((s, i) => ({ s, i }))
       .filter(({ i }) => teamOf(i, n) === team)
-      .map(({ s, i }) => (i === viewer ? 'Tu' : s.name))
+      .map(({ s, i }) => (isMe(i, viewer) ? 'Tu' : s.name))
       .join(' e '),
   )
   return names

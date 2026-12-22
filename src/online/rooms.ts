@@ -1,5 +1,6 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
+import type { Bet } from '../core/bets'
 import { RULES } from '../core/replays'
 import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
@@ -292,6 +293,8 @@ export function subscribePublicRooms(cb: (rooms: PublicRoom[]) => void) {
 
 /** Serata: l'host salva chi ha vinto la partita appena finita. */
 export const saveListResult = (code: string, idx: number, r: ListResult) => set(roomRef(code, `/playlist/results/${idx}`), r)
+/** Serata: l'host registra la scommessa di chi guarda. */
+export const saveListBet = (code: string, idx: number, seat: number, b: Bet) => set(roomRef(code, `/playlist/bets/${idx}/${seat}`), b)
 /** Serata: torna alla lista (tutti la vedono). */
 export const showListBoard = (code: string) => set(roomRef(code, '/playlist/phase'), 'board')
 /** Serata: fa partire il gioco numero idx. In due si alterna chi comincia. */
@@ -300,4 +303,4 @@ export function startListMatch(code: string, idx: number, m: ListMatch, n: numbe
   return update(roomRef(code), { game: m.game, opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
 }
 /** Serata: si ricomincia la stessa lista da capo. */
-export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/idx': 0, 'playlist/phase': 'board' })
+export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/bets': null, 'playlist/idx': 0, 'playlist/phase': 'board' })

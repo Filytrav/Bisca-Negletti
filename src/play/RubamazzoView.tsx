@@ -6,7 +6,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { optionsFor, type RubaMove, type RubaState, type Take } from '../games/rubamazzo/engine'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, SeatGrid } from './Seats'
@@ -69,7 +69,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     setChoose({ card, options })
   }
 
-  const names = cfg.seats.map((x, i) => (i === viewer && cfg.mode !== 'local' ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) && cfg.mode !== 'local' ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null

@@ -9,7 +9,7 @@ import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff } from './common'
+import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
@@ -66,7 +66,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
   }, [s.lastTrick, cfg.seats, viewer])
 
-  const names = cfg.seats.map((x, i) => (i === viewer && cfg.mode !== 'local' ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) && cfg.mode !== 'local' ? 'Tu' : x.name))
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const [a, b] = teamPoints(s)

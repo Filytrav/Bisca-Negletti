@@ -7,7 +7,7 @@ import { bugie, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieR
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { FRENCH_SUITS, FrenchCard, type FrenchFigure, type FrenchSuit } from '../ui/FrenchCard'
-import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff } from './common'
+import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
@@ -154,7 +154,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     setSel((x) => (x.includes(c) ? x.filter((y) => y !== c) : x.length < 3 ? [...x, c] : x))
   }
 
-  const names = cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = cfg.seats.map((x, i) => (isMe(i, viewer) ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
