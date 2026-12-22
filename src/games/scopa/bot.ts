@@ -2,7 +2,7 @@ import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { shuffle } from '../../core/rng'
-import { scopa, type ScopaMove, type ScopaState } from './engine'
+import { isPlay, playMoves, scopa, SCOPA_COST, type ScopaMove, type ScopaPlay, type ScopaPowerMove, type ScopaState } from './engine'
 
 /** valore "strategico" di una carta per i punti di fine smazzata */
 function value(c: CardId) {
@@ -19,13 +19,13 @@ function value(c: CardId) {
 const tableSum = (t: CardId[]) => t.reduce((s, c) => s + rankOf(c), 0)
 
 /** Euristica: prendi tanto e bene, non lasciare scope facili, non regalare 7 e denari. */
-export function scoreMove(s: ScopaState, m: ScopaMove) {
+export function scoreMove(s: ScopaState, m: ScopaPlay) {
   const lastPlay = s.deck.length === 0 && s.hands.every((h, p) => (p === s.turn ? h.length === 1 : h.length === 0))
   if (m.take.length) {
     const remaining = s.table.filter((c) => !m.take.includes(c))
     let v = value(m.card) + m.take.reduce((t, c) => t + value(c), 0)
     const aceSweep = s.variant === 'assi' && rankOf(m.card) === 1 && !m.take.some((c) => rankOf(c) === 1)
-    if (remaining.length === 0 && !lastPlay && !aceSweep) v += 12
+    if (remaining.length === 0 && !lastPlay && !aceSweep && !s.magnet) v += 12
     else if (remaining.length && tableSum(remaining) <= 10) v -= 4
     return v
   }
@@ -37,8 +37,8 @@ export function scoreMove(s: ScopaState, m: ScopaMove) {
   return v
 }
 
-export function heuristicMove(s: ScopaState): ScopaMove {
-  const moves = scopa.legalMoves(s)
+export function heuristicMove(s: ScopaState): ScopaPlay {
+  const moves = playMoves(s)
   return moves.reduce((best, m) => (scoreMove(s, m) > scoreMove(s, best) ? m : best))
 }
 
@@ -49,10 +49,10 @@ function determinize(s: ScopaState, me: number, rand: () => number): ScopaState 
   return { ...s, hands, deck: pool }
 }
 
-function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaMove {
+function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaPlay {
   const me = s.turn
   const team = teamOf(me, s.n)
-  const moves = scopa.legalMoves(s)
+  const moves = playMoves(s)
   if (moves.length === 1) return moves[0]
   // pre-filtro: le 6 mosse migliori per euristica
   const candidates = moves.sort((a, b) => scoreMove(s, b) - scoreMove(s, a)).slice(0, 6)
@@ -73,8 +73,33 @@ function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaMo
   return candidates[best]
 }
 
+/** poteri: Calamita se la giocata dopo rende molto di più (settebello, sette), altrimenti Scopa d'oro */
+function powerMove(s: ScopaState, level: BotLevel, rand: () => number): ScopaPowerMove | null {
+  if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
+  const e = s.energy![s.turn]
+  if (e >= SCOPA_COST.magnet) {
+    const now = scoreMove(s, heuristicMove(s))
+    let best: ScopaPowerMove | null = null
+    let gain = 9
+    for (const m of scopa.legalMoves(s)) {
+      if (isPlay(m) || m.t !== 'magnet') continue
+      const next = scopa.apply(s, m)
+      const v = scoreMove(next, heuristicMove(next)) - now
+      if (v > gain) {
+        gain = v
+        best = m
+      }
+    }
+    if (best) return best
+  }
+  if (e >= SCOPA_COST.gold && !s.gold![s.turn]) return { t: 'gold' }
+  return null
+}
+
 export function scopaBot(s: ScopaState, level: BotLevel, rand: () => number = Math.random): ScopaMove {
-  const moves = scopa.legalMoves(s)
+  const pm = powerMove(s, level, rand)
+  if (pm) return pm
+  const moves = playMoves(s)
   if (level === 'facile') {
     // prende quando può, altrimenti carta a caso
     const takes = moves.filter((m) => m.take.length)

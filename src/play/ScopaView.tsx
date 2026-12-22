@@ -1,18 +1,20 @@
 import { sortHand } from '../core/cards'
 import clsx from 'clsx'
+import { Eye, Magnet, Star } from 'lucide-react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
-import type { ScopaMove, ScopaState, TeamBreakdown } from '../games/scopa/engine'
+import { isPlay, playMoves, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, useFlash } from './common'
+import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, PileSlot, SeatGrid } from './Seats'
 import { useFacts, useMatch } from './useMatch'
+import { PowerBar } from './PowerBar'
 import { GateButton, useRoundGate, type Gate } from './roundGate'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -36,13 +38,29 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const [selected, setSelected] = useState<CardId | null>(null)
   useEffect(() => setSelected(null), [m.current, s.round])
 
-  const pend = m.pending?.move
+  const pend = m.pending && isPlay(m.pending.move) ? m.pending.move : undefined
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pend?.card))
-  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s) : []), [canPlay, m.engine, s])
+  const legal = useMemo(() => (canPlay ? playMoves(s) : []), [canPlay, s])
   const options = selected ? legal.filter((x) => x.card === selected) : []
+
+  // poteri
+  /** Calamita: prima la mia carta da dare, poi quella del tavolo da prendere */
+  const [magnet, setMagnet] = useState<{ give: CardId | null } | null>(null)
+  useEffect(() => setMagnet(null), [canPlay, s.lastPower?.n])
+  const peeked = new Set((s.peeks ?? []).filter((x) => x.by === viewer && isMe(viewer, viewer)).map((x) => x.card))
+  useEffect(() => {
+    const lp = s.lastPower
+    if (!lp) return
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'magnet' ? 'whoosh' : 'unlock')
+    setStamp(lp.t === 'peek' ? 'SBIRCIA!' : lp.t === 'magnet' ? 'CALAMITA!' : 'ORO PRONTO!')
+    const t = setTimeout(() => setStamp(null), 1100)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.lastPower?.n])
 
   const play = (card: CardId) => {
     if (!canPlay) return
+    if (magnet) return setMagnet({ give: card })
     const opts = legal.filter((x) => x.card === card)
     if (opts.length === 1) {
       setSelected(null)
@@ -51,7 +69,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   }
 
   // effetti
-  const hist = m.history.length
+  // solo le carte giocate: un potere non ripete gli effetti dell'ultima carta
+  const hist = m.history.filter((h) => isPlay(h.move)).length
   const freshTake = useFlash(s.taken[0].length + s.taken[1].length)
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
@@ -60,7 +79,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     if (lm.scopa) {
       sfx('scopa')
       vibrate([40, 30, 80])
-      setStamp('SCOPA!')
+      setStamp(lm.gold ? 'SCOPA D’ORO!' : 'SCOPA!')
       cheer(cfg.seats[lm.player])
       burst(0.5, teamOf(lm.player, n) === myTeam ? 0.65 : 0.35, 90)
     } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
@@ -115,6 +134,9 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         game: 'scopa' as const,
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
+        powers: !!s.powers,
+        powersUsed: s.used?.[viewer] ?? 0,
+        flags: s.powers && m.result.winners[0] === myTeam && s.lastPower?.by === viewer && s.played!.reduce((a, b) => a + b, 0) - s.lastPower.at <= n ? ['potere-finale'] : [],
       },
       live: () => {
         const x = facts()
@@ -168,11 +190,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           viewer={viewer}
           seat={(p, place) => (
             <>
-              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : undefined} offline={offline?.includes(p)} />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={[n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : null, s.powers && n === 4 ? `⚡${s.energy![p]}` : null, s.gold?.[p] ? 'scopa ×2' : null].filter(Boolean).join(' · ') || undefined} offline={offline?.includes(p)} />
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
-                {hand(p).map((c, i) => (
+                {[...hand(p)].sort((a, b) => Number(peeked.has(a)) - Number(peeked.has(b))).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
-                    <CardView layoutId={c} card={c} faceUp={false} width={small} transition={spring} />
+                    <CardView layoutId={c} card={c} faceUp={peeked.has(c)} width={small} transition={spring} highlight={peeked.has(c) ? 'gold' : null} />
                   </DealIn>
                 ))}
               </MiniFan>
@@ -188,7 +210,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   const option = selected && options.some((o) => o.take.includes(c))
                   return (
                     <DealIn key={c} dealing={deal.dealing} i={ti} from="center">
-                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} />
+                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow || magnet?.give ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} className={clsx(magnet?.give && 'cursor-pointer')} onClick={magnet?.give ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : undefined} />
                     </DealIn>
                   )
                 })}
@@ -208,12 +230,37 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           }
           tr={pile(1 - myTeam)}
           br={pile(myTeam)}
-          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={magnet ? (magnet.give ? 'scegli la carta dal tavolo' : 'scegli la tua carta da dare') : canPlay ? 'tocca a te' : undefined} />}
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
           <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} gate={gate} />}</AnimatePresence>
         </SeatGrid>
+
+        {s.powers && (
+          <div className="relative z-10 flex justify-center px-3 pb-2">
+            <PowerBar
+              powers={[
+                { id: 'peek', name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: SCOPA_COST.peek, off: s.hands.every((h, p) => teamOf(p, n) === myTeam || h.every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c))) },
+                { id: 'magnet', name: 'Calamita', text: 'scambia col tavolo', icon: <Magnet size={18} />, cost: SCOPA_COST.magnet, off: !s.table.length },
+                { id: 'gold', name: 'Scopa d’oro', text: s.gold![viewer] ? 'pronta!' : 'prossima scopa ×2', icon: <Star size={18} />, cost: SCOPA_COST.gold, off: s.gold![viewer] },
+              ]}
+              energy={s.energy![viewer]}
+              max={SCOPA_MAX_ENERGY}
+              active={magnet ? 'magnet' : null}
+              disabled={!canPlay}
+              onPick={(p) => {
+                if (p === 'magnet') {
+                  setSelected(null)
+                  return setMagnet(magnet ? null : { give: null })
+                }
+                m.submit({ t: p })
+              }}
+              enemyEnergy={cfg.mode === 'local' || n === 4 ? undefined : s.energy![(viewer + 1) % n]}
+              className="max-w-[520px]"
+            />
+          </div>
+        )}
 
         {/* scelta della presa quando ce n'è più di una */}
         <AnimatePresence>
@@ -235,7 +282,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
             {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
-              const sel = selected === c
+              const sel = selected === c || magnet?.give === c
               // con tante carte (Scopone) si sovrappongono per stare nello schermo
               const avail = Math.min(window.innerWidth - 24, 900)
               const overlap = arr.length * W > avail ? Math.ceil((arr.length * W - avail) / Math.max(1, arr.length - 1)) : 8
@@ -251,7 +298,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   style={{ rotate: (i - mid) * tilt, transformOrigin: 'bottom center' }}
                   animate={{ y: sel ? -22 : Math.abs(i - mid) * 6 }}
                   whileHover={canPlay ? { y: -16 } : undefined}
-                  highlight={sel ? 'pink' : canPlay ? 'blue' : null}
+                  highlight={magnet ? 'gold' : sel ? 'pink' : canPlay ? 'blue' : null}
                   flipIn
                   onClick={() => play(c)}
                 />

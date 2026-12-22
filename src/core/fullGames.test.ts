@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { matchFacts } from './matchFacts'
 import { totalsOf, useStats } from './stats'
 import { teamOf } from './engine'
-import { scopa, type ScopaState } from '../games/scopa/engine'
+import { playMoves, scopa, type ScopaState } from '../games/scopa/engine'
 
 /**
  * Ricontrollo con partite intere: il riepilogo si costruisce come in ScopaView (conteggi di tutta la partita)
@@ -21,7 +21,7 @@ function fullScopa(seed: number) {
   const moves: { player: number; move: unknown }[] = []
   const rounds: ScopaState['lastRound'][] = []
   while (!scopa.isOver(s)) {
-    const legal = scopa.legalMoves(s)
+    const legal = playMoves(s)
     // presa più grande possibile: tante scope, partite lunghe
     r = (r * 1103515245 + 12345) % 2147483648
     const best = [...legal].sort((a, b) => b.take.length - a.take.length)

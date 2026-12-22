@@ -1,10 +1,10 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Minus, Plus } from 'lucide-react'
+import { Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
+import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
 import { Cup, Die, Die3D, SEAT_COLORS } from '../ui/Dice'
 import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
@@ -12,6 +12,7 @@ import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { PowerBar } from './PowerBar'
 import { GateButton, useRoundGate } from './roundGate'
 import { useUiScale } from '../ui/uiScale'
 
@@ -96,6 +97,24 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     setRolling(true)
   }, [cfg.seed])
 
+  // poteri: timbro e suono; coi Nuovi dadi si scuote solo il bicchiere di chi li ritira
+  const [reroller, setReroller] = useState<number | null>(null)
+  useEffect(() => {
+    const lp = s.lastPower
+    if (!lp) return
+    setStamp({ text: lp.t === 'peek' ? 'OCCHIATA!' : lp.t === 'reroll' ? 'NUOVI DADI!' : 'PARACADUTE!', color: 'gold' })
+    if (lp.t === 'reroll') {
+      setReroller(lp.by)
+      sfx('diceShake')
+    } else sfx(lp.t === 'peek' ? 'reveal' : 'unlock')
+    const t = setTimeout(() => {
+      setStamp(null)
+      setReroller(null)
+    }, 1000)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.lastPower?.n])
+
   // ultima puntata: piccolo suono
   useEffect(() => {
     if (s.bid) sfx('bid')
@@ -141,7 +160,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           {order.length ? ` · poi ${order.map((p) => names[p]).join(', ')}` : ''}
         </p>
       ),
-      summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : [])], vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : []), ...(s.powers && s.winner === viewer && s.lastPower?.by === viewer && s.moveCount - s.lastPower.at <= 2 ? ['potere-finale'] : [])], powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
       live: () => ({ caught: facts().caught }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -177,9 +196,20 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi`} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]} dadi${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">
-                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={rolling && !shown} size={(n > 4 ? 46 : 54) * big} />}
+                  {!out && <Cup color={color} n={s.count[p]} lifted={!!shown} shaking={(rolling || reroller === p) && !shown} size={(n > 4 ? 46 : 54) * big} />}
+                  {!shown && s.chute?.[p] && (
+                    <span className="absolute -left-5 top-0 rounded-full border border-neon-gold bg-night-950/90 p-1 text-neon-gold" title="Paracadute aperto"><Umbrella size={13} /></span>
+                  )}
+                  {/* dadi visti con l'Occhiata */}
+                  {!shown && isMe(viewer, viewer) && !handoff.needCover && (
+                    <span className="absolute -left-7 top-6 z-10 flex flex-col gap-0.5">
+                      {(s.peeks ?? []).filter((x) => x.by === viewer && x.p === p).map((x) => (
+                        <motion.span key={x.i} initial={{ scale: 0 }} animate={{ scale: 1 }}><Die v={s.dice[p][x.i]} size={20 * big} color="#ffd166" hit /></motion.span>
+                      ))}
+                    </span>
+                  )}
                   {lb && (
                     <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-6 top-0 flex items-center gap-0.5 rounded-full border bg-night-950/90 px-1.5 py-0.5 font-display text-xs" style={{ borderColor: color }}>
                       {lb.q}×<Die v={lb.v} size={14 * big} color={color} />
@@ -218,7 +248,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               </motion.div>
               {shown && (
                 <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
-                  Ce ne sono {shown.count} · {names[shown.loser]} {shown.loser === viewer ? 'perdi' : 'perde'} un dado
+                  Ce ne sono {shown.count} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
                 </motion.p>
               )}
               {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
@@ -247,21 +277,36 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 {diceOf(viewer).map((d, i) => {
                   const ok = shown && (d === shown.bid.v || d === 1)
                   return (
-                    <motion.div key={`${s.round}-${i}`} exit={{ y: 60, opacity: 0, rotate: 90 }}>
-                      <Die3D v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} roll={rolling} delay={0.55 + i * 0.08} seed={(s.round * 7 + i * 13 + cfg.seed) >>> 0} />
+                    <motion.div key={`${s.round}-${reroller === viewer ? 'r' : ''}${i}`} exit={{ y: 60, opacity: 0, rotate: 90 }}>
+                      <Die3D v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} roll={rolling || reroller === viewer} delay={0.55 + i * 0.08} seed={(s.round * 7 + i * 13 + cfg.seed) >>> 0} />
                     </motion.div>
                   )
                 })}
               </AnimatePresence>
             </div>
           )}
-          {!meOut && !hideMine && <p className="text-[11px] text-muted">I tuoi dadi · li vedi solo tu</p>}
+          {!meOut && !hideMine && <p className="text-[11px] text-muted">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
         </div>
         <TurnBanner show={myTurn} low />
       </div>
 
       {/* comandi */}
-      <div className="flex min-h-[6.5rem] flex-col items-center justify-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
+      <div className={clsx('flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]', s.powers && !meOut ? 'min-h-[13.5rem] justify-start pt-1' : 'min-h-[6.5rem] justify-center')}>
+        {s.powers && !meOut && (
+          <PowerBar
+            powers={[
+              { id: 'peek', name: 'Occhiata', text: 'un dado altrui', icon: <Eye size={18} />, cost: DADI_COST.peek, off: (s.peeks ?? []).filter((x) => x.by === viewer).length >= total - s.count[viewer] },
+              { id: 'reroll', name: 'Nuovi dadi', text: 'ritiri i tuoi', icon: <RefreshCw size={18} />, cost: DADI_COST.reroll },
+              { id: 'chute', name: 'Paracadute', text: 'non perdi il dado', icon: <Umbrella size={18} />, cost: DADI_COST.chute, off: s.chute![viewer] },
+            ]}
+            energy={s.energy![viewer]}
+            max={DADI_MAX_ENERGY}
+            active={null}
+            disabled={!myTurn}
+            onPick={(t) => m.submit({ t })}
+            className="max-w-[520px]"
+          />
+        )}
         {myTurn ? (
           <>
             <div className="flex items-center gap-2">

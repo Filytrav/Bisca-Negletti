@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createRng } from '../../core/rng'
 import { scopaBot } from './bot'
-import { breakdown, primieraOf, scopa, type ScopaState } from './engine'
+import { playMoves, breakdown, primieraOf, scopa, type ScopaState } from './engine'
 
 const base = (over: Partial<ScopaState>): ScopaState => ({ ...scopa.create(7, 2), ...over })
 
@@ -69,7 +69,7 @@ describe('Scopa', () => {
   })
   it("Scopa d'assi: l'asso prende tutto e non vale scopa", () => {
     let s = base({ variant: 'assi', turn: 0, table: ['C5', 'D2', 'S9'], hands: [['B1', 'C3'], ['D9']], deck: ['S1', 'S2'], scope: [0, 0] })
-    expect(scopa.legalMoves(s).find((m) => m.card === 'B1')!.take).toEqual(['C5', 'D2', 'S9'])
+    expect(playMoves(s).find((m) => m.card === 'B1')!.take).toEqual(['C5', 'D2', 'S9'])
     s = scopa.apply(s, { card: 'B1', take: ['C5', 'D2', 'S9'] })
     expect(s.table).toEqual([])
     expect(s.scope[0]).toBe(0)

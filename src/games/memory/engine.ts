@@ -21,11 +21,66 @@ export interface MemoryState {
   /** ultima coppia girata */
   last: { a: number; b: number; match: boolean; by: number } | null
   moveCount: number
+  /** Sala dei poteri */
+  powers?: boolean
+  energy?: number[]
+  /** carte viste da soli (Lampo) o spostate da noi (Mescola): le conosce solo chi l'ha fatto */
+  peeks?: { by: number; i: number }[]
+  /** il giocatore di turno ha il Bis: se sbaglia gioca ancora */
+  bis?: boolean
+  used?: number[]
+  lastPower?: { by: number; t: MemoryPower; n: number; at: number; cells: number[] } | null
 }
 
-export type MemoryMove = number
+/** Sala dei poteri: Lampo (guardo una carta da solo), Bis (se sbaglio gioco ancora), Mescola (scambio due carte coperte). Non fanno perdere il turno. */
+export type MemoryPower = 'peek' | 'bis' | 'swap'
+export type MemoryPowerMove = { t: 'peek'; i: number } | { t: 'bis' } | { t: 'swap'; a: number; b: number }
+export type MemoryMove = number | MemoryPowerMove
+export const MEMORY_MAX_ENERGY = 6
+export const MEMORY_COST: Record<MemoryPower, number> = { peek: 3, bis: 5, swap: 4 }
 
 export const PAIR_OPTIONS = [8, 12, 18] as const
+
+const covered = (s: MemoryState, i: number) => Number.isInteger(i) && s.taken[i] === null && i !== s.open
+
+function powerMoves(s: MemoryState): MemoryPowerMove[] {
+  if (!s.powers) return []
+  const e = s.energy![s.turn]
+  const free = s.cards.flatMap((_, i) => (covered(s, i) ? [i] : []))
+  const out: MemoryPowerMove[] = []
+  if (e >= MEMORY_COST.peek) out.push(...free.map((i) => ({ t: 'peek' as const, i })))
+  if (e >= MEMORY_COST.bis && !s.bis) out.push({ t: 'bis' })
+  if (e >= MEMORY_COST.swap && s.open === null) free.forEach((a, k) => free.slice(k + 1).forEach((b) => out.push({ t: 'swap', a, b })))
+  return out
+}
+
+function applyPower(s: MemoryState, m: MemoryPowerMove): MemoryState {
+  if (!s.powers) throw new Error('Poteri non attivi')
+  const me = s.turn
+  if (s.energy![me] < MEMORY_COST[m.t]) throw new Error('Energia insufficiente')
+  const base: MemoryState = {
+    ...s,
+    energy: s.energy!.map((e, p) => (p === me ? e - MEMORY_COST[m.t] : e)),
+    used: s.used!.map((u, p) => (p === me ? u + 1 : u)),
+    lastPower: { by: me, t: m.t, n: (s.lastPower?.n ?? 0) + 1, at: s.moveCount, cells: m.t === 'peek' ? [m.i] : m.t === 'swap' ? [m.a, m.b] : [] },
+  }
+  if (m.t === 'peek') {
+    if (!covered(s, m.i)) throw new Error('Carta non valida')
+    return { ...base, peeks: [...s.peeks!, { by: me, i: m.i }] }
+  }
+  if (m.t === 'bis') {
+    if (s.bis) throw new Error('Bis già pronto')
+    return { ...base, bis: true }
+  }
+  if (s.open !== null || m.a === m.b || !covered(s, m.a) || !covered(s, m.b)) throw new Error('Carte non valide')
+  const cards = s.cards.slice()
+  ;[cards[m.a], cards[m.b]] = [cards[m.b], cards[m.a]]
+  const moved = (i: number) => i === m.a || i === m.b
+  // chi ha mescolato sa dove sono finite solo le carte che conosceva già
+  const other = (i: number) => (i === m.a ? m.b : m.a)
+  const knew = [m.a, m.b].filter((i) => s.seen[i] || s.peeks!.some((p) => p.by === me && p.i === i))
+  return { ...base, cards, seen: s.seen.map((v, i) => v && !moved(i)), peeks: [...s.peeks!.filter((p) => !moved(p.i)), ...knew.map((i) => ({ by: me, i: other(i) }))] }
+}
 
 export const memory: Engine<MemoryState, MemoryMove> = {
   id: 'memory',
@@ -38,11 +93,12 @@ export const memory: Engine<MemoryState, MemoryMove> = {
       .sort((a, b) => fancy(b) - fancy(a))
       .slice(0, pairs)
     const cards = shuffle([...pick, ...pick], rand)
-    return { n, cards, taken: cards.map(() => null), open: null, seen: cards.map(() => false), turn: Number(opts?.first ?? 0) % n, scores: Array(n).fill(0), last: null, moveCount: 0 }
+    return { n, cards, taken: cards.map(() => null), open: null, seen: cards.map(() => false), turn: Number(opts?.first ?? 0) % n, scores: Array(n).fill(0), last: null, moveCount: 0, ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), peeks: [], bis: false, used: Array(n).fill(0), lastPower: null } : {}) }
   },
   current: (s) => s.turn,
-  legalMoves: (s) => s.cards.flatMap((_, i) => (s.taken[i] === null && i !== s.open ? [i] : [])),
+  legalMoves: (s) => [...s.cards.flatMap((_, i) => (covered(s, i) ? [i] : [])), ...powerMoves(s)],
   apply(s, i) {
+    if (typeof i !== 'number') return applyPower(s, i)
     if (s.taken[i] !== null || i === s.open || i < 0 || i >= s.cards.length) throw new Error('Carta non valida')
     const seen = s.seen.slice()
     seen[i] = true
@@ -56,7 +112,17 @@ export const memory: Engine<MemoryState, MemoryMove> = {
       taken[i] = s.turn
       scores[s.turn]++
     }
-    return { ...s, open: null, seen, taken, scores, last: { a, b: i, match, by: s.turn }, turn: match ? s.turn : (s.turn + 1) % s.n, moveCount: s.moveCount + 1 }
+    let turn = match ? s.turn : (s.turn + 1) % s.n
+    let extra: Partial<MemoryState> = {}
+    if (s.powers) {
+      // 1 energia a tentativo, 1 in più se si sbaglia
+      extra = { energy: s.energy!.map((e, p) => (p === s.turn ? Math.min(MEMORY_MAX_ENERGY, e + (match ? 1 : 2)) : e)) }
+      if (!match && s.bis) {
+        turn = s.turn
+        extra.bis = false
+      }
+    }
+    return { ...s, ...extra, open: null, seen, taken, scores, last: { a, b: i, match, by: s.turn }, turn, moveCount: s.moveCount + 1 }
   },
   isOver: (s) => s.taken.every((t) => t !== null),
   result(s): GameResult {

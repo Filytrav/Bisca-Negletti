@@ -2,7 +2,7 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSaved, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameId, GameResult } from '../core/engine'
-import { POWER_CHARGE, POWER_RULES } from '../core/powers'
+import { powerEvery, POWER_CHARGE, POWER_RULES } from '../core/powers'
 import { TableSpotlight, useEndSeats, type SeriesInfo } from './common'
 import { TableSnow } from './TableSnow'
 import { useIntroHold, type MatchConfig } from './useMatch'
@@ -169,7 +169,7 @@ function PowersIntro({ game }: { game: GameId }) {
             <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
             <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
             <p className="mt-2 text-sm text-muted">
-              Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 a ogni {game === 'briscola' ? 'presa' : 'tuo turno'} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
+              Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
             </p>
             <ul className="mt-3 space-y-1.5">
               {(POWER_RULES[game] ?? []).map(([t, d]) => (

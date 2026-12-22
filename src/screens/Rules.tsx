@@ -10,7 +10,7 @@ import { FrenchCard } from '../ui/FrenchCard'
 import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
-import { POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
+import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 
 const GAMES: GameId[] = GAME_IDS
 
@@ -60,12 +60,12 @@ export default function Rules() {
   )
 }
 
-/** i poteri, per i quattro giochi che li hanno: prima si leggevano solo prima della partita */
+/** i poteri, per i giochi che li hanno: prima si leggevano solo prima della partita */
 function PowerRules({ game }: { game: GameId }) {
   return (
     <Section title="Coi poteri">
       <p className="mb-3 text-sm text-muted">
-        Nella versione coi poteri si gioca con le stesse regole, più l’energia ⚡. Si guadagna 1 energia a {game === 'briscola' ? 'ogni mano' : 'ogni turno'} e se ne tengono al massimo 6. Energia extra: {POWER_CHARGE[game]}. Un potere si usa nel proprio turno e costa l’energia indicata.
+        Nella versione coi poteri si gioca con le stesse regole, più l’energia ⚡. Si guadagna 1 energia {powerEvery(game)} e se ne tengono al massimo 6. Energia extra: {POWER_CHARGE[game]}. Un potere si usa nel proprio turno e costa l’energia indicata.
       </p>
       <List
         items={POWER_RULES[game].map(([name, text]) => (

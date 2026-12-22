@@ -78,7 +78,7 @@ describe('online simulato', () => {
   })
 
   // Sala dei poteri: anche coi poteri (mosse a caso, poteri compresi) la partita resta uguale per tutti
-  it.each(['navale', 'forza4', 'dama', 'briscola'] as GameId[])('%s coi poteri: la partita finisce uguale per tutti', async (game) => {
+  it.each(['navale', 'forza4', 'dama', 'briscola', 'scopa', 'dadi', 'memory'] as GameId[])('%s coi poteri: la partita finisce uguale per tutti', async (game) => {
     const r = await simulate(game, 2, 777, { poteri: 1 })
     expect(r.over.every(Boolean), `bloccata: ${JSON.stringify(r.turn)} dopo ${r.moves} mosse`).toBe(true)
     expect(new Set(r.states).size).toBe(1)

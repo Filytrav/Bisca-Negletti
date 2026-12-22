@@ -1,13 +1,15 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
+import { Eye, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import type { MemoryState } from '../games/memory/engine'
+import { MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, type MemoryState } from '../games/memory/engine'
 import { CardView } from '../ui/CardView'
 import { SEAT_COLORS } from '../ui/Dice'
 import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner, isMe } from './common'
 import type { GameViewProps } from './GameView'
+import { PowerBar } from './PowerBar'
 import { useFacts, useMatch } from './useMatch'
 
 /** colonne della griglia: più larga sul PC, più stretta sul telefono */
@@ -18,7 +20,7 @@ function columns(total: number, wide: boolean) {
 }
 
 export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
-  const m = useMatch<MemoryState, number>(cfg, remoteMoves)
+  const m = useMatch<MemoryState, MemoryMove>(cfg, remoteMoves)
   const s = m.state
   // a Memory tutto è pubblico: nel passa-telefono si gioca a turno senza coprire nulla
   const viewer = cfg.mode === 'local' ? m.current : (cfg.mySeat ?? 0)
@@ -79,20 +81,39 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
 
+  // poteri
+  const [pick, setPick] = useState<{ t: 'peek' } | { t: 'swap'; a: number | null } | null>(null)
+  /** Lampo: la carta la vede solo chi l'ha guardata, gli altri vedono quale */
+  const [spy, setSpy] = useState<{ i: number; mine: boolean } | null>(null)
+  /** Mescola: chi l'ha fatto vede quali carte ha scambiato */
+  const [moved, setMoved] = useState<number[]>([])
+  useEffect(() => {
+    const lp = s.lastPower
+    if (!lp) return
+    const mine = isMe(lp.by, viewer) || cfg.mode === 'local'
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' ? 'whoosh' : 'unlock')
+    setStamp(lp.t === 'peek' && mine ? null : { text: lp.t === 'peek' ? 'LAMPO!' : lp.t === 'swap' ? 'MESCOLA!' : 'BIS PRONTO!', color: 'gold' })
+    if (lp.t === 'peek') setSpy({ i: lp.cells[0], mine })
+    if (lp.t === 'swap' && mine) setMoved(lp.cells)
+    const t = [window.setTimeout(() => setStamp(null), 1000 * f), window.setTimeout(() => (setSpy(null), setMoved([])), 1700 * f)]
+    return () => t.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.lastPower?.n])
+
   const pairs = total / 2
   const names = cfg.seats.map((x, i) => (isMe(i, viewer) && cfg.mode !== 'local' ? 'Tu' : x.name))
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     const mine = s.scores[viewer]
-    const flags = (best = facts().bestRun) => [...(best >= 3 ? ['tre-di-fila'] : []), ...(best >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : [])]
+    const flags = (best = facts().bestRun) => [...(best >= 3 ? ['tre-di-fila'] : []), ...(best >= 4 ? ['filotto'] : []), ...(mine * 3 >= pairs * 2 ? ['elefante'] : []), ...(s.powers && m.result!.winners.includes(viewer) && s.lastPower?.by === viewer && s.moveCount - s.lastPower.at <= 2 ? ['potere-finale'] : [])]
     return {
       result: m.result,
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Coppie trovate su {pairs}</p>,
       live: () => ({ flags: flags() }),
-      summary: { game: 'memory' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
+      summary: { game: 'memory' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
@@ -104,9 +125,16 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
-  const canPlay = m.canAct && peek.length === 0
+  const canPlay = m.canAct && peek.length === 0 && !spy
+  useEffect(() => setPick(null), [m.canAct, s.lastPower?.n])
   const flip = (i: number) => {
     if (!canPlay || s.taken[i] !== null || i === s.open) return
+    if (pick?.t === 'peek') return void m.submit({ t: 'peek', i })
+    if (pick?.t === 'swap') {
+      if (pick.a === null) return setPick({ t: 'swap', a: i })
+      if (pick.a === i) return setPick({ t: 'swap', a: null })
+      return void m.submit({ t: 'swap', a: pick.a, b: i })
+    }
     m.submit(i)
   }
 
@@ -126,6 +154,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
             <motion.span key={s.scores[p]} initial={{ scale: 1.6 }} animate={{ scale: 1 }} className="tabular rounded-full px-2 py-0.5 font-display text-lg" style={{ color: SEAT_COLORS[p % SEAT_COLORS.length], border: `1px solid ${SEAT_COLORS[p % SEAT_COLORS.length]}88` }}>
               {s.scores[p]}
             </motion.span>
+            {s.powers && <span className="font-tech text-[10px] text-neon-gold">⚡{s.energy![p]}</span>}
           </div>
         ))}
       </div>
@@ -137,7 +166,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, ${cardW}px)`, gap }}>
           {s.cards.map((card, i) => {
             const owner = s.taken[i]
-            const up = owner !== null || i === s.open || peek.includes(i)
+            const up = owner !== null || i === s.open || peek.includes(i) || (!!spy?.mine && spy.i === i)
             const fresh = s.last?.match && (s.last.a === i || s.last.b === i)
             const color = owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : null
             return (
@@ -160,6 +189,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
               >
                 <CardView card={card} faceUp={up} width={cardW} />
                 {color && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: `0 0 0 2px ${color}, 0 0 12px ${color}` }} />}
+                {(spy?.i === i || moved.includes(i) || (pick?.t === 'swap' && pick.a === i)) && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: '0 0 0 3px #ffd166, 0 0 16px #ffd166' }} />}
                 {peek.includes(i) && <motion.span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%] border-2 border-neon-pink" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.6], x: [0, -4, 4, -2, 0] }} transition={{ delay: 0.45 * f, duration: 0.4 }} />}
               </motion.button>
             )
@@ -169,8 +199,30 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <Stamp text={stamp?.text ?? ''} show={!!stamp} color={stamp?.color ?? 'gold'} />
       </div>
 
+      {s.powers && (
+        <div className="flex justify-center px-3 pt-1">
+          <PowerBar
+            powers={[
+              { id: 'peek', name: 'Lampo', text: 'guardi una carta', icon: <Eye size={18} />, cost: MEMORY_COST.peek },
+              { id: 'bis', name: 'Bis', text: s.bis && m.current === viewer ? 'pronto!' : 'se sbagli rigiochi', icon: <RotateCw size={18} />, cost: MEMORY_COST.bis, off: !!s.bis },
+              { id: 'swap', name: 'Mescola', text: 'scambi due carte', icon: <Shuffle size={18} />, cost: MEMORY_COST.swap, off: s.open !== null || s.taken.filter((t) => t === null).length < 2 },
+            ]}
+            energy={s.energy![viewer]}
+            max={MEMORY_MAX_ENERGY}
+            active={pick?.t ?? null}
+            disabled={!canPlay}
+            onPick={(t) => {
+              if (t === 'bis') return void m.submit({ t: 'bis' })
+              setPick(pick?.t === t ? null : t === 'swap' ? { t, a: null } : { t })
+            }}
+            className="max-w-[520px]"
+          />
+        </div>
+      )}
+
       <div className="flex min-h-12 items-center justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <TurnBanner show={m.canAct && !m.over} />
+        {pick && <p className="text-sm text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
         {!m.canAct && !m.over && <p className="text-sm text-muted">Tocca a {cfg.seats[m.current].name}…</p>}
       </div>
 

@@ -19,16 +19,17 @@ export const OPTION_FIELDS: Record<TourGame, OptField[]> = {
   scopa: [
     { key: 'variant', label: 'Variante', choices: [['classica', 'Classica'], ['assi', 'D’assi']] },
     { key: 'target', label: 'Si gioca a', choices: [[11, '11'], [21, '21']] },
+    POTERI,
   ],
   tressette: [{ key: 'target', label: 'Si gioca a', choices: [[11, '11'], [21, '21'], [31, '31']] }],
   settemezzo: [{ key: 'giri', label: 'Banco a testa', choices: [[2, '2 volte'], [3, '3 volte'], [5, '5 volte']] }],
   dama: [{ key: 'clock', label: 'Tempo a testa', choices: [[0, 'Senza'], [5, '5 min'], [10, '10 min']] }, POTERI],
   forza4: [POTERI],
-  dadi: [],
+  dadi: [POTERI],
   bugie: [],
   rubamazzo: [],
   navale: [POTERI],
-  memory: [{ key: 'pairs', label: 'Coppie', choices: [[8, '8'], [12, '12'], [18, '18']] }],
+  memory: [{ key: 'pairs', label: 'Coppie', choices: [[8, '8'], [12, '12'], [18, '18']] }, POTERI],
 }
 
 /** Riassunto leggibile delle regole scelte, es. «D’assi · a 21». Vuoto se sono quelle base. */

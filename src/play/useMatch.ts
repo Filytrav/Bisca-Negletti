@@ -9,11 +9,11 @@ import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
 import { chiamata, type ChiamataMove } from '../games/chiamata/engine'
 import { navale, type NavaleMove } from '../games/navale/engine'
-import { memory, type MemoryState } from '../games/memory/engine'
+import { memory, type MemoryMove, type MemoryState } from '../games/memory/engine'
 import { intesa } from '../games/intesa/engine'
 import { dadi, type DadiMove } from '../games/dadi/engine'
 import { bugie, type BugieMove } from '../games/bugie/engine'
-import { scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
+import { isPlay, scopa, type ScopaMove, type ScopaState } from '../games/scopa/engine'
 import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { tombola } from '../games/tombola/engine'
 import { blackjack, type BJMove, type BlackjackState } from '../games/blackjack/engine'
@@ -68,7 +68,7 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'scopa') {
     const s = state as ScopaState
     const m = move as ScopaMove
-    if (!m.take.length) return 0
+    if (!isPlay(m) || !m.take.length) return 0
     return m.take.length === s.table.length ? 1500 : 950
   }
   return 0
@@ -86,16 +86,18 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   }
   if (game === 'memory') {
     const s = state as MemoryState
+    const mv = move as MemoryMove
+    if (typeof mv !== 'number') return mv.t === 'peek' ? 1900 : 1000 // poteri: tempo per guardare la carta
     if (s.open === null) return 250
     // seconda carta: si guarda la coppia (se è sbagliata un po' di più)
-    return s.cards[s.open] === s.cards[move as number] ? 900 : 1500
+    return s.cards[s.open] === s.cards[mv] ? 900 : 1500
   }
   if (game === 'navale') {
     const t = (move as NavaleMove).t
     return t === 'place' ? 300 : t === 'radar' || t === 'shield' ? 700 : 1300
   }
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito
-  if (game === 'dadi') return (move as DadiMove).t === 'call' ? 5000 : 900
+  if (game === 'dadi') return (move as DadiMove).t === 'call' ? 5000 : (move as DadiMove).t === 'reroll' ? 1300 : 900
   if (game === 'bugie') return (move as BugieMove).t === 'call' ? 5000 : 1000
   if (game === 'dama') {
     if ('t' in (move as object)) return 600 // poteri (corazza, scambio, doppio passo)
@@ -135,9 +137,11 @@ function postMs(game: GameId, state: unknown, move: unknown) {
     return m.t === 'card' ? 500 : 300
   }
   const s = state as ScopaState
+  const sm = move as ScopaMove
+  if (!isPlay(sm)) return 900 // poteri
   const cardsLeft = s.hands.reduce((t, h) => t + h.length, 0)
   if (s.deck.length === 0 && cardsLeft === 1) return 4200 // riepilogo smazzata
-  return (move as ScopaMove).take.length ? 450 : 250
+  return sm.take.length ? 450 : 250
 }
 
 export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted = false) {

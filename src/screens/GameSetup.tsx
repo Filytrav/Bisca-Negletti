@@ -12,7 +12,7 @@ import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
-import { POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
+import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
@@ -296,7 +296,7 @@ function PowersRules({ game }: { game: GameId }) {
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
       <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Come si carica</p>
-      <p className="mb-3 text-sm text-muted">+1 energia a ogni {game === 'briscola' ? 'presa' : 'tuo turno'} e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
+      <p className="mb-3 text-sm text-muted">+1 energia {powerEvery(game)} e {charge[game]} (massimo 6). I poteri si ricaricano: li usi tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {(list[game] ?? []).map(([t, d]) => (
           <li key={t} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">

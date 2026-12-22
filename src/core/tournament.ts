@@ -18,16 +18,16 @@ export const TOUR_GAMES = GAME_IDS.filter(isTourGame)
 /** opzioni delle singole partite: versioni "da torneo", più corte */
 export const TOUR_OPTS: Record<TourGame, Record<string, unknown>> = {
   briscola: { poteri: 0 },
-  scopa: { target: 11, variant: 'classica' },
+  scopa: { target: 11, variant: 'classica', poteri: 0 },
   tressette: { target: 11 },
   settemezzo: { giri: 2 },
   dama: { poteri: 0 },
   forza4: { poteri: 0 },
-  dadi: {},
+  dadi: { poteri: 0 },
   bugie: {},
   rubamazzo: {},
   navale: { poteri: 0 },
-  memory: { pairs: 8 },
+  memory: { pairs: 8, poteri: 0 },
 }
 
 export interface TourMatch {
@@ -47,7 +47,7 @@ export interface TourResult {
  * Voci della scaletta: ogni gioco, più la versione coi poteri dove esiste ("briscola+p").
  * Così nello stesso torneo ci stanno una Briscola normale e una coi poteri.
  */
-export const POWER_TOUR = ['briscola', 'dama', 'forza4', 'navale'] as const satisfies readonly TourGame[]
+export const POWER_TOUR = ['briscola', 'scopa', 'dama', 'forza4', 'dadi', 'navale', 'memory'] as const satisfies readonly TourGame[]
 export type TourKey = TourGame | `${(typeof POWER_TOUR)[number]}+p`
 export const hasPowers = (g: GameId): g is (typeof POWER_TOUR)[number] => (POWER_TOUR as readonly string[]).includes(g)
 export const TOUR_KEYS: TourKey[] = TOUR_GAMES.flatMap((g): TourKey[] => (hasPowers(g) ? [g, `${g}+p`] : [g]))

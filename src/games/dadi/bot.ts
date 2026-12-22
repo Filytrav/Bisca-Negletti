@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { dadi, matches, totalDice, validRaise, type DadiMove, type DadiState } from './engine'
+import { dadi, DADI_COST, matches, totalDice, validRaise, type DadiMove, type DadiState } from './engine'
 
 /** probabilità di avere almeno k successi su n prove con probabilità p */
 export function atLeast(n: number, k: number, p: number) {
@@ -18,8 +18,10 @@ const P = 1 / 3 // un dado sconosciuto vale V oppure è jolly
 
 /** probabilità che la puntata (q, v) sia vera vista da `me` */
 function chance(s: DadiState, me: number, q: number, v: number, bluffBonus = 0) {
-  const mine = matches(s.dice[me], v)
-  const unknown = totalDice(s) - s.dice[me].length
+  // i dadi visti con l'Occhiata contano come i miei
+  const spied = (s.peeks ?? []).filter((k) => k.by === me).map((k) => s.dice[k.p][k.i])
+  const mine = matches(s.dice[me], v) + matches(spied, v)
+  const unknown = totalDice(s) - s.dice[me].length - spied.length
   const p = atLeast(unknown, q - mine, P)
   if (!bluffBonus) return p
   return (1 - bluffBonus) * p + bluffBonus * atLeast(unknown, q - mine - 1, P)
@@ -52,6 +54,15 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
   const bonus = level === 'difficile' ? (prev && prev.v !== s.bid.v ? 0.45 : 0.25) : 0
   const pTrue = chance(s, me, s.bid.q, s.bid.v, bonus)
   const best = raises.sort((a, b) => b.p - a.p)[0]
+
+  // poteri: quando ogni scelta è rischiosa
+  if (s.powers && !(level === 'facile' && rand() < 0.6)) {
+    const e = s.energy![me]
+    const safe = Math.max(best?.p ?? 0, 1 - pTrue)
+    if (safe < 0.62 && e >= DADI_COST.chute && !s.chute![me]) return { t: 'chute' }
+    if (safe < 0.55 && e >= DADI_COST.reroll && myDice.length >= 3 && !s.chute![me]) return { t: 'reroll' }
+    if (safe < 0.6 && e >= DADI_COST.peek && e < DADI_COST.reroll && total - myDice.length > (s.peeks ?? []).filter((k) => k.by === me).length) return { t: 'peek' }
+  }
 
   if (level === 'facile') {
     if (!best || pTrue < 0.25 + rand() * 0.25) return { t: 'call' }
