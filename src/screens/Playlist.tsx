@@ -30,7 +30,7 @@ function fieldsFor(game: GameId, n: number): OptField[] {
   if (game === 'chiamata') return []
   const f = OPTION_FIELDS[game as TourGame]
   if (game === 'scopa' && lineupFor(game, n, 0).length === 4) return f.map((x) => (x.key === 'variant' ? { ...x, choices: [...x.choices, ['scopone', 'Scopone']] } : x))
-  return f
+  return f.filter((x) => x.key !== 'segnali' || lineupFor(game, n, 0).length === 4)
 }
 const defaults = (g: GameId) => (g === 'chiamata' ? {} : { ...TOUR_OPTS[g as TourGame] })
 

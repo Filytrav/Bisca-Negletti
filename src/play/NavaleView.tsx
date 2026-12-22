@@ -180,11 +180,11 @@ function ShieldBubble({ cells }: { cells: number[] }) {
   )
 }
 
-const powersFor = (s: { oldCosts?: boolean; costsV2?: boolean }): PowerDef<NavalePower>[] => [
+const powersFor = (s: { oldCosts?: boolean; costsV2?: boolean; fired?: [boolean, boolean] }, me: number): PowerDef<NavalePower>[] => [
   { id: 'radar', name: 'Radar', text: 'quante navi in 3×3', icon: <Radar size={18} />, cost: navaleCost(s).radar },
   { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} />, cost: navaleCost(s).shield },
   { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} />, cost: navaleCost(s).bomb },
-  { id: 'torpedo', name: 'Siluro', text: 'riga o colonna', icon: <Waves size={18} />, cost: navaleCost(s).torpedo },
+  { id: 'torpedo', name: 'Siluro', text: s.fired ? (s.fired[me] ? 'già lanciato' : 'uno a partita') : 'riga o colonna', icon: <Waves size={18} />, cost: navaleCost(s).torpedo, off: s.fired?.[me] },
   { id: 'move', name: 'Manovra', text: 'sposti una nave', icon: <Move size={18} />, cost: navaleCost(s).move },
 ]
 
@@ -519,7 +519,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             )}
             {s.powers && (
               <PowerBar
-                powers={powersFor(s).filter((p) => hasPower('navale', s, viewer, p.id)).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
+                powers={powersFor(s, viewer).filter((p) => hasPower('navale', s, viewer, p.id)).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
                 energy={energy}
                 max={MAX_ENERGY}
                 active={power}

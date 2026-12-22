@@ -307,7 +307,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             const power = isPowerKey(g)
             const name = `${GAME_NAMES[game].classic}${power ? ' coi poteri' : ''}`
             // i poteri non sono più un'opzione: hanno la loro voce in scaletta
-            const fields = OPTION_FIELDS[game].filter((f) => f.key !== 'poteri')
+            const fields = OPTION_FIELDS[game].filter((f) => f.key !== 'poteri' && !(f.key === 'segnali' && (power || players !== 4)))
             const info = describeOpts(game, { ...optsOf(g), poteri: 0 })
             return (
             <li key={g} className="py-2.5">

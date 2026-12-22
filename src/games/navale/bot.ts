@@ -48,7 +48,7 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
       if (best) return { t: 'move', ship: best.ship, cells: best.cells }
     }
     // siluro sulla riga più libera quando non c'è niente da inseguire
-    if (can('torpedo') && !open.length) {
+    if (can('torpedo') && !s.fired?.[me] && !open.length) {
       // righe e colonne: si sceglie la linea con più acqua libera
       let best: NavaleMove | null = null
       let bestFree = -1

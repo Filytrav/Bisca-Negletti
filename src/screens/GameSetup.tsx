@@ -46,6 +46,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const [bestOf, setBestOf] = useState(1)
   const [clock, setClock] = useState(0)
   const [diff, setDiff] = useState('tutte')
+  const [segnali, setSegnali] = useState(true)
   const [raddoppio, setRaddoppio] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -71,7 +72,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
             ? mode === 'bot'
               ? { bot: true, manche: 1, raddoppio: false }
               : { diff, raddoppio, ...(mode === 'scritta' ? { scritta: true } : {}) }
-          : { bestOf, ...(game === 'dama' && clock ? { clock } : {}) }
+          : { bestOf, ...(game === 'briscola' && n === 4 ? { segnali: segnali ? 1 : 0 } : {}), ...(game === 'dama' && clock ? { clock } : {}) }
   const opts = powers ? { ...baseOpts, poteri: true } : baseOpts
 
   const start = async () => {
@@ -216,6 +217,11 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
               <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
             </Field>
           )}
+          {game === 'briscola' && n === 4 && (
+            <Field label="Segnali al compagno">
+              <Seg options={[[1, 'Sì'], [0, 'No']]} value={segnali ? 1 : 0} onChange={(v) => setSegnali(v === 1)} />
+            </Field>
+          )}
           {game === 'dama' && (
             <Field label="Tempo a testa">
               <Seg options={[[0, 'Senza'], [5, '5 min'], [10, '10 min']]} value={clock} onChange={(v) => setClock(v as number)} />
@@ -303,7 +309,7 @@ function PowersSetup({ game, local }: { game: GameId; local: boolean }) {
           <PicksCard game={game} guest title="Poteri del giocatore 2" />
         </div>
       )}
-      <p className="mt-3 text-xs text-muted">Come si carica: +1 energia {powerEvery(game)} e {POWER_CHARGE[game]} (massimo 6). I poteri si usano tutte le volte che hai energia. Queste partite non contano per le medaglie del gioco classico.</p>
+      <p className="mt-3 text-xs text-muted">Come si carica: +1 energia {powerEvery(game)} e {POWER_CHARGE[game]} (massimo 6). I poteri si usano tutte le volte che hai energia{game === 'navale' && ', tranne il Siluro (uno a partita)'}. Queste partite non contano per le medaglie del gioco classico.</p>
     </div>
   )
 }

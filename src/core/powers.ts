@@ -9,7 +9,7 @@ export const POWER_INFO: Record<string, { id: string; name: string; cost: number
     { id: 'radar', name: 'Radar', cost: 3, text: 'Ti dice quante caselle di nave ci sono in un quadrato 3×3. Non perdi il turno.' },
     { id: 'shield', name: 'Scudo', cost: 3, text: 'Protegge una tua nave: il prossimo colpo che la prende rimbalza. Non perdi il turno.' },
     { id: 'bomb', name: 'Bomba', cost: 4, text: 'Colpisce 5 caselle a croce.' },
-    { id: 'torpedo', name: 'Siluro', cost: 6, text: 'Lo lanci lungo una riga (parte da sinistra) o lungo una colonna (parte dall’alto): si ferma sulla prima nave che trova.' },
+    { id: 'torpedo', name: 'Siluro', cost: 6, text: 'Uno solo a partita. Lo lanci lungo una riga (parte da sinistra) o lungo una colonna (parte dall’alto): si ferma sulla prima nave che trova.' },
     { id: 'move', name: 'Manovra', cost: 5, text: 'Sposti una tua nave mai colpita dove l’avversario non ha ancora sparato. Non perdi il turno.' },
   ],
   forza4: [

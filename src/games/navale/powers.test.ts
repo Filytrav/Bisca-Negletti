@@ -33,6 +33,18 @@ describe('battaglia navale con i poteri', () => {
     expect(t.shots[0]).toHaveLength(N) // riga tutta d'acqua
   })
 
+  it('un solo siluro a partita; nelle partite di prima resta senza limite', () => {
+    const again = (opts: object) => {
+      let s: NavaleState = navale.create(1, 2, { poteri: 1, ...opts })
+      s = navale.apply(s, navale.legalMoves(s)[0])
+      s = navale.apply(s, navale.legalMoves(s)[0])
+      s = navale.apply({ ...s, energy: [6, 0] }, { t: 'torpedo', row: 1 })
+      return navale.legalMoves({ ...s, turn: 0, energy: [6, 0] }).some((m) => m.t === 'torpedo')
+    }
+    expect(again({})).toBe(false)
+    expect(again({ costi: 3 })).toBe(true)
+  })
+
   it('siluro in verticale: parte dall’alto lungo la colonna e si ferma sulla prima nave', () => {
     const s0: NavaleState = { ...start(), energy: [6, 0] }
     expect(navale.legalMoves(s0)).toContainEqual({ t: 'torpedo', col: 0 })

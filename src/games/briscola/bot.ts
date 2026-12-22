@@ -3,6 +3,7 @@ import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { hasPower } from '../../core/picks'
 import { shuffle } from '../../core/rng'
+import { availableSigns, signsFor } from './signs'
 import { briscolaCost, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaPower, type BriscolaState } from './engine'
 
 const pts = (c: CardId) => POINTS[rankOf(c)]
@@ -27,6 +28,13 @@ export function heuristicMove(s: BriscolaState): CardId {
   const currentWinner = trickWinner(s.table, trump)
   const partnerWinning = s.n === 4 && teamOf(currentWinner, 4) === teamOf(me, 4)
   const lastToPlay = s.table.length === s.n - 1
+
+  // il compagno gioca per ultimo e ha segnalato l'Asso o il Tre di briscola: gli si lascia un carico
+  if (s.signs && !partnerWinning && s.table.length === 1) {
+    const mate = (me + 2) % 4
+    const load = hand.filter((c) => suitOf(c) !== trump && pts(c) >= 10)
+    if (load.length && signsFor(s, me).some((x) => x.by === mate && (x.sign === 'ace' || x.sign === 'three'))) return load[0]
+  }
 
   if (partnerWinning && lastToPlay) {
     // il compagno prende: gli diamo punti senza sprecare briscole
@@ -60,8 +68,14 @@ function unknownCards(s: BriscolaState, me: number): CardId[] {
 
 /** Crea un mondo plausibile: carte ignote ridistribuite a caso tra mani avversarie e mazzo. */
 function determinize(s: BriscolaState, me: number, rand: () => number): BriscolaState {
-  const pool = shuffle(unknownCards(s, me), rand)
-  const hands = s.hands.map((h, p) => (p === me ? h.slice() : pool.splice(0, h.length)))
+  // carte note dai segnali: restano in mano a chi le ha
+  const known = signsFor(s, me).flatMap((x) => (x.card && x.by !== me ? [{ by: x.by, card: x.card }] : []))
+  const pool = shuffle(unknownCards(s, me).filter((c) => !known.some((k) => k.card === c)), rand)
+  const hands = s.hands.map((h, p) => {
+    if (p === me) return h.slice()
+    const sure = known.filter((k) => k.by === p).map((k) => k.card)
+    return [...sure, ...pool.splice(0, h.length - sure.length)]
+  })
   const deck = s.deck.length ? [...pool, s.briscolaCard] : []
   return { ...s, hands, deck }
 }
@@ -119,6 +133,11 @@ function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): Brisc
 export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random): BriscolaMove {
   const pm = powerMove(s, level, rand)
   if (pm) return pm
+  // segnali: il bot avvisa il compagno quando ha una briscola che conta
+  if (s.signs && level !== 'facile') {
+    const strong = availableSigns(s).find((x) => x.sign === 'ace' || x.sign === 'three' || x.sign === 'king')
+    if (strong && rand() < 0.7) return { t: 'sign', sign: strong.sign }
+  }
   const moves = s.hands[s.turn].slice()
   if (level === 'facile') {
     // casuale, ma evita di buttare l'asso di briscola a caso

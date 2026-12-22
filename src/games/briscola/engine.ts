@@ -2,6 +2,7 @@ import { fullDeck, rankOf, suitOf, type CardId, type Rank, type Suit } from '../
 import { teamOf, type Engine, type GameResult } from '../../core/engine'
 import { hasPower, picksOf } from '../../core/picks'
 import { createRng, shuffle } from '../../core/rng'
+import { applySign, availableSigns, type Sign, type SignId } from './signs'
 
 export const POINTS: Record<Rank, number> = { 1: 11, 3: 10, 10: 4, 9: 3, 8: 2, 7: 0, 6: 0, 5: 0, 4: 0, 2: 0 }
 /** forza di presa: più alto = più forte */
@@ -30,6 +31,8 @@ export interface BriscolaState {
   turn: number
   lastTrick: Trick | null
   tricksPlayed: number
+  /** segnali al compagno (solo in 4 e solo se accesi) */
+  signs?: Sign[]
   /** Sala dei poteri */
   powers?: boolean
   energy?: number[]
@@ -56,7 +59,9 @@ export interface BriscolaState {
  * - assicurazione: se perdi la presa in corso, i punti della tua carta restano a te
  */
 export type BriscolaPowerMove = { t: 'peek' } | { t: 'swap'; card: CardId } | { t: 'double' } | { t: 'redraw'; card: CardId } | { t: 'insure' }
-export type BriscolaMove = CardId | BriscolaPowerMove
+/** segnale al compagno: non finisce il turno */
+export type BriscolaSignMove = { t: 'sign'; sign: SignId }
+export type BriscolaMove = CardId | BriscolaPowerMove | BriscolaSignMove
 export type BriscolaPower = BriscolaPowerMove['t']
 export const BRISCOLA_COST: Record<BriscolaPower, number> = { peek: 3, swap: 6, double: 5, redraw: 4, insure: 6 }
 /** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
@@ -108,6 +113,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       turn: ((r) => (opts?.first !== undefined ? Number(opts.first) : r))(Math.floor(rand() * n)),
       lastTrick: null,
       tricksPlayed: 0,
+      ...(opts?.segnali && !opts.poteri && n === 4 ? { signs: [] } : {}),
       ...(opts?.poteri ? { powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null, ...picksOf('briscola', opts, n) } : {}),
     }
   },
@@ -118,6 +124,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
   legalMoves(s) {
     if (briscola.isOver(s)) return []
     const moves: BriscolaMove[] = s.hands[s.turn].slice()
+    for (const { sign } of availableSigns(s)) moves.push({ t: 'sign', sign })
     if (!s.powers) return moves
     const e = s.energy![s.turn]
     const opp = (s.turn + 1) % s.n
@@ -131,7 +138,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
   },
 
   apply(s, mv) {
-    if (typeof mv !== 'string') return applyPower(s, mv)
+    if (typeof mv !== 'string') return mv.t === 'sign' ? applySign(s, mv.sign) : applyPower(s, mv)
     const card = mv
     const hand = s.hands[s.turn]
     if (!hand.includes(card)) throw new Error(`Mossa illegale: ${card}`)

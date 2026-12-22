@@ -1,3 +1,4 @@
+import { SIGN_INFO } from '../games/briscola/signs'
 import clsx from 'clsx'
 import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -164,6 +165,18 @@ function BriscolaRules() {
           <p className="mb-3 text-sm text-muted">Dalla più forte alla più debole:</p>
           <CardRow cards={['B1', 'B3', 'B10', 'B9', 'B8', 'B7', 'B6', 'B5', 'B4', 'B2']} labels={['11', '10', '4', '3', '2', '0', '0', '0', '0', '0']} />
           <p className="mt-4 text-sm">In tutto il mazzo vale <b className="text-neon-gold">120 punti</b>: vince chi ne fa più di 60. Con 60 a 60 è pareggio.</p>
+        </Panel>
+      </Section>
+      <Section title="In 4: i segnali al compagno">
+        <Panel>
+          <p className="mb-3 text-sm text-muted">Nel tuo turno, prima di giocare la carta, puoi fare un segnale al compagno: uno per presa e sempre sincero. Una volta su quattro gli avversari se ne accorgono e lo leggono anche loro. I segnali si possono spegnere prima della partita e non ci sono nella versione coi poteri.</p>
+          <List
+            items={Object.values(SIGN_INFO).map((x) => (
+              <>
+                {x.face} <b className="text-neon-gold">{x.name}</b> ({x.gesture}): {x.text}.
+              </>
+            ))}
+          />
         </Panel>
       </Section>
       <Section title="Consigli da bar">

@@ -7,6 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { hasPower } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
+import { availableSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
@@ -54,10 +55,33 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastPower?.n])
 
+  // segnali al compagno: si vedono i propri, quelli del compagno e quelli beccati agli avversari
+  const signs = signsFor(s, viewer)
+  const signsOf = (p: number) => signs.filter((x) => x.by === p).map((x) => `${SIGN_INFO[x.sign].face} ${SIGN_INFO[x.sign].name}`).join(' · ')
+  const lastSign = s.signs?.at(-1)
+  const lastSignKey = lastSign ? `${lastSign.by}-${lastSign.at}` : ''
+  const [signNote, setSignNote] = useState<string | null>(null)
+  useEffect(() => {
+    if (!lastSign || cfg.mode === 'local' || !signs.includes(lastSign)) return
+    const { face, name, gesture } = SIGN_INFO[lastSign.sign]
+    const who = cfg.seats[lastSign.by].name
+    sfx('reveal')
+    setSignNote(
+      lastSign.by === viewer
+        ? `${face} Segnale fatto: ${name}${lastSign.caught ? '. Ti hanno beccato!' : ''}`
+        : teamOf(lastSign.by, n) === myTeam
+          ? `${face} ${who}, ${gesture}: ${SIGN_INFO[lastSign.sign].text}${lastSign.caught ? ' (l’hanno visto tutti)' : ''}`
+          : `${face} Beccato! ${who} ha segnalato: ${name}`,
+    )
+    const t = setTimeout(() => setSignNote(null), 2600)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [lastSignKey])
+
   // effetti sonori
   const histLen = m.history.length
   useEffect(() => {
-    if (histLen) sfx('card')
+    if (histLen && typeof m.history[histLen - 1].move === 'string') sfx('card')
   }, [histLen])
   const trickKey = s.tricksPlayed
   const freshTrick = useFlash(trickKey)
@@ -155,7 +179,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           viewer={viewer}
           seat={(p, place) => (
             <>
-              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`}${s.insured?.includes(p) ? ' · assicurata' : ''}`} offline={offline?.includes(p)} />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`}${s.insured?.includes(p) ? ' · assicurata' : ''}${signsOf(p) ? ` · ${signsOf(p)}` : ''}`} offline={offline?.includes(p)} />
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                 {hand(p).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -230,6 +254,24 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               enemyEnergy={cfg.mode === 'local' ? undefined : (s.energy?.[(viewer + 1) % n] ?? 0)}
               className="max-w-[520px]"
             />
+          </div>
+        )}
+        {s.signs && (
+          <div className="relative z-10 flex h-12 items-center justify-center gap-1.5 px-3" aria-live="polite">
+            {signNote ? (
+              <p className="rounded-full border border-neon-gold/60 bg-night-950/90 px-3 py-1.5 text-center text-xs font-semibold text-neon-gold">{signNote}</p>
+            ) : canPlay && availableSigns(s).length ? (
+              <>
+                <span className="text-xs text-muted">Segnala:</span>
+                {availableSigns(s).map(({ sign }) => (
+                  <button key={sign} onClick={() => m.submit({ t: 'sign', sign })} aria-label={`Segnala al compagno: ${SIGN_INFO[sign].text}`} className="flex min-h-10 items-center gap-1 rounded-xl border border-neon-blue/50 bg-night-900/80 px-3 text-sm font-semibold text-neon-cyan">
+                    <span aria-hidden>{SIGN_INFO[sign].face}</span> {SIGN_INFO[sign].name}
+                  </button>
+                ))}
+              </>
+            ) : signsOf(viewer) ? (
+              <span className="text-xs text-muted">Hai segnalato: {signsOf(viewer)}</span>
+            ) : null}
           </div>
         )}
         {/* la mia mano */}
