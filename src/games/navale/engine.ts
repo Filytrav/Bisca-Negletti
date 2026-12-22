@@ -31,11 +31,13 @@ export type NavaleMove =
 
 export type NavalePower = 'radar' | 'shield' | 'bomb' | 'torpedo' | 'move'
 /** costo in energia */
-export const POWER_COST: Record<NavalePower, number> = { radar: 3, shield: 3, bomb: 4, torpedo: 4, move: 5 }
+export const POWER_COST: Record<NavalePower, number> = { radar: 3, shield: 3, bomb: 4, torpedo: 6, move: 5 }
 /** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
 export const POWER_COST_V1: Record<NavalePower, number> = { radar: 2, shield: 2, bomb: 3, torpedo: 4, move: 5 }
+/** costi dalla v73 alla v98 */
+export const POWER_COST_V2: typeof POWER_COST = { ...POWER_COST, torpedo: 4 }
 /** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
-export const navaleCost = (s: { oldCosts?: boolean }) => (s.oldCosts ? POWER_COST_V1 : POWER_COST)
+export const navaleCost = (s: { oldCosts?: boolean; costsV2?: boolean }) => (s.oldCosts ? POWER_COST_V1 : s.costsV2 ? POWER_COST_V2 : POWER_COST)
 export const MAX_ENERGY = 6
 
 export interface Shot {
@@ -54,6 +56,8 @@ export interface Scan {
 export interface NavaleState {
   /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
   oldCosts?: boolean
+  /** partita coi costi dalla v73 alla v98 */
+  costsV2?: boolean
   phase: 'place' | 'battle'
   ships: (number[][] | null)[]
   /** colpi sparati da ciascun giocatore sulla griglia dell'altro */
@@ -189,7 +193,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: NavaleState = { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
     if (!opts?.poteri) return base
-    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0], ...picksOf('navale', opts, 2) }
+    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : opts?.costi === 2 ? { costsV2: true } : {}), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0], ...picksOf('navale', opts, 2) }
   },
   current: (s) => s.turn,
   numPlayers: () => 2,

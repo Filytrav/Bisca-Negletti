@@ -9,7 +9,7 @@ export interface SavedGame {
   /** serie al meglio di N: vittorie e partita corrente */
   series?: { wins: number[]; game: number }
   t: number
-  /** regole dei poteri (2 = costi nuovi, dalla v73); assente = partita salvata coi costi vecchi */
+  /** regole dei poteri (vedi RULES); assente = partita salvata coi costi di prima della v73 */
   rules?: number
 }
 

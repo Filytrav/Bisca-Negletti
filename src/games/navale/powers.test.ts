@@ -24,17 +24,17 @@ describe('battaglia navale con i poteri', () => {
   })
 
   it('siluro: attraversa l’acqua e si ferma sulla prima nave', () => {
-    let s: NavaleState = { ...start(), energy: [4, 0] }
+    let s: NavaleState = { ...start(), energy: [6, 0] }
     s = navale.apply(s, { t: 'torpedo', row: 4 })
     expect(s.shots[0].map((x) => x.cell)).toEqual([40])
     expect(s.shots[0][0].hit).toBe(true)
-    let t: NavaleState = { ...start(), energy: [4, 0] }
+    let t: NavaleState = { ...start(), energy: [6, 0] }
     t = navale.apply(t, { t: 'torpedo', row: 1 })
     expect(t.shots[0]).toHaveLength(N) // riga tutta d'acqua
   })
 
   it('siluro in verticale: parte dall’alto lungo la colonna e si ferma sulla prima nave', () => {
-    const s0: NavaleState = { ...start(), energy: [4, 0] }
+    const s0: NavaleState = { ...start(), energy: [6, 0] }
     expect(navale.legalMoves(s0)).toContainEqual({ t: 'torpedo', col: 0 })
     const s = navale.apply(s0, { t: 'torpedo', col: 0 })
     const cells = s.shots[0].map((x) => x.cell)

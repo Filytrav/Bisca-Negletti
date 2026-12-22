@@ -24,7 +24,7 @@ describe('Dama con i poteri', () => {
   })
 
   it('doppio passo: dopo la mossa si gioca ancora', () => {
-    let s = state(board([[5, 1, 1], [5, 3, 1], [0, 0, -1]]), [5, 0])
+    let s = state(board([[5, 1, 1], [5, 3, 1], [0, 0, -1]]), [6, 0])
     s = dama.apply(s, { t: 'double' })
     s = dama.apply(s, { path: [sqOf(5, 1), sqOf(4, 0)], captures: [] })
     expect(s.turn).toBe(0)

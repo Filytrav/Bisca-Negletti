@@ -48,7 +48,7 @@ export interface Room {
   tour?: RoomTour
   /** serata: più giochi di fila nella stessa stanza, senza premi */
   playlist?: RoomPlaylist
-  /** regole dei poteri della partita in corso (2 = costi nuovi); assente = partita iniziata prima della v73 */
+  /** regole dei poteri della partita in corso (vedi RULES); assente = partita iniziata prima della v73 */
   rules?: number
   /** poteri di ogni posto nella partita in corso, fissati quando parte */
   picks?: string[][] | null

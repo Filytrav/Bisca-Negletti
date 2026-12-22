@@ -180,7 +180,7 @@ function ShieldBubble({ cells }: { cells: number[] }) {
   )
 }
 
-const powersFor = (s: { oldCosts?: boolean }): PowerDef<NavalePower>[] => [
+const powersFor = (s: { oldCosts?: boolean; costsV2?: boolean }): PowerDef<NavalePower>[] => [
   { id: 'radar', name: 'Radar', text: 'quante navi in 3×3', icon: <Radar size={18} />, cost: navaleCost(s).radar },
   { id: 'shield', name: 'Scudo', text: 'para un colpo', icon: <Shield size={18} />, cost: navaleCost(s).shield },
   { id: 'bomb', name: 'Bomba', text: '5 caselle a croce', icon: <Bomb size={18} />, cost: navaleCost(s).bomb },
