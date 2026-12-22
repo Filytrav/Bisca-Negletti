@@ -46,7 +46,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const [bestOf, setBestOf] = useState(1)
   const [clock, setClock] = useState(0)
   const [diff, setDiff] = useState('tutte')
-  const [segnali, setSegnali] = useState(true)
+  const [segnali, setSegnali] = useState(false)
   const [raddoppio, setRaddoppio] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -219,7 +219,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           )}
           {game === 'briscola' && n === 4 && (
             <Field label="Segnali al compagno">
-              <Seg options={[[1, 'Sì'], [0, 'No']]} value={segnali ? 1 : 0} onChange={(v) => setSegnali(v === 1)} />
+              <Seg options={[[0, 'No'], [1, 'Sì']]} value={segnali ? 1 : 0} onChange={(v) => setSegnali(v === 1)} />
             </Field>
           )}
           {game === 'dama' && (

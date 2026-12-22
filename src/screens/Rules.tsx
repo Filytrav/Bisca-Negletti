@@ -169,7 +169,7 @@ function BriscolaRules() {
       </Section>
       <Section title="In 4: i segnali al compagno">
         <Panel>
-          <p className="mb-3 text-sm text-muted">Nel tuo turno, prima di giocare la carta, puoi fare un segnale al compagno: uno per presa e sempre sincero. Una volta su quattro gli avversari se ne accorgono e lo leggono anche loro. I segnali si possono spegnere prima della partita e non ci sono nella versione coi poteri.</p>
+          <p className="mb-3 text-sm text-muted">Nel tuo turno, prima di giocare la carta, puoi fare un segnale al compagno: uno per presa e sempre sincero. Una volta su quattro gli avversari se ne accorgono e lo leggono anche loro. I segnali sono spenti: si accendono prima della partita. Nella versione coi poteri non ci sono.</p>
           <List
             items={Object.values(SIGN_INFO).map((x) => (
               <>

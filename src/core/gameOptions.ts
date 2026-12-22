@@ -15,7 +15,7 @@ export interface OptField {
 const POTERI: OptField = { key: 'poteri', label: 'Poteri', choices: [[0, 'No'], [1, '⚡ Sì']] }
 
 export const OPTION_FIELDS: Record<TourGame, OptField[]> = {
-  briscola: [{ key: 'segnali', label: 'Segnali (in 4)', choices: [[1, 'Sì'], [0, 'No']] }, POTERI],
+  briscola: [{ key: 'segnali', label: 'Segnali (in 4)', choices: [[0, 'No'], [1, 'Sì']] }, POTERI],
   scopa: [
     { key: 'variant', label: 'Variante', choices: [['classica', 'Classica'], ['assi', 'D’assi']] },
     { key: 'target', label: 'Si gioca a', choices: [[11, '11'], [21, '21']] },
@@ -43,7 +43,7 @@ export function describeOpts(game: TourGame, opts: Record<string, unknown> = {})
       if (f.key === 'clock') return v ? `${c[1]} a testa` : null
       if (f.key === 'giri') return `banco ${c[1]}`
       if (f.key === 'pairs') return `${c[1]} coppie`
-      if (f.key === 'segnali') return v || opts.poteri ? null : 'senza segnali'
+      if (f.key === 'segnali') return v && !opts.poteri ? 'coi segnali' : null
       if (f.key === 'poteri') return v ? '⚡ poteri' : null
       return c[1]
     })
