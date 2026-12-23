@@ -1,3 +1,4 @@
+import { mergeDetail, type FaceOffDetail } from './faceoff'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { GAME_NAMES } from './brand'
@@ -197,7 +198,7 @@ export interface StatsSnapshot {
   showcase?: { ids: string[]; at: number }
 }
 
-export interface H2H {
+export interface H2H extends FaceOffDetail {
   name: string
   g: Partial<Record<GameId, [number, number, number]>>
 }
@@ -248,7 +249,7 @@ interface StatsState extends StatsSnapshot {
   /** segna sfide dell'evento a tema; restituisce solo quelle nuove */
   markThemed: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
-  recordH2H: (opponents: { uid: string; name: string }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
+  recordH2H: (opponents: { uid: string; name: string; detail?: FaceOffDetail }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
   /** sceglie i trofei della vetrina */
   setShowcase: (ids: string[]) => void
 }
@@ -416,8 +417,8 @@ function mergeH2H(list: Record<string, H2H>[]) {
   const out: Record<string, H2H> = {}
   for (const h of list)
     for (const [uid, v] of Object.entries(h)) {
-      const o = (out[uid] ??= { name: v.name, g: {} })
-      o.name = v.name || o.name
+      const { name, g: old } = out[uid] ?? { name: v.name, g: {} }
+      const o: H2H = (out[uid] = { ...mergeDetail(out[uid] ?? {}, v), name: v.name || name, g: old })
       for (const [g, t] of Object.entries(v.g ?? {}) as [GameId, [number, number, number]][]) {
         const cur = o.g[g] ?? [0, 0, 0]
         o.g[g] = [cur[0] + (t[0] ?? 0), cur[1] + (t[1] ?? 0), cur[2] + (t[2] ?? 0)]
@@ -458,7 +459,7 @@ export const useStats = create<StatsState>()(
           const cur = h2h[o.uid] ?? { name: o.name, g: {} }
           const t = (cur.g[game] ?? [0, 0, 0]).slice() as [number, number, number]
           t[k]++
-          h2h[o.uid] = { name: o.name, g: { ...cur.g, [game]: t } }
+          h2h[o.uid] = { ...mergeDetail(cur, o.detail ?? {}), name: o.name, g: { ...cur.g, [game]: t } }
         }
         set({ h2h })
       },

@@ -1,3 +1,4 @@
+import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
@@ -491,6 +492,16 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     }
   }
 
+  const duelDetail = (result: GameResult, me: number, opp: number) => {
+    if (room.game === 'intesa' || me < 0) return undefined
+    try {
+      return detailOf({ engine: ENGINES[room.game], game: room.game, seed: room.seed, seats: lineup.length, opts: cfg.opts, moves: live.current.room.moves.map((m) => JSON.parse(m.m)), result }, me, opp)
+    } catch (e) {
+      console.error(e) // il conto di vinte e perse si salva lo stesso
+      return undefined
+    }
+  }
+
   const onOver = (result: GameResult, viewerTeam: number) => {
     if (recordedSeed.current === room.seed) return
     recordedSeed.current = room.seed
@@ -511,10 +522,11 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
     const opponents = lineup
       .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))
       .filter(({ s, i }) => s?.kind === 'human' && s.uid && s.uid !== uid && teamOfIn(room.game, i, n) !== viewerTeam)
-      .map(({ s }) => ({ uid: s!.uid!, name: s!.name }))
+      .map(({ s, i }) => ({ uid: s!.uid!, name: s!.name, seat: i }))
     if (!opponents.length) return // contro soli bot non si muove l'ELO
-    // testa a testa con ogni avversario vero
-    useStats.getState().recordH2H(opponents, room.game, result.winners.length === 0 ? 'draw' : result.winners.includes(viewerTeam) ? 'win' : 'lose')
+    // testa a testa con ogni avversario vero, coi colpi rifatti dalle mosse
+    const mySeat = lineup.findIndex((ri) => ri >= 0 && room.seats[ri]?.uid === uid)
+    useStats.getState().recordH2H(opponents.map((o) => ({ ...o, detail: duelDetail(result, mySeat, o.seat) })), room.game, result.winners.length === 0 ? 'draw' : result.winners.includes(viewerTeam) ? 'win' : 'lose')
     if (room.opts?.poteri) return // Sala dei poteri: niente ELO
     const score = result.winners.length === 0 ? 0.5 : result.winners.includes(viewerTeam) ? 1 : 0
     recordOnlineResult(room.game, opponents, score).then(setElo).catch(console.error)
