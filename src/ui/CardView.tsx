@@ -20,8 +20,8 @@ interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   dim?: boolean
   /** la carta arriva coperta e si gira (es. carta appena pescata in mano) */
   flipIn?: boolean
-  /** carta appena calata sul tavolo: un'onda di luce quando tocca il panno */
-  slam?: boolean
+  /** carta appena calata sul tavolo: un'onda di luce quando tocca il panno (un numero = dopo quanti secondi) */
+  slam?: boolean | number
   /** si inclina sotto il dito anche se il tocco lo gestisce chi la contiene */
   alive?: boolean
 }
@@ -90,7 +90,7 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
           style={{ boxShadow: '0 0 18px #ffd166' }}
           initial={{ scale: 1, opacity: 0 }}
           animate={{ scale: [1, 1.35, 1.6], opacity: [0, 0.9, 0] }}
-          transition={{ duration: 0.6, delay: 0.28, ease: 'easeOut' }}
+          transition={{ duration: 0.6, delay: typeof slam === 'number' ? slam : 0.28, ease: 'easeOut' }}
         />
       )}
     </motion.div>

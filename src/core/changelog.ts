@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 115,
+    date: '23/12/2026',
+    items: [
+      'Punti in volo: a ogni presa le scintille partono dal tavolo e arrivano al mazzetto, con una nota che sale (al posto dei coriandoli)',
+      'Colpi col peso: più la presa è ricca, più la carta che la chiude cade pesante. A Briscola, Tressette, Briscola chiamata e Scopa',
+      'Mano viva: le carte in mano ondeggiano e si scostano per fare posto al dito',
+      'Briscola chiamata: anche la quinta carta si ferma sul tavolo prima della presa',
+    ],
+  },
+  {
     v: 114,
     date: '23/12/2026',
     items: ['Tasto Segnala: accendilo nelle Impostazioni e sul bordo dello schermo compare una bandierina. Se qualcosa non va, un tocco salva la partita com’era in quel momento'],

@@ -3,15 +3,18 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { Crown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { cardName, RANK_NAMES, SUIT_NAMES, type CardId, type Rank, type Suit, sortHand } from '../core/cards'
-import { burst, sfx, vibrate } from '../core/fx'
+import { sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { FlyPoints } from './FlyPoints'
+import { LiveCard, useLiveHand } from './LiveHand'
+import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
-import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
+import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useFlash, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
@@ -34,6 +37,15 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const deal = useDealIntro(cfg.seed, m.hold)
   const myTurn = m.canAct && m.current === viewer && !handoff.needCover && !deal.intro && !deal.dealing
+  // la quinta carta si ferma sul tavolo prima della presa, e cade col peso dei punti
+  const pendingCard = m.pending?.move.t === 'play' ? m.pending.move.card : null
+  const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
+  const heavy = pendingCard ? cardPoints(table.map((x) => x.card)) : 0
+  useHeavyLanding(pendingCard, heavy)
+  const hand = (p: number) => (pendingCard ? s.hands[p].filter((c) => c !== pendingCard) : s.hands[p])
+  const live = useLiveHand(s.hands[viewer].length)
+  const flying = useFlash(s.tricks, 2100)
+  const gain = (p: number) => flying && !m.pending && s.lastTrick?.winner === p && s.lastTrick.points > 0 && <FlyPoints key={s.tricks} points={s.lastTrick.points} tone={p === viewer ? 'blue' : 'pink'} />
   const legal = useMemo(() => (myTurn ? chiamata.legalMoves(s) : []), [myTurn, s])
 
   // fumetti dell'asta e rivelazione del compagno
@@ -62,11 +74,8 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     if (!s.lastTrick) return
     sfx('take')
-    if (s.lastTrick.points >= 20) {
-      cheer(cfg.seats[s.lastTrick.winner])
-      if (s.lastTrick.winner === viewer) burst(0.5, 0.5, 30)
-    }
-  }, [s.lastTrick, cfg.seats, viewer])
+    if (s.lastTrick.points >= 20) cheer(cfg.seats[s.lastTrick.winner])
+  }, [s.lastTrick, cfg.seats])
 
   const names = cfg.seats.map((x, i) => (isMe(i, viewer) && cfg.mode !== 'local' ? 'Tu' : x.name))
   const endInfo = useMemo(() => {
@@ -132,7 +141,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <>
                 <div className="relative max-w-[6rem] [&_p]:max-w-[5.6rem] [&_p]:truncate">
-                  <PlayerTag narrow seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? carte(s.hands[p].length)} />
+                  <PlayerTag narrow seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? carte(hand(p).length)} />
                   {p === s.caller && <Crown size={16} className="absolute -top-2 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />}
                   <AnimatePresence>
                     {bid && (
@@ -144,7 +153,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                 </div>
                 <div className="flex items-start gap-1.5">
                   <MiniFan cardW={Math.round(small * 0.8)} maxW={small * 1.7}>
-                    {s.hands[p].map((c) => (
+                    {hand(p).map((c) => (
                       <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.8)} transition={spring} />
                     ))}
                   </MiniFan>
@@ -153,6 +162,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                     {s.taken[p].slice(-5).map((c, i) => (
                       <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.6)} transition={spring} className="absolute inset-0" style={{ rotate: i * 4 - 8 }} />
                     ))}
+                    {gain(p)}
                   </div>
                 </div>
               </>
@@ -161,11 +171,11 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           center={(box) => {
             const cw = trickWidth(box, W * 1.25, 5)
             return (
-              <div className="absolute left-1/2 top-1/2">
-                {s.table.map(({ player, card }, i) => {
+              <div data-trick-center className="absolute left-1/2 top-1/2">
+                {table.map(({ player, card }, i) => {
                   const off = trickOffset(placeOf(player, viewer, 5), 5)
                   return (
-                    <CardView key={card} layoutId={card} card={card} width={cw} transition={spring} slam className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
+                    <CardView key={card} data-trick={card} layoutId={card} card={card} width={cw} transition={spring} slam={card === pendingCard && weightOf(heavy) > 0 ? (LAND_MS / 1000) * f : true} className="absolute" style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 5, zIndex: i }} highlight={card === s.called ? 'gold' : null} />
                   )
                 })}
               </div>
@@ -177,6 +187,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
               {s.taken[viewer].slice(-5).map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.7)} transition={spring} className="absolute inset-0" style={{ rotate: i * 4 - 8 }} />
               ))}
+              {gain(viewer)}
             </div>
           }
           br={
@@ -237,14 +248,15 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
 
         {/* la mia mano */}
         <div className="flex flex-col items-center px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 10 }}>
+          <div className="flex justify-center" style={{ height: W * 1.6 + 10 }} {...live.hand}>
             {handoff.needCover || cfg.spectator
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} style={{ marginLeft: -W * 0.42 }} />)
-              : sortHand(s.hands[viewer]).map((c, i, arr) => {
+              : sortHand(hand(viewer)).map((c, i, arr) => {
                   const mid = (arr.length - 1) / 2
                   const can = myTurn && s.phase === 'play'
                   return (
                     <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? -Math.max(W * 0.42, (arr.length * W - Math.min(window.innerWidth - 24, 900)) / (arr.length - 1)) : 0 }}>
+                      <LiveCard live={live} i={i} w={W}>
                       <CardView
                         layoutId={c}
                         card={c}
@@ -257,6 +269,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                         flipIn
                         onClick={() => can && m.submit({ t: 'play', card: c })}
                       />
+                      </LiveCard>
                     </DealIn>
                   )
                 })}

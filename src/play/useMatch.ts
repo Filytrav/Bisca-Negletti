@@ -74,6 +74,8 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
     const s = state as BriscolaState
     return s.table.length === s.n - 1 ? (decisiveTrick(s) ? 2300 : 1150) : 0
   }
+  // l'ultima carta della presa si vede sul tavolo prima di volare via
+  if (game === 'chiamata') return (move as ChiamataMove).t === 'play' && (state as { table: unknown[] }).table.length === 4 ? 1150 : 0
   if (game === 'scopa') {
     const s = state as ScopaState
     const m = move as ScopaMove

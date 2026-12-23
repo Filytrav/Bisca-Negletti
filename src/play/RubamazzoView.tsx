@@ -2,12 +2,14 @@ import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rankOf, type CardId, sortHand } from '../core/cards'
-import { burst, sfx, vibrate } from '../core/fx'
+import { sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { optionsFor, type RubaMove, type RubaState, type Take } from '../games/rubamazzo/engine'
 import { CardView } from '../ui/CardView'
-import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
+import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useFlash, useHandoff, isMe } from './common'
+import { FlyPoints } from './FlyPoints'
 import type { GameViewProps } from './GameView'
+import { LiveCard, useLiveHand } from './LiveHand'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, SeatGrid } from './Seats'
 import { useFacts, useMatch } from './useMatch'
@@ -15,7 +17,7 @@ import { useFacts, useMatch } from './useMatch'
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
 
 /** mazzetto: si vedono le ultime carte, quella in cima scoperta */
-function Pile({ cards, width, glow }: { cards: CardId[]; width: number; glow?: 'blue' | 'pink' | 'gold' | null }) {
+function Pile({ cards, width, glow, children }: { cards: CardId[]; width: number; glow?: 'blue' | 'pink' | 'gold' | null; children?: React.ReactNode }) {
   const last = cards.slice(-4)
   return (
     <div className="relative" style={{ width, height: width * 1.6 }}>
@@ -24,6 +26,7 @@ function Pile({ cards, width, glow }: { cards: CardId[]; width: number; glow?: '
         <CardView key={c} layoutId={c} card={c} width={width} transition={spring} faceUp={i === last.length - 1} className="absolute left-0 top-0" style={{ x: i * 1.5, y: -i * 1.5, rotate: (i - last.length + 1) * 3 }} highlight={i === last.length - 1 ? glow : null} />
       ))}
       {cards.length > 0 && <span className="absolute -right-2 -top-2 z-10 rounded-full bg-neon-pink px-1.5 font-tech text-[10px] text-white">{cards.length}</span>}
+      {children}
     </div>
   )
 }
@@ -41,6 +44,15 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const deal = useDealIntro(`${cfg.seed}-${s.deck.length}`, m.hold)
   const canPlay = m.canAct && m.current === viewer && !handoff.needCover && !deal.intro
+  const live = useLiveHand(s.hands[viewer].length)
+  // una scintilla per carta guadagnata, fino al mazzetto
+  const moves = m.history.length
+  const flying = useFlash(moves, 2100)
+  const gain = (p: number) => {
+    const L = s.last
+    const won = !L || L.player !== p || L.take.kind === 'none' ? 0 : L.stolen + L.got.length + 1
+    return flying && won > 0 && <FlyPoints key={moves} points={won} sparks={won} tone={p === viewer ? 'blue' : 'pink'} />
+  }
   const [choose, setChoose] = useState<{ card: CardId; options: Take[] } | null>(null)
   useEffect(() => setChoose(null), [s.last])
 
@@ -55,7 +67,6 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       vibrate([40, 30, 70])
       cheer(cfg.seats[L.player])
       cheer(cfg.seats[L.take.from], 'bad')
-      if (L.player === viewer) burst(0.5, 0.6, 40)
     } else if (L.take.kind === 'table' && L.got.length >= 2) setStamp('DOPPIA!')
     const t = setTimeout(() => setStamp(null), 1300 * f)
     return () => clearTimeout(t)
@@ -111,14 +122,14 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
                     <CardView key={c} layoutId={c} card={c} faceUp={false} width={Math.round(small * 0.8)} transition={spring} />
                   ))}
                 </MiniFan>
-                <Pile cards={s.piles[p]} width={small} glow={glowOf(p)} />
+                <Pile cards={s.piles[p]} width={small} glow={glowOf(p)}>{gain(p)}</Pile>
               </div>
             </>
           )}
           center={(box) => {
             const cw = fitWidth(box, Math.max(s.table.length, 4), W * 1.15)
             return (
-              <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
+              <div data-trick-center className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
                 {s.table.map((c) => (
                   <DealIn key={c} dealing={false} i={0} from="center">
                     <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={choose && rankOf(c) === rankOf(choose.card) ? 'gold' : null} />
@@ -130,7 +141,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
           }}
           bl={
             <div className="flex flex-col items-center">
-              <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)} />
+              <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)}>{gain(viewer)}</Pile>
               <span className="mt-0.5 rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75">{cfg.spectator ? '' : 'tuo'}</span>
             </div>
           }
@@ -164,7 +175,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
 
         {/* la mia mano */}
         <div className="flex flex-col items-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }} {...live.hand}>
             {handoff.needCover || cfg.spectator
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} className="mx-[-4px]" />)
               : sortHand(s.hands[viewer]).map((c, i, arr) => {
@@ -173,6 +184,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
                   const takes = opts.some((o) => o.kind !== 'none')
                   return (
                     <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" className="mx-[-4px]">
+                      <LiveCard live={live} i={i} w={W}>
                       <CardView
                         layoutId={c}
                         card={c}
@@ -185,6 +197,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
                         flipIn
                         onClick={() => play(c)}
                       />
+                      </LiveCard>
                     </DealIn>
                   )
                 })}

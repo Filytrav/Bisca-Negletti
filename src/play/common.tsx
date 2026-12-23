@@ -1058,22 +1058,3 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
     document.body,
   )
 }
-
-/** "+N" che sale dal mazzetto delle prese, contando i punti appena presi. */
-export function TrickGain({ k, points, tone }: { k: unknown; points: number; tone: 'blue' | 'pink' }) {
-  return (
-    <AnimatePresence>
-      {points > 0 && (
-        <motion.span
-          key={String(k)}
-          className={clsx('pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap font-display text-lg font-bold', tone === 'blue' ? 'text-neon-blue glow-blue' : 'text-neon-pink glow-pink')}
-          initial={{ y: 0, opacity: 0, scale: 0.6 }}
-          animate={{ y: -34, opacity: [0, 1, 1, 0], scale: 1 }}
-          transition={{ duration: 1.6 * speedFactor(), delay: 0.35, times: [0, 0.15, 0.75, 1] }}
-        >
-          +<CountUp to={points} duration={0.6} delay={0.4} />
-        </motion.span>
-      )}
-    </AnimatePresence>
-  )
-}

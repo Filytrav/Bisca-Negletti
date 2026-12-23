@@ -5,13 +5,16 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { rankOf, suitOf, SUITS, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
-import { burst, countNote, sfx, vibrate } from '../core/fx'
+import { countNote, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
 import { isPlay, lockedFor, playMoves, PRIMIERA, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
 import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
+import { FlyPoints } from './FlyPoints'
+import { LiveCard, useLiveHand } from './LiveHand'
+import { useHeavyLanding } from './weight'
 import { RoundOverlay, carte, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -43,6 +46,10 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => setSelected(null), [m.current, s.round])
 
   const pend = m.pending && isPlay(m.pending.move) ? m.pending.move : undefined
+  // prese col peso: più carte porti via più pesa, il settebello di più, la scopa il massimo
+  const heavy = !pend?.take.length ? 0 : pend.take.length === s.table.length ? 22 : pend.card === 'D7' || pend.take.includes('D7') ? 16 : pend.take.length * 3
+  useHeavyLanding(heavy ? pend?.card : null, heavy)
+  const live = useLiveHand(s.hands[viewer].length)
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pend?.card))
   const legal = useMemo(() => (canPlay ? playMoves(s) : []), [canPlay, s])
   const options = selected ? legal.filter((x) => x.card === selected) : []
@@ -83,6 +90,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   // solo le carte giocate: un potere non ripete gli effetti dell'ultima carta
   const hist = m.history.filter((h) => isPlay(h.move)).length
   const freshTake = useFlash(s.taken[0].length + s.taken[1].length)
+  const flying = useFlash(s.taken[0].length + s.taken[1].length, 2100)
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
     if (!hist || !s.lastMove) return
@@ -92,12 +100,10 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       vibrate([40, 30, 80])
       setStamp(lm.gold ? 'SCOPA D’ORO!' : 'SCOPA!')
       cheer(cfg.seats[lm.player])
-      burst(0.5, teamOf(lm.player, n) === myTeam ? 0.65 : 0.35, 90)
     } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
       clutch('SETTEBELLO', 'gold')
       sfx('take')
       cheer(cfg.seats[lm.player])
-      burst(0.5, 0.5, 40)
     } else sfx(lm.take.length ? 'take' : 'card')
     const t = setTimeout(() => setStamp(null), 1300)
     return () => clearTimeout(t)
@@ -188,6 +194,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         {cards.map((c, i) => (
           <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + i * 2 }} highlight={freshTake ? (mine ? 'blue' : 'pink') : null} />
         ))}
+        {/* una scintilla per carta presa */}
+        {flying && cards.length > 0 && <FlyPoints key={count} points={cards.length} sparks={cards.length} tone={mine ? 'blue' : 'pink'} />}
       </PileSlot>
     )
   }
@@ -221,7 +229,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
             const k = (deal.intro ? 0 : s.table.length) + (pend ? 1 : 0)
             const cw = fitWidth(box, Math.max(k, 4), W * 1.15)
             return (
-              <div className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
+              <div data-trick-center className="absolute inset-0 flex flex-wrap content-center items-center justify-center gap-2">
                 {(deal.intro ? [] : s.table).map((c, ti) => {
                   const takenNow = pend?.take.includes(c)
                   const option = selected && options.some((o) => o.take.includes(c))
@@ -230,12 +238,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   const onTap = magnet?.give && !(locked && lockedFor(s)) ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : pick === 'lock' ? () => m.submit({ t: 'lock', card: c }) : undefined
                   return (
                     <DealIn key={c} dealing={deal.dealing} i={ti} from="center" className="relative">
-                      <CardView layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow || onTap || locked ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} className={clsx(onTap && 'cursor-pointer')} onClick={onTap} />
+                      <CardView data-trick={c} layoutId={c} card={c} width={cw} transition={spring} highlight={takenNow || onTap || locked ? 'gold' : option ? 'blue' : null} animate={takenNow ? { y: -8 } : { y: 0 }} className={clsx(onTap && 'cursor-pointer')} onClick={onTap} />
                       {locked && <motion.span className="pointer-events-none absolute -right-1.5 -top-1.5 z-10 rounded-full bg-neon-gold p-1 text-night-950 shadow-[0_0_10px_#ffd166]" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={14} /></motion.span>}
                     </DealIn>
                   )
                 })}
-                {pend && <CardView key={pend.card} layoutId={pend.card} card={pend.card} width={cw} transition={spring} highlight="pink" style={{ zIndex: 5 }} />}
+                {pend && <CardView key={pend.card} data-trick={pend.card} layoutId={pend.card} card={pend.card} width={cw} transition={spring} highlight="pink" style={{ zIndex: 5 }} />}
               </div>
             )
           }}
@@ -307,7 +315,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         </AnimatePresence>
 
         <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }} {...live.hand}>
             {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const sel = selected === c || magnet?.give === c
@@ -317,6 +325,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
               const tilt = arr.length > 5 ? 2.5 : 6
               return (
                 <DealIn key={c} dealing={deal.dealing} i={4 + i * n + viewer} from="bottom" style={{ marginLeft: i ? -overlap : 0, zIndex: i }}>
+                <LiveCard live={live} i={i} w={HW}>
                 <CardView
                   layoutId={c}
                   card={c}
@@ -331,6 +340,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                   flipIn
                   onClick={() => play(c)}
                 />
+                </LiveCard>
                 </DealIn>
               )
             })}
