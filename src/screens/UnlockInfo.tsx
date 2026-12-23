@@ -4,6 +4,7 @@ import { GAME_NAMES } from '../core/brand'
 import { cosmetic, isUnlocked } from '../core/cosmetics'
 import type { GameId } from '../core/engine'
 import { type CardBack } from '../core/settings'
+import { UseCosmetic } from '../ui/UseCosmetic'
 import { achievementOf, GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { Avatar } from '../ui/Avatar'
@@ -106,6 +107,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
           <p className="mt-1 text-right font-tech text-[11px] text-muted">
             {cur}/{c.target}
           </p>
+          {ok && <UseCosmetic c={c} className="mt-2 w-full" />}
         </div>
       </div>
       {contrib.length > 0 && (

@@ -49,7 +49,7 @@ export function ReplayLastCard() {
       <span className="text-2xl" aria-hidden>🔁</span>
       <div className="min-w-0 flex-1">
         <h3 className="truncate font-display text-base leading-tight">{name}</h3>
-        <p className="truncate text-[11px] text-muted">Ultima partita, {who}</p>
+        <p className="line-clamp-2 text-[11px] leading-tight text-muted lg:text-xs">Ultima partita, {who}</p>
       </div>
       <Button size="sm" icon={<RotateCcw size={12} />} disabled={busy} onClick={go}>
         Rigioca

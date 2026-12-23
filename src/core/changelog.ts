@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 124,
+    date: '24/12/2026',
+    items: [
+      'Home da PC rifatta: una colonna di giochi in meno e più spazio a destra. Partita in sospeso, stanza aperta e sfide si leggono per intero e non si accavallano più',
+      'Retro delle carte e tavoli: quando ne sblocchi uno c’è il tasto “Usa” per metterlo subito, senza cercarlo nelle Impostazioni',
+      'Le tue scelte (retro, tavolo, avatar…) non si perdono più passando da un dispositivo all’altro',
+      'Carte bugiarde: non ti capitano più le stesse carte per due giri di fila',
+    ],
+  },
+  {
     v: 123,
     date: '23/12/2026',
     items: [

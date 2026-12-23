@@ -52,7 +52,9 @@ interface SettingsState {
   friends: Friend[]
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
   updatedAt: number
-  set: (patch: Partial<Omit<SettingsState, 'set'>>) => void
+  /** ultima modifica di ogni scelta: così un dispositivo non cancella quelle fatte su un altro (vuoto = mai segnate, vale updatedAt) */
+  at: Record<string, number>
+  set: (patch: Partial<Omit<SettingsState, 'set' | 'at'>>) => void
 }
 
 /** stima grezza: pochi core o poca memoria = telefono lento */
@@ -61,6 +63,26 @@ function slowDevice() {
   const mem = (navigator as Navigator & { deviceMemory?: number }).deviceMemory
   // iPhone e molti telefoni dichiarano 4 core anche se sono veloci: si considera lento solo sotto i 4
   return (navigator.hardwareConcurrency ?? 8) < 4 || (mem !== undefined && mem <= 2)
+}
+
+/** impostazioni salvate sull'account */
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
+
+type Times = { at?: Record<string, number>; updatedAt?: number }
+/** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
+export const timesOf = (s: Times, keys: readonly string[]) => Object.fromEntries(keys.map((k) => [k, s.at?.[k] ?? s.updatedAt ?? 0]))
+
+/** le scelte dell'account più recenti di quelle di qui (o tutte, se si è appena entrati in un altro account) */
+export function mergeSettings(local: Times, remote: Record<string, unknown> & Times, all = false) {
+  const mine = timesOf(local, SYNCED)
+  const theirs = timesOf(remote, SYNCED)
+  const keys = SYNCED.filter((k) => k in remote && (all || theirs[k] > mine[k]))
+  if (!keys.length) return null
+  return {
+    ...Object.fromEntries(keys.map((k) => [k, remote[k]])),
+    at: { ...mine, ...Object.fromEntries(keys.map((k) => [k, theirs[k]])) },
+    updatedAt: Math.max(remote.updatedAt ?? 0, local.updatedAt ?? 0),
+  }
 }
 
 export const useSettings = create<SettingsState>()(
@@ -87,7 +109,12 @@ export const useSettings = create<SettingsState>()(
       deckId: 'negletti',
       friends: [],
       updatedAt: 0,
-      set: (patch) => set({ ...patch, updatedAt: Date.now() }),
+      at: {},
+      set: (patch) =>
+        set((s) => {
+          const now = Date.now()
+          return { ...patch, updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
+        }),
     }),
     { name: 'bisca-negletti:settings', version: 6, migrate: (s) => ({ friends: [], theme: 'soft', cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...(s as object), cardBack: 'negletti', deckId: 'negletti' }) as unknown as SettingsState },
   ),

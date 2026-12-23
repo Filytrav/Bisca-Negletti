@@ -26,6 +26,10 @@ export interface BugieState {
   n: number
   seed: number
   round: number
+  /** partita nata prima della v124: le mani possono ripetersi da un giro all'altro */
+  free?: boolean
+  /** che carte ha avuto ognuno all'inizio del giro, es. 'CFFJR': al giro dopo devono cambiare */
+  dealt: string[]
   /** tipo di ogni carta del mazzo (indice = id carta) */
   kinds: Kind[]
   hands: number[][]
@@ -50,7 +54,16 @@ export function makeDeck(n: number): Kind[] {
   return [...Array(k).fill('F'), ...Array(k).fill('C'), ...Array(k).fill('R'), 'J', 'J'] as Kind[]
 }
 
-function deal(seed: number, round: number, n: number, lives: number[]) {
+function deal(seed: number, round: number, n: number, lives: number[], before?: string[]) {
+  // col mazzo piccolo capita spesso la stessa mano per più giri: si rimescola finché tutti hanno carte diverse da prima
+  for (let k = 0; ; k++) {
+    const d = shuffled(seed + k * 104729, round, n, lives)
+    const dealt = d.hands.map((h) => h.map((c) => d.kinds[c]).sort().join(''))
+    if (!before || k === 60 || !dealt.some((h, p) => h && h === before[p])) return { ...d, dealt }
+  }
+}
+
+function shuffled(seed: number, round: number, n: number, lives: number[]) {
   const rand = createRng(seed * 31 + round * 7919 + 3)
   const kinds = makeDeck(n)
   const ids = shuffle(kinds.map((_, i) => i), rand)
@@ -93,7 +106,7 @@ export const bugie: Engine<BugieState, BugieMove> = {
   id: 'bugie',
   create(seed, n, opts) {
     const lives = Array(n).fill(START_LIVES)
-    return { n, seed, round: 0, ...deal(seed, 0, n, lives), lives, pile: [], lastPlay: null, turn: opts?.first !== undefined ? Number(opts.first) : seed % n, last: null, out: [], over: false, winner: null, moveCount: 0 }
+    return { n, seed, round: 0, ...(opts?.costi || opts?.maniLibere ? { free: true } : {}), ...deal(seed, 0, n, lives), lives, pile: [], lastPlay: null, turn: opts?.first !== undefined ? Number(opts.first) : seed % n, last: null, out: [], over: false, winner: null, moveCount: 0 }
   },
   current: (s) => s.turn,
   numPlayers: (s) => s.n,
@@ -129,7 +142,7 @@ export const bugie: Engine<BugieState, BugieMove> = {
     const still = alive(lives)
     if (still.length <= 1) return { ...s, lives, out, last, over: true, winner: still[0] ?? null, moveCount: s.moveCount + 1 }
     const round = s.round + 1
-    const fresh = deal(s.seed, round, s.n, lives)
+    const fresh = deal(s.seed, round, s.n, lives, s.free ? undefined : s.dealt)
     const turn = lives[loser] > 0 ? loser : still.find((p) => p > loser) ?? still[0]
     return { ...s, ...fresh, lives, out, last, round, pile: [], lastPlay: null, turn, moveCount: s.moveCount + 1 }
   },

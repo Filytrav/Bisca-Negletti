@@ -1,7 +1,7 @@
 import { onAuthStateChanged } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
-import { myAvatarId, useSettings } from '../core/settings'
+import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
@@ -24,8 +24,6 @@ export function deviceId() {
   return id
 }
 
-const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
-
 export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null; /** nick dell'account Negletti, se collegato */ account: string | null }>(() => ({ state: 'off', at: null, email: null, account: null }))
 
 let uid: string | null = null
@@ -36,7 +34,7 @@ let preferRemote = false
 async function pull() {
   if (!uid) return
   const snap = await getDoc(doc(getFs(), 'users', uid))
-  const progress = snap.exists() ? (snap.data().progress as { devices?: Record<string, StatsSnapshot>; settings?: Record<string, unknown> & { updatedAt?: number } } | undefined) : undefined
+  const progress = snap.exists() ? (snap.data().progress as { devices?: Record<string, StatsSnapshot>; settings?: Record<string, unknown> & { updatedAt?: number; at?: Record<string, number> } } | undefined) : undefined
   const me = deviceId()
   // i dispositivi con statistiche di prima dell'ultimo azzeramento non contano
   const remote = Object.fromEntries(Object.entries(progress?.devices ?? {}).filter(([id, d]) => id !== me && (d as { epoch?: string }).epoch === STATS_EPOCH))
@@ -45,10 +43,8 @@ async function pull() {
   // con i progressi degli altri dispositivi una medaglia può essere già raggiunta
   announceMedals(useStats.getState().claimOwed())
   const rs = progress?.settings
-  if (rs && (preferRemote || (rs.updatedAt ?? 0) > useSettings.getState().updatedAt)) {
-    const patch = Object.fromEntries(SYNCED.filter((k) => k in rs).map((k) => [k, rs[k]]))
-    useSettings.setState({ ...patch, updatedAt: Math.max(rs.updatedAt ?? 0, useSettings.getState().updatedAt) })
-  }
+  const patch = rs && mergeSettings(useSettings.getState(), rs, preferRemote)
+  if (patch) useSettings.setState(patch)
   preferRemote = false
   // con un account Negletti il nick è quello dell'account, sempre
   const account = useSyncStatus.getState().account
@@ -66,7 +62,7 @@ async function push() {
     {
       name: se.nickname || 'Negletto',
       avatar: myAvatarId(se),
-      progress: { devices: { [deviceId()]: { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() } }, settings: { ...settings, updatedAt: se.updatedAt } },
+      progress: { devices: { [deviceId()]: { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() } }, settings: { ...settings, at: timesOf(se, SYNCED), updatedAt: se.updatedAt } },
     },
     { merge: true },
   )

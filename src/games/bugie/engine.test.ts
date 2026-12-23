@@ -13,6 +13,23 @@ describe('Carte bugiarde', () => {
     expect(six.hands.every((h) => h.length === 4)).toBe(true)
     expect(bugie.legalMoves(s).every((m) => m.t === 'play')).toBe(true)
   })
+  it('nessuno riceve le stesse carte per due giri di fila; le partite vecchie restano com’erano', () => {
+    let old = 0
+    for (let seed = 1; seed <= 150; seed++)
+      for (const n of [2, 4, 6])
+        for (const opts of [undefined, { maniLibere: 1 }]) {
+          let s = bugie.create(seed, n, opts)
+          while (!s.over) {
+            const before = s
+            s = bugie.apply(s, s.lastPlay ? { t: 'call' } : { t: 'play', cards: [s.hands[s.turn][0]] })
+            if (s.round === before.round) continue
+            const same = s.dealt.some((h, p) => h && h === before.dealt[p])
+            if (opts) old += Number(same)
+            else expect(same).toBe(false)
+          }
+        }
+    expect(old).toBeGreaterThan(20)
+  })
   it('bugiardo smascherato perde un gettone', () => {
     let s = bugie.create(2, 2)
     const p = s.turn

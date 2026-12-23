@@ -87,7 +87,7 @@ export function buildReport(): ReportEntry {
     where: (location.hash || '/').slice(0, 80),
     ua: navigator.userAgent.slice(0, 160),
     screen: [window.innerWidth, window.innerHeight, window.devicePixelRatio || 1],
-    look: { theme: s.theme, table: s.table, deckId: s.deckId, cardStyle: s.cardStyle, artLayout: s.artLayout, animSpeed: s.animSpeed, lite: s.lite },
+    look: { theme: s.theme, table: s.table, deckId: s.deckId, cardBack: s.cardBack, cardStyle: s.cardStyle, artLayout: s.artLayout, animSpeed: s.animSpeed, lite: s.lite },
     ...(m?.cfg.roomCode ? { room: m.cfg.roomCode } : {}),
     ...(m ? { match: matchJson(m) } : {}),
     ...scanScreen(),
