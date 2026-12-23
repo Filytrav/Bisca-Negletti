@@ -71,6 +71,15 @@ function BetChip({ v }: { v: number }) {
   )
 }
 
+/** PC: dove siedono gli altri attorno al tavolo (in % del tavolo), in ordine di gioco dopo di me */
+const SPOTS: Record<number, [number, number][]> = {
+  1: [[20, 50]],
+  2: [[20, 50], [80, 50]],
+  3: [[19, 70], [19, 27], [81, 48]],
+  4: [[19, 70], [19, 27], [81, 27], [81, 70]],
+  5: [[33, 77], [17, 58], [19, 22], [81, 22], [82, 62]],
+}
+
 export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<BlackjackState, BJMove>(cfg as MatchConfig, remoteMoves)
   const s = m.state
@@ -78,7 +87,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const W = useCardSize()
   const crowd = n > 3
   const wide = useIsWide()
-  const small = Math.round(W * (crowd ? 0.42 : 0.5))
+  const small = Math.round(W * (wide ? (n > 4 ? 0.46 : 0.6) : crowd ? 0.42 : 0.5))
   const dealerW = Math.round(W * (crowd && wide ? 0.62 : 0.8))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
@@ -229,6 +238,61 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     rowRef.current?.querySelector(`[data-bj-seat="${m.current}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
   }, [m.current])
 
+  const seatBox = (p: number) => {
+    const hs = handsOf(p)
+    return (
+      <div key={p} data-bj-seat={p} className={clsx('flex snap-center flex-col', !wide && (others.length === 3 ? 'min-w-0 max-w-[13rem] flex-1' : 'min-w-[9rem] shrink-0'), wide && 'min-w-[10rem]', ' items-center gap-1 rounded-2xl border bg-night-950/40 p-1.5', m.current === p && !shown && !m.over ? 'border-neon-cyan/70' : 'border-white/10')}>
+        <PlayerTag narrow seat={cfg.seats[p]} align={wide ? 'left' : 'center'} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>} />
+        <div className="flex gap-1">
+          {hs.map((h, i) => (
+            <div key={i} className="flex flex-col items-center gap-0.5">
+              <Fan cards={h.cards} width={small} delayOf={(j) => dealDelay(p, i, j)} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
+              <div className="flex flex-wrap items-center justify-center gap-1">
+                <BetChip v={h.bet} />
+                {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[p]?.[i]} />}
+              </div>
+            </div>
+          ))}
+          {!hs.length && <span className="py-2 text-[11px] text-muted">{s.chips[p] < 5 ? 'Senza fiches' : s.phase === 'bet' && s.turn === p ? 'Punta…' : 'Aspetta'}</span>}
+        </div>
+        {result && result.delta[p] !== 0 && <span className={clsx('font-display text-sm', result.delta[p] > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{result.delta[p] > 0 ? '+' : ''}{result.delta[p]}</span>}
+      </div>
+    )
+  }
+  const dealerBox = (
+    <div className="flex shrink-0 flex-col items-center gap-1.5">
+      <span className="flex items-center gap-2">
+        <DonFichesFace size={34} talking={!!shown} />
+        <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO · {DON_FICHES.toUpperCase()}</span>
+      </span>
+      <div style={{ minHeight: dealerW * 1.6 }} className="flex items-end">
+        <Fan cards={dealer} width={dealerW} hideSecond={hideHole} flipSecond={shown ? 0.25 : undefined} delayOf={(i) => (i < 2 ? (i * (k + 1) + k) * STEP : shown ? 0.9 + (i - 2) * 0.75 : 0)} />
+      </div>
+      {!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} big />}
+      {result ? (
+        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('font-display text-xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
+          {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
+        </motion.p>
+      ) : (
+        <p className="text-[11px] text-muted">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
+      )}
+    </div>
+  )
+  const myBox = (
+    <div className="flex items-end justify-center gap-4" style={{ minHeight: W * 1.6 + 30 }}>
+      {myHands.map((h, i) => (
+        <div key={i} className="flex flex-col items-center gap-1">
+          <div className="flex items-center gap-1.5">
+            <BetChip v={h.bet} />
+            {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />}
+          </div>
+          <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} delayOf={(j) => dealDelay(viewer, i, j)} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
+        </div>
+      ))}
+      {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
+    </div>
+  )
+
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="blackjack">
@@ -236,50 +300,29 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
         <ScoreChip label="Fiches" value={s.chips[viewer]} color="pink" />
       </TopBar>
 
-      <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-3 pt-2">
-        {/* banco */}
-        <div className="flex shrink-0 flex-col items-center gap-1.5">
-          <span className="flex items-center gap-2">
-            <DonFichesFace size={34} talking={!!shown} />
-            <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO · {DON_FICHES.toUpperCase()}</span>
-          </span>
-          <div style={{ minHeight: dealerW * 1.6 }} className="flex items-end">
-            <Fan cards={dealer} width={dealerW} hideSecond={hideHole} flipSecond={shown ? 0.25 : undefined} delayOf={(i) => (i < 2 ? (i * (k + 1) + k) * STEP : shown ? 0.9 + (i - 2) * 0.75 : 0)} />
-          </div>
-          {!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} big />}
-          {result ? (
-            <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('font-display text-xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
-              {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
-            </motion.p>
-          ) : (
-            <p className="text-[11px] text-muted">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
-          )}
-        </div>
+      <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-3 pt-2 lg:items-stretch lg:overflow-hidden">
+        {!wide && dealerBox}
 
         {/* gli altri giocatori */}
-        {others.length > 0 && (
+        {!wide && others.length > 0 && (
           <div ref={rowRef} className={clsx('flex w-full max-w-3xl shrink-0 gap-2 overflow-x-auto pb-1', others.length <= 3 ? 'justify-center' : 'snap-x')}>
-            {others.map((p) => {
-              const hs = handsOf(p)
+            {others.map(seatBox)}
+          </div>
+        )}
+
+        {/* PC: un tavolo vero, col banco in alto, gli altri intorno e io davanti */}
+        {wide && (
+          <div className="neon-table felt relative mb-2 min-h-0 flex-1 rounded-[2rem]" data-bj-table>
+            <div className="absolute inset-x-0 top-3 flex justify-center">{dealerBox}</div>
+            {others.map((p, i) => {
+              const [x, y] = SPOTS[others.length][i]
               return (
-                <div key={p} data-bj-seat={p} className={clsx('flex snap-center flex-col', others.length === 3 ? 'min-w-0 max-w-[13rem] flex-1' : 'min-w-[9rem] shrink-0', ' items-center gap-1 rounded-2xl border bg-night-950/40 p-1.5', m.current === p && !shown && !m.over ? 'border-neon-cyan/70' : 'border-white/10')}>
-                  <PlayerTag narrow seat={cfg.seats[p]} align={wide ? 'left' : 'center'} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>} />
-                  <div className="flex gap-1">
-                    {hs.map((h, i) => (
-                      <div key={i} className="flex flex-col items-center gap-0.5">
-                        <Fan cards={h.cards} width={small} delayOf={(j) => dealDelay(p, i, j)} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
-                        <div className="flex flex-wrap items-center justify-center gap-1">
-                          <BetChip v={h.bet} />
-                          {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[p]?.[i]} />}
-                        </div>
-                      </div>
-                    ))}
-                    {!hs.length && <span className="py-2 text-[11px] text-muted">{s.chips[p] < 5 ? 'Senza fiches' : s.phase === 'bet' && s.turn === p ? 'Punta…' : 'Aspetta'}</span>}
-                  </div>
-                  {result && result.delta[p] !== 0 && <span className={clsx('font-display text-sm', result.delta[p] > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{result.delta[p] > 0 ? '+' : ''}{result.delta[p]}</span>}
+                <div key={p} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
+                  {seatBox(p)}
                 </div>
               )
             })}
+            <div className="absolute inset-x-0 bottom-3 flex justify-center">{myBox}</div>
           </div>
         )}
 
@@ -289,18 +332,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
 
       {/* le mie mani e i comandi */}
       <div className="relative z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <div className="flex items-end justify-center gap-4" style={{ minHeight: W * 1.6 + 30 }}>
-          {myHands.map((h, i) => (
-            <div key={i} className="flex flex-col items-center gap-1">
-              <div className="flex items-center gap-1.5">
-                <BetChip v={h.bet} />
-                {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />}
-              </div>
-              <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} delayOf={(j) => dealDelay(viewer, i, j)} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
-            </div>
-          ))}
-          {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
-        </div>
+        {!wide && myBox}
         <div className="flex min-h-12 flex-wrap items-center justify-center gap-2">
           {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}
           {myTurn && s.phase === 'play' && (

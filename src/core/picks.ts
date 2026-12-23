@@ -105,8 +105,8 @@ export function saveMyPicks(game: GameId, picks: string[], guest = false) {
     /* spazio pieno: pazienza */
   }
 }
-/** tocco un potere: se ne ho già 3, il nuovo prende il posto di quello scelto per primo */
-export const togglePick = (picks: string[], id: string) => (picks.includes(id) ? picks : [...picks, id].slice(-PICKS))
+/** tocco un potere: se c'è si toglie, se no si aggiunge (al massimo 3) */
+export const togglePick = (picks: string[], id: string) => (picks.includes(id) ? picks.filter((x) => x !== id) : picks.length < PICKS ? [...picks, id] : picks)
 
 /** le mie scelte per tutti i giochi: si portano nella stanza online */
 export const allMyPicks = () => Object.fromEntries((Object.keys(ALL_POWERS) as GameId[]).map((g) => [g, myPicks(g)])) as Partial<Record<GameId, string[]>>
