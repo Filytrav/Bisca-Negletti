@@ -456,6 +456,8 @@ html.lite .navale-sea::before { animation: none; }
 /* fascio del radar */
 .nav-sweep { translate: -50% -50%; background: conic-gradient(from 0deg, transparent 0deg 270deg, rgb(63 240 255 / 0.65) 360deg); border-radius: 50%; animation: navSweep 1.8s linear infinite; }
 @keyframes navSweep { to { rotate: 360deg; } }
+/* il tavolo prende il colore della briscola */
+.table-tint { background: radial-gradient(ellipse at 50% 50%, color-mix(in srgb, var(--tint) 5%, transparent), color-mix(in srgb, var(--tint) 17%, transparent) 72%, color-mix(in srgb, var(--tint) 34%, transparent)); }
 html.lite .nav-flame, html.lite .nav-sweep { animation: none; }
 /* carta che si inclina sotto il dito (useTilt) */
 .card-tilt { transition: filter 0.2s, box-shadow 0.2s, transform 0.16s ease-out; }

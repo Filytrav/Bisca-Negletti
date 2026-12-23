@@ -7,6 +7,7 @@ import { createRng } from '../core/rng'
 import { speedFactor } from '../core/settings'
 import { berths, untouched, crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState, type Shot } from '../games/navale/engine'
 import { Button } from '../ui/Button'
+import { HOT, useHotSeats } from './hot'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -513,6 +514,9 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     prevShield.current = shieldKey
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [usedKey])
+
+  // cinque colpi a segno di fila: in fiamme finché non si sbaglia
+  useHotSeats(m.over ? [] : [0, 1].filter((k) => s.shots[k].length >= HOT.navale() && s.shots[k].slice(-HOT.navale()).every((x) => x.hit)), 1100 * f)
 
   // potere scelto e in attesa del bersaglio
   const [power, setPower] = useState<NavalePower | null>(null)

@@ -7,6 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
+import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
 import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { isShort, useCardSize } from './useCardSize'
@@ -74,6 +75,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
   const hiding = deal.intro || !!summary
   const hand = (p: number) => (hiding ? [] : s.hands[p].filter((c) => c !== pendingCard))
+
+  useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.tressette(cfg.seats.length), m.over)
 
   // suoni e timbri
   const histLen = m.history.length

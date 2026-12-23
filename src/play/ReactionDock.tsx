@@ -3,6 +3,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Eye, EyeOff, MessageCircle, Send, SmilePlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
+import { FlyingThrow, parseThrow, ThrowPicker, type Throw } from './Throws'
 import { STICKERS, stickerUrl } from '../core/art'
 import { giftOpened, XMAS_STICKERS } from '../core/natale'
 import { totalsOf, useStats } from '../core/stats'
@@ -59,6 +60,7 @@ interface Msg extends Reaction {
 export function RoomChat({ code, room, uid, guestName }: { code: string; room: Room; uid: string | null; /** sto guardando: i miei messaggi escono con questo nome */ guestName?: string }) {
   const [open, setOpen] = useState(false)
   const [bubbles, setBubbles] = useState<Msg[]>([])
+  const [throws, setThrows] = useState<Throw[]>([])
   const [log, setLog] = useState<Msg[]>([])
   const [unread, setUnread] = useState(0)
   const openRef = useRef(open)
@@ -88,6 +90,13 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
         const key = Math.random()
         const msg: Msg = { ...r, key, name, guest, at: null }
         const silent = guest && r.uid !== uid && mutedRef.current
+        const thrown = parseThrow(r.emoji)
+        if (thrown) {
+          if (old || silent) return
+          setThrows((l) => [...l.slice(-3), { key, ...thrown, from: r.uid }])
+          setTimeout(() => setThrows((l) => l.filter((x) => x.key !== key)), 3200)
+          return
+        }
         if (isText(r.emoji)) {
           setLog((l) => [...l.slice(-49), msg])
           if (!old && !silent && r.uid !== uid && !openRef.current) setUnread((u) => u + 1)
@@ -113,6 +122,8 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
   const loose = bubbles.filter((b) => !b.at)
   return (
     <>
+      {throws.map((t) => <FlyingThrow key={t.key} t={t} />)}
+      <ThrowPicker uid={uid} onThrow={(e) => sendReaction(code, e, guestName)} />
       <AnimatePresence>
         {placed.map((b) => {
           const right = b.at!.x > window.innerWidth / 2
@@ -169,6 +180,8 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   const xmas = giftOpened(totalsOf(useStats()))
   const stickers = xmas ? [...REACTIONS, ...Object.keys(XMAS_STICKERS).map((k) => `s:${k}`)] : REACTIONS
   const logRef = useRef<HTMLDivElement>(null)
+  /** al tavolo ci sono avatar da colpire */
+  const canThrow = open && !!document.querySelector('[data-player-tag]')
   useEffect(() => {
     let t = 0
     let last = ''
@@ -264,6 +277,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       <ReactionIcon r={e} size={48} />
                     </motion.button>
                   ))}
+                  {canThrow && <p className="col-span-4 px-1 pt-1 text-center text-xs text-muted">Tocca l’avatar di un altro per lanciargli qualcosa</p>}
                 </div>
               )}
               {tab === 'frasi' && (

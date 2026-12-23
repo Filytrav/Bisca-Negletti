@@ -4,7 +4,7 @@ import type { BotLevel } from '../core/brand'
 import type { Engine, GameId, GameResult } from '../core/engine'
 import { moodOf, type MoodChoice } from '../core/moods'
 import { speedFactor } from '../core/settings'
-import { briscola, type BriscolaState } from '../games/briscola/engine'
+import { briscola, decisiveTrick, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
 import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
@@ -71,7 +71,7 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'briscola') {
     if (typeof move !== 'string') return 0 // poteri: niente carta da mostrare
     const s = state as BriscolaState
-    return s.table.length === s.n - 1 ? 1150 : 0
+    return s.table.length === s.n - 1 ? (decisiveTrick(s) ? 2300 : 1150) : 0
   }
   if (game === 'scopa') {
     const s = state as ScopaState

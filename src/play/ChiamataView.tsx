@@ -9,11 +9,12 @@ import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
 import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
-import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
+import { MiniFan, placeOf, SeatGrid, TABLE_TINT, trickOffset, trickWidth } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -104,6 +105,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     if (s.bids.length) sfx(s.bids[s.bids.length - 1].rank ? 'bid' : 'click')
   }, [s.bids.length])
+  useHotStreak(s.tricks, s.lastTrick?.winner, HOT.chiamata(), m.over)
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
   const iKnowPartner = s.revealed || (!cfg.spectator && s.hands[viewer].includes(s.called as CardId))
   const role = (p: number) => (p === s.caller ? 'chiamante' : s.revealed && p === s.partner ? 'compagno' : null)
@@ -156,6 +158,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
               </>
             )
           }}
+          tint={s.trump ? { color: TABLE_TINT[s.trump], from: '50% 0%' } : null}
           center={(box) => {
             const cw = trickWidth(box, W * 1.25, 5)
             return (

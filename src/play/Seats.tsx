@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { AnimatePresence, motion } from 'motion/react'
 import { Children, useLayoutEffect, useRef, useState } from 'react'
 
 /**
@@ -99,6 +100,9 @@ export function useBox<T extends HTMLElement>() {
   return [ref, box] as const
 }
 
+/** colore del tavolo per ogni seme: più caldi di quelli delle carte, se no sul blu oro e rosa si spengono */
+export const TABLE_TINT: Record<string, string> = { C: '#ff1f5f', D: '#ff8a00', S: '#3ff0ff', B: '#9b30ff' }
+
 export function SeatGrid({
   n,
   viewer,
@@ -111,7 +115,10 @@ export function SeatGrid({
   me,
   className,
   children,
+  tint,
 }: {
+  /** colore del seme di briscola: si allarga sul tavolo dal punto from (in %) */
+  tint?: { color: string; from: string } | null
   n: number
   viewer: number
   /** blocco di un avversario (nome + carte coperte), messo nella sua cella */
@@ -139,6 +146,14 @@ export function SeatGrid({
     // la riga centrale ha sempre un'altezza vera (Safari su iPad la calcolava a zero e le carte giocate
     // venivano minuscole)
     <div className={clsx('neon-table felt relative m-2 min-h-0 flex-1 overflow-hidden rounded-[2rem] sm:m-4', className)}>
+      <AnimatePresence>
+        {tint && (
+          <motion.div key={tint.color} className="pointer-events-none absolute inset-0" style={{ '--tint': tint.color } as React.CSSProperties} aria-hidden exit={{ opacity: 0 }}>
+            <motion.div className="table-tint absolute inset-0" initial={{ clipPath: `circle(0% at ${tint.from})` }} animate={{ clipPath: `circle(150% at ${tint.from})` }} transition={{ duration: 1.1, ease: 'easeOut' }} />
+            <motion.div className="table-tint absolute inset-0" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ delay: 0.3, duration: 1.6 }} />
+          </motion.div>
+        )}
+      </AnimatePresence>
     <div
       className="absolute inset-0 grid p-2 sm:p-3"
       style={{ gridTemplateColumns: 'minmax(0,auto) minmax(0,1fr) minmax(0,auto)', gridTemplateRows: 'auto minmax(0,1fr) auto', gridTemplateAreas: '"tl top tr" "left center right" "bl me br"' }}
