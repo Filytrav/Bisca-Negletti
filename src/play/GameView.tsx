@@ -11,6 +11,7 @@ import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence, motion } from 'motion/react'
 import { VsIntro } from './VsIntro'
 import { ClutchLayer } from './Clutch'
+import { BotTalk } from './BotTalk'
 import { CoinToss } from './CoinToss'
 import { Shaker } from './shake'
 import { setTimed } from './playTime'
@@ -57,8 +58,8 @@ export function GameView(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   useEffect(() => {
-    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game })
-  }, [props.cfg.seats, props.cfg.game])
+    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game, seed: props.cfg.seed })
+  }, [props.cfg.seats, props.cfg.game, props.cfg.seed])
   // durata: una partita ripresa (o ritrovata online dopo un ricarico) non si misura, si saprebbe solo l'ultimo pezzo
   const [partial] = useState(() => (props.cfg.resume?.length || props.remoteMoves?.length ? props.cfg.seed : null))
   useEffect(() => setTimed(props.cfg.seed !== partial), [props.cfg.seed, partial])
@@ -144,6 +145,7 @@ export function GameView(props: GameViewProps) {
       <TableSpotlight />
       <TableSnow />
       <ClutchLayer />
+      <BotTalk />
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
   )

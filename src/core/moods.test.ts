@@ -1,0 +1,62 @@
+import { describe, expect, it } from 'vitest'
+import { blackjackBot } from '../games/blackjack/bot'
+import { briscolaBot } from '../games/briscola/bot'
+import { bugieBot } from '../games/bugie/bot'
+import { dadiBot } from '../games/dadi/bot'
+import { setteMezzoBot } from '../games/settemezzo/bot'
+import { ENGINES } from '../play/useMatch'
+import type { BotLevel } from './brand'
+import type { GameId } from './engine'
+import { GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type TalkKind } from './moods'
+import { createRng } from './rng'
+
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+const BOT: Partial<Record<GameId, (s: any, level: BotLevel, rand: () => number, mood?: BotMood) => unknown>> = { dadi: dadiBot, bugie: bugieBot, settemezzo: setteMezzoBot, blackjack: blackjackBot, briscola: briscolaBot }
+
+describe('caratteri dei bot', () => {
+  for (const [game, moods] of Object.entries(GAME_MOODS) as [GameId, BotMood[]][])
+    it(`${game}: con ogni carattere le partite finiscono, con mosse valide`, () => {
+      const E = ENGINES[game]
+      const bot = BOT[game]!
+      for (const mood of moods)
+        for (const level of ['facile', 'medio'] as BotLevel[])
+          for (const [n, poteri] of [[2, false], [4, false], ...(game === 'dadi' || game === 'briscola' ? [[2, true]] : [])] as [number, boolean][])
+            for (let seed = 1; seed <= 6; seed++) {
+              const rand = createRng(seed)
+              let s = E.create(seed, n, poteri ? { poteri: true } : {})
+              let moves = 0
+              while (!E.isOver(s)) {
+                s = E.apply(s, bot(s, level, rand, mood)) // apply lancia un errore se la mossa non vale
+                if (++moves > 5000) throw new Error(`${game} ${mood} non finisce`)
+              }
+            }
+      expect(true).toBe(true)
+    }, 30000)
+
+  it('A sorpresa: uguale per tutti nella stessa partita, diverso tra una partita e l’altra', () => {
+    expect(moodOf('dadi', 'sorpresa', 42, 1)).toBe(moodOf('dadi', 'sorpresa', 42, 1))
+    expect(new Set(Array.from({ length: 60 }, (_, i) => moodOf('dadi', 'sorpresa', i * 977, 1))).size).toBe(3)
+    expect(Array.from({ length: 60 }, (_, i) => moodOf('blackjack', 'sorpresa', i * 977, 1))).not.toContain('bugiardo')
+  })
+
+  it('senza carattere, o in un gioco che non li ha, il bot è quello di sempre', () => {
+    expect(moodOf('dadi', undefined, 1, 1)).toBeUndefined()
+    expect(moodOf('tombola', 'prudente', 1, 1)).toBeUndefined()
+    expect(moodOf('blackjack', 'bugiardo', 1, 1)).toBeUndefined()
+    expect(moodName('Lag', undefined, 2)).toBe('Lag 2')
+    expect(moodName('Lag', 'bugiardo', 2)).toBe('Frottola 2')
+    expect(moodName('Lag', 'sorpresa')).toBe('Lag (?)')
+  })
+
+  it('le frasi escono ogni tanto, e sempre a inizio e fine', () => {
+    const kinds = Object.keys(MOODS.prudente.lines) as TalkKind[]
+    for (const k of kinds) {
+      const said = Array.from({ length: 400 }, (_, i) => talkAt('bugiardo', k, 7, i)).filter(Boolean).length
+      if (k === 'inizio' || k === 'vince' || k === 'perde') expect(said).toBe(400)
+      else {
+        expect(said).toBeGreaterThan(20)
+        expect(said).toBeLessThan(280)
+      }
+    }
+  })
+})

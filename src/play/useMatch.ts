@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BotLevel } from '../core/brand'
 import type { Engine, GameId, GameResult } from '../core/engine'
+import { moodOf, type MoodChoice } from '../core/moods'
 import { speedFactor } from '../core/settings'
 import { briscola, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
@@ -19,6 +20,7 @@ import { tombola } from '../games/tombola/engine'
 import { blackjack, type BJMove, type BlackjackState } from '../games/blackjack/engine'
 import { tressette, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
+import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
 
@@ -30,6 +32,8 @@ export interface Seat {
   name: string
   kind: SeatKind
   level?: BotLevel
+  /** carattere del bot (facoltativo, vedi core/moods.ts) */
+  mood?: MoodChoice
   uid?: string
   avatar?: string
 }
@@ -210,6 +214,14 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
 
+  // i bot con un carattere salutano (non se la partita è già cominciata)
+  useEffect(() => {
+    if (appliedRef.current) return
+    const t = setTimeout(() => talkAtStart(cfg), 900)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [cfg.seed])
+
   // online: le mosse arrivano dal database, nell'ordine
   useEffect(() => {
     if ((cfg.mode !== 'online' && cfg.mode !== 'replay') || !remoteMoves) return
@@ -238,6 +250,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       }
       appliedRef.current++
       setHistory((h) => [...h, { player, move }])
+      talkAfterMove(cfg, player, move, appliedRef.current)
       const post = postMs(cfg.game, before, move) * f
       if (post > 0) {
         setLocked(true)
@@ -284,7 +297,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     thinkingRef.current = true
     const key = appliedRef.current
     const started = performance.now()
-    askBot<M>(cfg.game, seat.level ?? 'medio', state).then((move) => {
+    askBot<M>(cfg.game, seat.level ?? 'medio', state, moodOf(cfg.game, seat.mood, cfg.seed, current)).then((move) => {
       const think = (650 + Math.random() * 700) * speedFactor()
       later(() => {
         thinkingRef.current = false

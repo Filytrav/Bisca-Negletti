@@ -24,6 +24,7 @@ import { DEFAULT_PRIZE } from './PrizeEditor'
 import { isXmas, SERATA_MIN } from '../core/natale'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } from '../core/moods'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { standings } from '../core/tournament'
@@ -208,6 +209,10 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const isHost = effectiveHost(room) === uid
   const [copied, setCopied] = useState(false)
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
+  // il carattere solo nelle stanze di un gioco: in tornei e serate i giochi cambiano
+  const moods = room.tour || room.playlist ? undefined : GAME_MOODS[room.game]
+  const [picked, setBotMood] = useState<MoodChoice | undefined>()
+  const botMood = moods ? picked : undefined
   const full = room.seats.every(Boolean)
   const ver = roomVersions(room.seats, room.presence, uid)
   const sameVersion = !ver.meOld && !ver.old.length
@@ -355,7 +360,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                   </div>
                   <p className="text-sm text-muted">In attesa…</p>
                   {isHost && (
-                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: BOTS[botLevel].name, level: botLevel, avatar: `bot-${botLevel}` })}>
+                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: moodName(BOTS[botLevel].name, botMood), level: botLevel, avatar: moodAvatar(botLevel, botMood), ...(botMood ? { mood: botMood } : {}) })}>
                       Metti un bot
                     </Button>
                   )}
@@ -382,6 +387,18 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               ))}
             </select>
           </label>
+          {moods && (
+            <label className="flex items-center gap-2 text-sm text-muted">
+              Carattere
+              <select value={botMood ?? ''} onChange={(e) => setBotMood((e.target.value || undefined) as MoodChoice | undefined)} className="rounded-lg border border-neon-blue/50 bg-night-900 px-2 py-1 text-text">
+                <option value="">Normale</option>
+                {moods.map((x) => (
+                  <option key={x} value={x}>{MOODS[x].emoji} {MOODS[x].label}</option>
+                ))}
+                <option value="sorpresa">🎲 A sorpresa</option>
+              </select>
+            </label>
+          )}
           <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion} onClick={() => startRoom(room)}>
             {!full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
           </Button>
@@ -426,7 +443,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       seats: lineup.map((ri, i) => {
         if (ri < 0) return { name: `Bot ${i + 1}`, kind: 'bot', level: 'medio', avatar: 'bot-medio' }
         const s = room.seats[ri]
-        return s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar } : { name: s?.name ?? `Giocatore ${ri + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar }
+        return s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar, ...(s.mood ? { mood: s.mood } : {}) } : { name: s?.name ?? `Giocatore ${ri + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar }
       }),
       seed: room.seed,
       // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna

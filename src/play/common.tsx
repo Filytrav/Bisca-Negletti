@@ -16,6 +16,7 @@ import { CardView } from '../ui/CardView'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
+import { MoodReveal } from './BotTalk'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -74,8 +75,9 @@ export function useFlash(key: unknown, ms = 900) {
 
 export function PlayerTag({ seat, active, info, align = 'center', offline, narrow }: { seat: Seat; active: boolean; info?: React.ReactNode; align?: 'left' | 'right' | 'center'; offline?: boolean; /** tavoli affollati: sui telefoni piccoli il nome si accorcia */ narrow?: boolean }) {
   const ch = useCheer(seat)
+  const index = useEndSeats((e) => e.seats.indexOf(seat))
   return (
-    <div data-player-tag data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
+    <div data-player-tag data-seat={index} data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
       <motion.div
         key={ch.n}
         className="relative"
@@ -271,7 +273,7 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
 }
 
 /** giocatori della partita in corso (li imposta GameView): servono al podio del riepilogo */
-export const useEndSeats = create<{ seats: Seat[]; game: GameId | null }>(() => ({ seats: [], game: null }))
+export const useEndSeats = create<{ seats: Seat[]; game: GameId | null; seed: number }>(() => ({ seats: [], game: null, seed: 0 }))
 
 /** Podio finale: l'avatar di chi vince sale sul gradino più alto. */
 function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }) {
@@ -333,6 +335,7 @@ export interface SeriesInfo {
 }
 
 export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
+  const end = useEndSeats()
   const lite = useSettings((x) => x.lite)
   const tour = useTourCtx()
   /** medaglia nuova aperta in grande */
@@ -455,6 +458,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             <p className="mt-1 text-muted">{tour.spectator ? 'Questa l’hai guardata dalla panchina.' : lines[Math.floor(line * lines.length)]}</p>
             <WinnerPodium winners={info.result.winners} names={info.teamNames} />
+            {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
                 <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>

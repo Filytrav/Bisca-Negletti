@@ -196,7 +196,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             const lb = !shown ? lastBidOf(p) : null
             const dice = diceOf(p)
             return (
-              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center', out && 'opacity-35 grayscale')}>
+              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 flex min-w-[4.5rem] flex-col items-center', others.length > 1 ? '[&_p]:max-w-[5.4rem]' : 'whitespace-nowrap', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} dadi${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">

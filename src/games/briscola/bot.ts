@@ -1,4 +1,5 @@
 import type { BotLevel } from '../../core/brand'
+import type { BotMood } from '../../core/moods'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { canUse } from '../../core/picks'
@@ -80,7 +81,39 @@ function determinize(s: BriscolaState, me: number, rand: () => number): Briscola
   return { ...s, hands, deck }
 }
 
-function monteCarlo(s: BriscolaState, samples: number, rand: () => number): CardId {
+/** la carta che piace al carattere (niente = quella del livello) */
+function moodCard(s: BriscolaState, base: CardId, mood: BotMood, rand: () => number): CardId {
+  const me = s.turn
+  const hand = s.hands[me]
+  if (hand.length === 1) return base
+  const isTrump = (c: CardId) => suitOf(c) === s.trump
+  // il prudente non regala punti: piuttosto di una figura gioca una briscola liscia
+  const stingy = () => {
+    const c = cheapest(hand, s.trump)
+    return pts(c) > 0 ? (hand.filter((x) => pts(x) === 0).sort((a, b) => str(a) - str(b))[0] ?? c) : c
+  }
+  if (!s.table.length) {
+    const loads = hand.filter((c) => !isTrump(c) && pts(c) >= 10)
+    const lowTrumps = hand.filter((c) => isTrump(c) && pts(c) < 10).sort((a, b) => str(a) - str(b))
+    // lo spericolato apre coi carichi, il bugiardo con una briscola qualunque per far credere di averne tante
+    if (mood === 'spericolato' && loads.length && rand() < 0.4) return loads[0]
+    if (mood === 'bugiardo' && lowTrumps.length && rand() < 0.35) return lowTrumps[0]
+    return mood === 'prudente' ? stingy() : base
+  }
+  const now = trickWinner(s.table, s.trump)
+  if (teamOf(now, s.n) === teamOf(me, s.n)) return base
+  const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
+  const takes = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], s.trump) === me)
+  const trumps = takes.filter(isTrump).sort((a, b) => str(a) - str(b))
+  // il prudente tiene le briscole per i carichi
+  if (mood === 'prudente') return !takes.includes(base) || (isTrump(base) && tablePts < 10) ? stingy() : base
+  // lo spericolato prende con la briscola appena c'è qualcosa sul tavolo
+  if (mood === 'spericolato') return !takes.includes(base) && tablePts >= 2 && trumps.length ? trumps[0] : base
+  // il bugiardo ogni tanto lascia una presa che poteva fare
+  return takes.includes(base) && tablePts < 10 && pts(base) < 10 && rand() < 0.35 ? cheapest(hand.filter((c) => !takes.includes(c)).length ? hand.filter((c) => !takes.includes(c)) : hand, s.trump) : base
+}
+
+function monteCarlo(s: BriscolaState, samples: number, rand: () => number, mood?: BotMood): CardId {
   const me = s.turn
   const myTeam = teamOf(me, s.n)
   const moves = s.hands[s.turn].slice()
@@ -95,7 +128,11 @@ function monteCarlo(s: BriscolaState, samples: number, rand: () => number): Card
       score.set(m, score.get(m)! + r[myTeam] - r[1 - myTeam])
     }
   }
-  return moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
+  const best = moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
+  if (!mood) return best
+  // il difficile segue il carattere solo se in media ci rimette pochi punti
+  const want = moodCard(s, best, mood, rand)
+  return (score.get(best)! - score.get(want)!) / samples <= 5 ? want : best
 }
 
 /** poteri: raddoppio quando sta per prendere un carico, cambio se la briscola scoperta è un asso o un tre */
@@ -130,7 +167,7 @@ function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): Brisc
   return null
 }
 
-export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random): BriscolaMove {
+export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): BriscolaMove {
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   // segnali: il bot avvisa il compagno quando ha una briscola che conta
@@ -143,8 +180,9 @@ export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => numbe
     // casuale, ma evita di buttare l'asso di briscola a caso
     const safe = moves.filter((c) => !(suitOf(c) === s.trump && pts(c) >= 10))
     const pool = safe.length ? safe : moves
-    return pool[Math.floor(rand() * pool.length)]
+    const card = pool[Math.floor(rand() * pool.length)]
+    return mood ? moodCard(s, card, mood, rand) : card
   }
-  if (level === 'medio') return heuristicMove(s)
-  return monteCarlo(s, s.n === 4 ? 40 : 60, rand)
+  if (level === 'medio') return mood ? moodCard(s, heuristicMove(s), mood, rand) : heuristicMove(s)
+  return monteCarlo(s, s.n === 4 ? 40 : 60, rand, mood)
 }

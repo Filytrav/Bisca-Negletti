@@ -7,6 +7,8 @@ import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { GAME_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
+import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
@@ -41,6 +43,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const [pairs, setPairs] = useState(12)
   const [tTarget, setTTarget] = useState(21)
   const [level, setLevel] = useState<BotLevel>('medio')
+  const [mood, setMood] = useState<MoodChoice | undefined>()
   const [target, setTarget] = useState(11)
   const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
   const [bestOf, setBestOf] = useState(1)
@@ -95,7 +98,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         ? [{ name: nickname, kind: 'human', avatar: myAvatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot' as const, level: 'medio' as const, avatar: 'bot-medio' }))]
         : mode === 'bot'
         ? Array.from({ length: n }, (_, i) =>
-            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: n > 2 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` },
+            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: moodName(BOTS[level].name, mood, n > 2 ? i : undefined), kind: 'bot', level, avatar: moodAvatar(level, mood), ...(mood ? { mood } : {}) },
           )
         : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
     const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
@@ -262,11 +265,16 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
               <p className="mt-2 text-xs italic text-muted">“{BOTS[level].quote}”</p>
             </Field>
           )}
+          {mode === 'bot' && n > 1 && GAME_MOODS[game] && (
+            <Field label="Carattere">
+              <MoodPicker game={game} value={mood} onChange={setMood} />
+            </Field>
+          )}
         </div>
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
       </Panel>
       <StickySpacer />
-      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${BOTS[level].name}`) : ''}</>}>
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
           {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
         </Button>

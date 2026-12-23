@@ -1,4 +1,5 @@
 import type { BotLevel } from '../core/brand'
+import type { BotMood } from '../core/moods'
 import type { GameId } from '../core/engine'
 
 let worker: Worker | null = null
@@ -16,10 +17,10 @@ function getWorker() {
   return worker
 }
 
-export function askBot<M>(game: GameId, level: BotLevel, state: unknown): Promise<M> {
+export function askBot<M>(game: GameId, level: BotLevel, state: unknown, mood?: BotMood): Promise<M> {
   return new Promise((resolve) => {
     const id = nextId++
     pending.set(id, resolve as (m: unknown) => void)
-    getWorker().postMessage({ id, game, level, state })
+    getWorker().postMessage({ id, game, level, mood, state })
   })
 }

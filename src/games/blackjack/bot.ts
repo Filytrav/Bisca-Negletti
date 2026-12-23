@@ -1,8 +1,30 @@
 import type { BotLevel } from '../../core/brand'
+import type { BotMood } from '../../core/moods'
 import { blackjack, cardPoints, rankOf, totalOf, type BJMove, type BlackjackState } from './engine'
 
 /** Bot del Blackjack: la "strategia base" semplificata (il facile sbaglia ogni tanto). */
-export function blackjackBot(s: BlackjackState, level: BotLevel, rand: () => number = Math.random): BJMove {
+export function blackjackBot(s: BlackjackState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): BJMove {
+  const base = levelMove(s, level, rand)
+  if (mood !== 'prudente' && mood !== 'spericolato') return base
+  const moves = blackjack.legalMoves(s)
+  if (base.t === 'bet') {
+    // il prudente punta la metà del solito, lo spericolato molto di più (meno se è bravo)
+    const want = Math.max(5, Math.round(s.chips[s.turn] / (mood === 'prudente' ? 20 : level === 'difficile' ? 6 : level === 'medio' ? 5 : 4)))
+    return moves.filter((m): m is { t: 'bet'; a: number } => m.t === 'bet').reduce((best, m) => (Math.abs(m.a - want) < Math.abs(best.a - want) ? m : best))
+  }
+  const { total, soft } = totalOf(s.seats[s.turn][s.sub].cards)
+  if (mood === 'prudente') {
+    // non raddoppia e con una mano che può sballare si ferma prima (il difficile solo a 16)
+    if (base.t === 'double') return { t: 'hit' }
+    if (base.t === 'hit' && !soft && total >= (level === 'difficile' ? 16 : 14)) return { t: 'stand' }
+    return base
+  }
+  if (!soft && total >= 10 && total <= 11 && moves.some((m) => m.t === 'double')) return { t: 'double' }
+  if (base.t === 'stand' && !soft && total <= 16 && rand() < (level === 'difficile' ? 0.05 : 0.2)) return { t: 'hit' }
+  return base
+}
+
+function levelMove(s: BlackjackState, level: BotLevel, rand: () => number): BJMove {
   const moves = blackjack.legalMoves(s)
   const has = (t: BJMove['t']) => moves.some((m) => m.t === t)
   if (s.phase === 'bet') {

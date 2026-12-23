@@ -5,6 +5,7 @@ import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
 import { serverClock } from './clock'
 import type { BotLevel } from '../core/brand'
+import type { MoodChoice } from '../core/moods'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
 import { lineupFor, type ListMatch, type ListResult, type RoomPlaylist } from '../core/playlist'
@@ -16,6 +17,8 @@ export interface RoomSeat {
   name: string
   uid?: string
   level?: BotLevel
+  /** carattere del bot (facoltativo) */
+  mood?: MoodChoice
   avatar?: string
   /** bot che tiene il posto di chi si è disconnesso: quando torna (uid e nome) l'host glielo ridà */
   was?: string

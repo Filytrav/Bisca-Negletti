@@ -1,4 +1,5 @@
 import type { BotLevel } from '../../core/brand'
+import type { BotMood } from '../../core/moods'
 import { fullDeck, type CardId } from '../../core/cards'
 import { shuffle } from '../../core/rng'
 import { cardValue, MATTA, scoreOf, settemezzo, type SetteMezzoState, type SMove } from './engine'
@@ -58,7 +59,28 @@ function playout(s: SetteMezzoState, m: SMove, me: number, rand: () => number) {
   return w.lastHand!.delta[me]
 }
 
-function monteCarlo(s: SetteMezzoState, rand: () => number, samples = 120): SMove {
+/** la mossa che piace al carattere (niente = quella del livello) */
+function moodMove(s: SetteMezzoState, base: SMove, mood: BotMood, rand: () => number): SMove {
+  const moves = settemezzo.legalMoves(s)
+  const me = s.turn
+  if (base.t === 'bet') {
+    const low = moves[0]
+    const high = moves[moves.length - 1]
+    if (mood === 'prudente') return low
+    if (mood === 'spericolato') return rand() < 0.65 ? high : base
+    // il bugiardo punta forte con poco e poco con tanto
+    if (rand() >= 0.45) return base
+    const v = s.cards[me][0] === MATTA ? 7.5 : cardValue(s.cards[me][0])
+    return v >= 7 || v === 0.5 ? low : high
+  }
+  if (moves.length === 1) return base
+  const score = scoreOf(s.cards[me])
+  if (mood === 'prudente' && score >= 4) return { t: 'stop' }
+  if (mood === 'spericolato' && score <= 5.5 && rand() < 0.6) return { t: 'card' }
+  return base
+}
+
+function monteCarlo(s: SetteMezzoState, rand: () => number, mood?: BotMood, samples = 120): SMove {
   const me = s.turn
   const moves = settemezzo.legalMoves(s)
   if (moves[0].t === 'bet') {
@@ -66,21 +88,33 @@ function monteCarlo(s: SetteMezzoState, rand: () => number, samples = 120): SMov
     let ev = 0
     const unit = moves[0]
     for (let i = 0; i < samples; i++) ev += playout(determinize(s, me, rand), unit, me, rand)
-    return ev > 0 ? moves[moves.length - 1] : moves[0]
+    const base = ev > 0 ? moves[moves.length - 1] : moves[0]
+    // il difficile segue il carattere solo se non è una follia: al massimo perde in media un terzo della puntata
+    return mood && ev / samples > -(unit as { a: number }).a / 3 ? moodMove(s, base, mood, rand) : base
   }
   let best: SMove = moves[0]
   let bestEv = -Infinity
+  const evs = new Map<string, number>()
   for (const m of moves) {
     let ev = 0
     for (let i = 0; i < samples; i++) ev += playout(determinize(s, me, rand), m, me, rand)
+    evs.set(m.t, ev)
     if (ev > bestEv) [best, bestEv] = [m, ev]
   }
-  return best
+  if (!mood) return best
+  const want = moodMove(s, best, mood, rand)
+  const stake = me === s.banco ? s.bets.reduce((t, b) => t + b, 0) : s.bets[me]
+  return (bestEv - (evs.get(want.t) ?? -Infinity)) / samples <= stake * 0.2 ? want : best
 }
 
-export function setteMezzoBot(s: SetteMezzoState, level: BotLevel, rand: () => number = Math.random): SMove {
+export function setteMezzoBot(s: SetteMezzoState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): SMove {
+  if (level === 'difficile') return monteCarlo(s, rand, mood)
+  const base = levelMove(s, level, rand)
+  return mood ? moodMove(s, base, mood, rand) : base
+}
+
+function levelMove(s: SetteMezzoState, level: BotLevel, rand: () => number): SMove {
   const moves = settemezzo.legalMoves(s)
-  if (level === 'difficile') return monteCarlo(s, rand)
   if (moves[0].t === 'bet') return { t: 'bet', a: betFor(s, level, rand, moves.map((m) => (m as { a: number }).a)) }
   if (moves.length === 1) return moves[0]
   const me = s.turn

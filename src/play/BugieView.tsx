@@ -214,7 +214,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
             const spot = seatSpots(others.length)[k]
             const out = s.lives[p] === 0 && !(shown && shown.loser === p)
             return (
-              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 [&_p]:max-w-[5.4rem] flex min-w-[4.5rem] flex-col items-center gap-0.5', out && 'opacity-35 grayscale')}>
+              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 flex min-w-[4.5rem] flex-col items-center gap-0.5', others.length > 1 ? '[&_p]:max-w-[5.4rem]' : 'whitespace-nowrap', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'eliminato' : `${s.hands[p].length} carte`} />
                 <motion.span key={s.lives[p]} animate={shown?.loser === p ? { scale: [1, 1.3, 1] } : {}}>

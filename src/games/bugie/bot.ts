@@ -1,4 +1,5 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { bugie, handSize, isTruthful, makeDeck, type BugieMove, type BugieState } from './engine'
 
 /** ipergeometrica: probabilità di pescare almeno k "buone" prendendo h carte da N di cui R buone */
@@ -33,13 +34,14 @@ function truthChance(s: BugieState, me: number) {
   return hyperAtLeast(N, Math.min(R, N), Math.min(h, N), lp.cards.length)
 }
 
-export function bugieBot(s: BugieState, level: BotLevel, rand: () => number = Math.random): BugieMove {
+export function bugieBot(s: BugieState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): BugieMove {
   const me = s.turn
   const legal = bugie.legalMoves(s)
   const canCall = legal.some((m) => m.t === 'call')
   const canPlay = legal.some((m) => m.t === 'play')
   if (!canPlay) return { t: 'call' }
   const hand = s.hands[me]
+  const weight = MOOD_WEIGHT[level]
   const good = hand.filter((c) => isTruthful(s, c))
   const bad = hand.filter((c) => !isTruthful(s, c))
 
@@ -48,7 +50,24 @@ export function bugieBot(s: BugieState, level: BotLevel, rand: () => number = Ma
     // chi gioca le sue ultime carte va controllato di più; se io dovrei bluffare, conviene andare a vedere
     const lastCards = s.hands[s.lastPlay!.by].length === 0 ? 0.1 : 0
     const threshold = level === 'facile' ? 0.2 + rand() * 0.3 : level === 'medio' ? 0.45 : 0.42 + (good.length ? 0 : 0.18) + lastCards
-    if (p < threshold) return { t: 'call' }
+    // lo spericolato va a vedere per poco, il prudente solo se è quasi certo
+    const doubt = mood === 'spericolato' ? 0.15 * weight : mood === 'prudente' ? -0.08 : 0
+    if (p < threshold + doubt) return { t: 'call' }
+  }
+
+  if (mood === 'bugiardo' && good.length && bad.length && rand() < 0.4) {
+    // ha le carte buone ma ne gioca di false, tenendo le vere per quando lo controllano
+    return { t: 'play', cards: bad.slice(0, bad.length > 1 && rand() < 0.3 ? 2 : 1) }
+  }
+  if (mood === 'spericolato' && good.length && rand() < 0.6 * weight) {
+    // tutte le vere insieme, e ogni tanto una falsa in mezzo
+    const cards = good.slice(0, 3)
+    return { t: 'play', cards: cards.length < 3 && bad.length && rand() < 0.35 ? [...cards, bad[0]] : cards }
+  }
+  if (mood === 'prudente' && good.length) {
+    // poche carte e sempre vere
+    const plain = good.filter((c) => s.kinds[c] !== 'J')
+    return { t: 'play', cards: (plain.length ? plain : good).slice(0, level === 'medio' ? 2 : 1) }
   }
 
   if (level === 'facile') {
