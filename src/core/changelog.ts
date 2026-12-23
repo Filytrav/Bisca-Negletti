@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 118,
+    date: '23/12/2026',
+    items: [
+      'Rivincita al volo: chi è già uscito ma ha il gioco aperto riceve un avviso, e con un tocco torna al suo posto',
+      'Cambia gioco: a fine partita chi ospita sceglie un altro gioco, con le stesse persone e nella stessa stanza',
+      'Se qualcuno non risponde per 30 secondi si può partire con un bot al suo posto (subito, se ha chiuso il gioco). Il posto se lo può riprendere',
+      'Riaprire una partita online già finita non la fa più rivedere da capo né contare due volte',
+    ],
+  },
+  {
     v: 117,
     date: '23/12/2026',
     items: ['Testa a testa in tre viste corte (Punteggio, Colpi, Ultime sfide): sta tutto nello schermo, senza scorrere e senza schede tagliate, anche sui telefoni piccoli'],
