@@ -14,7 +14,7 @@ const TourLine = lazy(() => import('./Events').then((m) => ({ default: m.TourLin
 const daysLeft = (n: number) => (n === 1 ? 'ultimo giorno' : `ancora ${n} giorni`)
 
 /**
- * Fascia degli eventi in cima alla Home da telefono: la festa in corso con la sua grafica, l'evento a tema
+ * Fascia degli eventi in cima alla Home: la festa in corso con la sua grafica, l'evento a tema
  * e il torneo a cui ci si può iscrivere, tutto in un riquadro solo. Se non c'è niente non si vede.
  */
 export function EventBand() {
@@ -24,15 +24,15 @@ export function EventBand() {
   const n = xmasCount(t)
   const won = themed ? themedCount(t, themed) : 0
   return (
-    <div data-event-band className="neon-panel relative mb-4 divide-y divide-white/10 overflow-hidden rounded-3xl empty:hidden" style={{ borderColor: 'rgb(255 209 102 / 0.6)' }}>
+    <div data-event-band className="neon-panel relative mb-4 divide-y lg:mb-3 divide-white/10 overflow-hidden rounded-3xl empty:hidden" style={{ borderColor: 'rgb(255 209 102 / 0.6)' }}>
       {isXmas() && (
-        <motion.button onClick={() => (giftWaiting(t) ? useGift.setState({ open: true }) : navigate('/natale'))} whileTap={{ scale: 0.98 }} className="relative block aspect-[3.3/1] w-full overflow-hidden text-left sm:aspect-[5/1]">
+        <motion.button onClick={() => (giftWaiting(t) ? useGift.setState({ open: true }) : navigate('/natale'))} whileTap={{ scale: 0.98 }} className="relative block aspect-[3.3/1] w-full overflow-hidden text-left sm:aspect-[5/1] lg:aspect-[3.3/1]">
           <img src={XMAS_ART.banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
           <span className="absolute inset-0 bg-gradient-to-r from-night-950/95 from-15% via-night-950/60 via-45% to-transparent" />
           <span className="absolute inset-y-0 left-3 flex items-center gap-2.5">
             <NeonTree done={(id) => xmasDone(t, id)} width={50} />
-            <span className="flex max-w-36 flex-col sm:max-w-none">
-              <span className="font-display text-base leading-tight sm:text-2xl">Natale dei Negletti</span>
+            <span className="flex max-w-36 flex-col sm:max-w-none lg:max-w-36">
+              <span className="font-display text-base leading-tight sm:text-2xl lg:text-base">Natale dei Negletti</span>
               <span className="mt-0.5 text-[11px] text-neon-gold">{giftWaiting(t) ? '🎁 Apri il regalo' : `${n}/${XMAS_CHALLENGES.length} · ${xmasDaysLeft() === 1 ? 'ultimo giorno' : `${xmasDaysLeft()} giorni`}`}</span>
             </span>
           </span>

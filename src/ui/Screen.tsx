@@ -9,16 +9,19 @@ interface ScreenProps {
   children: React.ReactNode
   actions?: React.ReactNode
   wide?: boolean
+  /** larghezza massima su misura (la Home da PC) */
+  maxWidth?: string
 }
 
 /** Contenitore comune delle schermate: transizione d'ingresso + intestazione. */
-export function Screen({ title, back, children, actions, wide }: ScreenProps) {
+export function Screen({ title, back, children, actions, wide, maxWidth }: ScreenProps) {
   return (
     <motion.main
       className={clsx(
-        'relative z-10 mx-auto flex min-h-dvh w-full flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]',
-        wide ? 'max-w-6xl' : 'max-w-5xl',
+        'relative z-10 mx-auto flex min-h-dvh w-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]',
+        maxWidth ? 'pb-4' : wide ? 'max-w-6xl pb-10' : 'max-w-5xl pb-10',
       )}
+      style={maxWidth ? { maxWidth } : undefined}
       initial={{ opacity: 0, y: 14 }}
       animate={{ opacity: 1, y: 0 }}
       exit={{ opacity: 0, y: -10 }}

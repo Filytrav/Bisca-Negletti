@@ -1,6 +1,11 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 120,
+    date: '23/12/2026',
+    items: ['Home nuova anche dal PC: tutti i giochi in una schermata e, a destra, eventi, partita da riprendere, sfide, crew e medaglie “Quasi tue”. Gli elenchi delle sfide sono nella pagina Sfide, il campione della settimana in Classifiche'],
+  },
+  {
     v: 119,
     date: '23/12/2026',
     items: ['Emoji nostre più grandi e nitide, soprattutto da PC, e senza contorno bianco'],

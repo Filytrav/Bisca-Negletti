@@ -16,20 +16,16 @@ import { CardView } from '../ui/CardView'
 import { Cup, Die } from '../ui/Dice'
 import { Modal } from '../ui/Modal'
 import { WelcomeModal } from './WelcomeModal'
-import { lazy, Suspense } from 'react'
-// il riquadro eventi si carica a parte (con Firebase), dopo che la Home è già pronta
-const EventsLine = lazy(() => import('./Events').then((m) => ({ default: m.EventsLine })))
 import { totalsOf, useStats } from '../core/stats'
 import { weekChallenges, weekDaysLeft, weeklyCount } from '../core/weekly'
 import { useIsWide } from '../ui/useIsWide'
 import { POWER_GAMES } from '../core/powers'
 import { tombolaOpen } from '../core/themed'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
-import { DailyBanner, useDaily } from './Daily'
+import { useDaily } from './Daily'
 import { EventBand } from './EventBand'
-import { NataleBanner } from './NataleBanner'
 import { NearMini } from './NearMini'
-import { ChampionCard, GuidedCard, ReplayLastCard, ThemedCard, WeeklyCard } from './Weekly'
+import { GuidedCard, ReplayLastCard } from './Weekly'
 import { Screen } from '../ui/Screen'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 
@@ -63,14 +59,21 @@ export default function Home() {
   const [askName, setAskName] = useState(!nickname)
 
   const wide = useIsWide()
+  const lite = useSettings((s) => s.lite)
 
   return (
-    <Screen wide>
-      <nav className="flex items-center justify-between">
+    <Screen wide={!wide} maxWidth={wide ? PC_WIDTH : undefined}>
+      <nav className={clsx('items-center', wide ? 'grid grid-cols-[1fr_auto_1fr] [&>:first-child]:justify-self-start [&>:last-child]:justify-self-end' : 'flex justify-between')}>
         <Link to="/profilo" className="flex items-center gap-2 rounded-full border border-neon-blue/40 bg-night-900/60 py-1 pl-1 pr-4 text-sm hover:shadow-[var(--shadow-neon-blue)]">
           <Avatar name={nickname || 'Ospite'} avatar={avatar} size={30} />
           {nickname || 'Ospite'}
         </Link>
+        {wide && (
+          <div className="flex items-center gap-3">
+            <HeroLogo lite={lite} />
+            <h1 className="font-display text-2xl leading-tight neon-text">{BRAND.siteName}</h1>
+          </div>
+        )}
         <div className="flex gap-2">
           <IconLink to="/regole" label="Regolamento"><BookOpen size={20} /></IconLink>
           <IconLink to="/classifiche" label="Classifiche"><Trophy size={20} /></IconLink>
@@ -82,7 +85,7 @@ export default function Home() {
 
       {wide ? <WideHome /> : <PhoneHome />}
 
-      <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">
+      <p className={clsx(wide ? 'mt-4' : 'mt-8', 'text-center font-tech text-[10px] tracking-widest text-muted/70')}>
         {BRAND.siteName.toUpperCase()} · v{APP_VERSION} ·{' '}
         <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
       </p>
@@ -92,37 +95,26 @@ export default function Home() {
   )
 }
 
-/** PC: giochi a sinistra, colonna fissa a destra */
+/** larghezza della Home da PC: segue l'altezza della finestra, così le tre file di giochi stanno nello schermo senza scorrere */
+const PC_WIDTH = 'min(112rem, max(60rem, calc(222vh - 180px)))'
+
+/** PC: tutti i giochi a sinistra, il resto in una colonna corta a destra. Sta tutto in una schermata. */
 function WideHome() {
   return (
-    <>
-      <Hero />
-      <div className="grid grid-cols-[minmax(0,1fr)_340px] grid-rows-[auto_1fr] items-start gap-x-8 gap-y-2">
-        <div className="col-start-1 row-start-1">
-          <RoomResumeBanner />
-          <ResumeBanner />
-          <ReplayLastCard />
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-x-7">
+      <GamesSection compact />
+      <aside>
+        <EventBand />
+        <ContinueRow />
+        <ChallengesHead />
+        <ChallengeTiles />
+        <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
+        <CrewRow />
+        <div className="mt-3 empty:hidden">
+          <NearMini />
         </div>
-        <aside className="sticky top-4 col-start-2 row-span-2 row-start-1">
-          <SectionTitle icon="⭐">In evidenza</SectionTitle>
-          <div className="grid gap-3">
-            <GuidedCard />
-            <ChampionCard />
-            <NataleBanner />
-            <ThemedCard />
-            <DailyBanner />
-            <WeeklyCard />
-            <TourCard />
-          </div>
-          <div className="h-6" />
-          <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
-          <CrewRow />
-        </aside>
-        <div className="col-start-1 row-start-2">
-          <GamesSection />
-        </div>
-      </div>
-    </>
+      </aside>
+    </div>
   )
 }
 
@@ -136,6 +128,17 @@ function PhoneHome() {
       </header>
       <EventBand />
       <ContinueRow />
+      <ChallengesHead />
+      <ChallengeTiles />
+      <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
+      <CrewRow />
+      <GamesSection />
+    </>
+  )
+}
+
+function ChallengesHead() {
+  return (
       <SectionTitle
         icon="🎯"
         right={
@@ -146,11 +149,6 @@ function PhoneHome() {
       >
         Sfide
       </SectionTitle>
-      <ChallengeTiles />
-      <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
-      <CrewRow tournament />
-      <GamesSection />
-    </>
   )
 }
 
@@ -195,7 +193,7 @@ function ChallengeTiles() {
 
 function SectionTitle({ icon, children, right }: { icon: string; children: React.ReactNode; right?: React.ReactNode }) {
   return (
-    <div className="mb-3 mt-5 flex items-center justify-between gap-2 lg:mt-0">
+    <div className="mb-3 mt-5 flex items-center justify-between gap-2 lg:mb-2 lg:mt-3">
       <h2 className="flex items-center gap-2 font-display text-xl text-text">
         <span aria-hidden>{icon}</span>
         {children}
@@ -205,48 +203,25 @@ function SectionTitle({ icon, children, right }: { icon: string; children: React
   )
 }
 
-/** Tornei: quello in programma (o a cui sei iscritto) + crea adesso o a data fissa */
-function TourCard() {
-  const navigate = useNavigate()
-  return (
-    <motion.div className="neon-panel relative overflow-hidden rounded-3xl p-3" style={{ borderColor: 'rgb(155 48 255 / 0.55)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-      <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-cyan">
-        <Trophy size={12} /> Tornei
-      </p>
-      <Suspense fallback={<p className="py-2 text-sm text-muted">…</p>}>
-        <EventsLine />
-      </Suspense>
-      <div className="mt-2 grid grid-cols-2 gap-2">
-        <Button size="sm" icon={<Trophy size={14} />} onClick={() => navigate('/torneo')}>
-          Torneo adesso
-        </Button>
-        <Button size="sm" variant="ghost" icon={<CalendarDays size={14} />} onClick={() => navigate(firebaseEnabled ? '/evento/nuovo' : '/torneo')}>
-          A data fissa
-        </Button>
-      </div>
-    </motion.div>
-  )
-}
-
-/** Con la crew: codice, stanze pubbliche, serata; sul telefono anche i tornei */
-function CrewRow({ tournament }: { tournament?: boolean }) {
+/** Con la crew: codice, stanze pubbliche, serata e tornei */
+function CrewRow() {
   const navigate = useNavigate()
   const [join, setJoin] = useState(false)
   const [pub, setPub] = useState(false)
   const [tour, setTour] = useState(false)
   const items = [
     { icon: <KeyRound size={22} />, title: 'Codice', text: 'Entra in stanza', on: () => setJoin(true), cls: 'text-neon-cyan' },
-    { icon: <Globe size={22} />, title: 'Pubbliche', text: 'Chi cerca gente', on: () => setPub(true), cls: 'text-neon-pink' },
+    { icon: <Globe size={22} />, title: 'Pubbliche', text: 'Chi c’è', on: () => setPub(true), cls: 'text-neon-pink' },
     { icon: <ListMusic size={22} />, title: 'Serata', text: 'Lista di giochi', on: () => navigate('/serata'), cls: 'text-neon-gold' },
-    ...(tournament ? [{ icon: <Trophy size={22} />, title: 'Torneo', text: 'Adesso o dopo', on: () => (firebaseEnabled ? setTour(true) : navigate('/torneo')), cls: 'text-[#c9a8ff]' }] : []),
+    { icon: <Trophy size={22} />, title: 'Torneo', text: 'Con coppa', on: () => (firebaseEnabled ? setTour(true) : navigate('/torneo')), cls: 'text-[#c9a8ff]' },
   ]
   return (
     <>
-      <div className={clsx('grid', tournament ? 'grid-cols-4 gap-1.5' : 'grid-cols-3 gap-2')}>
+      <div className="grid grid-cols-4 gap-1.5">
         {items.map((it) => (
           <motion.button key={it.title} onClick={it.on} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className="neon-panel flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-center">
             <span className={clsx(it.cls, 'drop-shadow-[0_0_8px_currentColor]')}>{it.icon}</span>
-            <span className={clsx('font-display leading-tight', tournament ? 'text-xs sm:text-sm' : 'text-sm')}>{it.title}</span>
+            <span className="font-display text-xs leading-tight sm:text-sm">{it.title}</span>
             <span className="text-[10px] leading-tight text-muted">{it.text}</span>
           </motion.button>
         ))}
@@ -275,7 +250,7 @@ const FILTERS: { id: Filter; label: string }[] = [
 const FILTER_KEY = 'bisca-negletti:home-filtro'
 
 /** Giochi con filtro; "Poteri" mostra la Sala dei poteri */
-function GamesSection() {
+function GamesSection({ compact }: { compact?: boolean }) {
   const [f, setF] = useState<Filter>(() => {
     try {
       return (sessionStorage.getItem(FILTER_KEY) as Filter) || 'tutti'
@@ -293,10 +268,8 @@ function GamesSection() {
   }
   const open = GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen())
   const list = f === 'tutti' ? open : open.filter((g) => g.cat === f)
-  return (
-    <section aria-label="Scegli un gioco">
-      <SectionTitle icon="🎮">Giochi</SectionTitle>
-      <div className="-mx-1 mb-3 flex gap-2 overflow-x-auto px-1 pb-1" role="tablist">
+  const tabs = (
+      <div className={clsx('-mx-1 flex gap-2 overflow-x-auto px-1 pb-1', !compact && 'mb-3')} role="tablist">
         {FILTERS.map((x) => (
           <button
             key={x.id}
@@ -318,12 +291,28 @@ function GamesSection() {
           </button>
         ))}
       </div>
+  )
+  return (
+    <section aria-label="Scegli un gioco">
+      {compact ? (
+        <div className="mb-3 flex items-center justify-between gap-4">
+          <h2 className="flex items-center gap-2 font-display text-xl text-text">
+            <span aria-hidden>🎮</span> Giochi
+          </h2>
+          {tabs}
+        </div>
+      ) : (
+        <>
+          <SectionTitle icon="🎮">Giochi</SectionTitle>
+          {tabs}
+        </>
+      )}
       {f === 'poteri' ? (
         <PowerGrid />
       ) : (
-        <div className="grid grid-cols-2 gap-x-3 gap-y-5 sm:grid-cols-3 lg:grid-cols-4">
+        <div className={clsx('grid gap-x-3', compact ? 'grid-cols-4 gap-y-3 xl:grid-cols-5' : 'grid-cols-2 gap-y-5 sm:grid-cols-3')}>
           {list.map((g, i) => (
-            <Cabinet key={g.id} id={g.id} players={g.players} index={i} />
+            <Cabinet key={g.id} id={g.id} players={g.players} index={i} compact={compact} />
           ))}
         </div>
       )}
@@ -376,59 +365,12 @@ function IconLink({ to, label, children }: { to: string; label: string; children
   )
 }
 
-const GREETINGS = ['Ciao {n}!', 'Si gioca, {n}?', 'Bentornato, {n}!', 'Chi perde paga da bere', 'La bisca è aperta', 'Pronto a perdere?', 'Oggi si vince, {n}']
-
-function Hero() {
-  const d = useDuration()
-  const nickname = useSettings((s) => s.nickname)
-  const lite = useSettings((s) => s.lite)
-  // saluto che cambia ogni tanto sotto il titolo
-  const [g, setG] = useState(0)
-  useEffect(() => {
-    const t = setInterval(() => setG((x) => x + 1), 6500)
-    return () => clearInterval(t)
-  }, [])
-  const text = (g === 0 ? GREETINGS[0] : GREETINGS[1 + ((g - 1) % (GREETINGS.length - 1))]).replace('{n}', nickname || 'Negletto')
-  const headRef = useRef<HTMLElement>(null)
-  const headVisible = useInView(headRef)
-  return (
-    <header ref={headRef} className="relative my-5 flex flex-wrap items-center gap-x-4 gap-y-3 sm:my-7 sm:flex-nowrap">
-      {!lite && headVisible && <NeonParticles />}
-      <motion.div className="relative shrink-0" initial={{ opacity: 0, scale: 0.6, rotate: -8 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 14 }}>
-        <motion.div animate={lite ? undefined : { y: [0, -4, 0] }} transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut' }}>
-          <HeroLogo lite={lite} />
-        </motion.div>
-        {!lite && <motion.div className="pointer-events-none absolute inset-0 rounded-2xl" style={{ boxShadow: '0 0 40px 4px rgb(63 240 255 / 0.4)' }} animate={{ opacity: [0.15, 0.7, 0.15] }} transition={{ duration: 3.2, repeat: Infinity, ease: 'easeInOut' }} />}
-      </motion.div>
-      <div className="min-w-0 flex-1">
-        <motion.h1
-          className="font-display text-[1.7rem] leading-tight neon-text sm:text-4xl lg:text-5xl"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: [0, 1, 0.4, 1], y: 0 }}
-          transition={{ duration: d(1), delay: d(0.2), times: [0, 0.5, 0.6, 1] }}
-        >
-          {BRAND.siteName}
-        </motion.h1>
-        <div className="mt-1 h-5 overflow-hidden">
-          <AnimatePresence mode="wait">
-            <motion.p key={g} className="text-sm text-neon-cyan" initial={{ y: 14, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -14, opacity: 0 }} transition={{ duration: 0.3 }}>
-              <span className="mr-1 inline-block">👋</span>
-              {text}
-            </motion.p>
-          </AnimatePresence>
-        </div>
-      </div>
-      <NearMini />
-    </header>
-  )
-}
-
-/** Logo: video in loop di Gemini (muto); con "Effetti leggeri", movimento ridotto o se il video non parte resta l'immagine */
+/** Logo nella testata da PC: video in loop di Gemini (muto); con "Effetti leggeri", movimento ridotto o se il video non parte resta l'immagine */
 function HeroLogo({ lite }: { lite: boolean }) {
   const [failed, setFailed] = useState(false)
   const still = lite || failed || (typeof matchMedia !== 'undefined' && matchMedia('(prefers-reduced-motion: reduce)').matches)
-  const cls = 'h-20 w-20 rounded-2xl object-cover sm:h-24 sm:w-24 lg:h-28 lg:w-28'
-  const style = { boxShadow: '0 0 30px rgb(155 48 255 / 0.55), 0 0 60px rgb(47 123 255 / 0.25)' }
+  const cls = 'h-11 w-11 rounded-xl object-cover'
+  const style = { boxShadow: '0 0 18px rgb(155 48 255 / 0.55)' }
   const logo = `${import.meta.env.BASE_URL}${BRAND.logo}`
   if (still) return <img src={logo} alt="Logo Negletti" className={cls} style={style} />
   return (
@@ -462,37 +404,9 @@ function useInView(ref: React.RefObject<HTMLElement | null>) {
   return v
 }
 
-/** particelle neon che salgono piano dietro al logo */
-function NeonParticles() {
-  const [parts] = useState(() =>
-    Array.from({ length: 14 }, (_, i) => ({
-      left: Math.random() * 100,
-      size: 2 + Math.random() * 4,
-      dur: 7 + Math.random() * 8,
-      delay: -Math.random() * 14,
-      drift: (Math.random() - 0.5) * 60,
-      color: ['#3ff0ff', '#ff2bd6', '#9b30ff', '#ffd166'][i % 4],
-    })),
-  )
-  return (
-    <div className="pointer-events-none absolute inset-x-[-20%] -top-10 bottom-[-30%] z-0 overflow-hidden" aria-hidden>
-      {parts.map((p, i) => (
-        <motion.span
-          key={i}
-          className="absolute bottom-0 rounded-full"
-          style={{ left: `${p.left}%`, width: p.size, height: p.size, background: p.color, boxShadow: `0 0 ${p.size * 3}px ${p.color}` }}
-          initial={{ y: 0, opacity: 0 }}
-          animate={{ y: [0, -420], x: [0, p.drift], opacity: [0, 0.9, 0] }}
-          transition={{ duration: p.dur, delay: p.delay, repeat: Infinity, ease: 'linear' }}
-        />
-      ))}
-    </div>
-  )
-}
-
 const cabinet: Variants = { rest: { y: 0, rotateX: 0 }, hover: { y: -6, rotateX: 5 } }
 
-function Cabinet({ id, players, index }: { id: GameId; players: string; index: number }) {
+function Cabinet({ id, players, index, compact }: { id: GameId; players: string; index: number; compact?: boolean }) {
   const navigate = useNavigate()
   const d = useDuration()
   const g = GAME_NAMES[id]
@@ -528,9 +442,9 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
           <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
           <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
         </div>
-        <div className="mt-2 px-1">
-          <h2 className="truncate font-display text-base text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff] sm:text-lg">{g.classic}</h2>
-          <p className="line-clamp-1 text-xs text-muted">{g.tagline}</p>
+        <div className={clsx('px-1', compact ? 'mt-1' : 'mt-2')}>
+          <h2 className={clsx('truncate font-display text-base text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]', !compact && 'sm:text-lg')}>{g.classic}</h2>
+          {!compact && <p className="line-clamp-1 text-xs text-muted">{g.tagline}</p>}
         </div>
       </motion.button>
       {zoom &&

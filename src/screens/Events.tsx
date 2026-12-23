@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { CalendarClock, Crown, LogOut, Plus, Swords, Trash2, Trophy as TrophyIcon, UserPlus, Users } from 'lucide-react'
+import { Crown, LogOut, Plus, Swords, Trash2, Trophy as TrophyIcon, UserPlus, Users } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
@@ -196,7 +196,7 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
   )
 }
 
-/** Riga della fascia eventi in Home (telefono): un torneo a cui ti puoi iscrivere o a cui sei iscritto; se non c'è, niente. */
+/** Riga della fascia eventi in Home: un torneo a cui ti puoi iscrivere o a cui sei iscritto; se non c'è, niente. */
 export function TourLine() {
   const list = useEvents()
   const uid = useUid()
@@ -225,86 +225,6 @@ export function TourLine() {
         )}
       </span>
       <span className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', live ? 'bg-neon-pink text-night-950' : joined(next) ? 'bg-neon-cyan/15 text-neon-cyan' : 'bg-neon-gold text-night-950')}>{live ? 'Entra' : joined(next) ? '✓ Iscritto' : 'Iscriviti'}</span>
-    </button>
-  )
-}
-
-/** Riquadro in Home: il prossimo evento (o quello in corso a cui sei iscritto). Carica Firebase dopo un attimo, per non rallentare l'avvio. */
-export function EventsBanner() {
-  const [ready, setReady] = useState(false)
-  useEffect(() => {
-    const t = setTimeout(() => setReady(true), 1800)
-    return () => clearTimeout(t)
-  }, [])
-  if (!firebaseEnabled) return null
-  return ready ? <EventsBannerInner /> : null
-}
-
-function EventsBannerInner() {
-  const list = useEvents()
-  const uid = useUid()
-  const navigate = useNavigate()
-  const now = useNow(30000)
-  if (!list) return null
-  const live = list.find((e) => e.status === 'running' && uid && e.participants?.[uid])
-  const next = live ?? list.find((e) => e.status !== 'done')
-  return (
-    <motion.button
-      onClick={() => navigate(next ? `/evento/${next.id}` : '/eventi')}
-      className={clsx('neon-panel relative mb-4 flex w-full items-center gap-3 overflow-hidden rounded-3xl p-3 text-left', live && 'neon-panel-pink')}
-      initial={{ opacity: 0, y: 16 }}
-      animate={{ opacity: 1, y: 0 }}
-    >
-      {next ? <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={46} kind={eventCup(next.prize)} /> : <CalendarClock size={34} className="mx-1 text-neon-gold" />}
-      <div className="min-w-0 flex-1">
-        <p className={clsx('font-tech text-[10px] uppercase tracking-widest', live ? 'text-neon-pink' : 'text-neon-gold')}>{live ? 'Tocca a te: il torneo è iniziato' : next ? 'Prossimo evento' : 'Eventi'}</p>
-        <p className="truncate font-display text-lg">{next ? next.name : 'Crea un torneo a data fissa'}</p>
-        {next && next.status === 'open' && (
-          <p className="flex items-center gap-2 text-xs text-muted">
-            <Countdown to={next.startAt} /> · {Object.keys(next.participants ?? {}).length}/{next.maxPlayers}
-          </p>
-        )}
-        {next && next.status === 'running' && <p className="text-xs text-muted">{statusOf(next, now)}</p>}
-      </div>
-      <span className="shrink-0 rounded-full border border-neon-blue/50 px-3 py-1 text-xs text-neon-cyan">{list.filter((e) => e.status !== 'done').length || '+'}</span>
-    </motion.button>
-  )
-}
-
-/** Riga compatta per il riquadro Tornei della Home: torneo in corso, a cui sei iscritto o il prossimo */
-export function EventsLine() {
-  const list = useEvents()
-  const uid = useUid()
-  usePrizes(list, uid)
-  const navigate = useNavigate()
-  if (!firebaseEnabled) return <p className="py-1.5 text-sm text-muted">Torneo veloce con gli amici o contro i bot.</p>
-  if (!list) return <p className="py-1.5 text-sm text-muted">Cerco i tornei…</p>
-  const open = list.filter((e) => e.status !== 'done')
-  const live = open.find((e) => e.status === 'running' && uid && e.participants?.[uid])
-  const mine = open.find((e) => uid && e.participants?.[uid])
-  const next = live ?? mine ?? open[0]
-  if (!next)
-    return (
-      <button onClick={() => navigate('/eventi')} className="block w-full py-1.5 text-left text-sm text-muted">
-        Nessun torneo in programma. Creane uno!
-      </button>
-    )
-  const joined = !!(uid && next.participants?.[uid])
-  return (
-    <button onClick={() => navigate(`/evento/${next.id}`)} className="mt-1 flex w-full items-center gap-3 text-left">
-      <div className="min-w-0 flex-1">
-        <p className="truncate font-display text-base">{next.name}</p>
-        {live ? (
-          <p className="text-xs text-neon-pink">Tocca a te: il torneo è iniziato</p>
-        ) : (
-          <p className="flex items-center gap-2 text-xs text-muted">
-            {next.status === 'open' ? <Countdown to={next.startAt} /> : 'In corso'} · {Object.keys(next.participants ?? {}).length}/{next.maxPlayers} iscritti
-          </p>
-        )}
-        {joined && !live && <span className="mt-1 inline-block rounded-full bg-neon-cyan/15 px-2 py-0.5 text-[11px] text-neon-cyan">✓ Sei iscritto</span>}
-      </div>
-      <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={40} kind={eventCup(next.prize)} />
-      {open.length > 1 && <span className="shrink-0 rounded-full border border-neon-blue/50 px-2 py-0.5 text-[11px] text-neon-cyan">+{open.length - 1}</span>}
     </button>
   )
 }
