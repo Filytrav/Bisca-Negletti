@@ -25,7 +25,7 @@ function PowerIcon({ game, id, size }: { game: GameId; id: string; size: number 
 }
 
 /** Scelta dei poteri: in alto i 3 posti con quelli presi, sotto le schede. Un tocco mette, un altro toglie. */
-export function PowerPicker({ game, value, onChange }: { game: GameId; value: string[]; onChange: (v: string[]) => void }) {
+export function PowerPicker({ game, value, onChange, sticky }: { game: GameId; /** nella finestra che scorre i 3 posti restano in vista */ sticky?: boolean; value: string[]; onChange: (v: string[]) => void }) {
   const info = POWER_INFO[game] ?? []
   const [full, setFull] = useState(0)
   const missing = PICKS - value.length
@@ -37,7 +37,7 @@ export function PowerPicker({ game, value, onChange }: { game: GameId; value: st
   }
   return (
     <div>
-      <div className="mb-3 rounded-2xl border border-neon-gold/40 bg-night-950/60 p-2.5">
+      <div className={clsx('mb-3 rounded-2xl border border-neon-gold/40 p-2.5', sticky ? 'sticky top-0 z-10 bg-night-950' : 'bg-night-950/60')}>
         <div className="grid grid-cols-3 gap-2">
           {Array.from({ length: PICKS }, (_, i) => {
             const p = info.find((x) => x.id === value[i])
@@ -126,7 +126,7 @@ export function PicksCard({ game, guest, title, onSaved }: { game: GameId; guest
         <p className="mb-3 text-sm text-muted">
           {GAME_NAMES[game].classic}: +1 energia {powerEvery(game)} e {POWER_CHARGE[game]}.
         </p>
-        <PowerPicker game={game} value={picks} onChange={setPicks} />
+        <PowerPicker game={game} value={picks} onChange={setPicks} sticky />
       </Modal>
     </div>
   )

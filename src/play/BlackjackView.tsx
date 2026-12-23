@@ -77,7 +77,7 @@ const SPOTS: Record<number, [number, number][]> = {
   2: [[20, 50], [80, 50]],
   3: [[19, 70], [19, 27], [81, 48]],
   4: [[19, 70], [19, 27], [81, 27], [81, 70]],
-  5: [[33, 77], [17, 58], [19, 22], [81, 22], [82, 62]],
+  5: [[29, 80], [16, 49], [18, 18], [82, 18], [84, 58]],
 }
 
 export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -87,7 +87,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const W = useCardSize()
   const crowd = n > 3
   const wide = useIsWide()
-  const small = Math.round(W * (wide ? (n > 4 ? 0.46 : 0.6) : crowd ? 0.42 : 0.5))
+  const small = Math.round(W * (wide ? (n > 4 ? (window.innerHeight < 800 ? 0.36 : 0.44) : 0.6) : crowd ? 0.42 : 0.5))
   const dealerW = Math.round(W * (crowd && wide ? 0.62 : 0.8))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
@@ -274,7 +274,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
           {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
         </motion.p>
       ) : (
-        <p className="text-[11px] text-muted">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
+        <p className="text-[11px] text-muted lg:[@media(max-height:799px)]:hidden">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
       )}
     </div>
   )
@@ -322,7 +322,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
                 </div>
               )
             })}
-            <div className="absolute inset-x-0 bottom-3 flex justify-center">{myBox}</div>
+            <div className={clsx('absolute inset-x-0 bottom-3 flex justify-center', n > 5 && 'pl-[12%]')}>{myBox}</div>
           </div>
         )}
 

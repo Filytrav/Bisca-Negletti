@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 125,
+    date: '24/12/2026',
+    items: [
+      'Blackjack da PC: un tavolo vero, col banco in alto, gli altri giocatori intorno e le tue carte davanti. Si vede anche il tavolo che hai scelto tu',
+      'Scelta dei poteri rifatta: un tocco mette, un altro toglie, e in alto vedi sempre i 3 che porti in partita',
+    ],
+  },
+  {
     v: 124,
     date: '24/12/2026',
     items: [

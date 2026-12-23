@@ -298,7 +298,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       )}
       <Panel pink className="text-center">
         <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
-        <motion.p className="my-2 font-tech text-5xl tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+        <motion.p className="my-2 font-tech text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] sm:tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           {room.code}
         </motion.p>
         <div className="mt-3 flex justify-center gap-2">
