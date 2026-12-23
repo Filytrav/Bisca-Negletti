@@ -12,7 +12,7 @@ import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useFacts, useMatch } from './useMatch'
 import { PowerBar, type PowerDef } from './PowerBar'
-import { hasPower } from '../core/picks'
+import { hasPower, powerLeft } from '../core/picks'
 
 const pct = (i: number) => ({ left: `${(i % N) * 10}%`, top: `${Math.floor(i / N) * 10}%`, width: '10%', height: '10%' })
 
@@ -521,7 +521,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             )}
             {s.powers && (
               <PowerBar
-                powers={powersFor(s, viewer).filter((p) => hasPower('navale', s, viewer, p.id)).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
+                powers={powersFor(s, viewer).filter((p) => hasPower('navale', s, viewer, p.id)).map((p) => ({ ...p, left: powerLeft('navale', s, viewer, p.id) })).map((p) => (p.id === 'shield' && s.shield?.[viewer] != null ? { ...p, text: 'attivo', off: true } : p))}
                 energy={energy}
                 max={MAX_ENERGY}
                 active={power}

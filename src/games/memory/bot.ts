@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { hasPower } from '../../core/picks'
+import { canUse } from '../../core/picks'
 import { covered, MEMORY_COST, type MemoryMove, type MemoryPower, type MemoryState } from './engine'
 
 /**
@@ -16,7 +16,7 @@ export function memoryBot(s: MemoryState, level: BotLevel, rand = Math.random): 
   const known = free.filter(remembers)
   const unknown = free.filter((i) => !s.seen[i] && !spied(i))
   const usesPowers = !!s.powers && !(level === 'facile' && rand() < 0.6)
-  const can = (t: MemoryPower) => usesPowers && s.energy![s.turn] >= MEMORY_COST[t] && hasPower('memory', s, s.turn, t)
+  const can = (t: MemoryPower) => usesPowers && s.energy![s.turn] >= MEMORY_COST[t] && canUse('memory', s, s.turn, t)
   const anyUnknown = () => (unknown.length ? unknown : free)[Math.floor(rand() * (unknown.length ? unknown.length : free.length))]
 
   if (s.open !== null) {

@@ -136,7 +136,7 @@ describe('Forza 4: poteri nuovi', () => {
   it('Muro: finisce il turno e quattro muri non fanno quaterna', () => {
     const board = Array(42).fill(0)
     for (const c of [0, 1, 2]) board[at(5, c)] = WALL
-    const s = forza4.apply(base({ board }), { t: 'wall', col: 3 })
+    const s = forza4.apply(base({ board, moveCount: 3 }), { t: 'wall', col: 3 })
     expect([s.board[at(5, 3)], s.over, s.turn]).toEqual([WALL, false, 1])
   })
   it('Dal basso: la colonna sale e può chiudere la quaterna di uno dei due', () => {

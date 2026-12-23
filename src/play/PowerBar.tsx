@@ -10,6 +10,8 @@ export interface PowerDef<P extends string> {
   cost: number
   /** non usabile ora (es. scudo già attivo) */
   off?: boolean
+  /** usi rimasti in questa partita (assente = senza limite) */
+  left?: number
 }
 
 /** Barra dell'energia e pulsanti dei poteri (Sala dei poteri), uguale in tutti i giochi. */
@@ -27,7 +29,7 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
       </div>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${powers.length}, minmax(0, 1fr))` }}>
         {powers.map((p) => {
-          const ok = !disabled && energy >= p.cost && !p.off
+          const ok = !disabled && energy >= p.cost && !p.off && p.left !== 0
           return (
             <motion.button
               key={p.id}
@@ -38,8 +40,8 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
             >
               {p.icon}
               <span className="text-[11px] font-semibold leading-tight">{p.name}</span>
-              <span className="text-[9px] leading-tight text-muted">{p.text}</span>
-              <span className="font-tech text-[10px] text-neon-gold">⚡{p.cost}</span>
+              <span className="text-[9px] leading-tight text-muted">{p.left === 0 ? 'finito' : p.text}</span>
+              <span className="font-tech text-[10px] text-neon-gold">⚡{p.cost}{p.left ? ` · ne hai ${p.left}` : ''}</span>
             </motion.button>
           )
         })}

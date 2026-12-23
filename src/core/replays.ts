@@ -24,12 +24,12 @@ export interface Replay {
   scores: number[]
   winners: number[]
   online?: boolean
-  /** regole dei poteri con cui è stata giocata (2 = dalla v73, 3 = v99, 4 = dalla v100); assente = costi di prima */
+  /** regole dei poteri con cui è stata giocata (2 = dalla v73, 3 = v99, 4 = v100, 5 = dalla v105); assente = costi di prima */
   rules?: number
 }
 
-/** versione delle regole dei poteri di oggi */
-export const RULES = 4
+/** versione delle regole di oggi: costi e limiti dei poteri, primo gettone di Forza 4 */
+export const RULES = 5
 /** partite nate prima dei costi di oggi: si rigiocano coi costi di allora (se sono già segnati non si toccano) */
 export const withRules = <T extends { opts?: Record<string, unknown> }>(x: T, rules?: number): T => (x.opts?.costi || (rules && rules >= RULES) ? x : { ...x, opts: { ...(x.opts ?? {}), costi: rules && rules >= 2 ? rules : 1 } })
 

@@ -3,7 +3,7 @@ import { motion } from 'motion/react'
 import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
-import { hasPower } from '../core/picks'
+import { hasPower, powerLeft } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { covered, isLocked, MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, type MemoryState } from '../games/memory/engine'
 import { CardView } from '../ui/CardView'
@@ -219,7 +219,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
               { id: 'swap' as const, name: 'Mescola', text: 'scambi due carte', icon: <Shuffle size={18} />, cost: MEMORY_COST.swap, off: s.open !== null || s.taken.filter((t) => t === null).length < 2 },
               { id: 'lock' as const, name: 'Lucchetto', text: 'blocchi una carta', icon: <Lock size={18} />, cost: MEMORY_COST.lock, off: !!s.lock },
               { id: 'third' as const, name: 'Terza carta', text: s.third && m.current === viewer ? 'pronta!' : 'se sbagli ne giri 3', icon: <Layers size={18} />, cost: MEMORY_COST.third, off: !!s.third },
-            ].filter((p) => hasPower('memory', s, viewer, p.id))}
+            ].filter((p) => hasPower('memory', s, viewer, p.id)).map((p) => ({ ...p, left: powerLeft('memory', s, viewer, p.id) }))}
             energy={s.energy![viewer]}
             max={MEMORY_MAX_ENERGY}
             active={pick?.t ?? null}

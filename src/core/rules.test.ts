@@ -8,7 +8,8 @@ describe('costi dei poteri e partite vecchie', () => {
     expect(withRules({ opts: { poteri: 1 } }, undefined).opts).toEqual({ poteri: 1, costi: 1 })
     expect(withRules({ opts: { poteri: 1 } }, 2).opts).toEqual({ poteri: 1, costi: 2 })
     expect(withRules({ opts: { poteri: 1 } }, 3).opts).toEqual({ poteri: 1, costi: 3 })
-    expect(withRules({ opts: { poteri: 1 } }, 4).opts).toEqual({ poteri: 1 })
+    expect(withRules({ opts: { poteri: 1 } }, 4).opts).toEqual({ poteri: 1, costi: 4 })
+    expect(withRules({ opts: { poteri: 1 } }, 5).opts).toEqual({ poteri: 1 })
     // un replay vecchissimo riletto e risalvato tiene i suoi costi
     expect(withRules({ opts: { poteri: 1, costi: 1 } }, 2).opts).toEqual({ poteri: 1, costi: 1 })
     expect(navaleCost(navale.create(1, 2, { poteri: 1, costi: 2 })).torpedo).toBe(4)

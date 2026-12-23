@@ -7,8 +7,8 @@ export const POWER_GAMES: GameId[] = ['navale', 'forza4', 'dama', 'briscola', 's
 export const POWER_INFO: Record<string, { id: string; name: string; cost: number; text: string }[]> = {
   navale: [
     { id: 'radar', name: 'Radar', cost: 3, text: 'Ti dice quante caselle di nave ci sono in un quadrato 3×3. Non perdi il turno.' },
-    { id: 'shield', name: 'Scudo', cost: 3, text: 'Protegge una tua nave: il prossimo colpo che la prende rimbalza. Non perdi il turno.' },
-    { id: 'bomb', name: 'Bomba', cost: 4, text: 'Colpisce 5 caselle a croce.' },
+    { id: 'shield', name: 'Scudo', cost: 3, text: 'Protegge una tua nave: il prossimo colpo che la prende rimbalza. Massimo 3 a partita. Non perdi il turno.' },
+    { id: 'bomb', name: 'Bomba', cost: 4, text: 'Colpisce 5 caselle a croce. Massimo 3 a partita.' },
     { id: 'torpedo', name: 'Siluro', cost: 6, text: 'Uno solo a partita. Lo lanci lungo una riga (parte da sinistra) o lungo una colonna (parte dall’alto): si ferma sulla prima nave che trova.' },
     { id: 'move', name: 'Manovra', cost: 5, text: 'Sposti una tua nave mai colpita dove l’avversario non ha ancora sparato. Non perdi il turno.' },
   ],
@@ -24,7 +24,7 @@ export const POWER_INFO: Record<string, { id: string; name: string; cost: number
     { id: 'swap', name: 'Cambio', cost: 6, text: 'Prendi la briscola scoperta in fondo al mazzo e ci metti una tua carta. Il seme di briscola non cambia.' },
     { id: 'double', name: 'Raddoppio', cost: 5, text: 'Se vinci la presa in corso, i suoi punti contano doppio.' },
     { id: 'redraw', name: 'Scarto', cost: 4, text: 'Rimetti una tua carta nel mazzo e ne peschi un’altra. Poi giochi.' },
-    { id: 'insure', name: 'Assicurazione', cost: 6, text: 'Se perdi la presa in corso, i punti della tua carta restano a te. Si attiva prima di giocarla.' },
+    { id: 'insure', name: 'Assicurazione', cost: 6, text: 'Una sola a partita. Se perdi la presa in corso, i punti della tua carta restano a te. Si attiva prima di giocarla.' },
   ],
   dama: [
     { id: 'armor', name: 'Corazza', cost: 3, text: 'Un tuo pezzo non si può mangiare per due turni dell’avversario. Non perdi il turno.' },
@@ -44,13 +44,13 @@ export const POWER_INFO: Record<string, { id: string; name: string; cost: number
     { id: 'peek', name: 'Occhiata', cost: 3, text: 'Vedi un dado di chi ha puntato prima di te. Se apri tu, un dado a caso di un avversario.' },
     { id: 'reroll', name: 'Nuovi dadi', cost: 5, text: 'Ritiri tutti i tuoi dadi. Poi punti o dai del bugiardo.' },
     { id: 'chute', name: 'Paracadute', cost: 6, text: 'Se perdi questo giro non perdi il dado. Vale solo per il giro in corso.' },
-    { id: 'nojoker', name: 'Niente jolly', cost: 5, text: 'In questo giro gli 1 non valgono come jolly, per nessuno. Vale anche per la puntata già fatta.' },
+    { id: 'nojoker', name: 'Niente jolly', cost: 5, text: 'Uno solo a partita. In questo giro gli 1 non valgono come jolly, per nessuno. Vale anche per la puntata già fatta.' },
     { id: 'extra', name: 'Dado in più', cost: 5, text: 'Tiri un dado in più, solo per questo giro.' },
   ],
   memory: [
     { id: 'peek', name: 'Lampo', cost: 3, text: 'Guardi una carta coperta da solo. Gli altri vedono quale, ma non cosa c’è.' },
     { id: 'swap', name: 'Mescola', cost: 4, text: 'Scambi di posto due carte coperte, prima di girare la prima. Gli altri sanno che l’hai fatto, ma non quali.' },
-    { id: 'bis', name: 'Bis', cost: 5, text: 'Se in questo turno sbagli coppia, giochi ancora.' },
+    { id: 'bis', name: 'Bis', cost: 5, text: 'Uno solo a partita. Se in questo turno sbagli coppia, giochi ancora.' },
     { id: 'lock', name: 'Lucchetto', cost: 4, text: 'Blocchi una carta coperta: chi gioca dopo di te non può girarla in quel turno.' },
     { id: 'third', name: 'Terza carta', cost: 5, text: 'Se le prime due carte sono diverse ne giri una terza: vale la coppia con una delle due.' },
   ],

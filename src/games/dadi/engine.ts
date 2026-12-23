@@ -1,5 +1,5 @@
 import type { Engine, GameResult } from '../../core/engine'
-import { hasPower, picksOf } from '../../core/picks'
+import { type PowerUses, canUse, picksOf, spendUse, usesOf } from '../../core/picks'
 import { createRng } from '../../core/rng'
 
 /**
@@ -63,6 +63,8 @@ export interface DadiState {
   /** chi ha un dado in più in questo giro (è l'ultimo della sua lista) */
   extra?: boolean[]
   used?: number[]
+  /** usi dei poteri coi limiti (vedi POWER_LIMIT); assente = partita di prima della v105 */
+  uses?: PowerUses
   lastPower?: { by: number; t: DadiPower; n: number; at: number } | null
 }
 
@@ -92,14 +94,14 @@ function peekable(s: DadiState) {
   return bidder.length ? bidder : free
 }
 
-const canPower = (s: DadiState, t: DadiPower) => !!s.powers && !s.over && hasPower('dadi', s, s.turn, t) && s.energy![s.turn] >= DADI_COST[t] && (t === 'chute' ? !s.chute![s.turn] : t === 'peek' ? peekable(s).length > 0 : t === 'nojoker' ? !s.noJoker : t === 'extra' ? !s.extra?.[s.turn] : true)
+const canPower = (s: DadiState, t: DadiPower) => !!s.powers && !s.over && canUse('dadi', s, s.turn, t) && s.energy![s.turn] >= DADI_COST[t] && (t === 'chute' ? !s.chute![s.turn] : t === 'peek' ? peekable(s).length > 0 : t === 'nojoker' ? !s.noJoker : t === 'extra' ? !s.extra?.[s.turn] : true)
 
 function applyPower(s: DadiState, t: DadiPower): DadiState {
   if (!canPower(s, t)) throw new Error('Potere non disponibile')
   const me = s.turn
   const n = (s.lastPower?.n ?? 0) + 1
   const rand = createRng(s.seed * 53 + s.moveCount * 977 + n * 13 + 5)
-  const base: DadiState = { ...s, energy: s.energy!.map((e, p) => (p === me ? e - DADI_COST[t] : e)), used: s.used!.map((u, p) => (p === me ? u + 1 : u)), lastPower: { by: me, t, n, at: s.moveCount } }
+  const base: DadiState = { ...s, ...spendUse('dadi', s, me, t), energy: s.energy!.map((e, p) => (p === me ? e - DADI_COST[t] : e)), used: s.used!.map((u, p) => (p === me ? u + 1 : u)), lastPower: { by: me, t, n, at: s.moveCount } }
   if (t === 'peek') {
     const free = peekable(s)
     return { ...base, peeks: [...s.peeks!, { by: me, ...free[Math.floor(rand() * free.length)] }] }
@@ -126,7 +128,7 @@ export const dadi: Engine<DadiState, DadiMove> = {
   create(seed, n, opts) {
     const count = Array(n).fill(START_DICE)
     const turn = opts?.first !== undefined ? Number(opts.first) : seed % n
-    const extra = opts?.poteri ? { powers: true, energy: count.map((_, p) => (p === turn ? 1 : 0)), peeks: [], chute: Array(n).fill(false), used: Array(n).fill(0), lastPower: null, ...picksOf('dadi', opts, n) } : {}
+    const extra = opts?.poteri ? { powers: true, energy: count.map((_, p) => (p === turn ? 1 : 0)), peeks: [], chute: Array(n).fill(false), used: Array(n).fill(0), lastPower: null, ...picksOf('dadi', opts, n), ...usesOf(opts, n) } : {}
     return { n, seed, round: 0, count, dice: roll(seed, 0, count), turn, ...extra, bid: null, bids: [], last: null, out: [], over: false, winner: null, moveCount: 0 }
   },
   current: (s) => s.turn,

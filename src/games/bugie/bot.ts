@@ -59,11 +59,9 @@ export function bugieBot(s: BugieState, level: BotLevel, rand: () => number = Ma
   const plain = good.filter((c) => s.kinds[c] !== 'J')
   const jolly = good.filter((c) => s.kinds[c] === 'J')
   if (plain.length || jolly.length) {
-    const take = Math.min(level === 'difficile' ? 2 : 3, plain.length || jolly.length)
-    let cards = (plain.length ? plain : jolly).slice(0, take)
-    // il Professore ogni tanto infila una carta falsa in mezzo alle vere
-    if (level === 'difficile' && bad.length && cards.length < 3 && rand() < 0.25) cards = [...cards, bad[0]]
-    return { t: 'play', cards }
+    // il Professore ne gioca una alla volta: le vere durano di più e bluffa meno
+    const take = level === 'difficile' ? 1 : 3
+    return { t: 'play', cards: (plain.length ? plain : jolly).slice(0, take) }
   }
   // niente carte buone: bluff con una sola carta (due se ne ho tante)
   const k = bad.length >= 4 && rand() < 0.3 ? 2 : 1

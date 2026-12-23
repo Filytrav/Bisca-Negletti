@@ -1,6 +1,6 @@
 import type { Engine, GameResult } from '../../core/engine'
 import { fullDeck, rankOf, type CardId } from '../../core/cards'
-import { hasPower, picksOf } from '../../core/picks'
+import { type PowerUses, canUse, picksOf, spendUse, usesOf } from '../../core/picks'
 import { createRng, shuffle } from '../../core/rng'
 
 /**
@@ -38,6 +38,8 @@ export interface MemoryState {
   /** Lucchetto: carta che il prossimo giocatore non può toccare nel suo turno */
   lock?: { i: number; by: number } | null
   used?: number[]
+  /** usi dei poteri coi limiti (vedi POWER_LIMIT); assente = partita di prima della v105 */
+  uses?: PowerUses
   lastPower?: { by: number; t: MemoryPower; n: number; at: number; cells: number[] } | null
 }
 
@@ -60,7 +62,7 @@ function powerMoves(s: MemoryState): MemoryPowerMove[] {
   const e = s.energy![s.turn]
   const free = s.cards.flatMap((_, i) => (covered(s, i) ? [i] : []))
   const out: MemoryPowerMove[] = []
-  const can = (t: MemoryPower) => e >= MEMORY_COST[t] && hasPower('memory', s, s.turn, t)
+  const can = (t: MemoryPower) => e >= MEMORY_COST[t] && canUse('memory', s, s.turn, t)
   if (can('peek')) out.push(...free.map((i) => ({ t: 'peek' as const, i })))
   if (can('bis') && !s.bis) out.push({ t: 'bis' })
   if (can('third') && !s.third) out.push({ t: 'third' })
@@ -72,10 +74,11 @@ function powerMoves(s: MemoryState): MemoryPowerMove[] {
 function applyPower(s: MemoryState, m: MemoryPowerMove): MemoryState {
   if (!s.powers) throw new Error('Poteri non attivi')
   const me = s.turn
-  if (!hasPower('memory', s, me, m.t)) throw new Error('Potere non scelto')
+  const spent = spendUse('memory', s, me, m.t)
   if (s.energy![me] < MEMORY_COST[m.t]) throw new Error('Energia insufficiente')
   const base: MemoryState = {
     ...s,
+    ...spent,
     energy: s.energy!.map((e, p) => (p === me ? e - MEMORY_COST[m.t] : e)),
     used: s.used!.map((u, p) => (p === me ? u + 1 : u)),
     lastPower: { by: me, t: m.t, n: (s.lastPower?.n ?? 0) + 1, at: s.moveCount, cells: m.t === 'peek' || m.t === 'lock' ? [m.i] : m.t === 'swap' ? [m.a, m.b] : [] },
@@ -117,7 +120,7 @@ export const memory: Engine<MemoryState, MemoryMove> = {
       .sort((a, b) => fancy(b) - fancy(a))
       .slice(0, pairs)
     const cards = shuffle([...pick, ...pick], rand)
-    return { n, cards, taken: cards.map(() => null), open: null, seen: cards.map(() => false), turn: Number(opts?.first ?? 0) % n, scores: Array(n).fill(0), last: null, moveCount: 0, ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), peeks: [], bis: false, used: Array(n).fill(0), lastPower: null, ...picksOf('memory', opts, n) } : {}) }
+    return { n, cards, taken: cards.map(() => null), open: null, seen: cards.map(() => false), turn: Number(opts?.first ?? 0) % n, scores: Array(n).fill(0), last: null, moveCount: 0, ...(opts?.poteri ? { powers: true, energy: Array(n).fill(0), peeks: [], bis: false, used: Array(n).fill(0), lastPower: null, ...picksOf('memory', opts, n), ...usesOf(opts, n) } : {}) }
   },
   current: (s) => s.turn,
   legalMoves: (s) => [...s.cards.flatMap((_, i) => (covered(s, i) ? [i] : [])), ...powerMoves(s)],

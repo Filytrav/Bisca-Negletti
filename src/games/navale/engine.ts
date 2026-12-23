@@ -1,5 +1,5 @@
 import type { Engine, GameResult } from '../../core/engine'
-import { hasPower, picksOf } from '../../core/picks'
+import { type PowerUses, canUse, picksOf, spendUse, usesOf } from '../../core/picks'
 import { createRng } from '../../core/rng'
 
 /**
@@ -60,6 +60,8 @@ export interface NavaleState {
   costsV2?: boolean
   /** chi ha già lanciato il siluro: uno a partita (manca nelle partite di prima della v100) */
   fired?: [boolean, boolean]
+  /** usi dei poteri coi limiti (vedi POWER_LIMIT); assente = partita di prima della v105 */
+  uses?: PowerUses
   phase: 'place' | 'battle'
   ships: (number[][] | null)[]
   /** colpi sparati da ciascun giocatore sulla griglia dell'altro */
@@ -195,7 +197,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const first = Number(opts?.first ?? 0) as 0 | 1
     const base: NavaleState = { phase: 'place', ships: [null, null], shots: [[], []], turn: 0, first, last: null, winner: null, seed }
     if (!opts?.poteri) return base
-    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : opts?.costi === 2 ? { costsV2: true } : {}), ...(opts?.costi ? {} : { fired: [false, false] as [boolean, boolean] }), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0], ...picksOf('navale', opts, 2) }
+    return { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : opts?.costi === 2 ? { costsV2: true } : {}), ...(opts.costi && Number(opts.costi) < 4 ? {} : { fired: [false, false] as [boolean, boolean] }), energy: [0, 0], combo: [0, 0], shield: [null, null], scans: [[], []], used: [0, 0], ...picksOf('navale', opts, 2), ...usesOf(opts, 2) }
   },
   current: (s) => s.turn,
   numPlayers: () => 2,
@@ -207,7 +209,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const moves: NavaleMove[] = free.map((cell) => ({ t: 'shot' as const, cell }))
     if (!s.powers) return moves
     const e = s.energy![s.turn]
-    const can = (t: NavalePower) => e >= navaleCost(s)[t] && hasPower('navale', s, s.turn, t)
+    const can = (t: NavalePower) => e >= navaleCost(s)[t] && canUse('navale', s, s.turn, t)
     if (can('move')) s.ships[s.turn]!.forEach((_, ship) => berths(s, s.turn, ship).forEach((cells) => moves.push({ t: 'move', ship, cells })))
     if (can('bomb')) for (const cell of free) moves.push({ t: 'bomb', cell })
     if (can('torpedo') && !s.fired?.[s.turn]) {
@@ -236,7 +238,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
     const me = s.turn
     if (m.t !== 'shot' && !s.powers) throw new Error('Poteri non attivi')
     if (m.t !== 'shot') {
-      if (!hasPower('navale', s, me, m.t)) throw new Error('Potere non scelto')
+      spendUse('navale', s, me, m.t)
       const cost = navaleCost(s)[m.t]
       if (s.energy![me] < cost) throw new Error('Energia insufficiente')
       if (m.t === 'torpedo' && s.fired?.[me]) throw new Error('Siluro già lanciato')
@@ -247,7 +249,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
       const used = st.used!.slice() as [number, number]
       used[me]++
       const fired = power === 'torpedo' && st.fired ? { fired: st.fired.map((x, p) => x || p === me) as [boolean, boolean] } : {}
-      return { ...st, energy, used, ...fired }
+      return { ...st, ...spendUse('navale', st, me, power), energy, used, ...fired }
     }
     // poteri che non finiscono il turno
     if (m.t === 'radar') {

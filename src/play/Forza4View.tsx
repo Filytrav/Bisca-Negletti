@@ -5,7 +5,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { ArrowUpFromLine, Bomb, BrickWall, Lock, Sparkles } from 'lucide-react'
-import { COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
+import { CENTER, centerClosed, COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
 import { PowerBar, type PowerDef } from './PowerBar'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames, TopBar } from './common'
 import { clutch } from './Clutch'
@@ -23,6 +23,8 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
   // a Forza 4 tutto è pubblico: nel passa-telefono si gioca a turno senza coprire nulla
   const viewer = cfg.mode === 'local' ? 0 : (cfg.mySeat ?? 0)
   const canPlay = m.canAct
+  const closed = centerClosed(m.state)
+  const place = closed ? 'Non al centro' : 'Tocca una colonna'
   const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s).filter((x): x is number => typeof x === 'number') : []), [canPlay, m.engine, s])
   // poteri
   const [power, setPower] = useState<Forza4Power | null>(null)
@@ -125,7 +127,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       </TopBar>
 
       <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} hint={canPlay && m.current === top ? 'Tocca una colonna' : undefined} />
+        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} hint={canPlay && m.current === top ? place : undefined} />
 
         <div className={clsx('relative max-w-[900px]', s.powers ? 'w-[min(94vw,calc((100dvh-22rem)*7/6))]' : 'w-[min(94vw,calc((100dvh-15rem)*7/6))]')}>
           {/* freccia sulla colonna scelta */}
@@ -238,6 +240,12 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
               ))}
             </svg>
             <div className="f4-frame pointer-events-none absolute -inset-1 rounded-[1.2rem]" />
+            {/* primo gettone: la colonna centrale è chiusa */}
+            {closed && canPlay && (
+              <div className="pointer-events-none absolute inset-y-0 z-10 flex items-center justify-center rounded-xl bg-night-950/70" style={{ left: `${CENTER * W}%`, width: `${W}%` }}>
+                <Lock size={20} className="text-neon-gold" />
+              </div>
+            )}
             {/* colonne cliccabili */}
             <div className="absolute inset-0 flex">
               {Array.from({ length: COLS }, (_, c) => (
@@ -268,7 +276,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             className="max-w-[560px]"
           />
         )}
-        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : power === 'wall' ? 'Dove metti il muro?' : power === 'under' ? 'Quale colonna sale?' : 'Tocca una colonna') : undefined} />
+        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : power === 'wall' ? 'Dove metti il muro?' : power === 'under' ? 'Quale colonna sale?' : place) : undefined} />
       </div>
 
       <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />

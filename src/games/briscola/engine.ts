@@ -1,6 +1,6 @@
 import { fullDeck, rankOf, suitOf, type CardId, type Rank, type Suit } from '../../core/cards'
 import { teamOf, type Engine, type GameResult } from '../../core/engine'
-import { hasPower, picksOf } from '../../core/picks'
+import { type PowerUses, canUse, picksOf, spendUse, usesOf } from '../../core/picks'
 import { createRng, shuffle } from '../../core/rng'
 import { applySign, availableSigns, type Sign, type SignId } from './signs'
 
@@ -44,6 +44,8 @@ export interface BriscolaState {
   picks?: string[][]
   /** chi ha assicurato la sua carta nella presa in corso */
   insured?: number[]
+  /** usi dei poteri coi limiti (vedi POWER_LIMIT); assente = partita di prima della v105 */
+  uses?: PowerUses
   /** punti in più per squadra (raddoppi) */
   bonus?: number[]
   used?: number[]
@@ -114,7 +116,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
       lastTrick: null,
       tricksPlayed: 0,
       ...(opts?.segnali && !opts.poteri && n === 4 ? { signs: [] } : {}),
-      ...(opts?.poteri ? { powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null, ...picksOf('briscola', opts, n) } : {}),
+      ...(opts?.poteri ? { powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: Array(n).fill(0), peeks: [], double: null, bonus: [0, 0], used: Array(n).fill(0), lastPower: null, ...picksOf('briscola', opts, n), ...usesOf(opts, n) } : {}),
     }
   },
 
@@ -128,7 +130,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
     if (!s.powers) return moves
     const e = s.energy![s.turn]
     const opp = (s.turn + 1) % s.n
-    const can = (t: BriscolaPower) => e >= briscolaCost(s)[t] && hasPower('briscola', s, s.turn, t)
+    const can = (t: BriscolaPower) => e >= briscolaCost(s)[t] && canUse('briscola', s, s.turn, t)
     if (can('peek') && s.hands[opp].some((c) => !s.peeks!.some((p) => p.by === s.turn && p.card === c))) moves.push({ t: 'peek' })
     if (can('swap') && s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) for (const card of s.hands[s.turn]) moves.push({ t: 'swap', card })
     if (can('double') && s.double == null) moves.push({ t: 'double' })
@@ -206,7 +208,7 @@ export const briscola: Engine<BriscolaState, BriscolaMove> = {
 function applyPower(s: BriscolaState, m: BriscolaPowerMove): BriscolaState {
   if (!s.powers) throw new Error('Poteri non attivi')
   const me = s.turn
-  if (!hasPower('briscola', s, me, m.t)) throw new Error('Potere non scelto')
+  const spent = spendUse('briscola', s, me, m.t)
   if (s.energy![me] < briscolaCost(s)[m.t]) throw new Error('Energia insufficiente')
   const energy = s.energy!.slice()
   energy[me] -= briscolaCost(s)[m.t]
@@ -241,7 +243,7 @@ function applyPower(s: BriscolaState, m: BriscolaPowerMove): BriscolaState {
   }
   if (m.t === 'insure') {
     if (s.insured?.includes(me)) throw new Error('Carta già assicurata')
-    return { ...s, energy, used, insured: [...(s.insured ?? []), me], lastPower: { by: me, t: 'insure', n } }
+    return { ...s, ...spent, energy, used, insured: [...(s.insured ?? []), me], lastPower: { by: me, t: 'insure', n } }
   }
   if (s.double != null) throw new Error('Raddoppio già attivo')
   return { ...s, energy, used, double: me, lastPower: { by: me, t: 'double', n } }

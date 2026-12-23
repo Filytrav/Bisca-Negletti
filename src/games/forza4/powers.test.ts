@@ -9,20 +9,20 @@ describe('Forza 4 con i poteri', () => {
   it('energia: +1 a ogni turno, chi comincia parte da 1', () => {
     let s = fresh()
     expect(s.energy).toEqual([1, 0])
-    s = forza4.apply(s, 3)
+    s = forza4.apply(s, 2)
     expect(s.energy).toEqual([1, 1])
   })
 
   it('bomba: toglie un gettone avversario e quelli sopra scendono', () => {
     let s = fresh()
-    s = forza4.apply(s, 3) // ciano in basso
-    s = forza4.apply(s, 3) // magenta sopra
-    s = forza4.apply(s, 3) // ciano sopra
+    s = forza4.apply(s, 2) // ciano in basso
+    s = forza4.apply(s, 2) // magenta sopra
+    s = forza4.apply(s, 2) // ciano sopra
     s = { ...s, energy: [0, 4] }
-    s = forza4.apply(s, { t: 'bomb', cell: at(5, 3) }) // magenta fa saltare il ciano in basso
-    expect(s.board[at(5, 3)]).toBe(2)
-    expect(s.board[at(4, 3)]).toBe(1)
-    expect(s.board[at(3, 3)]).toBe(0)
+    s = forza4.apply(s, { t: 'bomb', cell: at(5, 2) }) // magenta fa saltare il ciano in basso
+    expect(s.board[at(5, 2)]).toBe(2)
+    expect(s.board[at(4, 2)]).toBe(1)
+    expect(s.board[at(3, 2)]).toBe(0)
     expect(s.energy![1]).toBe(0)
   })
 

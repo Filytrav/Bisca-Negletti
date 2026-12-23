@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { hasPower } from '../../core/picks'
+import { canUse } from '../../core/picks'
 import { createRng } from '../../core/rng'
 import { berths, crossCells, FLEET, N, navale, navaleCost, randomFleet, type NavaleMove, type NavalePower, type NavaleState } from './engine'
 
@@ -24,7 +24,7 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
 
   // poteri: il bot li usa con un po' di criterio (Nonna Ping meno spesso)
   if (s.powers && level !== 'facile' ? true : s.powers && rand() < 0.4) {
-    const can = (t: NavalePower, extra = 0) => s.energy![me] >= navaleCost(s)[t] + extra && hasPower('navale', s, me, t)
+    const can = (t: NavalePower, extra = 0) => s.energy![me] >= navaleCost(s)[t] + extra && canUse('navale', s, me, t)
     const myShips = s.ships[me]!
     const theirHits = new Set(s.shots[1 - me].filter((x) => x.hit).map((x) => x.cell))
     // scudo sulla nave più grande già colpita ma ancora a galla

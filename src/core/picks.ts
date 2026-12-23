@@ -57,6 +57,33 @@ export function picksOf(game: GameId, opts: Record<string, unknown> | undefined,
 /** il giocatore p ha portato questo potere? */
 export const hasPower = (game: GameId, s: { picks?: string[][] }, p: number, power: string) => (s.picks ? s.picks[p] : CLASSIC[game]!).includes(power)
 
+/** poteri con un massimo di usi a partita (dalla v105); gli altri non hanno limite. Il Siluro ha il suo conto nel motore della Navale. */
+export const POWER_LIMIT: Partial<Record<GameId, Record<string, number>>> = {
+  navale: { shield: 3, bomb: 3 },
+  memory: { bis: 1 },
+  briscola: { insure: 1 },
+  dadi: { nojoker: 1 },
+}
+/** usi dei poteri coi limiti, per ogni posto */
+export type PowerUses = Record<string, number>[]
+/** le partite nate prima della v105 (opts.costi) restano senza limiti */
+export const usesOf = (opts: Record<string, unknown> | undefined, n: number): { uses?: PowerUses } => (opts?.poteri && !opts.costi ? { uses: Array.from({ length: n }, () => ({})) } : {})
+/** quante volte p può ancora usare il potere (undefined = senza limite) */
+export function powerLeft(game: GameId, s: { uses?: PowerUses }, p: number, power: string): number | undefined {
+  const max = s.uses && POWER_LIMIT[game]?.[power]
+  return max ? Math.max(0, max - (s.uses![p][power] ?? 0)) : undefined
+}
+/** p ha scelto il potere e non ha finito gli usi */
+export const canUse = (game: GameId, s: { picks?: string[][]; uses?: PowerUses }, p: number, power: string) => hasPower(game, s, p, power) && powerLeft(game, s, p, power) !== 0
+/** segna un uso; errore se il potere non è stato scelto o gli usi sono finiti */
+export function spendUse(game: GameId, s: { picks?: string[][]; uses?: PowerUses }, p: number, power: string): { uses?: PowerUses } {
+  if (!hasPower(game, s, p, power)) throw new Error('Potere non scelto')
+  const left = powerLeft(game, s, p, power)
+  if (left === undefined) return {}
+  if (!left) throw new Error('Potere finito')
+  return { uses: s.uses!.map((u, i) => (i === p ? { ...u, [power]: (u[power] ?? 0) + 1 } : u)) }
+}
+
 /** scelta di un bot: uguale per tutti a parità di partita e posto */
 export const botPicks = (game: GameId, seed: number, seat: number) => shuffle((BOT_POWERS[game] ?? []).slice(), createRng(seed * 13 + seat * 101 + 7)).slice(0, PICKS)
 

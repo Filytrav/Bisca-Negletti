@@ -1,7 +1,7 @@
 import type { BotLevel } from '../../core/brand'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
-import { hasPower } from '../../core/picks'
+import { canUse } from '../../core/picks'
 import { shuffle } from '../../core/rng'
 import { availableSigns, signsFor } from './signs'
 import { briscolaCost, briscola, POINTS, STRENGTH, trickWinner, type BriscolaMove, type BriscolaPower, type BriscolaState } from './engine'
@@ -102,7 +102,7 @@ function monteCarlo(s: BriscolaState, samples: number, rand: () => number): Card
 function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): BriscolaMove | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
   const me = s.turn
-  const can = (t: BriscolaPower) => s.energy![me] >= briscolaCost(s)[t] && hasPower('briscola', s, me, t)
+  const can = (t: BriscolaPower) => s.energy![me] >= briscolaCost(s)[t] && canUse('briscola', s, me, t)
   const hand = s.hands[me]
   if (can('swap') && s.deck.length > 2 && s.deck[s.deck.length - 1] === s.briscolaCard && pts(s.briscolaCard) >= 10) {
     const give = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)

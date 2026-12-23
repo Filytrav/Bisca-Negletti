@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Ban, Dices, Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
-import { hasPower } from '../core/picks'
+import { hasPower, powerLeft } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Button } from '../ui/Button'
@@ -303,7 +303,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               { id: 'chute' as const, name: 'Paracadute', text: 'non perdi il dado', icon: <Umbrella size={18} />, cost: DADI_COST.chute, off: s.chute![viewer] },
               { id: 'nojoker' as const, name: 'Niente jolly', text: 'gli 1 non valgono', icon: <Ban size={18} />, cost: DADI_COST.nojoker, off: s.noJoker },
               { id: 'extra' as const, name: 'Dado in più', text: 'solo in questo giro', icon: <Dices size={18} />, cost: DADI_COST.extra, off: s.extra?.[viewer] },
-            ].filter((p) => hasPower('dadi', s, viewer, p.id))}
+            ].filter((p) => hasPower('dadi', s, viewer, p.id)).map((p) => ({ ...p, left: powerLeft('dadi', s, viewer, p.id) }))}
             energy={s.energy![viewer]}
             max={DADI_MAX_ENERGY}
             active={null}

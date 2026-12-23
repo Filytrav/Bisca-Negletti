@@ -5,7 +5,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { SUIT_NAMES, sortHand } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
-import { hasPower } from '../core/picks'
+import { hasPower, powerLeft } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
@@ -242,7 +242,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                 { id: 'double' as const, name: 'Raddoppio', text: 'questa presa ×2', icon: <Flame size={18} />, cost: briscolaCost(s).double, off: s.double != null },
                 { id: 'redraw' as const, name: 'Scarto', text: 'cambi una carta', icon: <Undo2 size={18} />, cost: briscolaCost(s).redraw, off: s.deck.length < 2 },
                 { id: 'insure' as const, name: 'Assicurazione', text: s.insured?.includes(viewer) ? 'attiva!' : 'salvi i tuoi punti', icon: <Shield size={18} />, cost: briscolaCost(s).insure, off: s.insured?.includes(viewer) },
-              ].filter((p) => hasPower('briscola', s, viewer, p.id))}
+              ].filter((p) => hasPower('briscola', s, viewer, p.id)).map((p) => ({ ...p, left: powerLeft('briscola', s, viewer, p.id) }))}
               energy={s.energy?.[viewer] ?? 0}
               max={BRISCOLA_MAX_ENERGY}
               active={swapPick}

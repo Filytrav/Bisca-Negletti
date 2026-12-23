@@ -1,5 +1,5 @@
 import type { BotLevel } from '../../core/brand'
-import { hasPower } from '../../core/picks'
+import { canUse } from '../../core/picks'
 import { dadi, DADI_COST, matches, totalDice, validRaise, type DadiMove, type DadiPower, type DadiState } from './engine'
 
 /** probabilità di avere almeno k successi su n prove con probabilità p */
@@ -62,7 +62,7 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
   // poteri: quando ogni scelta è rischiosa
   if (s.powers && !(level === 'facile' && rand() < 0.6)) {
     const e = s.energy![me]
-    const can = (t: DadiPower) => e >= DADI_COST[t] && hasPower('dadi', s, me, t)
+    const can = (t: DadiPower) => e >= DADI_COST[t] && canUse('dadi', s, me, t)
     const safe = Math.max(best?.p ?? 0, 1 - pTrue)
     // niente jolly: la puntata dell'altro diventa quasi di sicuro una bugia
     if (can('nojoker') && !s.noJoker && safe < 0.75 && 1 - chance({ ...s, noJoker: true }, me, s.bid.q, s.bid.v, bonus) > Math.max(0.75, safe + 0.15)) return { t: 'nojoker' }

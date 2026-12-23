@@ -31,6 +31,8 @@ export const JOLLY = 3
 export const WALL = 4
 
 export interface Forza4State {
+  /** il primo gettone non può cadere nella colonna centrale (dalla v105): chi inizia non parte avvantaggiato */
+  noCenter?: boolean
   /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
   oldCosts?: boolean
   board: number[]
@@ -57,6 +59,10 @@ export interface Forza4State {
   /** poteri scelti da ognuno prima della partita */
   picks?: string[][]
 }
+
+export const CENTER = 3
+/** la colonna centrale è vietata: solo per il primo gettone */
+export const centerClosed = (s: Forza4State) => !!s.noCenter && s.moveCount === 0
 
 export const at = (r: number, c: number) => r * COLS + c
 
@@ -127,7 +133,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   id: 'forza4',
   create: (_seed, _n, opts) => {
     const first = Number(opts?.first ?? 0) as 0 | 1
-    const base: Forza4State = { board: Array(COLS * ROWS).fill(0), turn: first, moveCount: 0, last: null, line: null, winner: null, over: false }
+    const base: Forza4State = { board: Array(COLS * ROWS).fill(0), turn: first, moveCount: 0, last: null, line: null, winner: null, over: false, ...(opts?.costi ? {} : { noCenter: true }) }
     return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], blocked: null, used: [0, 0], ...picksOf('forza4', opts, 2) } : base
   },
   current: (s) => s.turn,
@@ -135,7 +141,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   legalMoves(s) {
     if (s.over) return []
     const blockedCol = s.blocked && s.blocked.for === s.turn ? s.blocked.col : -1
-    const cols = Array.from({ length: COLS }, (_, c) => c).filter((c) => !s.board[at(0, c)] && c !== blockedCol)
+    const cols = Array.from({ length: COLS }, (_, c) => c).filter((c) => !s.board[at(0, c)] && c !== blockedCol && !(c === CENTER && centerClosed(s)))
     const moves: Forza4Move[] = [...cols]
     if (!s.powers) return moves
     const e = s.energy![s.turn]
@@ -209,6 +215,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
       extra = pay('under')
     } else {
       const col = typeof mv === 'number' ? mv : mv.col
+      if (col === CENTER && centerClosed(s)) throw new Error('Il primo gettone non può andare al centro')
       if (col === blockedCol) throw new Error('Colonna bloccata')
       const row = dropRow(board, col)
       if (row < 0) throw new Error('Colonna piena')
