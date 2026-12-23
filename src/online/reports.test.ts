@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { GameId } from '../core/engine'
 import { ENGINES, type MatchConfig } from '../play/useMatch'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
-import { buildReport, flushReports, matchJson, queued, sendReport } from './reports'
+import { addNote, mergeReports, buildReport, flushReports, matchJson, queued, sendReport } from './reports'
 
 // il repo ha un .env col Firebase vero: qui non si deve mai toccare
 vi.mock('./firebase', () => ({ firebaseEnabled: false, ensureUser: () => Promise.reject(new Error('mai nei test')), getFs: () => { throw new Error('mai nei test') } }))
@@ -45,5 +45,17 @@ describe('tasto Segnala', () => {
     expect(await flushReports()).toBe(true)
     for (let i = 0; i < 8; i++) expect(await sendReport()).toBe('in attesa')
     expect(queued()).toHaveLength(6)
+  })
+
+  it('la descrizione si aggiunge alla stessa segnalazione, anche se era già partita', async () => {
+    const r = buildReport()
+    await sendReport(r)
+    await addNote(r, '  il punteggio è sbagliato  ')
+    expect(queued()).toHaveLength(1)
+    expect(queued()[0]).toMatchObject({ id: r.id, note: 'il punteggio è sbagliato' })
+    const other = { ...buildReport(), id: 'altra' }
+    expect(mergeReports([r, other], queued()).map((x) => [x.id, x.note])).toEqual([[r.id, 'il punteggio è sbagliato'], ['altra', undefined]])
+    await addNote(r, 'x'.repeat(500))
+    expect(queued()[0].note).toHaveLength(200)
   })
 })

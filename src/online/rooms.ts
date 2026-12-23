@@ -9,7 +9,7 @@ import type { MoodChoice } from '../core/moods'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
 import { lineupFor, type ListMatch, type ListResult, type RoomPlaylist } from '../core/playlist'
-import { randomSeed } from '../core/rng'
+import { createRng, randomSeed, shuffle } from '../core/rng'
 import { ensureUser, getRtdb } from './firebase'
 
 export interface RoomSeat {
@@ -448,4 +448,5 @@ export function startListMatch(room: Room, idx: number, m: ListMatch) {
   return update(roomRef(room.code), { game: m.game, picks: matchPicks(m.game, m.opts, room.seats, lineup), opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
 }
 /** Serata: si ricomincia la stessa lista da capo. */
-export const restartList = (code: string) => update(roomRef(code), { 'playlist/results': null, 'playlist/bets': null, 'playlist/idx': 0, 'playlist/phase': 'board' })
+export const restartList = (code: string, list?: RoomPlaylist) =>
+  update(roomRef(code), { ...(list?.random ? { 'playlist/seq': shuffle(list.seq, createRng(randomSeed())) } : {}), 'playlist/results': null, 'playlist/bets': null, 'playlist/idx': 0, 'playlist/phase': 'board' })

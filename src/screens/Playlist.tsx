@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { ArrowDown, ArrowUp, Coins, Crown, Home, ListMusic, Play, Plus, RotateCcw, SlidersHorizontal, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Coins, Crown, Home, ListMusic, Play, Plus, RotateCcw, Shuffle, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -13,6 +13,7 @@ import { sfx, victoryConfetti } from '../core/fx'
 import { baseOpts, describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
 import { lineupFor, lineupText, listStandings, whyNotInList, type ListMatch, type ListResult } from '../core/playlist'
 import { GAME_IDS } from '../core/engine'
+import { createRng, randomSeed, shuffle } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { tombolaOpen } from '../core/themed'
 import { hasPowers } from '../core/tournament'
@@ -46,6 +47,7 @@ export default function PlaylistSetup() {
     { game: 'dadi', opts: baseOpts('dadi') },
   ])
   const [open, setOpen] = useState<number | null>(null)
+  const [random, setRandom] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // tutti i giochi: se il numero non torna si gioca a turno (gli altri guardano) o si aggiungono bot
@@ -68,8 +70,9 @@ export default function PlaylistSetup() {
     setBusy(true)
     try {
       const { createRoom } = await import('../online/rooms')
-      const seq = valid.map((m) => ({ game: m.game, opts: m.opts }))
-      const code = await createRoom(seq[0].game, n, nickname, seq[0].opts, avatar, { playlist: { name: name.trim().slice(0, 40) || 'Serata dei Negletti', seq, idx: 0, phase: 'board', results: {} } })
+      const picked = valid.map((m) => ({ game: m.game, opts: m.opts }))
+      const seq = random ? shuffle(picked, createRng(randomSeed())) : picked
+      const code = await createRoom(seq[0].game, n, nickname, seq[0].opts, avatar, { playlist: { name: name.trim().slice(0, 40) || 'Serata dei Negletti', seq, ...(random ? { random: true } : {}), idx: 0, phase: 'board', results: {} } })
       navigate(`/stanza/${code}`)
     } catch (e) {
       setError(staleOrMessage(e))
@@ -109,7 +112,7 @@ export default function PlaylistSetup() {
               return (
                 <motion.li key={`${m.game}-${i}`} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className={clsx('rounded-2xl border p-2', good ? 'border-white/10 bg-night-950/40' : 'border-neon-pink/40 opacity-60')}>
                   <div className="flex items-center gap-2">
-                    <span className="w-5 text-center font-display text-sm text-muted">{i + 1}</span>
+                    <span className="w-5 text-center font-display text-sm text-muted">{random ? '?' : i + 1}</span>
                     <img src={coverUrl(m.game)} alt="" className="h-9 w-12 shrink-0 rounded-lg object-cover max-[430px]:hidden" />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm font-semibold leading-tight">{GAME_NAMES[m.game].classic}</p>
@@ -120,10 +123,10 @@ export default function PlaylistSetup() {
                         <SlidersHorizontal size={14} />
                       </button>
                     )}
-                    <button onClick={() => move(i, -1)} disabled={i === 0} aria-label="Su" className="rounded-full p-1.5 text-muted disabled:opacity-25">
+                    <button onClick={() => move(i, -1)} disabled={random || i === 0} aria-label="Su" className="rounded-full p-1.5 text-muted disabled:opacity-25">
                       <ArrowUp size={15} />
                     </button>
-                    <button onClick={() => move(i, 1)} disabled={i === list.length - 1} aria-label="Giù" className="rounded-full p-1.5 text-muted disabled:opacity-25">
+                    <button onClick={() => move(i, 1)} disabled={random || i === list.length - 1} aria-label="Giù" className="rounded-full p-1.5 text-muted disabled:opacity-25">
                       <ArrowDown size={15} />
                     </button>
                     <button onClick={() => setList((l) => l.filter((_, k) => k !== i))} aria-label="Togli" className="rounded-full p-1.5 text-neon-pink">
@@ -145,6 +148,12 @@ export default function PlaylistSetup() {
             })}
           </AnimatePresence>
         </ul>
+        {list.length > 1 && (
+          <button onClick={() => setRandom((v) => !v)} aria-pressed={random} className={clsx('mt-3 flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition', random ? 'border-neon-pink bg-neon-pink/10 text-neon-pink' : 'border-white/15 text-muted')}>
+            <Shuffle size={16} className="shrink-0" />
+            <span>{random ? 'Ordine casuale: si mescolano quando crei la stanza' : 'Gioca in ordine casuale'}</span>
+          </button>
+        )}
         {list.length < MAX && (
           <>
             <p className="mb-2 mt-4 flex items-center gap-1.5 text-xs text-muted">

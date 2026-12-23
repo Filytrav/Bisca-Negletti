@@ -21,6 +21,8 @@ export interface ListResult {
 export interface RoomPlaylist {
   name: string
   seq: ListMatch[]
+  /** ordine casuale: rifacendo la serata si rimescola */
+  random?: boolean
   idx: number
   phase: 'board' | 'match'
   /** chi gioca il gioco in corso: posti della stanza, -1 = bot aggiunto per arrivare al numero giusto */

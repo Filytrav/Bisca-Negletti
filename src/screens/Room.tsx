@@ -795,7 +795,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
           viewer={mySeat}
           onNext={isHost && next < playlist.seq.length ? () => startListMatch(room, next, { ...playlist.seq[next], opts: playlist.seq[next].opts ?? {} }) : undefined}
           extra={playlist.seq[next]?.opts?.poteri && lineupFor(playlist.seq[next].game, room.n, next).includes(mySeat) ? picksCard(playlist.seq[next].game) : undefined}
-          onRestart={isHost ? () => restartList(room.code) : undefined}
+          onRestart={isHost ? () => restartList(room.code, playlist) : undefined}
         />
         <RoomChat code={room.code} room={room} uid={uid} />
       </>
