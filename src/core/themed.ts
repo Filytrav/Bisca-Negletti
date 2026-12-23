@@ -33,7 +33,7 @@ export interface ThemedEvent {
 const flag = (m: MatchSummary, f: string) => !!m.flags?.includes(f)
 const PRIZE_FLAGS = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola']
 /** sfida della Tombola (non sta nell'elenco della settimana) */
-const tomb = (id: string, icon: string, title: string, text: string, test: (m: MatchSummary) => boolean): WeeklyChallenge => ({ id, icon, title, text, game: 'tombola', to: '/gioco/tombola', test })
+const tomb = (id: string, icon: string, title: string, text: string, test: (m: MatchSummary) => boolean): WeeklyChallenge => ({ id, icon, title, text, game: 'tombola', to: '/gioco/tombola', test: (m) => m.game === 'tombola' && test(m) })
 /** la Tombola si può giocare solo mentre c'è un evento della Tombola */
 export const tombolaOpen = (d = new Date()) => !!liveEvent(d)?.id.startsWith('tombola')
 
@@ -85,8 +85,13 @@ export const liveEvent = (d = new Date()) => {
 }
 export const eventDaysLeft = (e: ThemedEvent, d = new Date()) => Math.max(0, Math.round((Date.parse(e.to) - Date.parse(todayKey(d))) / 86_400_000) + 1)
 
-type Snap = Pick<StatsSnapshot, 'themed'> | null | undefined
-export const themedDone = (t: Snap, e: ThemedEvent, id: string) => !!t?.themed?.[`${e.id}:${id}`]
+type Snap = (Pick<StatsSnapshot, 'themed'> & Partial<Pick<StatsSnapshot, 'games'>>) | null | undefined
+/**
+ * Fino alla v103 "Piatto ricco" si segnava vincendo a qualunque gioco: vale solo se si è vinta davvero una tombolata.
+ * I progressi salvati non si toccano, così alla prima tombolata vinta la spunta torna da sola.
+ */
+const wrongRich = (t: Snap, id: string) => id === 'tombola-vinci' && !t?.games?.tombola?.won
+export const themedDone = (t: Snap, e: ThemedEvent, id: string) => !!t?.themed?.[`${e.id}:${id}`] && !wrongRich(t, id)
 export const themedCount = (t: Snap, e: ThemedEvent) => e.challenges.filter((c) => themedDone(t, e, c.id)).length
 /** accessori vinti (restano anche a evento finito) */
 export const ownedAccessories = (t: Snap) => THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).map((e) => e.accessory)
