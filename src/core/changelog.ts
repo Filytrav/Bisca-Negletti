@@ -1,6 +1,11 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 114,
+    date: '23/12/2026',
+    items: ['Tasto Segnala: accendilo nelle Impostazioni e sul bordo dello schermo compare una bandierina. Se qualcosa non va, un tocco salva la partita com’era in quel momento'],
+  },
+  {
     v: 113,
     date: '23/12/2026',
     items: [
