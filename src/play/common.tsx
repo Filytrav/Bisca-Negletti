@@ -13,6 +13,7 @@ import { loadReplays, useReplayRun } from '../core/replays'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
+import { UseCosmetic } from '../ui/UseCosmetic'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
@@ -612,11 +613,12 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                   return (
                     <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
                       {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch neon-table felt h-10 w-14 rounded-lg" />}
-                      <div>
+                      <div className="min-w-0 flex-1">
                         <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">Sbloccato!</p>
                         <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
-                        <p className="text-[11px] text-muted">Sfida: {c.text} · lo trovi in Impostazioni</p>
+                        <p className="text-[11px] text-muted">Sfida: {c.text}</p>
                       </div>
+                      <UseCosmetic c={c} className="shrink-0" />
                     </motion.div>
                   )
                 })}

@@ -24,14 +24,19 @@ export interface Replay {
   scores: number[]
   winners: number[]
   online?: boolean
-  /** regole dei poteri con cui è stata giocata (2 = dalla v73, 3 = v99, 4 = v100, 5 = dalla v105); assente = costi di prima */
+  /** regole dei poteri con cui è stata giocata (2 = dalla v73, 3 = v99, 4 = v100, 5 = dalla v105, 6 = v124); assente = costi di prima */
   rules?: number
 }
 
-/** versione delle regole di oggi: costi e limiti dei poteri, primo gettone di Forza 4 */
-export const RULES = 5
+/** versione delle regole di oggi: costi e limiti dei poteri, primo gettone di Forza 4, mani di Carte bugiarde */
+export const RULES = 6
 /** partite nate prima dei costi di oggi: si rigiocano coi costi di allora (se sono già segnati non si toccano) */
-export const withRules = <T extends { opts?: Record<string, unknown> }>(x: T, rules?: number): T => (x.opts?.costi || (rules && rules >= RULES) ? x : { ...x, opts: { ...(x.opts ?? {}), costi: rules && rules >= 2 ? rules : 1 } })
+export const withRules = <T extends { opts?: Record<string, unknown> }>(x: T, rules?: number): T => {
+  if (x.opts?.costi || (rules && rules >= RULES)) return x
+  // la 6 cambia solo le mani di Carte bugiarde: costi e limiti dei poteri sono quelli della 5
+  const old = rules === 5 ? { maniLibere: 1 } : { costi: rules && rules >= 2 ? rules : 1 }
+  return { ...x, opts: { ...(x.opts ?? {}), ...old } }
+}
 
 const KEY = 'bisca-negletti:replays'
 const MAX = 15

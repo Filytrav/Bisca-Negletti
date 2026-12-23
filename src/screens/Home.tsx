@@ -95,13 +95,13 @@ export default function Home() {
   )
 }
 
-/** larghezza della Home da PC: segue l'altezza della finestra, così le tre file di giochi stanno nello schermo senza scorrere */
-const PC_WIDTH = 'min(112rem, max(60rem, calc(222vh - 180px)))'
+/** larghezza della Home da PC: segue l'altezza della finestra, così le quattro file di giochi stanno nello schermo senza scorrere */
+const PC_WIDTH = 'min(112rem, max(62rem, calc(160vh + 2rem)))'
 
-/** PC: tutti i giochi a sinistra, il resto in una colonna corta a destra. Sta tutto in una schermata. */
+/** PC: tutti i giochi a sinistra, il resto in una colonna larga a destra. Sta tutto in una schermata. */
 function WideHome() {
   return (
-    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_340px] items-start gap-x-7">
+    <div className="mt-4 grid grid-cols-[minmax(0,1fr)_minmax(23rem,34%)] items-start gap-x-8">
       <GamesSection compact />
       <aside>
         <EventBand />
@@ -179,11 +179,11 @@ function ChallengeTiles() {
   return (
     <div className="grid grid-cols-2 gap-2">
       {items.map((x) => (
-        <motion.button key={x.title} onClick={() => navigate('/sfide')} whileTap={{ scale: 0.96 }} className={clsx('flex items-center gap-2.5 rounded-2xl border bg-night-900/60 px-3 py-2.5 text-left', x.cls)}>
+        <motion.button key={x.title} onClick={() => navigate('/sfide')} whileTap={{ scale: 0.96 }} className={clsx('flex items-center gap-2.5 rounded-2xl border bg-night-900/60 px-3 py-2.5 text-left max-[359px]:gap-1.5 max-[359px]:px-2', x.cls)}>
           <span className="text-2xl" aria-hidden>{x.done ? '✅' : x.icon}</span>
           <span className="min-w-0 flex-1">
             <span className="block font-display text-sm leading-tight">{x.title}</span>
-            <span className="block truncate text-[11px] text-muted">{x.text}</span>
+            <span className="block text-[11px] leading-tight text-muted lg:text-xs">{x.text}</span>
           </span>
         </motion.button>
       ))}
@@ -222,7 +222,7 @@ function CrewRow() {
           <motion.button key={it.title} onClick={it.on} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className="neon-panel flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-center">
             <span className={clsx(it.cls, 'drop-shadow-[0_0_8px_currentColor]')}>{it.icon}</span>
             <span className="font-display text-xs leading-tight sm:text-sm">{it.title}</span>
-            <span className="text-[10px] leading-tight text-muted">{it.text}</span>
+            <span className="text-[10px] leading-tight text-muted lg:text-[11px]">{it.text}</span>
           </motion.button>
         ))}
       </div>
@@ -310,7 +310,7 @@ function GamesSection({ compact }: { compact?: boolean }) {
       {f === 'poteri' ? (
         <PowerGrid />
       ) : (
-        <div className={clsx('grid gap-x-3', compact ? 'grid-cols-4 gap-y-3 xl:grid-cols-5' : 'grid-cols-2 gap-y-5 sm:grid-cols-3')}>
+        <div className={clsx('grid gap-x-3', compact ? 'grid-cols-3 gap-y-3 xl:grid-cols-4 [@media(max-height:760px)]:gap-y-2' : 'grid-cols-2 gap-y-5 sm:grid-cols-3')}>
           {list.map((g, i) => (
             <Cabinet key={g.id} id={g.id} players={g.players} index={i} compact={compact} />
           ))}
@@ -436,14 +436,14 @@ function Cabinet({ id, players, index, compact }: { id: GameId; players: string;
         transition={{ type: 'spring', stiffness: 260, damping: 18 }}
         aria-label={`Gioca a ${g.name}`}
       >
-        <div ref={coverRef} className={clsx('neon-table relative flex aspect-[4/3] items-center justify-center overflow-hidden rounded-[1.3rem] transition-shadow group-hover:shadow-[0_0_30px_rgb(255_43_214/0.45)]', !visible && 'offscreen')}>
+        <div ref={coverRef} className={clsx('neon-table relative flex items-center justify-center overflow-hidden rounded-[1.3rem] transition-shadow group-hover:shadow-[0_0_30px_rgb(255_43_214/0.45)]', compact ? 'aspect-[16/10] [@media(max-height:760px)]:aspect-[16/9]' : 'aspect-[4/3]', !visible && 'offscreen')}>
           <CoverArt id={id} index={index} />
           {/* riflesso di luce che passa ogni tanto sulla copertina */}
           <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
           <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
         </div>
         <div className={clsx('px-1', compact ? 'mt-1' : 'mt-2')}>
-          <h2 className={clsx('truncate font-display text-base max-[359px]:text-[13px] text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]', !compact && 'sm:text-lg')}>{g.classic}</h2>
+          <h2 className={clsx('truncate font-display text-base max-[359px]:text-[13px] text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]', compact ? 'max-[1440px]:text-sm' : 'sm:text-lg')}>{g.classic}</h2>
           {!compact && <p className="line-clamp-1 text-xs text-muted">{g.tagline}</p>}
         </div>
       </motion.button>
@@ -896,16 +896,16 @@ function RoomResumeBanner({ onAlive }: { onAlive?: (on: boolean) => void }) {
   useEffect(() => onAlive?.(shown), [shown, onAlive])
   if (!last || !alive) return null
   return (
-    <motion.div className="neon-panel neon-panel-pink relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
-      <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
+    <motion.div className="neon-panel neon-panel-pink relative mb-4 flex items-center gap-3 lg:mb-0 lg:flex-wrap overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-pink">
           <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Stanza aperta
         </p>
-        <p className="truncate font-display">{last.label}</p>
-        <p className="truncate text-xs text-muted">Stanza {last.code} · ti stanno aspettando</p>
+        <p className="line-clamp-2 font-display leading-tight">{last.label}</p>
+        <p className="line-clamp-2 text-xs text-muted">Stanza {last.code} · ti stanno aspettando</p>
       </div>
-      <div className="flex shrink-0 flex-col gap-1.5">
+      <div className="flex shrink-0 flex-col gap-1.5 lg:w-full lg:flex-row-reverse lg:items-center lg:justify-between">
         <Button size="sm" icon={<Play size={14} />} onClick={() => navigate(`/stanza/${last.code}`)}>
           <span>Torna<span className="max-sm:hidden"> al tavolo</span></span>
         </Button>
@@ -933,16 +933,16 @@ function ResumeBanner({ onDrop }: { onDrop?: () => void }) {
   const ago = Math.max(1, Math.round((Date.now() - saved.t) / 60_000))
   return (
     <AnimatePresence>
-      <motion.div className="neon-panel relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
-        <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
+      <motion.div className="neon-panel relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3 lg:mb-0 lg:flex-wrap" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
+        <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
         <div className="min-w-0 flex-1">
           <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Partita in sospeso</p>
-          <p className="truncate font-display">{GAME_NAMES[g].classic}</p>
-          <p className="truncate text-xs text-muted">
+          <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[g].classic}</p>
+          <p className="line-clamp-2 text-xs text-muted">
             {who} · {ago < 60 ? `${ago} min fa` : ago < 1440 ? `${Math.round(ago / 60)} h fa` : `${Math.round(ago / 1440)} g fa`}
           </p>
         </div>
-        <div className="flex shrink-0 flex-col gap-1.5">
+        <div className="flex shrink-0 flex-col gap-1.5 lg:w-full lg:flex-row-reverse lg:items-center lg:justify-between">
           <Button size="sm" icon={<Play size={14} />} onClick={() => navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })}>
             Riprendi
           </Button>
