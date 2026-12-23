@@ -223,13 +223,15 @@ export function watchConnection(cb: (online: boolean) => void) {
 
 export interface Reaction {
   uid: string
+  /** nome di chi scrive senza avere un posto (sta guardando) */
+  name?: string
   emoji: string
   t: number
 }
 
-export async function sendReaction(code: string, emoji: string) {
+export async function sendReaction(code: string, emoji: string, name?: string) {
   const user = await ensureUser()
-  await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: Date.now() })
+  await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: Date.now(), ...(name ? { name: name.slice(0, 20) } : {}) })
 }
 
 /** reazioni e messaggi: gli ultimi 30 (old = arrivati prima di entrare) e poi quelli nuovi */

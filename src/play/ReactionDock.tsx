@@ -1,13 +1,13 @@
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { MessageCircle, Send, SmilePlus } from 'lucide-react'
+import { Eye, EyeOff, MessageCircle, Send, SmilePlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { STICKERS, stickerUrl } from '../core/art'
 import { giftOpened, XMAS_STICKERS } from '../core/natale'
 import { totalsOf, useStats } from '../core/stats'
 import { sfx } from '../core/fx'
-import { sendReaction, subscribeReactions, type Reaction, type Room } from '../online/rooms'
+import { sendReaction, subscribeReactions, watchersOf, type Reaction, type Room } from '../online/rooms'
 
 export const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
 
@@ -33,36 +33,66 @@ export function ReactionIcon({ r, size }: { r: string; size: number }) {
   if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? XMAS_STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
   return <span style={{ fontSize: size * 0.7 }}>{r}</span>
 }
+/** chi guarda e chi gioca: un messaggio è "da fuori" se chi scrive non ha un posto (nemmeno tenuto da un bot) */
+export const isGuestMsg = (uid: string, seats: Room['seats']) => !seats.some((s) => s?.uid === uid || s?.was === uid)
+
+/** "Silenzia chi guarda": vale per questa stanza e solo sul mio telefono */
+const muteKey = (code: string) => `bisca-negletti:silenzia:${code}`
+const loadMute = (code: string) => {
+  try {
+    return sessionStorage.getItem(muteKey(code)) === '1'
+  } catch {
+    return false
+  }
+}
 const isText = (e: string) => e.startsWith('t:')
 
 interface Msg extends Reaction {
   key: number
   name: string
+  /** scritto da chi guarda, senza un posto al tavolo */
+  guest: boolean
   at: { x: number; y: number } | null
 }
 
 /** Chat della stanza: sticker, frasi pronte e messaggi scritti. Escono dall'avatar di chi li manda. */
-export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: string | null }) {
+export function RoomChat({ code, room, uid, guestName }: { code: string; room: Room; uid: string | null; /** sto guardando: i miei messaggi escono con questo nome */ guestName?: string }) {
   const [open, setOpen] = useState(false)
   const [bubbles, setBubbles] = useState<Msg[]>([])
   const [log, setLog] = useState<Msg[]>([])
   const [unread, setUnread] = useState(0)
   const openRef = useRef(open)
   openRef.current = open
+  const [muted, setMuted] = useState(() => loadMute(code))
+  const mutedRef = useRef(muted)
+  mutedRef.current = muted
+  const mute = (on: boolean) => {
+    setMuted(on)
+    // quello che è già sullo schermo sparisce subito
+    if (on) setBubbles((b) => b.filter((x) => !x.guest))
+    try {
+      sessionStorage.setItem(muteKey(code), on ? '1' : '0')
+    } catch {
+      /* resta valido finché la pagina è aperta */
+    }
+  }
   const seatsRef = useRef(room.seats)
   seatsRef.current = room.seats
 
   useEffect(
     () =>
       subscribeReactions(code, (r, old) => {
-        const name = seatsRef.current.find((s) => s?.uid === r.uid)?.name ?? 'Negletto'
+        const seat = seatsRef.current.find((s) => s?.uid === r.uid || s?.was === r.uid)
+        const guest = !seat
+        const name = seat ? (seat.wasName ?? seat.name) : (r.name ?? 'Negletto')
         const key = Math.random()
-        const msg: Msg = { ...r, key, name, at: null }
+        const msg: Msg = { ...r, key, name, guest, at: null }
+        const silent = guest && r.uid !== uid && mutedRef.current
         if (isText(r.emoji)) {
           setLog((l) => [...l.slice(-49), msg])
-          if (!old && r.uid !== uid && !openRef.current) setUnread((u) => u + 1)
+          if (!old && !silent && r.uid !== uid && !openRef.current) setUnread((u) => u + 1)
         }
-        if (old) return
+        if (old || silent) return
         // esce dall'avatar di chi l'ha mandata, se è sul tavolo
         const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
         const rect = el?.getBoundingClientRect()
@@ -78,6 +108,7 @@ export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: s
     if (open) setUnread(0)
   }, [open])
 
+  const watchers = watchersOf(room)
   const placed = bubbles.filter((b) => b.at)
   const loose = bubbles.filter((b) => !b.at)
   return (
@@ -116,19 +147,19 @@ export function RoomChat({ code, room, uid }: { code: string; room: Room; uid: s
         <AnimatePresence>
           {loose.map((b) => (
             <motion.div key={b.key} className="flex items-center gap-2 rounded-2xl border border-neon-blue/40 bg-night-900/90 px-3 py-1.5 text-sm" initial={{ x: 40, opacity: 0, scale: 0.7 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
-              <span className="text-xs font-semibold text-neon-cyan">{b.name}</span>
+              <span className="flex items-center gap-1 text-xs font-semibold text-neon-cyan">{b.guest && <Eye size={12} aria-label="guarda" />}{b.name}</span>
               {isText(b.emoji) ? <span>{b.emoji.slice(2)}</span> : <ReactionIcon r={b.emoji} size={44} />}
             </motion.div>
           ))}
         </AnimatePresence>
       </div>
-      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e)} log={log} unread={unread} myUid={uid} />
+      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e, guestName)} log={muted ? log.filter((x) => !x.guest || x.uid === uid) : log} unread={unread} myUid={uid} muted={muted} onMute={!guestName && (watchers > 0 || muted || log.some((x) => x.guest)) ? mute : undefined} />
     </>
   )
 }
 
 /** pulsante della chat attaccato al tuo avatar sul tavolo (se non c'è, nell'angolo del tavolo o in basso) */
-export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null }) {
+export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid, muted = false, onMute }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null; /** chi guarda è silenziato */ muted?: boolean; onMute?: (on: boolean) => void }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   /** posto riservato nella barra in alto della partita: lì il pulsante non copre mai niente */
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -252,7 +283,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       const mine = m.uid === myUid
                       return (
                         <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-neon-pink/25' : 'self-start rounded-bl-sm bg-neon-blue/20')}>
-                          {!mine && <p className="text-[10px] font-semibold text-neon-cyan">{m.name}</p>}
+                          {!mine && <p className="flex items-center gap-1 text-[10px] font-semibold text-neon-cyan">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
                           <p className="break-words">{m.emoji.slice(2)}</p>
                         </div>
                       )
@@ -271,6 +302,11 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                     </button>
                   </form>
                 </div>
+              )}
+              {onMute && (
+                <button onClick={() => onMute(!muted)} aria-pressed={muted} className={clsx('mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold', muted ? 'border-neon-pink/60 text-neon-pink' : 'border-white/15 text-muted')}>
+                  {muted ? <Eye size={14} /> : <EyeOff size={14} />} {muted ? 'Fai parlare chi guarda' : 'Silenzia chi guarda'}
+                </button>
               )}
             </motion.div>
           </>

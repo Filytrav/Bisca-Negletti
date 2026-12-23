@@ -1,5 +1,6 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  { v: 103, date: '23/12/2026', items: ['Chi guarda una partita può commentare con sticker, frasi e chat: il nome esce con un occhio accanto.', 'Chi gioca può toccare “Silenzia chi guarda” nella finestra della chat.'] },
   { v: 102, date: '23/12/2026', items: ['Guarda le partite della crew: in Home, accanto a “Con la crew”, il tasto Guarda mostra chi sta giocando online. Le carte in mano restano coperte e chi gioca vede in alto quanti stanno guardando.', 'Chi crea la stanza può mettere “Nessuno guarda”.', 'Online in due: anche nella rivincita comincia chi vince la moneta della partita.', 'Nella Serata, chi aspetta il suo turno non vede più le carte in mano al primo giocatore.'] },
   { v: 101, date: '22/12/2026', items: ['Briscola a 4: i segnali al compagno sono spenti di base. Chi li vuole li accende prima della partita.'] },
   { v: 100, date: '22/12/2026', items: ['Briscola a 4: arrivano i segnali al compagno, coi gesti veri da bar. Se ne fa uno per presa, si dice sempre la verità e gli avversari ogni tanto ti beccano. Si spengono prima della partita.', 'Battaglia navale coi poteri: il Siluro si lancia una volta sola a partita.'] },

@@ -398,6 +398,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
 function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: number }) {
   // chi muove i bot: l'host se c'è, altrimenti il primo giocatore collegato
   const isHost = effectiveHost(room) === uid
+  const nickname = useSettings((x) => x.nickname) || 'Ospite'
   const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
   const recordedSeed = useRef<number | null>(null)
   /** partita finita (seme): non è più da guardare finché non parte la rivincita */
@@ -645,7 +646,12 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   if (guest && (tour?.phase === 'board' || playlist?.phase === 'board')) {
     const points = tour ? standings(tourResults, room.n).points : listStandings(listResults, room.n).wins
     const done = (tour ? tourResults : listResults).filter(Boolean).length
-    return <WatchBoard room={room} points={points} done={done} />
+    return (
+      <>
+        <WatchBoard room={room} points={points} done={done} />
+        <RoomChat code={room.code} room={room} uid={uid} guestName={nickname} />
+      </>
+    )
   }
 
   if (!guest && tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
@@ -719,7 +725,8 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         />
       )}
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} power={!!tour.seq[tour.idx].opts?.poteri} />}
-      {guest ? <WatchNote /> : <RoomChat code={room.code} room={room} uid={uid} />}
+      {guest && <WatchNote />}
+      <RoomChat code={room.code} room={room} uid={uid} guestName={guest ? nickname : undefined} />
     </>
   )
 }
