@@ -105,8 +105,8 @@ export const moodName = (base: string, choice?: MoodChoice, number?: number) => 
   const name = choice && choice !== 'sorpresa' ? MOODS[choice][number ? 'short' : 'name'] : base
   return `${name}${number ? ` ${number}` : ''}${choice === 'sorpresa' && !number ? ' (?)' : ''}`
 }
-/** facce disegnate per i caratteri: finché non ci sono si vede quella del livello */
-const MOOD_ART: BotMood[] = []
+/** facce disegnate per i caratteri: chi non ne ha una mostra quella del livello */
+const MOOD_ART: BotMood[] = ['prudente', 'spericolato', 'bugiardo']
 export const moodAvatar = (level: BotLevel, choice?: MoodChoice) => (choice && choice !== 'sorpresa' && MOOD_ART.includes(choice) ? `bot-${choice}` : `bot-${level}`)
 
 /** che cosa ha appena fatto il bot, per scegliere la frase */

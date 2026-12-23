@@ -110,7 +110,7 @@ export type Sfx =
   | 'diceShake' | 'diceRoll' | 'cupSlam' | 'chips' | 'missile' | 'boom' | 'sink' | 'splash' | 'drop' | 'hop' | 'eat'
   | 'flip' | 'match' | 'miss' | 'bid' | 'liar' | 'reveal' | 'steal' | 'bust' | 'sette'
   // interfaccia
-  | 'coin' | 'coinLand' | 'medal' | 'platinum' | 'chat' | 'myTurn' | 'tick' | 'tickUrgent' | 'stamp' | 'whoosh' | 'count' | 'unlock' | 'clutch'
+  | 'coin' | 'coinLand' | 'medal' | 'platinum' | 'chat' | 'myTurn' | 'tick' | 'tickUrgent' | 'stamp' | 'whoosh' | 'count' | 'unlock' | 'clutch' | 'heart'
 
 export function sfx(name: Sfx) {
   if (!useSettings.getState().soundOn) return
@@ -267,6 +267,10 @@ export function sfx(name: Sfx) {
       knock(800, 0.08)
       tone(1046, 0.2, { type: 'triangle', vol: 0.06, delay: 0.08, wet: true })
       return tone(1568, 0.3, { type: 'triangle', vol: 0.06, delay: 0.16, wet: true })
+    case 'heart':
+      // battito: tum-tum
+      tone(62, 0.16, { type: 'sine', vol: 0.24, slideTo: 42 })
+      return tone(56, 0.2, { type: 'sine', vol: 0.18, delay: 0.24, slideTo: 38 })
     case 'clutch':
       // momento clou: battito basso + risucchio
       tone(55, 0.4, { type: 'sine', vol: 0.22, slideTo: 40 })

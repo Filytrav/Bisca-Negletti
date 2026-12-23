@@ -2,13 +2,17 @@ import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { Eye, Flame, Repeat, Shield, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { speedFactor, useSettings } from '../core/settings'
 import { SUIT_NAMES, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
-import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
+import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, decisiveTrick, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
+import { HOT, useHotStreak } from './hot'
+import { LastTrick } from './LastTrick'
+import { TrumpReveal } from './TrumpReveal'
 import { PointTally, type TallySide } from './Tally'
 import { carte, DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
@@ -40,7 +44,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const myTeam = teamOf(viewer, n)
 
-  const deal = useDealIntro(cfg.seed, m.hold)
+  const lite = useSettings((x) => x.lite)
+  const deal = useDealIntro(cfg.seed, m.hold, lite ? 0 : 1700)
   const pendingCard = typeof m.pending?.move === 'string' ? m.pending.move : undefined
   const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
@@ -55,6 +60,26 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastPower?.n])
+
+  // finita la distribuzione si mostra il seme di briscola
+  const [trumpUp, setTrumpUp] = useState(false)
+  const dealt = !deal.intro && !deal.dealing && !lite && !m.over
+  useEffect(() => {
+    if (!dealt) return
+    setTrumpUp(true)
+    const t = setTimeout(() => setTrumpUp(false), 1350 * speedFactor())
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [dealt && cfg.seed])
+
+  // mano decisiva: l'ultima presa vale la partita
+  const decisive = decisiveTrick(s) && !deal.intro
+  const wasDecisive = useRef(false)
+  if (decisive) wasDecisive.current = true
+  else if (s.tricksPlayed < 2) wasDecisive.current = false
+  const score = (t: number) => cardPoints(s.taken[t]) + (s.bonus?.[t] ?? 0)
+  const sideOf = (t: number) => ({ seats: cfg.seats.filter((_, i) => teamOf(i, n) === t), points: score(t) })
+  useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.briscola(cfg.seats.length), m.over)
 
   // segnali al compagno: si vedono i propri, quelli del compagno e quelli beccati agli avversari
   const signs = cfg.spectator ? liveSigns(s).filter((x) => x.caught) : signsFor(s, viewer)
@@ -98,6 +123,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       const t = setTimeout(() => setStamp(null), 1300)
       return () => clearTimeout(t)
     }
+    // l'esito lo racconta la barra del testa a testa
+    if (m.over && wasDecisive.current) return
     if (s.lastTrick.points >= 21) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
     if (s.lastTrick.points >= 20 && s.lastTrick.points < 21) {
       setStamp(`+${s.lastTrick.points}`)
@@ -222,6 +249,12 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               {deckTop.map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
               ))}
+              {/* finito il mazzo la carta di briscola non c'è più: resta il seme */}
+              {s.deck.length === 0 && !m.over && (
+                <motion.span className="absolute bottom-0 left-0 flex items-center gap-1.5 rounded-lg bg-night-950/75 px-2 py-1 text-xs font-semibold" initial={{ scale: 0 }} animate={{ scale: 1 }}>
+                  <SuitIcon suit={s.trump} size={20} /> {SUIT_NAMES[s.trump]}
+                </motion.span>
+              )}
               {s.deck.length > 1 && <span className="absolute bottom-0 left-0 font-tech text-[10px] text-text/75">{carte(s.deck.length)}</span>}
             </div>
           }
@@ -229,8 +262,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           br={pile(myTeam)}
           me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? (swapPick === 'redraw' ? 'scegli la carta da scartare' : swapPick ? 'scegli la carta da dare' : 'tocca a te') : n === 4 ? `Briscola: ${SUIT_NAMES[s.trump]}` : undefined} />}
         >
+          <LastTrick show={(decisive || m.over) && wasDecisive.current} over={m.over} mine={sideOf(myTeam)} theirs={sideOf(1 - myTeam)} left={120 - cardPoints(s.taken[0]) - cardPoints(s.taken[1])} />
+          <TrumpReveal show={trumpUp} suit={s.trump} />
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
-          <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.intro && !deal.dealing} />
+          <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.intro && !deal.dealing && !trumpUp} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
         </SeatGrid>
 
@@ -314,7 +349,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
 
-      <EndModal open={m.over} tally={(done) => <PointTally sides={tallySides(s.taken, m.result!.teamScores, names, myTeam)} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} delay={wasDecisive.current ? 2900 : 0} tally={(done) => <PointTally sides={tallySides(s.taken, m.result!.teamScores, names, myTeam)} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
       <span className="sr-only" aria-live="polite">
         {s.lastTrick ? `Presa di ${cfg.seats[s.lastTrick.winner].name}, ${cardPoints(s.lastTrick.cards.map((c) => c.card))} punti` : ''}
       </span>

@@ -89,6 +89,15 @@ export function trickWinner(cards: { player: number; card: CardId }[], trump: Su
   return best.player
 }
 
+/** ultima presa che può ancora decidere chi vince (o il pareggio) */
+export function decisiveTrick(s: BriscolaState) {
+  if (s.deck.length || s.hands.some((h) => h.length > 1) || !(s.table.length || s.hands.some((h) => h.length))) return false
+  const pts = s.taken.map(cardPoints)
+  const left = 120 - pts[0] - pts[1]
+  const [a, b] = pts.map((p, t) => p + (s.bonus?.[t] ?? 0))
+  return left > 0 && Math.abs(a - b) <= left
+}
+
 export const cardPoints = (cards: CardId[]) => cards.reduce((t, c) => t + POINTS[rankOf(c)], 0)
 
 export const briscola: Engine<BriscolaState, BriscolaMove> = {

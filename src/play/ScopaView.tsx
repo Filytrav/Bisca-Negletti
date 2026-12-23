@@ -10,6 +10,7 @@ import { hasPower } from '../core/picks'
 import { isPlay, lockedFor, playMoves, PRIMIERA, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
+import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
 import { RoundOverlay, carte, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
@@ -165,6 +166,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
+  useHotStreak(s.taken[0].length + s.taken[1].length, s.lastMove?.take.length ? s.lastMove.player : null, HOT.scopa(cfg.seats.length), m.over)
   const inPlay = new Set([...s.deck, ...s.table, ...s.hands.flat()])
   const capture = s.lastMove && s.lastMove.take.length && !m.pending ? [s.lastMove.card, ...s.lastMove.take].filter((c) => !inPlay.has(c)) : []
   const captureTeam = s.lastMove ? teamOf(s.lastMove.player, n) : -1

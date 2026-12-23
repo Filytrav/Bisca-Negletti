@@ -19,6 +19,8 @@ import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { MoodReveal } from './BotTalk'
+import { MedalPack } from './MedalPack'
+import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -80,6 +82,9 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   return (
     <div data-player-tag data-seat={index} data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
+      {/* le fiamme stanno fuori dal pezzo che saltella: quello riparte a ogni reazione */}
+      <div className="relative shrink-0">
+      <HotFlames seat={index} />
       <motion.div
         key={ch.n}
         className="relative"
@@ -87,7 +92,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
         animate={ch.n ? (ch.kind === 'good' ? { y: [0, -14, 0, -6, 0], scale: [1, 1.15, 1, 1.05, 1] } : { x: [0, -6, 6, -4, 4, 0], rotate: [0, -6, 6, -3, 0] }) : {}}
         transition={{ duration: 0.7 }}
       >
-        <Avatar name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
+        <Avatar className="relative" name={seat.name} avatar={seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : undefined)} size={40} active={active} bot={seat.kind === 'bot'} offline={offline} />
         {/* chi sta pensando (bot o amico online): puntini che saltellano */}
         <AnimatePresence>
           {active && seat.kind !== 'human' && (
@@ -110,6 +115,8 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
           </motion.span>
         )}
       </motion.div>
+      <HotLabel seat={index} />
+      </div>
       <div className="rounded-lg bg-night-950/75 px-1.5 py-0.5 leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-[11px] text-text/75">{info}</p>}
@@ -385,6 +392,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (!wanted) setCounted(false)
   }, [wanted])
+  // medaglie e oggetti nuovi arrivano in un pacchetto da aprire
+  const [unpacked, setUnpacked] = useState(false)
+  useEffect(() => {
+    if (!wanted) setUnpacked(false)
+  }, [wanted])
   const counting = open && !!tally && !counted && !lite
   const shown = open && !counting
   useEffect(() => {
@@ -433,9 +445,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (tour.spectator) return
     const { got, cos } = news.current
     const plat = got.find((a) => a.tier === 'platino')
-    if (got.length && !plat) setTimeout(() => sfx('medal'), 1100)
-    if (cos) setTimeout(() => sfx('unlock'), 1250)
-    if (plat) setTimeout(() => setParty(plat), 1300)
+    if (lite && got.length && !plat) setTimeout(() => sfx('medal'), 1100)
+    if (lite && cos) setTimeout(() => sfx('unlock'), 1250)
+    if (lite && plat) setTimeout(() => setParty(plat), 1300)
     if (outcome === 'win') {
       sfx('win')
       victoryConfetti()
@@ -445,6 +457,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   }, [wanted, shown, info])
 
   if (!info) return null
+  const packed = !lite && !unpacked && earned.length + newCos.length > 0
+  /** secondi prima che entrino le medaglie: appena aperto il pacchetto, subito */
+  const late = lite ? 1 : 0
   const lines = outcome === 'win' ? WIN_LINES : LOSE_LINES
   const seriesDone = series ? Math.max(...series.wins) >= series.target : false
   const seriesWon = series ? series.wins[info.viewerTeam] >= series.target : false
@@ -563,12 +578,23 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
-            {newCos.length > 0 && (
+            {packed && (
+              <MedalPack
+                count={earned.length + newCos.length}
+                onOpen={() => {
+                  setUnpacked(true)
+                  const plat = earned.find((a) => a.tier === 'platino')
+                  if (plat) setTimeout(() => setParty(plat), 700)
+                  else setTimeout(() => sfx(earned.length ? 'medal' : 'unlock'), 250)
+                }}
+              />
+            )}
+            {!packed && newCos.length > 0 && (
               <div className="mt-4 space-y-2">
                 {newCos.map((id, i) => {
                   const c = cosmetic(id)!
                   return (
-                    <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2 + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
+                    <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
                       {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch neon-table felt h-10 w-14 rounded-lg" />}
                       <div>
                         <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">Sbloccato!</p>
@@ -581,15 +607,15 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </div>
             )}
             <MedalModal id={medalOpen} onClose={() => setMedalOpen(null)} onPick={setMedalOpen} />
-            {earned.length > 0 && (
+            {!packed && earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: 1 + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
+                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
                       animate={{ rotateY: 0, scale: [0.3, 1.25, 1] }}
-                      transition={{ delay: 1.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
+                      transition={{ delay: late + 0.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
                       style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }}
                     >
                       <Medal id={a.id} size={a.tier === 'platino' ? 64 : 48} />
@@ -598,7 +624,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       className="pointer-events-none absolute inset-y-0 w-1/3 bg-gradient-to-r from-transparent via-white/25 to-transparent"
                       initial={{ left: '-40%' }}
                       animate={{ left: '140%' }}
-                      transition={{ delay: 1.6 + i * 0.35, duration: 0.8 }}
+                      transition={{ delay: late + 0.6 + i * 0.35, duration: 0.8 }}
                     />
                     <div>
                       {a.tier === 'platino' && <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
@@ -796,13 +822,13 @@ const DEAL_MS = 1100
  * A ogni nuova mano (key): prima la mescolata a centro tavolo, poi le carte che arrivano nelle mani.
  * Blocca bot e giocatori finché non è finita.
  */
-export function useDealIntro(key: string | number, hold: (ms: number) => void) {
+export function useDealIntro(key: string | number, hold: (ms: number) => void, /** attesa in più dopo la distribuzione */ extra = 0) {
   const [phase, setPhase] = useState<'intro' | 'dealing' | 'idle'>('intro')
   useEffect(() => {
     const f = speedFactor()
     setPhase('intro')
     sfx('shuffle')
-    hold((INTRO_MS + DEAL_MS) * f)
+    hold((INTRO_MS + DEAL_MS + extra) * f)
     const t1 = setTimeout(() => setPhase('dealing'), INTRO_MS * f)
     const ticks = Array.from({ length: 6 }, (_, i) => setTimeout(() => sfx('deal'), (INTRO_MS + 80 + i * 140) * f))
     const t2 = setTimeout(() => setPhase('idle'), (INTRO_MS + DEAL_MS) * f)
