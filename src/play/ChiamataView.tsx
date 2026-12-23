@@ -127,7 +127,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         <SeatGrid
           n={5}
           viewer={viewer}
-          seat={(p) => {
+          seat={(p, place) => {
             const bid = s.phase === 'auction' ? lastBid(p) : null
             return (
               <>
@@ -136,7 +136,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                   {p === s.caller && <Crown size={16} className="absolute -top-2 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />}
                   <AnimatePresence>
                     {bid && (
-                      <motion.span key={`${bid.rank}`} className={clsx('absolute -right-5 top-0 z-10 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-xs', bid.rank ? 'border-neon-gold bg-night-950 text-neon-gold' : 'border-white/20 bg-night-950 text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                      <motion.span key={`${bid.rank}`} className={clsx(place === 'right' ? '-left-5' : '-right-5', 'absolute top-0 z-10 whitespace-nowrap rounded-full border px-2 py-0.5 font-display text-xs', bid.rank ? 'border-neon-gold bg-night-950 text-neon-gold' : 'border-white/20 bg-night-950 text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
                         {bid.rank ? RANK_NAMES[bid.rank] : 'Passo'}
                       </motion.span>
                     )}

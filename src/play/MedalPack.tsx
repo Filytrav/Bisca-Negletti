@@ -2,21 +2,13 @@ import { motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 
-/** copertina della bustina: verticale, il bordo alto (fino a TEAR) è quello che si strappa */
-const PACK_ART = `${import.meta.env.BASE_URL}art/loading.webp`
-const TEAR = 17
+/** bustina: si strappa la fascia d'oro in alto, che finisce a TEAR (in % dell'altezza) */
+const PACK_ART = `${import.meta.env.BASE_URL}art/bustina.webp`
+const TEAR = 14
 const RAGGED = `0% ${TEAR}%, 8% ${TEAR - 2}%, 17% ${TEAR + 1}%, 27% ${TEAR - 1}%, 38% ${TEAR + 2}%, 49% ${TEAR - 1}%, 60% ${TEAR + 1}%, 71% ${TEAR - 2}%, 82% ${TEAR + 1}%, 91% ${TEAR - 1}%, 100% ${TEAR}%`
 const reversed = RAGGED.split(', ').reverse().join(', ')
 
-function Art() {
-  return (
-    <span className="absolute inset-0 overflow-hidden rounded-lg" style={{ background: `linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.28) 47%, transparent 58%), url(${PACK_ART}) 50% 22% / 128% auto, #0a0a1f`, boxShadow: 'inset 0 0 0 2px rgb(255 209 102 / 0.9), inset 0 0 14px rgb(255 43 214 / 0.8)' }}>
-      {/* saldature della bustina, sopra e sotto */}
-      <span className="absolute inset-x-0 top-0 h-[9%]" style={{ background: 'repeating-linear-gradient(90deg, #ffe9a8 0 2px, #c8891a 2px 5px)' }} />
-      <span className="absolute inset-x-0 bottom-0 h-[7%]" style={{ background: 'repeating-linear-gradient(90deg, #ffe9a8 0 2px, #c8891a 2px 5px)' }} />
-    </span>
-  )
-}
+const Art = () => <img src={PACK_ART} alt="" draggable={false} className="h-full w-full" />
 
 /** Pacchetto a sorpresa: medaglie e oggetti nuovi arrivano in una bustina. Un tocco, trema, si strappa e si vede cosa c'è dentro. */
 export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void }) {
@@ -46,7 +38,7 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
   return (
     <motion.button ref={box} onClick={open} className="mx-auto mt-4 flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 16 }}>
       <motion.span
-        className="relative block h-36 w-[5.7rem] drop-shadow-[0_0_16px_rgb(155_48_255/0.9)]"
+        className="relative block h-44 w-[7.1rem] drop-shadow-[0_0_16px_rgb(155_48_255/0.9)]"
         animate={step === 'wait' ? { rotate: [0, -4, 4, -3, 0], y: [0, -5, 0] } : step === 'shake' ? { rotate: [0, -6, 7, -9, 9, -6, 0], scale: [1, 1.04, 1.08, 1.12] } : { rotate: 0, scale: 1.12 }}
         transition={step === 'wait' ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.1 } : { duration: step === 'shake' ? 0.6 : 0.2 }}
       >

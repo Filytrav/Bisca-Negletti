@@ -14,6 +14,9 @@
     "a12",
     "bot-facile",
     "bot-medio",
-    "bot-difficile"
+    "bot-difficile",
+    "bot-prudente",
+    "bot-spericolato",
+    "bot-bugiardo"
   ]
 }

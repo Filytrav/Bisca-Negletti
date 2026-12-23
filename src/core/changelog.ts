@@ -1,6 +1,18 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 112,
+    date: '23/12/2026',
+    items: [
+      'Zia Cautela, Cugino All-In e Don Frottola hanno finalmente la loro faccia',
+      'Medaglie e oggetti nuovi arrivano in una bustina a fine partita: toccala e si strappa',
+      'Avatar in fiamme: chi vince tante prese di fila prende fuoco, finché qualcuno non lo spegne',
+      'Tiro al Negletto: nelle partite online, nella scheda Sticker, tocca un avatar e lanciagli un pomodoro, una rosa o una ciabatta',
+      'Briscola: dopo la distribuzione l’asso del seme di briscola appare al centro e torna al suo posto',
+      'Ultima presa decisiva: quando si decide tutto lì parte il testa a testa, con la corona a chi vince',
+    ],
+  },
+  {
     v: 111,
     date: '23/12/2026',
     items: [
