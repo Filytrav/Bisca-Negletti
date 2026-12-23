@@ -138,7 +138,7 @@ export function ThemedCard() {
           <Avatar name="Tu" avatar={`${avatar.split('~')[0]}~~${e.accessory.id}`} size={46} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base leading-tight sm:text-lg">{e.icon} {e.name}</h3>
+          <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>
           <p className="text-[11px] text-muted">{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
         </div>
         <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-pink">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>

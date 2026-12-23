@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 113,
+    date: '23/12/2026',
+    items: [
+      'Emoji nostre: più di 80 disegni dei Negletti, uguali su iPhone, Android e PC',
+      'Quando vinci, la corona cade dritta sulla testa del personaggio',
+    ],
+  },
+  {
     v: 112,
     date: '23/12/2026',
     items: [

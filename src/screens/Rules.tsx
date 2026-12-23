@@ -173,7 +173,7 @@ function BriscolaRules() {
           <List
             items={Object.values(SIGN_INFO).map((x) => (
               <>
-                {x.face} <b className="text-neon-gold">{x.name}</b> ({x.gesture}): {x.text}.
+                <span className="text-3xl leading-none">{x.face}</span> <b className="text-neon-gold">{x.name}</b> ({x.gesture}): {x.text}.
               </>
             ))}
           />

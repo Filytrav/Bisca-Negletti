@@ -301,7 +301,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                 <span className="text-xs text-muted">Segnala:</span>
                 {availableSigns(s).map(({ sign }) => (
                   <button key={sign} onClick={() => m.submit({ t: 'sign', sign })} aria-label={`Segnala al compagno: ${SIGN_INFO[sign].text}`} className="flex min-h-10 items-center gap-1 rounded-xl border border-neon-blue/50 bg-night-900/80 px-3 text-sm font-semibold text-neon-cyan">
-                    <span aria-hidden>{SIGN_INFO[sign].face}</span> {SIGN_INFO[sign].name}
+                    <span aria-hidden className="-my-1 text-2xl leading-none">{SIGN_INFO[sign].face}</span> {SIGN_INFO[sign].name}
                   </button>
                 ))}
               </>
