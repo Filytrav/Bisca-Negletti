@@ -275,6 +275,12 @@ export function sfx(name: Sfx) {
   }
 }
 
+/** nota della conta dei punti: sale di mezzo tono in mezzo tono (p da 0 a 1, su un'ottava e mezza) */
+export function countNote(p: number) {
+  if (!useSettings.getState().soundOn) return
+  tone(392 * 2 ** (Math.round(p * 18) / 12), 0.12, { type: 'triangle', vol: 0.07 })
+}
+
 export function vibrate(pattern: number | number[]) {
   if (useSettings.getState().vibrationOn && 'vibrate' in navigator) navigator.vibrate(pattern)
 }

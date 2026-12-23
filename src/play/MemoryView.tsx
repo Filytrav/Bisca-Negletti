@@ -198,7 +198,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
                 whileHover={canPlay && covered(s, i) ? { y: -4 } : undefined}
                 whileTap={canPlay && owner === null ? { scale: 0.94 } : undefined}
               >
-                <CardView card={card} faceUp={up} width={cardW} />
+                <CardView card={card} faceUp={up} width={cardW} alive />
                 {s.lock?.i === i && owner === null && (
                   <span className={clsx('pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10%/6.25%]', isLocked(s, i) ? 'bg-night-950/60' : '')} style={{ boxShadow: '0 0 0 2px #ffd166' }}>
                     <span className="rounded-full bg-neon-gold p-1 text-night-950 shadow-[0_0_10px_#ffd166]"><Lock size={Math.max(12, Math.round(cardW * 0.28))} /></span>

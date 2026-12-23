@@ -7,10 +7,11 @@ import { bugie, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieR
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { FRENCH_SUITS, FrenchCard, type FrenchFigure, type FrenchSuit } from '../ui/FrenchCard'
-import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
+import { carte, cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { TiltBox } from '../ui/TiltBox'
 import { GateButton, useRoundGate } from './roundGate'
 import { useCardSize } from './useCardSize'
 
@@ -203,7 +204,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="bugie">
-        <ScoreChip label="Tavolo dei" value={KIND_PLURAL[table]} />
+        <ScoreChip label="Tavolo" value={KIND_PLURAL[table]} />
         <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Gettoni'} value={s.lives[viewer]} color="pink" />
       </TopBar>
 
@@ -216,7 +217,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 flex min-w-[4.5rem] flex-col items-center gap-0.5', others.length > 1 ? '[&_p]:max-w-[5.4rem]' : 'whitespace-nowrap', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'eliminato' : `${s.hands[p].length} carte`} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'eliminato' : carte(s.hands[p].length)} />
                 <motion.span key={s.lives[p]} animate={shown?.loser === p ? { scale: [1, 1.3, 1] } : {}}>
                   <Lives n={s.lives[p]} />
                 </motion.span>
@@ -231,7 +232,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
             <motion.div key={`${s.round}-${table}`} initial={{ rotateY: 90, scale: 0.6 }} animate={{ rotateY: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 16 }}>
               <FrenchCard figure={FIG[table as Exclude<Kind, 'J'>]} suit={TABLE_SUIT[table as Exclude<Kind, 'J'>]} width={Math.round(W * 0.85)} style={{ rotate: -6 }} highlight="gold" />
             </motion.div>
-            <span className="whitespace-nowrap font-tech text-[10px] uppercase tracking-widest text-neon-gold">Si gioca {WITH_ART[table]}</span>
+            <span className="relative z-10 whitespace-nowrap rounded-full bg-night-950/85 px-2.5 py-0.5 text-xs font-semibold text-neon-gold">Si gioca {WITH_ART[table]}</span>
           </div>
           <div className="relative" style={{ width: W * 1.6, height: W * 1.6 + 24 }}>
             {Array.from({ length: under }, (_, i) => (
@@ -305,7 +306,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
                     exit={{ opacity: 0, transition: { duration: 0.2 } }}
                     transition={{ type: 'spring', stiffness: 300, damping: 22, delay: dealing ? i * 0.06 : 0 }}
                   >
-                    <BCard id={c} kind={s.kinds[c]} width={W} highlight={on ? 'pink' : s.kinds[c] === s.table || s.kinds[c] === 'J' ? 'gold' : null} />
+                    <TiltBox on={canPlay}><BCard id={c} kind={s.kinds[c]} width={W} highlight={on ? 'pink' : s.kinds[c] === s.table || s.kinds[c] === 'J' ? 'gold' : null} /></TiltBox>
                   </motion.button>
                 )
               })}

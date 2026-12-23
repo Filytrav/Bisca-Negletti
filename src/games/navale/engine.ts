@@ -51,6 +51,8 @@ export interface Scan {
   cell: number
   /** caselle di nave non ancora colpite nel 3×3 */
   count: number
+  /** quanti colpi avevo già sparato: i colpi a segno venuti dopo fanno scendere il conto sullo schermo */
+  after?: number
 }
 
 export interface NavaleState {
@@ -258,7 +260,7 @@ export const navale: Engine<NavaleState, NavaleMove> = {
       const cells = new Set(enemy.flat())
       const count = scanCells(m.cell).filter((c) => cells.has(c) && !hits.has(c)).length
       const scans = s.scans!.slice() as [Scan[], Scan[]]
-      scans[me] = [...scans[me], { cell: m.cell, count }]
+      scans[me] = [...scans[me], { cell: m.cell, count, after: s.shots[me].length }]
       return { ...pay(s, 'radar'), scans }
     }
     if (m.t === 'move') {

@@ -1,6 +1,22 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 111,
+    date: '23/12/2026',
+    items: [
+      'Battaglia navale: fuoco nuovo. Brucia solo la nave colpita e ancora a galla',
+      'Radar: il fascio gira e mostra il numero, poi si riduce a un segnalino che scala quando colpisci e sparisce quando non c’è più niente da trovare',
+      'Le navi affondate si inclinano, spariscono sott’acqua e restano le X',
+      'Conta dei punti a fine mano: le carte prese si contano una per una a Briscola, Briscola chiamata, Tressette e Scopa. Un tocco e si salta',
+      'Il punteggio in alto gira come un contatore quando qualcuno segna',
+      'Carte vive: quella che tocchi si inclina verso il dito e prende luce',
+      'Sfida del giorno: la prima volta che apri le Sfide si strappa il foglio di ieri del calendario',
+      'Siluro e Bomba hanno la loro animazione, e dal PC le griglie sono più grandi',
+      'Scritte più grandi e leggibili in tutti i giochi, a partire dai poteri',
+      'Sistemati i giocatori e i punteggi che uscivano dallo schermo a Blackjack, Scopa a 4 e Sette e mezzo; a fine partita i tasti sono sempre in vista',
+    ],
+  },
+  {
     v: 110,
     date: '23/12/2026',
     items: [

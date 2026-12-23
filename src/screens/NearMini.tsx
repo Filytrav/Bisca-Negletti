@@ -30,7 +30,7 @@ export function NearMini() {
     <>
       {/* tutto il riquadro è un tasto: apre l'elenco, da lì si sceglie la medaglia */}
       <motion.button type="button" onClick={() => setList(true)} aria-haspopup="dialog" aria-label="Medaglie quasi tue: apri l’elenco" className="flex w-full items-center gap-2 rounded-full border border-neon-gold/30 bg-neon-gold/5 px-3 py-1.5 text-left transition-colors hover:border-neon-gold/70 hover:bg-neon-gold/10 sm:w-64 sm:shrink-0 sm:flex-col sm:items-stretch sm:gap-1.5 sm:rounded-2xl sm:py-2.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-        <span className="shrink-0 font-tech text-[9px] uppercase tracking-widest text-neon-gold">🏅 Quasi tue</span>
+        <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-gold">🏅 Quasi tue</span>
         {near.slice(0, 3).map(({ a, p, r }) => (
           <span key={a.id} className="flex min-w-0 flex-1 items-center gap-1.5">
             <Medal id={a.id} size={26} locked />

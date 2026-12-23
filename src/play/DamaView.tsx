@@ -430,7 +430,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                     )}
                     {armored.has(p.sq) && (
                       <motion.span className="absolute inset-[4%] flex items-start justify-end rounded-full border-[3px] border-neon-gold" style={{ boxShadow: '0 0 12px #ffd166, inset 0 0 10px #ffd16688' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                        <span className="-mr-1 -mt-1 flex items-center rounded-full bg-neon-gold px-1 text-[9px] font-bold text-night-950">
+                        <span className="-mr-1 -mt-1 flex items-center rounded-full bg-neon-gold px-1 text-[10px] font-bold text-night-950">
                           <Shield size={10} /> {armored.get(p.sq)!.left}
                         </span>
                       </motion.span>

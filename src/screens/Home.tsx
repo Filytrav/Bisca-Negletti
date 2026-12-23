@@ -354,7 +354,7 @@ function PowerGrid() {
               <div className="relative overflow-hidden rounded-2xl">
                 <img src={coverUrl(id)} alt="" className="aspect-[4/3] w-full object-cover" />
                 <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/30 to-transparent" />
-                {ready && <span className="absolute right-1.5 top-1.5 rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[9px] font-bold text-night-950 shadow-[0_0_10px_#ffd166]">⚡ POTERI</span>}
+                {ready && <span className="absolute right-1.5 top-1.5 rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[10px] font-bold text-night-950 shadow-[0_0_10px_#ffd166]">⚡ POTERI</span>}
                 <div className="absolute inset-x-2 bottom-1.5">
                   <p className="font-display text-sm leading-tight">{GAME_NAMES[id].classic}</p>
                   <p className="truncate text-[10px] text-muted">{text}</p>
@@ -526,7 +526,7 @@ function Cabinet({ id, players, index }: { id: GameId; players: string; index: n
           <CoverArt id={id} index={index} />
           {/* riflesso di luce che passa ogni tanto sulla copertina */}
           <span className="cover-sheen" style={{ animationDelay: `${2 + index * 1.3}s` }} />
-          <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[9px] text-neon-pink">{players} GIOC.</span>
+          <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
         </div>
         <div className="mt-2 px-1">
           <h2 className="truncate font-display text-base text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff] sm:text-lg">{g.classic}</h2>
@@ -903,7 +903,7 @@ function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => voi
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate font-semibold">
                   {r.tour ? 'Torneo dei Negletti' : GAME_NAMES[r.game].name}
-                  {r.poteri && <span className="shrink-0 rounded-full bg-neon-gold px-1.5 py-0.5 font-tech text-[9px] font-bold text-night-950">⚡ POTERI</span>}
+                  {r.poteri && <span className="shrink-0 rounded-full bg-neon-gold px-1.5 py-0.5 font-tech text-[10px] font-bold text-night-950">⚡ POTERI</span>}
                 </p>
                 <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>
               </div>

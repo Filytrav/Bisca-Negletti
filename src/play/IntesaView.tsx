@@ -163,7 +163,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
               <div key={i} className="flex w-16 flex-col items-center text-center">
                 <Avatar name={seat.name} avatar={seat.avatar} size={38} active={r === 'indovino'} />
                 <span className="mt-0.5 w-full truncate text-[11px]">{names[i]}</span>
-                <span className={clsx('font-tech text-[9px] uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
+                <span className={clsx('font-tech text-[10px] uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
               </div>
             )
           })}
