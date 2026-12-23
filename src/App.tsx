@@ -16,6 +16,7 @@ const NataleGate = lazy(() => import('./screens/NataleGate'))
 const GameSetup = lazy(() => import('./screens/GameSetup'))
 const Play = lazy(() => import('./screens/Play'))
 const Room = lazy(() => import('./screens/Room'))
+const ReportButton = lazy(() => import('./ui/ReportButton'))
 const InviteToasts = lazy(() => import('./screens/Friends').then((m) => ({ default: m.InviteToasts })))
 const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Numbers = lazy(() => import('./screens/Numbers'))
@@ -39,6 +40,7 @@ export default function App() {
   const theme = useSettings((s) => s.theme)
   const lite = useSettings((s) => s.lite)
   const table = useSettings((s) => s.table)
+  const segnala = useSettings((s) => s.report)
   // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
   const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
   useEffect(() => {
@@ -106,6 +108,7 @@ export default function App() {
         {firebaseEnabled && (
           <Suspense fallback={null}>
             <InviteToasts />
+            {segnala && <ReportButton />}
           </Suspense>
         )}
         </ErrorBoundary>

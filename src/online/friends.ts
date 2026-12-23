@@ -24,6 +24,8 @@ export interface Invite {
   game: GameId
   label: string
   at: number
+  /** non è un invito nuovo: richiama chi era al tavolo (seme della partita finita) */
+  rematch?: number
 }
 
 export function addFriend(f: Friend) {

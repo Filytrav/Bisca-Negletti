@@ -27,7 +27,13 @@ export function entryOf(err: unknown, where = globalThis.location?.hash || '/'):
   return { at: Date.now(), v: APP_VERSION, msg, ...(stack ? { stack } : {}), where: where.slice(0, 80), ua: (globalThis.navigator?.userAgent ?? '').slice(0, 160) }
 }
 
+/** ultimi errori di questa sessione: il tasto Segnala li allega */
+const recent: string[] = []
+export const lastErrors = () => recent.slice()
+
 export async function reportError(err: unknown) {
+  recent.push(entryOf(err).msg.slice(0, 200))
+  recent.splice(0, recent.length - 3)
   if (!firebaseEnabled || !import.meta.env.PROD) return
   const entry = entryOf(err)
   if (sent.has(entry.msg) || sent.size >= MAX_PER_SESSION) return

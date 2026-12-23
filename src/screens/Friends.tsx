@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Check, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
@@ -184,7 +184,15 @@ export function InviteToasts() {
     }
   }, [])
   const drop = (id: string) => friendsApi().then((a) => a.dropInvite(id)).catch(() => {})
-  const inv = list[0]
+  const here = useLocation().pathname
+  // sono già in quella stanza: l'avviso non serve più
+  const inv = list.find((x) => here !== `/stanza/${x.code}`)
+  const stale = list.filter((x) => here === `/stanza/${x.code}`).map((x) => x.id).join()
+  useEffect(() => {
+    for (const id of stale ? stale.split(',') : []) drop(id)
+  }, [stale])
+  /** via tutti gli avvisi della stessa stanza (chi ha cambiato gioco ne ha mandato più di uno) */
+  const dropRoom = (code: string) => list.filter((x) => x.code === code).forEach((x) => drop(x.id))
   return (
     <AnimatePresence>
       {inv && (
@@ -194,19 +202,19 @@ export function InviteToasts() {
             <img src={coverUrl(inv.game)} alt="" className="absolute -bottom-1 -right-2 h-5 w-7 rounded object-cover ring-1 ring-night-900" />
           </div>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-semibold">{inv.name} ti invita</p>
+            <p className="truncate text-sm font-semibold">{inv.rematch ? `${inv.name} vuole la rivincita` : `${inv.name} ti invita`}</p>
             <p className="truncate text-xs text-muted">{inv.label} · stanza {inv.code}</p>
           </div>
           <Button
             size="sm"
             onClick={() => {
-              drop(inv.id)
-              navigate(`/stanza/${inv.code}`)
+              dropRoom(inv.code)
+              navigate(`/stanza/${inv.code}`, inv.rematch ? { state: { rivincita: inv.rematch } } : undefined)
             }}
           >
-            Entra
+            {inv.rematch ? 'Torna' : 'Entra'}
           </Button>
-          <button aria-label="Ignora" onClick={() => drop(inv.id)} className="p-1 text-muted">
+          <button aria-label="Ignora" onClick={() => dropRoom(inv.code)} className="p-1 text-muted">
             <X size={18} />
           </button>
         </motion.div>

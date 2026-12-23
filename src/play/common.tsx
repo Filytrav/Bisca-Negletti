@@ -20,6 +20,7 @@ import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
+import { RematchBar, RematchReady } from './Rematch'
 import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -31,11 +32,17 @@ import { create } from 'zustand'
 /** Partita online: rivincita veloce e vittorie della stanza (li imposta la stanza, li mostra il riepilogo). */
 export interface OnlineEnd {
   /** giocatori umani con il loro stato "pronto" */
-  ready: { name: string; avatar?: string; ok: boolean; me: boolean }[]
+  ready: { name: string; avatar?: string; ok: boolean; me: boolean; /** se non è nella stanza */ note?: string }[]
   mine: boolean
   onVote: (on: boolean) => void
   /** vittorie nella stanza, per giocatore */
   tally: { name: string; wins: number; me: boolean }[]
+  /** qualcuno ha chiesto la rivincita e manca ancora qualcuno; run = si può partire con un bot al suo posto */
+  wait?: { names: string[]; left: number; run?: () => void } | null
+  /** gioco proposto al posto della rivincita */
+  next?: GameId | null
+  /** Cambia gioco: solo chi ospita */
+  swap?: { games: GameId[]; now: GameId; powers: (g: GameId) => boolean; pick: (g: GameId) => void } | null
 }
 export const useOnlineEnd = create<{ end: OnlineEnd | null; set: (e: OnlineEnd | null) => void }>((set) => ({ end: null, set: (end) => set({ end }) }))
 
@@ -657,7 +664,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
             <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 bg-night-900 px-6 py-4">
-              <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+              {!(online && !rematchLabel && !tour.active) && <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>}
               {tour.active ? (
                 onRematch ? (
                   <Button onClick={onRematch}>
@@ -670,9 +677,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                   <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'L’host fa partire il prossimo gioco…' : 'L’host apre il tabellone…'}</p>
                 )
               ) : online && !rematchLabel ? (
-                <Button variant={online.mine ? 'ghost' : undefined} icon={<RotateCcw size={18} />} onClick={() => online.onVote(!online.mine)}>
-                  {online.mine ? 'Annulla' : 'Rivincita'}
-                </Button>
+                <RematchBar online={online} />
               ) : (
                 onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>
               )}
@@ -682,16 +687,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 <p className="mb-2 text-xs text-muted">
                   {online.ready.every((r) => r.ok) ? 'Tutti pronti, si riparte!' : `Pronti per la rivincita: ${online.ready.filter((r) => r.ok).length}/${online.ready.length}`}
                 </p>
-                <div className="flex flex-wrap justify-center gap-3">
-                  {online.ready.map((r, i) => (
-                    <motion.div key={i} className="flex flex-col items-center gap-1" animate={r.ok ? { y: [0, -6, 0] } : { y: 0 }} transition={{ duration: 0.4 }}>
-                      <div className={clsx('rounded-full transition', r.ok ? 'ring-2 ring-neon-cyan ring-offset-2 ring-offset-night-900' : 'opacity-50 grayscale')}>
-                        <Avatar name={r.name} avatar={r.avatar} size={36} />
-                      </div>
-                      <span className={clsx('max-w-16 truncate text-[10px]', r.ok ? 'text-neon-cyan' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
-                    </motion.div>
-                  ))}
-                </div>
+                <RematchReady online={online} />
                 {online.tally.some((t) => t.wins > 0) && (
                   <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2">
                     <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Vittorie in questa stanza</p>
@@ -1056,24 +1052,5 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
       )}
     </AnimatePresence>,
     document.body,
-  )
-}
-
-/** "+N" che sale dal mazzetto delle prese, contando i punti appena presi. */
-export function TrickGain({ k, points, tone }: { k: unknown; points: number; tone: 'blue' | 'pink' }) {
-  return (
-    <AnimatePresence>
-      {points > 0 && (
-        <motion.span
-          key={String(k)}
-          className={clsx('pointer-events-none absolute left-1/2 top-0 z-20 -translate-x-1/2 whitespace-nowrap font-display text-lg font-bold', tone === 'blue' ? 'text-neon-blue glow-blue' : 'text-neon-pink glow-pink')}
-          initial={{ y: 0, opacity: 0, scale: 0.6 }}
-          animate={{ y: -34, opacity: [0, 1, 1, 0], scale: 1 }}
-          transition={{ duration: 1.6 * speedFactor(), delay: 0.35, times: [0, 0.15, 0.75, 1] }}
-        >
-          +<CountUp to={points} duration={0.6} delay={0.4} />
-        </motion.span>
-      )}
-    </AnimatePresence>
   )
 }

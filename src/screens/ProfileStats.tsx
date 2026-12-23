@@ -8,8 +8,12 @@ import { Link } from 'react-router-dom'
 import { durationText } from '../core/numbers'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
+import { cardName } from '../core/cards'
+import { currentRun, KEEP, topCard, topShots } from '../core/faceoff'
+import { MOMENTS } from '../core/moments'
+import { CardView } from '../ui/CardView'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
@@ -79,7 +83,7 @@ function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolea
         {showGame && <p className="truncate text-sm font-semibold">{short(h.g)}</p>}
         <p className="flex items-center gap-1 text-[11px] text-muted">
           {h.online ? <><Globe size={11} /> online</> : h.bot ? <><Bot size={11} /> bot {h.bot}</> : 'in locale'}
-          <span>· {when(h.t)}</span>
+          <span className="whitespace-nowrap">· {when(h.t)}</span>
         </p>
       </div>
       {h.me !== undefined && (
@@ -290,72 +294,185 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
 }
 
 /** Profilo di un altro Negletto (dati online): statistiche per gioco, ELO e scontri diretti con te. */
-/** Testa a testa: dalle mie partite online contro di lui, per gioco (prima c'era solo il totale dell'ELO) */
-/** Testa a testa: i due avatar uno davanti all'altro e il testa a testa per gioco */
+const DUEL_VIEWS = [
+  ['conto', 'Punteggio'],
+  ['colpi', 'Colpi'],
+  ['ultime', 'Ultime sfide'],
+] as const
+/** righe di giochi mostrate: il resto si somma in "Altri giochi", così la scheda non si allunga */
+const DUEL_ROWS = 5
+
+/**
+ * Testa a testa: dalle mie partite online contro di lui.
+ * Tre viste corte invece di una lunga: ognuna sta intera nello schermo del telefono, senza scorrere.
+ */
 function FaceOff({ uid, name, avatar, legacy }: { uid: string; name: string; avatar?: string; legacy?: { w: number; l: number } }) {
   const myName = useSettings((x) => x.nickname) || 'Tu'
   const myAvatar = useMyAvatar()
+  const mine = totalsOf(useStats()).h2h?.[uid]
+  const [view, setView] = useState<(typeof DUEL_VIEWS)[number][0]>('conto')
+  const games = mine ? (Object.entries(mine.g) as [GameId, [number, number, number]][]).filter(([, t]) => t[0] + t[1] + t[2] > 0).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])) : []
+  const sum = (list: typeof games, k: 0 | 1) => list.reduce((t, [, x]) => t + x[k], 0)
+  // vecchie partite (prima del dettaglio per gioco): l'ELO le contava dal suo punto di vista
+  const W = Math.max(sum(games, 0), legacy?.l ?? 0)
+  const L = Math.max(sum(games, 1), legacy?.w ?? 0)
+  const never = W + L === 0 && !games.length
+  const side = (who: string, av: string | undefined, x: number, color: string) => (
+    <motion.div initial={{ x, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex w-24 min-w-0 flex-col items-center text-center">
+      <Avatar name={who} avatar={av} size={52} />
+      <span className={clsx('mt-1 w-full truncate text-xs', color)}>{who}</span>
+    </motion.div>
+  )
   return (
     <>
-      <div className="relative flex items-center justify-around rounded-2xl bg-gradient-to-r from-neon-blue/15 via-transparent to-neon-pink/15 py-4">
-        <motion.div initial={{ x: -40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex w-24 flex-col items-center text-center">
-          <Avatar name={myName} avatar={myAvatar} size={60} />
-          <span className="mt-1 w-full truncate text-xs text-neon-cyan">{myName}</span>
+      <div className="flex items-center justify-around rounded-2xl bg-gradient-to-r from-neon-blue/15 via-transparent to-neon-pink/15 py-2.5 [@media(max-height:620px)]:py-1.5">
+        {side(myName, myAvatar, -40, 'text-neon-cyan')}
+        <motion.div initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="shrink-0 text-center">
+          <p className="tabular whitespace-nowrap font-display text-3xl">
+            {never ? <span className="text-neon-gold">VS</span> : <><span className="text-neon-cyan">{W}</span> – <span className="text-neon-pink">{L}</span></>}
+          </p>
+          {!never && <p className="text-[11px] text-muted">{W > L ? 'Sei avanti tu' : W < L ? 'Sei sotto' : 'Siete pari'}</p>}
         </motion.div>
-        <motion.span initial={{ scale: 2.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="font-display text-3xl text-neon-gold drop-shadow-[0_0_10px_#ffd166]">
-          VS
-        </motion.span>
-        <motion.div initial={{ x: 40, opacity: 0 }} animate={{ x: 0, opacity: 1 }} className="flex w-24 flex-col items-center text-center">
-          <Avatar name={name} avatar={avatar} size={60} />
-          <span className="mt-1 w-full truncate text-xs text-neon-pink">{name}</span>
-        </motion.div>
+        {side(name, avatar, 40, 'text-neon-pink')}
       </div>
-      <HeadToHead uid={uid} name={name} legacy={legacy} />
+      {never ? (
+        <p className="mt-3 text-center text-sm text-muted">Non vi siete ancora sfidati online. Dalla prima partita qui trovi punteggio, colpi migliori e ultime sfide.</p>
+      ) : (
+        <>
+          <div role="tablist" aria-label="Testa a testa" className="mt-2 flex gap-1 rounded-xl bg-night-950/50 p-1">
+            {DUEL_VIEWS.map(([id, label]) => (
+              <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={clsx('min-h-9 flex-1 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition', view === id ? 'bg-neon-blue/25 text-text' : 'text-muted')}>
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="mt-2">
+            {view === 'conto' && <DuelScore games={games} d={mine} name={name} />}
+            {view === 'colpi' && <DuelShots d={mine} name={name} />}
+            {view === 'ultime' && <DuelLast d={mine} />}
+          </div>
+        </>
+      )}
     </>
   )
 }
 
-function HeadToHead({ uid, name, legacy }: { uid: string; name: string; legacy?: { w: number; l: number } }) {
-  const mine = totalsOf(useStats()).h2h?.[uid]
-  const rows = mine ? (Object.entries(mine.g) as [GameId, [number, number, number]][]).filter(([, t]) => t[0] + t[1] + t[2] > 0).sort((a, b) => b[1][0] + b[1][1] - (a[1][0] + a[1][1])) : []
-  const w = rows.reduce((t, [, x]) => t + x[0], 0)
-  const l = rows.reduce((t, [, x]) => t + x[1], 0)
-  // vecchie partite (prima del dettaglio per gioco): l'ELO le contava dal suo punto di vista
-  const W = Math.max(w, legacy?.l ?? 0)
-  const L = Math.max(l, legacy?.w ?? 0)
+const DuelEmpty = () => <p className="px-2 py-4 text-center text-sm text-muted">Si riempie dalla prossima partita online tra voi.</p>
+
+/** Vinte e perse per gioco, serie in corso e vittorie più larghe */
+function DuelScore({ games, d, name }: { games: [GameId, [number, number, number]][]; d?: H2H; name: string }) {
+  const shown = games.length > DUEL_ROWS ? games.slice(0, DUEL_ROWS - 1) : games
+  const rest = games.slice(shown.length)
+  const rows = [
+    ...shown.map(([g, t]) => ({ key: g as string, cover: g as GameId | null, label: short(g), w: t[0], l: t[1] })),
+    ...(rest.length ? [{ key: 'altri', cover: null, label: `Altri ${rest.length} giochi`, w: rest.reduce((a, [, t]) => a + t[0], 0), l: rest.reduce((a, [, t]) => a + t[1], 0) }] : []),
+  ]
+  const run = currentRun(d?.last)
+  const wide = [
+    { label: 'La tua più larga', x: d?.wide?.me, a: d?.wide?.me?.me, b: d?.wide?.me?.opp, color: 'text-neon-cyan' },
+    { label: 'La sua più larga', x: d?.wide?.opp, a: d?.wide?.opp?.opp, b: d?.wide?.opp?.me, color: 'text-neon-pink' },
+  ].filter((w) => w.x)
   return (
-    <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-4 py-3">
-      <p className="text-center font-tech text-[10px] uppercase tracking-widest text-neon-gold">Testa a testa · tu contro {name}</p>
-      {W + L === 0 && !rows.length ? (
-        <p className="text-center text-sm text-muted">Non vi siete ancora sfidati online.</p>
-      ) : (
-        <>
-          <p className="text-center font-display text-3xl">
-            <span className="text-neon-cyan">{W}</span> – <span className="text-neon-pink">{L}</span>
-          </p>
-          <p className="mb-2 text-center text-[11px] text-muted">{W > L ? 'Sei avanti tu' : W < L ? `È avanti ${name}` : 'Siete pari'}</p>
-          {rows.length > 0 && (
-            <div className="space-y-1">
-              {rows.map(([g, t]) => {
-                const tot = t[0] + t[1] || 1
-                return (
-                  <div key={g} className="flex items-center gap-2 text-xs">
-                    <img src={coverUrl(g)} alt="" className="h-6 w-8 rounded object-cover" />
-                    <span className="w-20 truncate">{short(g)}</span>
-                    <div className="flex h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                      <div className="bg-neon-cyan" style={{ width: `${(t[0] / tot) * 100}%` }} />
-                      <div className="bg-neon-pink" style={{ width: `${(t[1] / tot) * 100}%` }} />
-                    </div>
-                    <span className="tabular w-12 text-right">
-                      <b className="text-neon-cyan">{t[0]}</b>–<b className="text-neon-pink">{t[1]}</b>
-                    </span>
-                  </div>
-                )
-              })}
-            </div>
-          )}
-        </>
+    <div className="space-y-2">
+      {run && (
+        <p className="flex items-center justify-center gap-1.5 rounded-xl bg-night-950/50 px-3 py-1.5 text-sm">
+          <Flame size={16} className={clsx('shrink-0', run.o === 'win' ? 'text-neon-gold' : 'text-neon-pink')} />
+          <span className="min-w-0 truncate">{run.o === 'win' ? 'Hai vinto tu' : `Ha vinto ${name}`}</span>
+          <b className="shrink-0">{run.n === 1 ? 'l’ultima' : run.n >= KEEP ? `le ultime ${KEEP} e oltre` : `le ultime ${run.n}`}</b>
+        </p>
       )}
+      {rows.length > 0 && (
+        <div className="space-y-1 rounded-xl bg-night-950/50 px-3 py-2">
+          {rows.map((r) => (
+            <div key={r.key} className="flex items-center gap-2 text-xs">
+              {r.cover ? <img src={coverUrl(r.cover)} alt="" className="h-5 w-7 shrink-0 rounded object-cover" /> : <span className="w-7 shrink-0 text-center text-muted">+</span>}
+              <span className="w-28 truncate">{r.label}</span>
+              <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
+                <div className="bg-neon-cyan" style={{ width: `${(r.w / (r.w + r.l || 1)) * 100}%` }} />
+                <div className="bg-neon-pink" style={{ width: `${(r.l / (r.w + r.l || 1)) * 100}%` }} />
+              </div>
+              <span className="tabular shrink-0 whitespace-nowrap text-right">
+                <b className="text-neon-cyan">{r.w}</b>–<b className="text-neon-pink">{r.l}</b>
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
+      {wide.length > 0 && (
+        <div className={clsx('grid gap-2 text-center', wide.length > 1 && 'grid-cols-2')}>
+          {wide.map((w) => (
+            <div key={w.label} className="min-w-0 rounded-xl bg-night-950/50 px-2 py-1.5">
+              <p className="text-[11px] leading-tight text-muted">{w.label}</p>
+              <p className={clsx('tabular font-display text-lg leading-tight', w.color)}>{w.a} – {w.b}</p>
+              <p className="truncate text-[11px] leading-tight text-text">{short(w.x!.g)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  )
+}
+
+/** La mia carta migliore e i colpi più belli di tutti e due */
+function DuelShots({ d, name }: { d?: H2H; name: string }) {
+  const card = topCard(d?.cards)
+  const shots = [
+    { who: 'Tu', color: 'text-neon-cyan', list: topShots(d?.shots?.me) },
+    { who: name, color: 'text-neon-pink', list: topShots(d?.shots?.opp) },
+  ]
+  if (!d?.last?.length) return <DuelEmpty />
+  return (
+    <div className="space-y-2">
+      {card && (
+        <div className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-1.5">
+          <CardView card={card.card} width={34} />
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-sm font-semibold leading-tight">{cardName(card.card)}</p>
+            <p className="text-[11px] leading-tight text-muted">
+              La tua carta migliore: <b className="whitespace-nowrap text-neon-gold">{card.points === 1 ? '1 punto' : `${card.points} punti`}</b> · {short(card.g)}
+            </p>
+          </div>
+        </div>
+      )}
+      <div className="grid grid-cols-2 gap-2">
+        {shots.map((s, i) => (
+          <div key={i} className="min-w-0 rounded-xl bg-night-950/50 px-2.5 py-1.5">
+            <p className={clsx('mb-0.5 truncate text-xs font-semibold', s.color)}>{s.who}</p>
+            {s.list.length === 0 && <p className="text-xs text-muted">Ancora niente</p>}
+            {s.list.map((x) => (
+              <div key={x.k} className="mb-1 last:mb-0 [@media(max-height:620px)]:[&:nth-of-type(3)]:hidden">
+                <p className="text-[13px] font-semibold leading-tight">{MOMENTS[x.k].title}</p>
+                <p className="text-[11px] leading-tight text-muted">{MOMENTS[x.k].text(x.v)}</p>
+                <p className="truncate text-[11px] leading-tight text-text">{short(x.g)}</p>
+              </div>
+            ))}
+          </div>
+        ))}
+      </div>
+    </div>
+  )
+}
+
+/** Le ultime cinque sfide, una riga ciascuna */
+function DuelLast({ d }: { d?: H2H }) {
+  if (!d?.last?.length) return <DuelEmpty />
+  return (
+    <div className="space-y-1">
+      {d.last.slice(0, 5).map((x, i) => (
+        <div key={`${x.t}-${i}`} className="flex items-center gap-2 rounded-xl bg-night-950/50 px-2.5 py-1.5">
+          <span className={clsx('flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border font-display text-xs', OUT[x.o][1])}>{OUT[x.o][0]}</span>
+          <img src={coverUrl(x.g)} alt="" className="h-6 w-8 shrink-0 rounded object-cover" />
+          <span className="min-w-0 flex-1 truncate text-sm font-semibold">{short(x.g)}</span>
+          <span className="shrink-0 whitespace-nowrap text-[11px] text-muted">{when(x.t)}</span>
+          {x.me !== undefined && (
+            <span className="tabular shrink-0 whitespace-nowrap font-display text-sm">
+              <span className={x.o === 'win' ? 'text-neon-cyan' : 'text-text'}>{x.me}</span>
+              <span className="text-muted"> – </span>
+              <span className={x.o === 'lose' ? 'text-neon-pink' : 'text-text'}>{x.opp}</span>
+            </span>
+          )}
+        </div>
+      ))}
     </div>
   )
 }
@@ -394,7 +511,8 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
       {p === null && <p className="py-6 text-center text-muted">Profilo non disponibile.</p>}
       {p && o && (
         <>
-          <div className="flex items-center gap-4">
+          {/* nel testa a testa l'avatar è già nel confronto: si risparmia spazio */}
+          {tab !== 'contro' && <div className="flex items-center gap-4">
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
               {p.crew && <p className="font-tech text-xs tracking-widest text-neon-cyan">CREW {p.crew}</p>}
@@ -402,10 +520,10 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />
-          </div>
-          <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 my-3 flex gap-1 overflow-x-auto bg-night-900/95 px-1 py-1.5">
+          </div>}
+          <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 mb-2 flex gap-1 bg-night-900/95 px-1 py-1.5">
             {FRIEND_TABS.filter(([id]) => id !== 'contro' || uid !== me).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 shrink-0 rounded-full border px-3.5 text-sm font-semibold transition', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text' : 'border-white/15 text-muted')}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 flex-auto whitespace-nowrap rounded-full border px-1 text-[11px] font-semibold tracking-tight transition min-[400px]:text-xs sm:text-[13px]', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}

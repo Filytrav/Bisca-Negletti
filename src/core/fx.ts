@@ -285,6 +285,13 @@ export function countNote(p: number) {
   tone(392 * 2 ** (Math.round(p * 18) / 12), 0.12, { type: 'triangle', vol: 0.07 })
 }
 
+/** colpo di una carta pesante: w da 0 a 1 */
+export function thump(w: number) {
+  if (!useSettings.getState().soundOn) return
+  tone(130 - 45 * w, 0.16 + 0.16 * w, { type: 'sine', vol: 0.08 + 0.16 * w, slideTo: 45 })
+  noise(0.09 + 0.08 * w, { vol: 0.07 + 0.09 * w, freq: 1500 - 700 * w, to: 200, type: 'lowpass' })
+}
+
 export function vibrate(pattern: number | number[]) {
   if (useSettings.getState().vibrationOn && 'vibrate' in navigator) navigator.vibrate(pattern)
 }

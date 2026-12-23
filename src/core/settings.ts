@@ -36,6 +36,8 @@ interface SettingsState {
   vibrationOn: boolean
   /** effetti leggeri: meno coriandoli e bagliori (telefoni lenti) */
   lite: boolean
+  /** tasto Segnala sul bordo dello schermo (solo su questo dispositivo) */
+  report: boolean
   cardBack: CardBack
   deckId: string
   /** cornice dell'avatar (gioco platinato) */
@@ -80,6 +82,7 @@ export const useSettings = create<SettingsState>()(
       sfxVolume: 0.8,
       vibrationOn: true,
       lite: slowDevice(),
+      report: false,
       cardBack: 'negletti',
       deckId: 'negletti',
       friends: [],

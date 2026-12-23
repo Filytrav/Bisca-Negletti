@@ -5,16 +5,19 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { speedFactor, useSettings } from '../core/settings'
 import { SUIT_NAMES, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
-import { burst, sfx } from '../core/fx'
+import { sfx } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, decisiveTrick, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { HOT, useHotStreak } from './hot'
+import { FlyPoints } from './FlyPoints'
+import { LiveCard, useLiveHand } from './LiveHand'
+import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
 import { TrumpReveal } from './TrumpReveal'
 import { PointTally, type TallySide } from './Tally'
-import { carte, DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
+import { carte, DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash } from './common'
 import { clutch } from './Clutch'
 import { briscolaTip, GuideTip } from './guide'
 import { isShort, useCardSize } from './useCardSize'
@@ -48,6 +51,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const deal = useDealIntro(cfg.seed, m.hold, lite ? 0 : 1700)
   const pendingCard = typeof m.pending?.move === 'string' ? m.pending.move : undefined
   const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
+  // la carta che chiude la presa cade col peso dei punti in tavola
+  const closing = m.pending && pendingCard && table.length === n && !decisiveTrick(s) ? pendingCard : null
+  useHeavyLanding(closing, closing ? cardPoints(table.map((x) => x.card)) : 0)
+  const live = useLiveHand(s.hands[viewer].length)
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
   // poteri: carte avversarie viste con Sbircia (solo da chi le ha viste)
   const peeked = new Set((s.peeks ?? []).filter((pk) => pk.by === viewer && !cfg.spectator).map((pk) => pk.card))
@@ -111,6 +118,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   }, [histLen])
   const trickKey = s.tricksPlayed
   const freshTrick = useFlash(trickKey)
+  const flying = useFlash(trickKey, 2100)
   const [stamp, setStamp] = useState<string | null>(null)
   useEffect(() => {
     if (!trickKey || !s.lastTrick) return
@@ -128,7 +136,6 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (s.lastTrick.points >= 21) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
     if (s.lastTrick.points >= 20 && s.lastTrick.points < 21) {
       setStamp(`+${s.lastTrick.points}`)
-      burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 40)
       const t = setTimeout(() => setStamp(null), 1100)
       return () => clearTimeout(t)
     }
@@ -180,7 +187,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         {cards.map((c, i) => (
           <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
         ))}
-        <TrickGain k={s.tricksPlayed} points={freshTrick && cards.length ? (s.lastTrick?.points ?? 0) : 0} tone={mine ? 'blue' : 'pink'} />
+        {flying && cards.length > 0 && !!s.lastTrick?.points && <FlyPoints key={s.tricksPlayed} points={s.lastTrick.points} tone={mine ? 'blue' : 'pink'} />}
       </PileSlot>
     )
   }
@@ -220,17 +227,18 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           center={(box) => {
             const cw = trickWidth(box, W * 1.25, n)
             return (
-              <div className="absolute left-1/2 top-1/2">
+              <div data-trick-center className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
                   const off = trickOffset(placeOf(player, viewer, n), n, box)
                   return (
                     <CardView
                       key={card}
+                      data-trick={card}
                       layoutId={card}
                       card={card}
                       width={cw}
                       transition={spring}
-                      slam
+                      slam={card === closing && weightOf(cardPoints(table.map((x) => x.card))) > 0 ? (LAND_MS / 1000) * speedFactor() : true}
                       className="absolute"
                       style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
                       highlight={m.pending && i === table.length - 1 ? 'pink' : null}
@@ -313,12 +321,13 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center gap-3 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           {cfg.opts?.guida === true && !m.over && !deal.intro && !deal.dealing && <GuideTip text={briscolaTip({ ...s, table }, viewer, canPlay, cfg.seats[(viewer + 1) % n].name)} />}
-          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: HW * 1.6 + 12 }} {...live.hand}>
             <>
               {sortHand(hand(viewer)).map((c, i, arr) => {
                 const mid = (arr.length - 1) / 2
                 return (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + viewer} from="bottom" className="mx-[-4px]">
+                  <LiveCard live={live} i={i} w={HW}>
                   <CardView
                     layoutId={c}
                     card={c}
@@ -339,6 +348,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                       } else m.submit(c)
                     }}
                   />
+                  </LiveCard>
                   </DealIn>
                 )
               })}

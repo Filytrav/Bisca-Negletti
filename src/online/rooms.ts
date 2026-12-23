@@ -23,6 +23,8 @@ export interface RoomSeat {
   /** bot che tiene il posto di chi si è disconnesso: quando torna (uid e nome) l'host glielo ridà */
   was?: string
   wasName?: string
+  /** era nella stanza ma non ha risposto alla rivincita: riprende il posto solo se lo chiede */
+  idle?: boolean
   /** i 3 poteri scelti per ogni gioco della Sala dei poteri */
   picks?: Partial<Record<GameId, string[]>>
 }
@@ -45,6 +47,8 @@ export interface Room {
   rematch?: number
   /** rivincita veloce: chi è pronto (uid → true) */
   rematchVotes?: Record<string, boolean>
+  /** gioco proposto per la prossima partita (Cambia gioco): parte quando sono tutti pronti */
+  next?: { game: GameId; opts: Record<string, unknown> } | null
   /** vittorie in questa stanza, per posto */
   tally?: Record<number, number>
   /** torneo uno contro uno: scaletta, partita corrente, risultati (scritti dall'host) */
@@ -156,7 +160,46 @@ export async function savePicks(room: Room, seat: number, game: GameId, picks: s
 }
 export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
-export const rematchRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, coin: true })
+/** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */
+export async function rematchRoom(room: Room, out: number[] = []) {
+  const user = await ensureUser()
+  // l'host non ha risposto: chi parte prende il suo posto (le regole lo permettono a chi è nella stanza)
+  if (room.host !== user.uid) await claimHost(room.code)
+  const seats = room.seats.map((s, i) => (out.includes(i) && s?.kind === 'human' ? benched(s, !!room.presence[s.uid ?? '']) : s))
+  const game = room.next?.game ?? room.game
+  const opts = room.next ? room.next.opts : room.opts
+  await update(roomRef(room.code), {
+    status: 'playing',
+    moves: null,
+    game,
+    opts: opts ?? null,
+    next: null,
+    ...Object.fromEntries(out.map((i) => [`seats/${i}`, seats[i]])),
+    picks: matchPicks(game, opts, seats),
+    seed: randomSeed(),
+    rematchVotes: null,
+    startedAt: serverTimestamp(),
+    rules: RULES,
+    coin: true,
+  })
+}
+/** Il bot che tiene il posto di qualcuno. idle: la persona è qui ma non risponde. */
+export const benched = (s: RoomSeat, idle = false): RoomSeat => ({
+  kind: 'bot',
+  name: `${s.name} (bot)`,
+  level: 'medio',
+  ...(s.avatar ? { avatar: s.avatar } : {}),
+  ...(s.uid ? { was: s.uid, wasName: s.name } : {}),
+  ...(s.picks ? { picks: s.picks } : {}),
+  ...(idle ? { idle: true } : {}),
+})
+/** Cambia gioco: l'host lo propone, e per lui è già un sì. null = si rifà lo stesso gioco. */
+export async function proposeGame(room: Room, next: { game: GameId; opts: Record<string, unknown> } | null) {
+  const user = await ensureUser()
+  await update(roomRef(room.code), { next, rematchVotes: { [user.uid]: true } })
+}
+/** in panchina: chiedo all'host di ridarmi il posto */
+export const askSeatBack = (code: string) => setReady(code, 'torno')
 /** rivincita veloce: dico che sono pronto (o ci ripenso) */
 export async function voteRematch(code: string, on: boolean) {
   const user = await ensureUser()
@@ -260,8 +303,8 @@ export async function claimHost(code: string) {
  * È lui a muovere i bot e a sostituire chi si disconnette.
  */
 /** posti tenuti da un bot per chi ora è di nuovo presente: l'host li restituisce */
-export const seatsToGiveBack = (room: Pick<Room, 'seats' | 'presence'>) =>
-  room.seats.flatMap((s, i) => (s?.kind === 'bot' && s.was && room.presence[s.was] ? [i] : []))
+export const seatsToGiveBack = (room: Pick<Room, 'seats' | 'presence'> & { rematchVotes?: Record<string, unknown> }) =>
+  room.seats.flatMap((s, i) => (s?.kind === 'bot' && s.was && room.presence[s.was] && (!s.idle || room.rematchVotes?.[s.was] === 'torno') ? [i] : []))
 
 export function effectiveHost(room: Room): string | null {
   if (room.presence[room.host]) return room.host
