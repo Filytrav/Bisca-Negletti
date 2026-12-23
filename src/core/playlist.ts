@@ -79,6 +79,14 @@ export function lineupFor(game: GameId, n: number, idx: number): number[] {
   return [...Array.from({ length: n }, (_, i) => i), ...Array.from({ length: k - n }, () => -1)]
 }
 
+/** perché un gioco non si può mettere in una serata da n (null = si può) */
+export function whyNotInList(game: GameId, n: number, tombola: boolean): string | null {
+  // Intesa si gioca parlando: i bot non possono suggerire al posto degli amici
+  if (game === 'intesa' && n < 4) return 'serve essere almeno in 4'
+  if (game === 'tombola' && !tombola) return 'c’è solo durante la Tombolata'
+  return null
+}
+
 /** come si gioca un gioco in n: tutti, a turno in k, oppure con k−n bot in più */
 export function lineupText(game: GameId, n: number): string | null {
   const ok = PLAYERS[game]
