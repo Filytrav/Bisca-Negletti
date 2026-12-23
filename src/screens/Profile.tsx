@@ -14,6 +14,7 @@ import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
 import { FriendsSection } from './Friends'
+import { NearMini } from './NearMini'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
@@ -193,6 +194,9 @@ export default function Profile() {
       {tab === 'trofei' && (
         <>
           <TrophyCabinet />
+          <div className="my-4 flex empty:hidden">
+            <NearMini />
+          </div>
           <AchievementsSection unlocked={unlocked} totals={all} />
         </>
       )}

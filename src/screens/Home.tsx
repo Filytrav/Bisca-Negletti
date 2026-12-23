@@ -1,13 +1,12 @@
 import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, CalendarDays, Eye, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
+import { BookOpen, CalendarDays, ChevronRight, Eye, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { BOTS, BRAND, GAME_NAMES } from '../core/brand'
-import { clearAttempt, dailyChallenge, dailyRank, getAttempt, reconcileAttempt, setAttempt } from '../core/daily'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import { firebaseEnabled } from '../online/config'
 import type { GameId } from '../core/engine'
 import { useDuration, useSettings } from '../core/settings'
@@ -20,13 +19,16 @@ import { WelcomeModal } from './WelcomeModal'
 import { lazy, Suspense } from 'react'
 // il riquadro eventi si carica a parte (con Firebase), dopo che la Home è già pronta
 const EventsLine = lazy(() => import('./Events').then((m) => ({ default: m.EventsLine })))
-import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
-import { Medal } from '../play/common'
+import { totalsOf, useStats } from '../core/stats'
+import { weekChallenges, weekDaysLeft, weeklyCount } from '../core/weekly'
+import { useIsWide } from '../ui/useIsWide'
 import { POWER_GAMES } from '../core/powers'
 import { tombolaOpen } from '../core/themed'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
-import { MedalModal } from './MedalModal'
+import { DailyBanner, useDaily } from './Daily'
+import { EventBand } from './EventBand'
 import { NataleBanner } from './NataleBanner'
+import { NearMini } from './NearMini'
 import { ChampionCard, GuidedCard, ReplayLastCard, ThemedCard, WeeklyCard } from './Weekly'
 import { Screen } from '../ui/Screen'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
@@ -60,6 +62,8 @@ export default function Home() {
   const avatar = useMyAvatar()
   const [askName, setAskName] = useState(!nickname)
 
+  const wide = useIsWide()
+
   return (
     <Screen wide>
       <nav className="flex items-center justify-between">
@@ -70,39 +74,13 @@ export default function Home() {
         <div className="flex gap-2">
           <IconLink to="/regole" label="Regolamento"><BookOpen size={20} /></IconLink>
           <IconLink to="/classifiche" label="Classifiche"><Trophy size={20} /></IconLink>
-          <IconLink to="/profilo" label="Profilo"><User size={20} /></IconLink>
+          {/* sul telefono al Profilo si va dal proprio nome, qui a sinistra */}
+          {wide && <IconLink to="/profilo" label="Profilo"><User size={20} /></IconLink>}
           <IconLink to="/impostazioni" label="Impostazioni"><Settings size={20} /></IconLink>
         </div>
       </nav>
 
-      <Hero />
-
-      {/* telefono: tutto in colonna · tablet: evidenza su 2 colonne · PC: giochi a sinistra, colonna fissa a destra */}
-      <div className="flex flex-col gap-y-2 lg:grid lg:grid-cols-[minmax(0,1fr)_340px] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-x-8">
-        <div className="lg:col-start-1 lg:row-start-1">
-          <RoomResumeBanner />
-          <ResumeBanner />
-          <ReplayLastCard />
-        </div>
-        <aside className="lg:sticky lg:top-4 lg:col-start-2 lg:row-span-2 lg:row-start-1">
-          <SectionTitle icon="⭐">In evidenza</SectionTitle>
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-1">
-            <GuidedCard />
-            <ChampionCard />
-            <NataleBanner />
-            <ThemedCard />
-            <DailyBanner />
-            <WeeklyCard />
-            <TourCard />
-          </div>
-          <div className="lg:h-6" />
-          <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
-          <CrewRow />
-        </aside>
-        <div className="lg:col-start-1 lg:row-start-2">
-          <GamesSection />
-        </div>
-      </div>
+      {wide ? <WideHome /> : <PhoneHome />}
 
       <p className="mt-8 text-center font-tech text-[10px] tracking-widest text-muted/70">
         {BRAND.siteName.toUpperCase()} · v{APP_VERSION} ·{' '}
@@ -111,6 +89,107 @@ export default function Home() {
 
       <WelcomeModal open={askName} onClose={() => setAskName(false)} />
     </Screen>
+  )
+}
+
+/** PC: giochi a sinistra, colonna fissa a destra */
+function WideHome() {
+  return (
+    <>
+      <Hero />
+      <div className="grid grid-cols-[minmax(0,1fr)_340px] grid-rows-[auto_1fr] items-start gap-x-8 gap-y-2">
+        <div className="col-start-1 row-start-1">
+          <RoomResumeBanner />
+          <ResumeBanner />
+          <ReplayLastCard />
+        </div>
+        <aside className="sticky top-4 col-start-2 row-span-2 row-start-1">
+          <SectionTitle icon="⭐">In evidenza</SectionTitle>
+          <div className="grid gap-3">
+            <GuidedCard />
+            <ChampionCard />
+            <NataleBanner />
+            <ThemedCard />
+            <DailyBanner />
+            <WeeklyCard />
+            <TourCard />
+          </div>
+          <div className="h-6" />
+          <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
+          <CrewRow />
+        </aside>
+        <div className="col-start-1 row-start-2">
+          <GamesSection />
+        </div>
+      </div>
+    </>
+  )
+}
+
+/** Telefono e tablet: poca roba e i giochi subito. Eventi in alto (solo se ce ne sono), il resto delle sfide è nella pagina Sfide. */
+function PhoneHome() {
+  return (
+    <>
+      <header className="my-4 flex items-center gap-3">
+        <img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-11 w-11 shrink-0 rounded-xl object-cover shadow-[0_0_18px_rgb(155_48_255/0.55)]" />
+        <h1 className="min-w-0 font-display text-xl leading-tight neon-text sm:text-3xl">{BRAND.siteName}</h1>
+      </header>
+      <EventBand />
+      <ContinueRow />
+      <SectionTitle
+        icon="🎯"
+        right={
+          <Link to="/sfide" className="flex min-h-9 items-center text-sm text-neon-cyan">
+            Vedi tutte <ChevronRight size={16} />
+          </Link>
+        }
+      >
+        Sfide
+      </SectionTitle>
+      <ChallengeTiles />
+      <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
+      <CrewRow tournament />
+      <GamesSection />
+    </>
+  )
+}
+
+/** Una riga sola per continuare: stanza online aperta, se no partita in sospeso, se no Rigioca (o la partita guidata per chi è nuovo) */
+function ContinueRow() {
+  const [room, setRoom] = useState(false)
+  const [saved, setSaved] = useState(() => !!loadSaved())
+  return (
+    <>
+      <RoomResumeBanner onAlive={setRoom} />
+      {!room && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
+    </>
+  )
+}
+
+/** Sfida di oggi e sfide della settimana, in piccolo: si aprono nella pagina Sfide */
+function ChallengeTiles() {
+  const navigate = useNavigate()
+  const { ch, attempt, inProgress } = useDaily()
+  const t = totalsOf(useStats())
+  const n = weeklyCount(t)
+  const all = weekChallenges().length
+  const left = weekDaysLeft()
+  const items = [
+    { icon: '📅', title: 'Oggi', text: attempt?.done ? (ch.game === 'intesa' ? 'Fatta' : attempt.won ? 'Vinta' : 'Persa') : inProgress ? 'In corso' : GAME_NAMES[ch.game].classic, cls: 'border-neon-gold/60', done: !!attempt?.done },
+    { icon: '🏅', title: 'Settimana', text: n === all ? 'Fatte tutte' : `${n} su ${all} · ${left === 1 ? 'ultimo giorno' : `${left} giorni`}`, cls: 'border-neon-cyan/60', done: n === all },
+  ]
+  return (
+    <div className="grid grid-cols-2 gap-2">
+      {items.map((x) => (
+        <motion.button key={x.title} onClick={() => navigate('/sfide')} whileTap={{ scale: 0.96 }} className={clsx('flex items-center gap-2.5 rounded-2xl border bg-night-900/60 px-3 py-2.5 text-left', x.cls)}>
+          <span className="text-2xl" aria-hidden>{x.done ? '✅' : x.icon}</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-display text-sm leading-tight">{x.title}</span>
+            <span className="block truncate text-[11px] text-muted">{x.text}</span>
+          </span>
+        </motion.button>
+      ))}
+    </div>
   )
 }
 
@@ -149,29 +228,38 @@ function TourCard() {
   )
 }
 
-/** Con la crew: codice, stanze pubbliche, serata */
-function CrewRow() {
+/** Con la crew: codice, stanze pubbliche, serata; sul telefono anche i tornei */
+function CrewRow({ tournament }: { tournament?: boolean }) {
   const navigate = useNavigate()
   const [join, setJoin] = useState(false)
   const [pub, setPub] = useState(false)
+  const [tour, setTour] = useState(false)
   const items = [
     { icon: <KeyRound size={22} />, title: 'Codice', text: 'Entra in stanza', on: () => setJoin(true), cls: 'text-neon-cyan' },
     { icon: <Globe size={22} />, title: 'Pubbliche', text: 'Chi cerca gente', on: () => setPub(true), cls: 'text-neon-pink' },
     { icon: <ListMusic size={22} />, title: 'Serata', text: 'Lista di giochi', on: () => navigate('/serata'), cls: 'text-neon-gold' },
+    ...(tournament ? [{ icon: <Trophy size={22} />, title: 'Torneo', text: 'Adesso o dopo', on: () => (firebaseEnabled ? setTour(true) : navigate('/torneo')), cls: 'text-[#c9a8ff]' }] : []),
   ]
   return (
     <>
-      <div className="grid grid-cols-3 gap-2">
+      <div className={clsx('grid', tournament ? 'grid-cols-4 gap-1.5' : 'grid-cols-3 gap-2')}>
         {items.map((it) => (
           <motion.button key={it.title} onClick={it.on} whileHover={{ y: -3 }} whileTap={{ scale: 0.96 }} className="neon-panel flex flex-col items-center gap-1 rounded-2xl px-1 py-3 text-center">
             <span className={clsx(it.cls, 'drop-shadow-[0_0_8px_currentColor]')}>{it.icon}</span>
-            <span className="font-display text-sm leading-tight">{it.title}</span>
+            <span className={clsx('font-display leading-tight', tournament ? 'text-xs sm:text-sm' : 'text-sm')}>{it.title}</span>
             <span className="text-[10px] leading-tight text-muted">{it.text}</span>
           </motion.button>
         ))}
       </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
+      <Modal open={tour} onClose={() => setTour(false)} title="Torneo">
+        <div className="grid gap-2">
+          <Button icon={<Trophy size={18} />} onClick={() => navigate('/torneo')}>Gioca adesso</Button>
+          <Button variant="ghost" icon={<CalendarDays size={18} />} onClick={() => navigate('/evento/nuovo')}>Fissa un giorno e un’ora</Button>
+          <Button variant="ghost" onClick={() => navigate('/eventi')}>Tornei in programma</Button>
+        </div>
+      </Modal>
     </>
   )
 }
@@ -277,61 +365,6 @@ function PowerGrid() {
         })}
       </div>
     </div>
-  )
-}
-
-/** Medaglie quasi tue, in piccolo vicino al titolo: telefono = striscia, tablet/PC = riquadro. Tocco = pop-up. */
-function NearMini() {
-  const t = totalsOf(useStats())
-  const [list, setList] = useState(false)
-  const [medal, setMedal] = useState<string | null>(null)
-  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id])
-    .map((a) => {
-      const p = progressOf(a.id, t)
-      return { a, p, r: p ? progressRatio(p) : 0 }
-    })
-    .filter((x) => x.r > 0 && x.r < 1)
-    .sort((x, y) => y.r - x.r)
-    .slice(0, 10)
-  if (!near.length) return null
-  const bar = (r: number, cls: string) => (
-    <span className={clsx('block overflow-hidden rounded-full bg-white/10', cls)}>
-      <span className="block h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink" style={{ width: `${Math.round(r * 100)}%` }} />
-    </span>
-  )
-  return (
-    <>
-      {/* tutto il riquadro è un tasto: apre l'elenco, da lì si sceglie la medaglia */}
-      <motion.button type="button" onClick={() => setList(true)} aria-haspopup="dialog" aria-label="Medaglie quasi tue: apri l’elenco" className="flex w-full items-center gap-2 rounded-full border border-neon-gold/30 bg-neon-gold/5 px-3 py-1.5 text-left transition-colors hover:border-neon-gold/70 hover:bg-neon-gold/10 sm:w-64 sm:shrink-0 sm:flex-col sm:items-stretch sm:gap-1.5 sm:rounded-2xl sm:py-2.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-        <span className="shrink-0 font-tech text-[9px] uppercase tracking-widest text-neon-gold">🏅 Quasi tue</span>
-        {near.slice(0, 3).map(({ a, p, r }) => (
-          <span key={a.id} className="flex min-w-0 flex-1 items-center gap-1.5">
-            <Medal id={a.id} size={26} locked />
-            {bar(r, 'h-1 min-w-3 flex-1')}
-            <span className="shrink-0 text-[10px] tabular-nums text-muted">{p ? `${p.cur}/${p.goal}` : ''}</span>
-          </span>
-        ))}
-      </motion.button>
-      <Modal open={list} onClose={() => !medal && setList(false)} title="Quasi tue">
-        <p className="-mt-2 mb-3 text-sm text-muted">Le medaglie a cui sei più vicino. Toccane una per vedere come si vince.</p>
-        <ul className="-mx-1 max-h-[60dvh] space-y-2 overflow-y-auto overscroll-contain px-1">
-          {near.map(({ a, p, r }) => (
-            <li key={a.id}>
-              <button type="button" onClick={() => setMedal(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-night-950/50 px-3 py-2 text-left transition hover:border-neon-gold/60">
-                <Medal id={a.id} size={44} locked />
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-display leading-tight">{a.title}</span>
-                  <span className="line-clamp-2 text-xs text-muted">{a.game ? `${GAME_NAMES[a.game].classic} · ` : ''}{a.text}</span>
-                  {bar(r, 'mt-1.5 h-1.5')}
-                </span>
-                <span className="shrink-0 text-xs tabular-nums text-neon-gold">{p ? `${p.cur}/${p.goal}` : ''}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      </Modal>
-      <MedalModal id={medal} onClose={() => setMedal(null)} onPick={setMedal} />
-    </>
   )
 }
 
@@ -921,7 +954,7 @@ function NavalePreview() {
 
 /** partita lasciata a metà contro i bot o col telefono passato: si riprende da qui */
 /** Torna al tavolo: l'ultima partita online ancora aperta (app chiusa, telefono bloccato, pagina ricaricata) */
-function RoomResumeBanner() {
+function RoomResumeBanner({ onAlive }: { onAlive?: (on: boolean) => void }) {
   const navigate = useNavigate()
   const [last, setLast] = useState(() => loadLastRoom())
   const [alive, setAlive] = useState(false)
@@ -945,20 +978,22 @@ function RoomResumeBanner() {
       off()
     }
   }, [last])
+  const shown = !!last && alive
+  useEffect(() => onAlive?.(shown), [shown, onAlive])
   if (!last || !alive) return null
   return (
     <motion.div className="neon-panel neon-panel-pink relative mb-4 flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
       <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />
       <div className="min-w-0 flex-1">
         <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-pink">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Partita online aperta
+          <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Stanza aperta
         </p>
         <p className="truncate font-display">{last.label}</p>
         <p className="truncate text-xs text-muted">Stanza {last.code} · ti stanno aspettando</p>
       </div>
       <div className="flex shrink-0 flex-col gap-1.5">
         <Button size="sm" icon={<Play size={14} />} onClick={() => navigate(`/stanza/${last.code}`)}>
-          Torna al tavolo
+          <span>Torna<span className="max-sm:hidden"> al tavolo</span></span>
         </Button>
         <button
           className="text-xs text-muted underline-offset-2 hover:underline"
@@ -974,7 +1009,7 @@ function RoomResumeBanner() {
   )
 }
 
-function ResumeBanner() {
+function ResumeBanner({ onDrop }: { onDrop?: () => void }) {
   const navigate = useNavigate()
   const [saved, setSaved] = useState(() => loadSaved())
   if (!saved) return null
@@ -1002,6 +1037,7 @@ function ResumeBanner() {
             onClick={() => {
               clearSaved()
               setSaved(null)
+              onDrop?.()
             }}
           >
             Lascia perdere
@@ -1009,156 +1045,5 @@ function ResumeBanner() {
         </div>
       </motion.div>
     </AnimatePresence>
-  )
-}
-
-/** Sfida del giorno: stessa partita per tutti contro il Professore, un tentativo valido, classifica del giorno */
-function DailyBanner() {
-  const navigate = useNavigate()
-  const nickname = useSettings((x) => x.nickname)
-  const avatar = useMyAvatar()
-  const ch = dailyChallenge()
-  const [attempt, setAtt] = useState(() => getAttempt(ch.date))
-  const [board, setBoard] = useState(false)
-  const saved = loadSaved()
-  const inProgress = attempt && !attempt.done && saved?.cfg.opts?.daily === ch.date
-  // iniziata ma senza nemmeno una mossa salvata: si può ricominciare (stesse carte, nessun vantaggio).
-  // Se invece la partita salvata è stata scartata, conta come persa.
-  useEffect(() => {
-    if (attempt && !attempt.done && !inProgress) {
-      if (attempt.started) {
-        const a = { date: ch.date, done: true, won: false, score: 0 }
-        setAttempt(a)
-        setAtt(a)
-        if (firebaseEnabled) import('../online/profiles').then(({ saveDaily }) => saveDaily(ch.date, ch.game, 0, false)).catch(() => {})
-      } else {
-        clearAttempt()
-        setAtt(null)
-      }
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  // il tentativo sull'account: se è già finito o iniziato su un altro dispositivo qui non si rigioca
-  const [elsewhere, setElsewhere] = useState(false)
-  const checkAccount = async () => {
-    if (!firebaseEnabled) return { elsewhere: false, attempt: getAttempt(ch.date) }
-    const [{ getDailyTry, saveDaily }, { deviceId }] = await Promise.all([import('../online/profiles'), import('../online/sync')])
-    const remote = await Promise.race([getDailyTry(ch.date), new Promise<null>((ok) => setTimeout(() => ok(null), 4000))])
-    const r = reconcileAttempt(getAttempt(ch.date), remote, deviceId(), ch.date)
-    if (r.attempt && r.attempt.done) setAttempt(r.attempt)
-    if (r.push && r.attempt) saveDaily(ch.date, ch.game, r.attempt.score ?? 0, !!r.attempt.won).catch(() => {})
-    setAtt(r.attempt)
-    setElsewhere(r.elsewhere)
-    return r
-  }
-  useEffect(() => {
-    checkAccount().catch(() => {})
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [])
-  const start = async () => {
-    const r = await checkAccount().catch(() => null)
-    if (r && (r.elsewhere || r.attempt?.done)) return
-    go()
-  }
-  const go = () =>
-    navigate('/partita', {
-      state: {
-        game: ch.game,
-        mode: 'bot',
-        mySeat: 0,
-        seed: ch.seed,
-        opts: ch.opts,
-        seats:
-          ch.game === 'intesa'
-            ? [{ name: nickname || 'Tu', kind: 'human', avatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot', level: 'medio', avatar: 'bot-medio' }))]
-            : [
-                { name: nickname || 'Tu', kind: 'human', avatar },
-                { name: BOTS.difficile.name, kind: 'bot', level: 'difficile', avatar: 'bot-difficile' },
-              ],
-      },
-    })
-  const resume = () => saved && navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })
-  return (
-    <>
-      <motion.div className="neon-panel neon-panel-pink relative overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
-        <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/40" />
-        <div className="relative flex items-center gap-3">
-          <motion.div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-neon-gold bg-night-950/80 text-neon-gold shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
-            <CalendarDays size={18} />
-            <span className="font-display text-sm leading-none">{Number(ch.date.slice(8))}</span>
-          </motion.div>
-          <div className="min-w-0 flex-1">
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>
-            <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} {ch.game === 'intesa' ? '· 60 secondi' : 'contro il Professore'}</p>
-            <p className="line-clamp-2 text-xs text-muted">
-              {attempt?.done
-                ? `${ch.game === 'intesa' ? 'Fatta' : attempt.won ? 'Vinta' : 'Persa'} · ${attempt.score ?? 0} ${ch.scoreLabel} · nuova sfida ${untilTomorrow()}`
-                : inProgress
-                  ? 'In corso: finiscila per entrare in classifica'
-                  : elsewhere
-                    ? 'Iniziata su un altro dispositivo: finiscila lì'
-                  : 'Stesse carte per tutti, un solo tentativo'}
-            </p>
-          </div>
-          <div className="flex shrink-0 flex-col gap-1.5">
-            {!attempt?.done && !(elsewhere && !inProgress) && (
-              <Button size="sm" icon={<Play size={14} />} onClick={inProgress ? resume : start}>
-                {inProgress ? 'Continua' : 'Gioca'}
-              </Button>
-            )}
-            {firebaseEnabled && (
-              <button className="text-xs text-neon-cyan underline-offset-2 hover:underline" onClick={() => setBoard(true)}>
-                Classifica
-              </button>
-            )}
-          </div>
-        </div>
-      </motion.div>
-      <DailyBoardModal open={board} onClose={() => setBoard(false)} date={ch.date} label={ch.scoreLabel} />
-    </>
-  )
-}
-
-function untilTomorrow() {
-  const now = new Date()
-  const rome = new Date(now.toLocaleString('en-US', { timeZone: 'Europe/Rome' }))
-  const mins = 24 * 60 - (rome.getHours() * 60 + rome.getMinutes())
-  return mins > 60 ? `tra ${Math.floor(mins / 60)} h` : `tra ${mins} min`
-}
-
-function DailyBoardModal({ open, onClose, date, label }: { open: boolean; onClose: () => void; date: string; label: string }) {
-  const [list, setList] = useState<{ uid: string; name: string; avatar?: string; score: number; won: boolean }[] | null>(null)
-  const [me, setMe] = useState<string | null>(null)
-  useEffect(() => {
-    if (!open) return
-    setList(null)
-    import('../online/profiles')
-      .then(async ({ dailyBoard }) => {
-        const { ensureUser } = await import('../online/firebase')
-        setMe((await ensureUser()).uid)
-        setList((await dailyBoard(date)).sort(dailyRank))
-      })
-      .catch(() => setList([]))
-  }, [open, date])
-  return (
-    <Modal open={open} onClose={onClose} title={`Sfida del ${date.slice(8)}/${date.slice(5, 7)}`}>
-      {list === null && <p className="py-6 text-center text-muted">Carico…</p>}
-      {list?.length === 0 && <p className="py-6 text-center text-muted">Nessuno l’ha ancora giocata: fatti sotto.</p>}
-      <ol className="max-h-[60vh] space-y-1.5 overflow-y-auto">
-        {list?.map((e, i) => (
-          <motion.li key={e.uid} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', e.uid === me ? 'bg-neon-cyan/15' : 'bg-night-950/50')}>
-            <span className={clsx('w-6 text-center font-display', i === 0 ? 'text-neon-gold' : 'text-muted')}>{i + 1}</span>
-            <Avatar name={e.name} avatar={e.avatar} size={32} />
-            <span className="min-w-0 flex-1 truncate">{e.name}</span>
-            <span className={clsx('text-xs', e.won ? 'text-neon-cyan' : 'text-neon-pink')}>{e.won ? 'vinta' : 'persa'}</span>
-            <span className="tabular w-16 text-right font-display">
-              {e.score} <span className="text-[10px] text-muted">{label}</span>
-            </span>
-          </motion.li>
-        ))}
-      </ol>
-      <p className="mt-3 text-center text-xs text-muted">Prima chi ha battuto il Professore, poi chi ha fatto più {label}.</p>
-    </Modal>
   )
 }

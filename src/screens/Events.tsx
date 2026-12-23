@@ -196,6 +196,39 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
   )
 }
 
+/** Riga della fascia eventi in Home (telefono): un torneo a cui ti puoi iscrivere o a cui sei iscritto; se non c'è, niente. */
+export function TourLine() {
+  const list = useEvents()
+  const uid = useUid()
+  usePrizes(list, uid)
+  const navigate = useNavigate()
+  const joined = (e: NegEvent) => !!(uid && e.participants?.[uid])
+  const count = (e: NegEvent) => Object.keys(e.participants ?? {}).length
+  const open = (list ?? []).filter((e) => (e.status !== 'done' && joined(e)) || (e.status === 'open' && count(e) < e.maxPlayers))
+  const next = open.find((e) => e.status === 'running') ?? open.find(joined) ?? open[0]
+  if (!next) return null
+  const live = next.status === 'running'
+  return (
+    <button data-tour-line onClick={() => navigate(`/evento/${next.id}`)} className="flex w-full items-center gap-3 px-3 py-2 text-left">
+      <span className="flex w-9 shrink-0 justify-center">
+        <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={34} kind={eventCup(next.prize)} />
+      </span>
+      <span className="min-w-0 flex-1">
+        <span className="block truncate font-display text-sm leading-tight">{next.name}</span>
+        {live ? (
+          <span className="block text-[11px] text-neon-pink">Il torneo è iniziato</span>
+        ) : (
+          <span className="flex items-center gap-1.5 text-[11px] text-muted">
+            <Countdown to={next.startAt} /> · {count(next)}/{next.maxPlayers}
+            {open.length > 1 && ` · altri ${open.length - 1}`}
+          </span>
+        )}
+      </span>
+      <span className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', live ? 'bg-neon-pink text-night-950' : joined(next) ? 'bg-neon-cyan/15 text-neon-cyan' : 'bg-neon-gold text-night-950')}>{live ? 'Entra' : joined(next) ? '✓ Iscritto' : 'Iscriviti'}</span>
+    </button>
+  )
+}
+
 /** Riquadro in Home: il prossimo evento (o quello in corso a cui sei iscritto). Carica Firebase dopo un attimo, per non rallentare l'avvio. */
 export function EventsBanner() {
   const [ready, setReady] = useState(false)

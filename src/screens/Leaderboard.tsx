@@ -11,6 +11,7 @@ import { titleOf } from '../core/titles'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 import { PlayerProfileModal } from './ProfileStats'
+import { ChampionCard } from './Weekly'
 
 type Tab = 'generale' | 'gioco' | 'settimana' | 'mese' | 'crew' | 'h2h'
 type GameFilter = GameId | 'tutti'
@@ -101,6 +102,9 @@ export default function Leaderboard() {
         </>
       ) : (
         <>
+          <div className="mb-4 empty:hidden [&>button]:w-full">
+            <ChampionCard />
+          </div>
           <div role="tablist" className="-mx-4 mb-5 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
             {tabs.map(([id, label]) => (
               <button

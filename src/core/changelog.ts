@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 110,
+    date: '23/12/2026',
+    items: [
+      'Home nuova sul telefono: più corta, con i giochi quasi subito. Dal PC resta com’era',
+      'In alto c’è una fascia con gli eventi: Natale, la Tombolata e i tornei a cui puoi iscriverti. Se non c’è niente, sparisce',
+      'Pagina nuova “Sfide”: quella del giorno, quelle della settimana e gli eventi in corso',
+      'Il campione della settimana è anche in Classifiche; le medaglie “Quasi tue” sono anche nel Profilo, in Trofei',
+    ],
+  },
+  {
     v: 109,
     date: '23/12/2026',
     items: [

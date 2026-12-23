@@ -195,7 +195,7 @@ export default function WeeklyToast() {
             key={news[0]}
             onClick={() => {
               useWeeklyNews.setState({ news: [] })
-              navigate('/')
+              navigate('/sfide')
             }}
             className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(34_211_238/0.3)]"
             initial={{ y: -90, opacity: 0 }}

@@ -28,6 +28,7 @@ const EventsScreen = lazy(() => import('./screens/Events'))
 const EventCreate = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventCreate })))
 const EventPage = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventPage })))
 const ReplayList = lazy(() => import('./screens/Replay'))
+const Challenges = lazy(() => import('./screens/Challenges'))
 const CoachScreen = lazy(() => import('./screens/Coach'))
 const ReplayPlayer = lazy(() => import('./screens/Replay').then((m) => ({ default: m.ReplayPlayer })))
 const PlaylistSetup = lazy(() => import('./screens/Playlist'))
@@ -85,6 +86,7 @@ export default function App() {
               <Route path="/replay/:id" element={<ReplayPlayer />} />
               <Route path="/allenatore/:id" element={<CoachScreen />} />
               <Route path="/serata" element={<PlaylistSetup />} />
+              <Route path="/sfide" element={<Challenges />} />
               <Route path="/natale" element={<Natale />} />
               <Route path="/regole" element={<Rules />} />
               <Route path="/regole/:gameId" element={<Rules />} />
