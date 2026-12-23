@@ -510,8 +510,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               >
                 {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
                 {outcome === 'win' && (
-                  <motion.div className="absolute -top-7 left-1/2 -translate-x-1/2 text-neon-gold" style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
-                    <Crown size={40} fill="currentColor" />
+                  /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
+                  <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-neon-gold" style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
+                    <Crown className="h-auto w-full" fill="currentColor" stroke="#3a1d00" strokeWidth={1.2} />
                   </motion.div>
                 )}
               </motion.div>
