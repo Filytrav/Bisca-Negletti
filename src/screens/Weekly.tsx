@@ -96,7 +96,7 @@ export function WeeklyCard() {
           const ok = weeklyDone(t, c.id)
           return (
             <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60')}>
-              <span className="w-6 shrink-0 text-center text-lg" aria-hidden>{c.icon}</span>
+              <span className="w-9 shrink-0 text-center text-xl" aria-hidden>{c.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-neon-gold')}>{c.title}</span>
                 <span className="block text-[11px] leading-snug text-muted">{c.text}</span>
@@ -148,7 +148,7 @@ export function ThemedCard() {
           const ok = themedDone(t, e, c.id)
           return (
             <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60')}>
-              <span className="w-6 shrink-0 text-center text-lg" aria-hidden>{c.icon}</span>
+              <span className="w-9 shrink-0 text-center text-xl" aria-hidden>{c.icon}</span>
               <span className="min-w-0 flex-1">
                 <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-neon-gold')}>{c.title}</span>
                 <span className="block text-[11px] leading-snug text-muted">{c.text}</span>

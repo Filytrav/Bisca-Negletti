@@ -1,6 +1,11 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 119,
+    date: '23/12/2026',
+    items: ['Emoji nostre più grandi e nitide, soprattutto da PC, e senza contorno bianco'],
+  },
+  {
     v: 118,
     date: '23/12/2026',
     items: [
