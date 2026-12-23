@@ -170,7 +170,7 @@ function Volume({ label, value, onChange }: { label: string; value: number; onCh
         max={100}
         value={Math.round(value * 100)}
         onChange={(e) => onChange(Number(e.target.value) / 100)}
-        className="h-1.5 flex-1 cursor-pointer appearance-none rounded-full bg-night-700 accent-[var(--color-neon-pink)]"
+        className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-night-700 accent-[var(--color-neon-pink)]"
         aria-label={label}
       />
       <span className="tabular w-9 text-right">{Math.round(value * 100)}</span>

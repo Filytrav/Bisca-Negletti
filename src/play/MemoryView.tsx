@@ -38,10 +38,15 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     ro.observe(el)
     return () => ro.disconnect()
   }, [])
-  const cols = columns(total, box.w > 640)
-  const rows = Math.ceil(total / cols)
   const gap = box.w > 640 ? 10 : 6
-  const cardW = Math.max(36, Math.floor(Math.min((box.w - gap * (cols - 1)) / cols, ((box.h - gap * (rows - 1)) / rows) / 1.6)))
+  const fit = (c: number) => {
+    const rows = Math.ceil(total / c)
+    return Math.floor(Math.min((box.w - gap * (c - 1)) / c, ((box.h - gap * (rows - 1)) / rows) / 1.6))
+  }
+  const usual = columns(total, box.w > 640)
+  // telefoni bassi (coi poteri c'è meno spazio): se le carte non ci stanno si usano più colonne
+  const cols = fit(usual) >= 40 ? usual : [usual, 4, 6, 8, 9].filter((c) => total % c === 0).reduce((a, c) => (fit(c) > fit(a) ? c : a))
+  const cardW = Math.max(30, fit(cols))
 
   // coppia sbagliata: resta scoperta un attimo prima di ricoprirsi
   const [peek, setPeek] = useState<number[]>([])

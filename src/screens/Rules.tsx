@@ -586,7 +586,7 @@ function Forza4Rules() {
             <List
               items={[
                 'Griglia verticale da 7 colonne e 6 righe, 21 gettoni a testa.',
-                'Comincia il Ciano. A turno si sceglie una colonna e il gettone cade nella prima casella libera dal basso.',
+                'Chi comincia lo decide la moneta. A turno si sceglie una colonna e il gettone cade nella prima casella libera dal basso.',
                 'Vince chi mette per primo 4 gettoni in fila: orizzontale, verticale o diagonale.',
                 'Se la griglia si riempie senza quaterne è patta.',
                 'Il primo gettone della partita non può andare nella colonna centrale: chi inizia sarebbe troppo avvantaggiato. Dal secondo si può.',
