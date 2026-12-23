@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 122,
+    date: '23/12/2026',
+    items: [
+      'Tasto Segnala: dopo il tocco puoi scrivere in breve cosa non va (facoltativo). La segnalazione parte comunque, anche senza scrivere',
+      'Serate: con “Gioca in ordine casuale” i giochi scelti si mescolano quando crei la stanza, e di nuovo se rifate la serata',
+    ],
+  },
+  {
     v: 121,
     date: '23/12/2026',
     items: ['Serate: il Blackjack non rompe più la pagina, e si scelgono le mani (5, 10 o 15). Sistemate allo stesso modo Tombola e Intesa (Intesa si può mettere se siete almeno in 4)'],

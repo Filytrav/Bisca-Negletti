@@ -28,8 +28,12 @@ export interface ReportEntry {
   /** elementi che escono dallo schermo o scritte tagliate */
   off: string[]
   errors?: string[]
+  /** cosa non va, scritto da chi segnala (facoltativo) */
+  note?: string
 }
 
+/** lunghezza massima della descrizione */
+export const NOTE_MAX = 200
 const KEEP = 6
 const MAX_MATCH = 12_000
 const QUEUE = 'bisca-negletti:segnalazioni'
@@ -101,6 +105,12 @@ export function queued(): ReportEntry[] {
 }
 const setQueue = (l: ReportEntry[]) => localStorage.setItem(QUEUE, JSON.stringify(l.slice(-KEEP)))
 
+/** le nuove in fondo; una già mandata che torna con la descrizione prende il posto della vecchia */
+export function mergeReports(cur: ReportEntry[], list: ReportEntry[]): ReportEntry[] {
+  const fresh = list.filter((x) => !cur.some((y) => y.id === x.id))
+  return [...cur.map((x) => list.find((y) => y.id === x.id) ?? x), ...fresh].slice(-KEEP)
+}
+
 async function flush(): Promise<boolean> {
   try {
     const list = queued()
@@ -110,11 +120,10 @@ async function flush(): Promise<boolean> {
     const ref = doc(getFs(), 'users', u.uid)
     await runTransaction(getFs(), async (tx) => {
       const cur = ((await tx.get(ref)).data()?.reports ?? []) as ReportEntry[]
-      const fresh = list.filter((x) => !cur.some((y) => y.id === x.id))
-      tx.set(ref, { reports: [...cur, ...fresh].slice(-KEEP) }, { merge: true })
+      tx.set(ref, { reports: mergeReports(cur, list) }, { merge: true })
     })
     // intanto può esserne arrivata un'altra: si tolgono solo quelle mandate
-    const left = queued().filter((x) => !list.some((y) => y.id === x.id))
+    const left = queued().filter((x) => !list.some((y) => y.id === x.id && y.note === x.note))
     setQueue(left)
     return !left.length
   } catch {
@@ -126,9 +135,12 @@ let sending: Promise<boolean> = Promise.resolve(true)
 /** manda quelle in attesa, un giro alla volta; true se non resta niente da mandare */
 export const flushReports = () => (sending = sending.then(flush))
 
+/** Aggiunge la descrizione a una segnalazione appena fatta: la foto della schermata resta quella del tocco. */
+export const addNote = (entry: ReportEntry, note: string) => sendReport({ ...entry, note: note.trim().slice(0, NOTE_MAX) })
+
 /** Prima si salva sul telefono, poi si manda: senza rete parte alla prossima occasione. */
-export async function sendReport(): Promise<'mandata' | 'in attesa'> {
-  setQueue([...queued(), buildReport()])
+export async function sendReport(entry = buildReport()): Promise<'mandata' | 'in attesa'> {
+  setQueue([...queued().filter((x) => x.id !== entry.id), entry])
   const ok = await Promise.race([flushReports(), new Promise<boolean>((r) => setTimeout(() => r(false), 6000))])
   return ok ? 'mandata' : 'in attesa'
 }
