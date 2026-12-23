@@ -113,6 +113,10 @@ export interface GameStats {
   bots?: Partial<Record<'facile' | 'medio' | 'difficile', [number, number]>>
   /** ultima partita (ms) */
   last?: number
+  /** durata: [partite misurate, secondi in tutto] (dalla v104; senza i poteri) */
+  time?: [number, number]
+  /** partita più lunga, in secondi */
+  longest?: number
 }
 
 /** una riga della cronologia (solo su questo dispositivo) */
@@ -160,6 +164,8 @@ export interface MatchSummary {
   powers?: boolean
   /** poteri usati in questa partita */
   powersUsed?: number
+  /** quanto è durata, in secondi (assente se la partita è stata ripresa a metà) */
+  seconds?: number
 }
 
 /** Le statistiche di un dispositivo (quelle degli altri arrivano dalla sincronizzazione online). */
@@ -374,6 +380,8 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
         powers: pair((x) => x.powers),
         bots: { facile: pair((x) => x.bots?.facile), medio: pair((x) => x.bots?.medio), difficile: pair((x) => x.bots?.difficile) },
         last: Math.max(0, ...list.map((x) => x.last ?? 0)),
+        time: pair((x) => x.time),
+        longest: Math.max(0, ...list.map((x) => x.longest ?? 0)),
       }
       return [g, st]
     }),
@@ -524,6 +532,10 @@ export const useStats = create<StatsState>()(
           if (m.vsBotLevel) g.bots = { ...g.bots, [m.vsBotLevel]: bump(g.bots?.[m.vsBotLevel]) }
           g.streak = win ? g.streak + 1 : 0
           g.bestStreak = Math.max(g.bestStreak, g.streak)
+          if (m.seconds) {
+            g.time = [(g.time?.[0] ?? 0) + 1, (g.time?.[1] ?? 0) + m.seconds]
+            g.longest = Math.max(g.longest ?? 0, m.seconds)
+          }
         }
         g.last = Date.now()
         const streak = win ? s.streak + 1 : 0

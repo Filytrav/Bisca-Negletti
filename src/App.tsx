@@ -18,6 +18,7 @@ const Play = lazy(() => import('./screens/Play'))
 const Room = lazy(() => import('./screens/Room'))
 const InviteToasts = lazy(() => import('./screens/Friends').then((m) => ({ default: m.InviteToasts })))
 const Leaderboard = lazy(() => import('./screens/Leaderboard'))
+const Numbers = lazy(() => import('./screens/Numbers'))
 const Profile = lazy(() => import('./screens/Profile'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
@@ -70,6 +71,7 @@ export default function App() {
               <Route path="/stanza/:code" element={<Room />} />
               <Route path="/classifiche" element={<Leaderboard />} />
               <Route path="/profilo" element={<Profile />} />
+              <Route path="/numeri" element={<Numbers />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
               <Route path="/mazzo" element={<DeckGallery />} />
               <Route path="/mazzo/:deckId" element={<DeckGallery />} />

@@ -13,6 +13,7 @@ import { VsIntro } from './VsIntro'
 import { ClutchLayer } from './Clutch'
 import { CoinToss } from './CoinToss'
 import { Shaker } from './shake'
+import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
 
 export interface GameViewProps {
@@ -58,6 +59,9 @@ export function GameView(props: GameViewProps) {
   useEffect(() => {
     useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game })
   }, [props.cfg.seats, props.cfg.game])
+  // durata: una partita ripresa (o ritrovata online dopo un ricarico) non si misura, si saprebbe solo l'ultimo pezzo
+  const [partial] = useState(() => (props.cfg.resume?.length || props.remoteMoves?.length ? props.cfg.seed : null))
+  useEffect(() => setTimed(props.cfg.seed !== partial), [props.cfg.seed, partial])
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay' || !!props.cfg.guest
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)

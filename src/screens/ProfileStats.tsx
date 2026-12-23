@@ -2,8 +2,10 @@ import { rivalsOf, titleOf } from '../core/titles'
 import clsx from 'clsx'
 import { TrophyCabinet } from './TrophyCabinet'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, ChevronDown, Flame, Globe, Lock, Trophy } from 'lucide-react'
+import { BarChart3, Bot, ChevronDown, ChevronRight, Flame, Globe, Lock, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
+import { durationText } from '../core/numbers'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
@@ -170,6 +172,12 @@ export function ProfileStats() {
         </div>
       </Panel>
 
+      <Link to="/numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-neon-cyan/40 bg-night-950/50 px-4 py-2">
+        <BarChart3 size={18} className="text-neon-cyan" />
+        <span className="min-w-0 flex-1 text-sm"><b>Numeri della Bisca</b> <span className="text-muted">· tutti i Negletti insieme</span></span>
+        <ChevronRight size={18} className="text-muted" />
+      </Link>
+
       <PowerStats all={all} />
 
       <h3 className="mb-2 mt-6 font-display text-lg">Per gioco</h3>
@@ -256,6 +264,12 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
           <span className="flex items-center gap-1 text-muted"><Globe size={12} /> Online</span>
           <span className="tabular font-semibold">{pair(st.online)}</span>
         </div>
+        {!!st.time?.[0] && (
+          <div className="col-span-2 flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+            <span className="text-muted">Durata media</span>
+            <span className="tabular font-semibold">{durationText(st.time[1] / st.time[0])} · la più lunga {durationText(st.longest ?? 0)}</span>
+          </div>
+        )}
       </div>
       {(records.length > 0 || best) && (
         <div className="mt-3 flex flex-wrap gap-2">

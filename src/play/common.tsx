@@ -20,6 +20,7 @@ import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import type { Seat } from './useMatch'
+import { usePlayTime } from './playTime'
 import { create } from 'zustand'
 
 /** Partita online: rivincita veloce e vittorie della stanza (li imposta la stanza, li mostra il riepilogo). */
@@ -354,6 +355,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     useEndOpen.setState({ open: true })
     return () => useEndOpen.setState({ open: false })
   }, [open])
+  const seconds = usePlayTime(!wanted)
   const online = useOnlineEnd((x) => x.end)
   const navigate = useNavigate()
   const record = useStats((s) => s.record)
@@ -376,7 +378,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
-    const got = record({ ...info.summary, ...info.live?.(), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    const got = record({ ...info.summary, ...info.live?.(), seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
     // retri e tavoli appena sbloccati
     setNewCos(unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id)))
     setEarned(got)
