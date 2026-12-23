@@ -459,6 +459,10 @@ html.lite .navale-sea::before { animation: none; }
 html.lite .nav-flame, html.lite .nav-sweep { animation: none; }
 /* carta che si inclina sotto il dito (useTilt) */
 .card-tilt { transition: filter 0.2s, box-shadow 0.2s, transform 0.16s ease-out; }
+.live-slot { transition: transform 0.22s cubic-bezier(.2,1.3,.4,1); }
+.live-sway { animation: liveSway 3.6s ease-in-out infinite; }
+@keyframes liveSway { 0%, 100% { transform: translateY(0) rotate(-0.7deg); } 50% { transform: translateY(-4px) rotate(0.9deg); } }
+@media (prefers-reduced-motion: reduce) { .live-sway { animation: none; } }
 @media (prefers-reduced-motion: reduce) { .card-tilt { transform: none !important; } }
 html[data-theme="bar"] .navale-sea { border-color: #d9a441; }
 
