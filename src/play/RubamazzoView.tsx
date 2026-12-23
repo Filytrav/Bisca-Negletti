@@ -95,7 +95,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="rubamazzo">
         <ScoreChip label="Mazzo" value={s.deck.length} />
-        <ScoreChip label="Tuo mazzetto" value={s.piles[viewer].length} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Tuo mazzetto'} value={s.piles[viewer].length} color="pink" />
       </TopBar>
       <LayoutGroup>
         <SeatGrid
@@ -131,7 +131,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
           bl={
             <div className="flex flex-col items-center">
               <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)} />
-              <span className="mt-0.5 font-tech text-[9px] uppercase tracking-wider text-muted">tuo</span>
+              <span className="mt-0.5 font-tech text-[9px] uppercase tracking-wider text-muted">{cfg.spectator ? '' : 'tuo'}</span>
             </div>
           }
           br={
@@ -165,7 +165,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
         {/* la mia mano */}
         <div className="flex flex-col items-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
-            {handoff.needCover
+            {handoff.needCover || cfg.spectator
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} className="mx-[-4px]" />)
               : sortHand(s.hands[viewer]).map((c, i, arr) => {
                   const mid = (arr.length - 1) / 2

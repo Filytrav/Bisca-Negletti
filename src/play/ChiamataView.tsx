@@ -93,7 +93,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (s.bids.length) sfx(s.bids[s.bids.length - 1].rank ? 'bid' : 'click')
   }, [s.bids.length])
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
-  const iKnowPartner = s.revealed || s.hands[viewer].includes(s.called as CardId)
+  const iKnowPartner = s.revealed || (!cfg.spectator && s.hands[viewer].includes(s.called as CardId))
   const role = (p: number) => (p === s.caller ? 'chiamante' : s.revealed && p === s.partner ? 'compagno' : null)
   const myTeamPts = s.phase === 'play' || s.phase === 'over' ? teamPoints(s) : [0, 0]
 
@@ -176,7 +176,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           }
           me={
             <div className="flex items-center gap-2">
-              <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
+              <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (!cfg.spectator && s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
               {viewer === s.caller && <Crown size={16} className="text-neon-gold" />}
             </div>
           }
@@ -224,7 +224,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         {/* la mia mano */}
         <div className="flex flex-col items-center px-2 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex justify-center" style={{ height: W * 1.6 + 10 }}>
-            {handoff.needCover
+            {handoff.needCover || cfg.spectator
               ? s.hands[viewer].map((c) => <CardView key={c} faceUp={false} width={W} style={{ marginLeft: -W * 0.42 }} />)
               : sortHand(s.hands[viewer]).map((c, i, arr) => {
                   const mid = (arr.length - 1) / 2

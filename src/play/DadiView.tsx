@@ -175,7 +175,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const diceOf = (p: number) => (shown ? shown.dice[p] : s.dice[p])
   const lastBidOf = (p: number) => [...s.bids].reverse().find((b) => b.by === p)
-  const hideMine = handoff.needCover
+  const hideMine = handoff.needCover || (!!cfg.spectator && !shown)
   const bid = shown ? shown.bid : s.bid
   const meOut = s.count[viewer] === 0 && !shown
 
@@ -183,7 +183,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="dadi">
         <ScoreChip label="Dadi in gioco" value={total} />
-        <ScoreChip label="Tuoi" value={s.count[viewer] + (s.extra?.[viewer] && !shown ? 1 : 0)} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Tuoi'} value={s.count[viewer] + (s.extra?.[viewer] && !shown ? 1 : 0)} color="pink" />
       </TopBar>
 
       <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
@@ -271,7 +271,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-1">
           {shown && shown.caller === viewer && <Shout key={calls} className="-top-12 left-1/2 -translate-x-1/2" />}
           {meOut ? (
-            <p className="rounded-full bg-night-950/70 px-4 py-1 text-sm text-muted">Sei fuori: goditi lo spettacolo</p>
+            <p className="rounded-full bg-night-950/70 px-4 py-1 text-sm text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi lo spettacolo'}</p>
           ) : hideMine ? (
             <Cup color={SEAT_COLORS[viewer % SEAT_COLORS.length]} n={s.count[viewer]} size={54} />
           ) : (
@@ -288,7 +288,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               </AnimatePresence>
             </div>
           )}
-          {!meOut && !hideMine && <p className="text-[11px] text-muted">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
+          {!meOut && !hideMine && !cfg.spectator && <p className="text-[11px] text-muted">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
         </div>
         <TurnBanner show={myTurn} low />
       </div>
@@ -337,7 +337,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             </div>
           </>
         ) : (
-          !m.over && !busy && <p className="text-sm text-muted">{m.current === viewer ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>
+          !m.over && !busy && <p className="text-sm text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>
         )}
       </div>
 

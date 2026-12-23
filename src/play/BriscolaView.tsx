@@ -7,7 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { hasPower } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
-import { availableSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
+import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
@@ -44,7 +44,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
   // poteri: carte avversarie viste con Sbircia (solo da chi le ha viste)
-  const peeked = new Set((s.peeks ?? []).filter((pk) => pk.by === viewer).map((pk) => pk.card))
+  const peeked = new Set((s.peeks ?? []).filter((pk) => pk.by === viewer && !cfg.spectator).map((pk) => pk.card))
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
@@ -56,7 +56,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   }, [s.lastPower?.n])
 
   // segnali al compagno: si vedono i propri, quelli del compagno e quelli beccati agli avversari
-  const signs = signsFor(s, viewer)
+  const signs = cfg.spectator ? liveSigns(s).filter((x) => x.caught) : signsFor(s, viewer)
   const signsOf = (p: number) => signs.filter((x) => x.by === p).map((x) => `${SIGN_INFO[x.sign].face} ${SIGN_INFO[x.sign].name}`).join(' · ')
   const lastSign = s.signs?.at(-1)
   const lastSignKey = lastSign ? `${lastSign.by}-${lastSign.at}` : ''
@@ -147,7 +147,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     const count = s.taken[team].length
     const mine = team === myTeam
     return (
-      <PileSlot w={small} count={count} tone={mine ? 'blue' : 'pink'} label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}>
+      <PileSlot w={small} count={count} tone={mine ? 'blue' : 'pink'} label={cfg.spectator ? (n === 4 ? `coppia ${team + 1}` : cfg.seats[team].name) : n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}>
         {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
         {cards.map((c, i) => (
           <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
@@ -179,7 +179,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           viewer={viewer}
           seat={(p, place) => (
             <>
-              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`}${s.insured?.includes(p) ? ' · assicurata' : ''}${signsOf(p) ? ` · ${signsOf(p)}` : ''}`} offline={offline?.includes(p)} />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`}${s.insured?.includes(p) ? ' · assicurata' : ''}${signsOf(p) ? ` · ${signsOf(p)}` : ''}`} offline={offline?.includes(p)} />
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                 {hand(p).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -286,6 +286,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                   <CardView
                     layoutId={c}
                     card={c}
+                    faceUp={!cfg.spectator}
                     width={HW}
                     transition={spring}
                     className={clsx(canPlay ? 'cursor-pointer' : 'cursor-default')}

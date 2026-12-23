@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
+import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -13,7 +13,7 @@ import { InviteFriends } from './Friends'
 import { PlayerProfileModal } from './ProfileStats'
 import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
-import { publishRoom, setRoomPublic, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
+import { LIVE_EVERY_MS, publishLive, publishRoom, setNoWatch, setRoomPublic, watchersOf, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
@@ -27,7 +27,7 @@ import { Button } from '../ui/Button'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { standings } from '../core/tournament'
-import { lineupFor, type ListResult } from '../core/playlist'
+import { lineupFor, listStandings, type ListResult } from '../core/playlist'
 import { myPicks, readPicksCode } from '../core/picks'
 import { PicksCard } from '../play/PowerPicker'
 import { BET_MOVES, betCode, betTargets, chipsOf, readBet } from '../core/bets'
@@ -41,6 +41,9 @@ import { cleanOpts, saveLast } from '../core/lastMatch'
 import { withRules } from '../core/replays'
 
 const BOT_REPLACE_MS = 60_000
+
+/** giochi dove non c'è il lancio della moneta */
+const NO_COIN: GameId[] = ['settemezzo', 'blackjack', 'tombola', 'intesa']
 
 export default function Room() {
   const { code = '' } = useParams()
@@ -105,6 +108,21 @@ export default function Room() {
     [],
   )
 
+  // non ho un posto e la partita è iniziata: guardo (e chi gioca vede quanti guardano)
+  const watching = !!room && !!uid && room.status !== 'lobby' && !room.noWatch && !room.seats.some((s) => s?.uid === uid || s?.was === uid)
+  useEffect(() => {
+    if (!watching) return
+    let off: (() => void) | undefined
+    let gone = false
+    trackPresence(code)
+      .then((f) => (gone ? f() : (off = f)))
+      .catch(() => {})
+    return () => {
+      gone = true
+      off?.()
+    }
+  }, [watching, code])
+
   // se l'host sparisce per più di 8 secondi, il primo giocatore presente prende il suo posto
   const hostNow = room ? effectiveHost(room) : null
   useEffect(() => {
@@ -126,7 +144,19 @@ export default function Room() {
 
   const mySeat = room.seats.findIndex((s) => s?.uid === uid)
   if (mySeat < 0 && room.seats.some((s) => s?.kind === 'bot' && s.was === uid)) return <Message title="Torni al tavolo…" text="Un bot ha tenuto il tuo posto: tra qualche secondo te lo ridà." />
-  if (mySeat < 0) return <Message title="Non puoi entrare" text={error ?? 'La stanza è piena o la partita è già iniziata.'} />
+  if (watching) {
+    if (room.game === 'intesa') return <Message title="Partita in corso" text="Intesa non si può guardare: si vedrebbe la parola segreta." />
+    if (!hostNow) return <Message title="Tavolo vuoto" text="Al tavolo non c’è più nessuno." />
+    return (
+      <>
+        <NetBanner />
+        <OnlineMatch room={room} uid={uid} mySeat={-1} />
+        <VersionNotice ver={ver} stale={stale} block />
+      </>
+    )
+  }
+  if (mySeat < 0 && room.status !== 'lobby') return <Message title="Partita in corso" text="Chi ospita ha scelto di non far guardare questa partita." />
+  if (mySeat < 0) return <Message title={room.seats.every(Boolean) ? 'Stanza piena' : 'Non puoi entrare'} text={room.seats.every(Boolean) && !room.noWatch ? 'La stanza è piena. Resta qui: quando iniziano puoi guardare.' : (error ?? 'La stanza è piena.')} />
 
   if (room.status === 'lobby')
     return (
@@ -281,6 +311,21 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       ) : (
         room.public && <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><Globe size={12} /> Stanza pubblica</p>
       )}
+      {room.game !== 'intesa' &&
+        (isHost ? (
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-night-900/60 px-4 py-3">
+            <span className="flex items-center gap-2 text-sm">
+              <EyeOff size={16} className="text-neon-cyan" />
+              <span>
+                <b>Nessuno guarda</b>
+                <span className="block text-xs text-muted">Se è spento, la crew può seguire la partita a carte coperte</span>
+              </span>
+            </span>
+            <input type="checkbox" className="h-5 w-5 accent-[#ff2bd6]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
+          </label>
+        ) : (
+          <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'La crew può guardare questa partita, a carte coperte.'}</p>
+        ))}
 
       <div className={clsx('mt-6 grid gap-4', room.n === 4 ? 'grid-cols-2' : 'grid-cols-2')}>
         {room.seats.map((s, i) => (
@@ -355,16 +400,25 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const isHost = effectiveHost(room) === uid
   const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
   const recordedSeed = useRef<number | null>(null)
+  /** partita finita (seme): non è più da guardare finché non parte la rivincita */
+  const [overSeed, setOverSeed] = useState<number | null>(null)
 
   // serata: un gioco può usare solo alcuni posti (gli altri guardano) o aggiungere dei bot
   const lineup = room.playlist?.phase === 'match' && room.playlist.lineup ? room.playlist.lineup : room.seats.map((_, i) => i)
-  const gameSeat = lineup.indexOf(mySeat)
+  // senza un posto nella stanza si guarda e basta (−1 in lineup sono i bot aggiunti)
+  const guest = mySeat < 0
+  const gameSeat = guest ? -1 : lineup.indexOf(mySeat)
   const spectator = gameSeat < 0
   useEffect(() => {
     // per "Rigioca" in Home: una stanza nuova con lo stesso gioco e le stesse regole (non per tornei e serate)
-    if (!room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
+    if (!guest && !room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seed])
+  // chi entra a guardare salta subito alle mosse già giocate
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const resume = useMemo(() => (guest ? room.moves.map((m) => m.m) : undefined), [room.seed])
+  // partite a due: chi comincia lo dice la moneta della partita, uguale per tutti e anche nella rivincita
+  const coin = room.coin && room.n === 2 && !room.tour && !room.playlist && !NO_COIN.includes(room.game) ? { first: tossFace(room.seed) === 'testa' ? 0 : 1 } : {}
   const cfg: MatchConfig = useMemo(
     () => ({
       game: room.game,
@@ -376,12 +430,14 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
       seed: room.seed,
       // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
       // torneo: in due comincia chi ha vinto il lancio della moneta e poi si alterna; in più si gira il tavolo
-      opts: withRules({ opts: room.tour ? { ...room.opts, ...(room.picks ? { picks: room.picks } : {}), first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.picks ? { ...room.opts, picks: room.picks } : room.opts }, room.rules).opts,
+      opts: withRules({ opts: room.tour ? { ...room.opts, ...(room.picks ? { picks: room.picks } : {}), first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.picks ? { ...room.opts, ...coin, picks: room.picks } : { ...room.opts, ...coin } }, room.rules).opts,
       mode: 'online',
       roomCode: room.code,
       isHost,
       // chi guarda vede il tavolo dal primo posto, senza poter giocare
       mySeat: spectator ? 0 : gameSeat,
+      ...(spectator ? { spectator: true } : {}),
+      ...(guest ? { guest: true, resume } : {}),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup), room.rules],
@@ -420,6 +476,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const onOver = (result: GameResult, viewerTeam: number) => {
     if (recordedSeed.current === room.seed) return
     recordedSeed.current = room.seed
+    setOverSeed(room.seed)
     // torneo: il risultato lo salva l'host, uguale per tutti
     if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result, room.n)).catch(console.error)
     // serata: l'host salva chi ha vinto questo gioco
@@ -452,7 +509,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const allReady = humans.length > 0 && humans.every((s) => votes[s.uid!] === true)
   const setEnd = useOnlineEnd((x) => x.set)
   useEffect(() => {
-    if (tour || playlist) return setEnd(null)
+    if (tour || playlist || guest) return setEnd(null)
     setEnd({
       ready: humans.map((s) => ({ name: s.name, avatar: s.avatar, ok: votes[s.uid!] === true, me: s.uid === uid })),
       mine: votes[uid] === true,
@@ -557,12 +614,41 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
   const tourActive = (!!tour && tour.phase === 'match') || (!!playlist && playlist.phase === 'match')
   const tourLast = tour ? tour.idx === tour.seq.length - 1 : !!playlist && playlist.idx === playlist.seq.length - 1
   const kind = playlist ? 'lista' : 'torneo'
-  useEffect(() => {
-    useTourCtx.setState({ active: tourActive, last: tourLast, kind, spectator: tourActive && spectator })
-    return () => useTourCtx.setState({ active: false, last: false, kind: 'torneo', spectator: false })
-  }, [tourActive, tourLast, kind, spectator])
 
-  if (tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
+  // elenco "In corso" in Home: lo tiene aggiornato chi ospita, finché si gioca
+  const live4all = isHost && !guest && !room.noWatch && room.game !== 'intesa' && (tour ? !tourDone : playlist ? listResults.filter(Boolean).length < playlist.seq.length : overSeed !== room.seed)
+  useEffect(() => {
+    if (!live4all) return
+    const put = () => publishLive(live.current.room).catch(console.error)
+    // al rientro della rete la voce va rimessa: il server l'ha tolta quando è caduta
+    const off = watchConnection((on) => on && put())
+    const t = setInterval(put, LIVE_EVERY_MS)
+    return () => {
+      off()
+      clearInterval(t)
+    }
+  }, [live4all, room.seed])
+  useEffect(() => {
+    if (!live4all) return
+    return () => void unpublishRoom(room.code).catch(() => {})
+  }, [live4all, room.code])
+  useEffect(() => {
+    useTourCtx.setState({ active: tourActive, last: tourLast, kind, spectator: (guest || tourActive) && spectator, guest })
+    return () => useTourCtx.setState({ active: false, last: false, kind: 'torneo', spectator: false, guest: false })
+  }, [tourActive, tourLast, kind, spectator, guest])
+  const watchers = watchersOf(room)
+  useEffect(() => {
+    useTourCtx.setState({ watchers })
+    return () => useTourCtx.setState({ watchers: 0 })
+  }, [watchers])
+
+  if (guest && (tour?.phase === 'board' || playlist?.phase === 'board')) {
+    const points = tour ? standings(tourResults, room.n).points : listStandings(listResults, room.n).wins
+    const done = (tour ? tourResults : listResults).filter(Boolean).length
+    return <WatchBoard room={room} points={points} done={done} />
+  }
+
+  if (!guest && tour && tour.phase === 'match' && tour.idx === 0 && room.n === 2 && !tossSeen && !tour.results?.[0]) {
     return <CoinToss cfg={{ ...cfg, seed: codeSeed(room.code) }} subtitle="Chi vince inizia la prima partita, poi si alterna" onDone={() => setTossSeen(true)} />
   }
 
@@ -620,7 +706,7 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         onRematch={isHost ? () => (tour ? showTourBoard(room.code) : playlist ? showListBoard(room.code) : rematchRoom(room)) : undefined}
       />
       {playlist && <MatchSplash key={`s-${playlist.idx}-${room.seed}`} index={playlist.idx} total={playlist.seq.length} game={playlist.seq[playlist.idx].game} power={!!playlist.seq[playlist.idx].opts?.poteri} serata players={lineup.map((ri, i) => (ri < 0 ? `Bot ${i + 1}` : ri === mySeat ? 'Tu' : (room.seats[ri]?.name ?? `Giocatore ${ri + 1}`)))} watching={spectator} />}
-      {playlist && betting && (
+      {playlist && betting && !guest && (
         <BetPanel
           key={`b-${playlist.idx}-${room.seed}`}
           targets={betTargets(room.game, lineup)}
@@ -633,12 +719,48 @@ function OnlineMatch({ room, uid, mySeat }: { room: RoomT; uid: string; mySeat: 
         />
       )}
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} power={!!tour.seq[tour.idx].opts?.poteri} />}
-      <RoomChat code={room.code} room={room} uid={uid} />
+      {guest ? <WatchNote /> : <RoomChat code={room.code} room={room} uid={uid} />}
     </>
   )
 }
 
+/** chi guarda, tra un gioco e l'altro di un torneo o di una serata */
+function WatchBoard({ room, points, done }: { room: RoomT; points: number[]; done: number }) {
+  const total = (room.tour ?? room.playlist)!.seq.length
+  return (
+    <Screen title={room.playlist?.name ?? 'Torneo dei Negletti'} back="/">
+      <Panel>
+        <p className="mb-3 text-sm text-muted">{done >= total ? 'Finito! Ecco com’è andata.' : `Giocati ${done} di ${total}. Il prossimo sta per iniziare: resta qui.`}</p>
+        <ul className="space-y-2">
+          {room.seats
+            .map((s, i) => ({ name: s?.name ?? `Giocatore ${i + 1}`, p: points[i] ?? 0 }))
+            .sort((a, b) => b.p - a.p)
+            .map((x, i) => (
+              <li key={i} className="flex justify-between gap-3">
+                <span className="truncate font-semibold">{x.name}</span>
+                <span className="font-display text-neon-cyan">{x.p} {room.tour ? (x.p === 1 ? 'punto' : 'punti') : x.p === 1 ? 'vittoria' : 'vittorie'}</span>
+              </li>
+            ))}
+        </ul>
+      </Panel>
+    </Screen>
+  )
+}
 
+/** avviso breve quando si entra a guardare */
+function WatchNote() {
+  const [on, setOn] = useState(true)
+  useEffect(() => {
+    const t = setTimeout(() => setOn(false), 4500)
+    return () => clearTimeout(t)
+  }, [])
+  if (!on) return null
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3">
+      <span className="flex items-center gap-2 rounded-full border border-neon-cyan/60 bg-night-950/95 px-4 py-2 text-sm text-neon-cyan"><Eye size={16} /> Stai guardando a carte coperte</span>
+    </div>
+  )
+}
 
 /** Se cade la rete: avviso in alto finché il database non si ricollega da solo (le mosse partono al rientro). */
 function NetBanner() {

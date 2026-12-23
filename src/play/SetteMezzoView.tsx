@@ -128,7 +128,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="settemezzo">
         <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
-        <ScoreChip label="Fiches" value={s.chips[viewer]} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Fiches'} value={s.chips[viewer]} color="pink" />
       </TopBar>
 
       <LayoutGroup>
@@ -171,19 +171,19 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={myTurn && betting} text="Punta!" />
           <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
-          <AnimatePresence>{shown && <HandResult r={shown} viewer={viewer} names={names} />}</AnimatePresence>
+          <AnimatePresence>{shown && <HandResult r={shown} viewer={viewer} names={names} watching={cfg.spectator} />}</AnimatePresence>
         </SeatGrid>
 
         {/* le mie carte e i comandi */}
         <div className="relative z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
           <div className="flex items-center gap-2" data-seat={viewer}>
             <SeatBadges banco={banco === viewer} bet={shown ? 0 : s.bets[viewer]} status={statusOf(viewer)} />
-            {myCards.length > 0 && <ScorePill value={shown ? shown.totals[viewer] : myScore} bust={statusOf(viewer) === 'bust'} delta={shown?.delta[viewer]} big />}
+            {myCards.length > 0 && (!cfg.spectator || shown) && <ScorePill value={shown ? shown.totals[viewer] : myScore} bust={statusOf(viewer) === 'bust'} delta={shown?.delta[viewer]} big />}
           </div>
           <div className="flex items-end justify-center" style={{ height: W * 1.6 + 8 }}>
             {myCards.map((c, i) => (
               <DealIn key={c} dealing={deal.dealing} i={viewer} from="bottom" className="relative" style={{ marginLeft: i ? (myCards.length > 4 ? -W * 0.45 : -W * 0.15) : 0 }}>
-                <CardView layoutId={c} card={c} flipIn width={W} transition={spring} style={{ rotate: (i - (myCards.length - 1) / 2) * 5 }} />
+                <CardView layoutId={c} card={c} faceUp={!cfg.spectator || !!shown || i > 0} flipIn width={W} transition={spring} style={{ rotate: (i - (myCards.length - 1) / 2) * 5 }} />
                 {i === 0 && !shown && (
                   <span className="absolute -top-2 left-1 z-10 flex items-center gap-1 rounded-full bg-night-950/90 px-1.5 py-0.5 text-[9px] text-muted">
                     <EyeOff size={10} /> coperta
@@ -208,7 +208,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
             {reveal && !s.over && <GateButton gate={gate} label="Prossima mano" />}
             {!myTurn && !m.over && !shown && !hiding && (
               <p className="text-sm text-muted">
-                {s.turn === viewer ? 'Tocca a te…' : s.turn === s.banco ? `Gioca il banco: ${cfg.seats[s.turn].name}` : `Tocca a ${cfg.seats[s.turn].name}`}
+                {s.turn === viewer && !cfg.spectator ? 'Tocca a te…' : s.turn === s.banco ? `Gioca il banco: ${cfg.seats[s.turn].name}` : `Tocca a ${cfg.seats[s.turn].name}`}
               </p>
             )}
           </div>
@@ -298,9 +298,9 @@ function ScorePill({ value, partial, bust, delta, big }: { value: number; partia
   )
 }
 
-function HandResult({ r, viewer, names }: { r: SHandResult; viewer: number; names: string[] }) {
-  const d = r.delta[viewer]
-  const text = r.reale[viewer] && d > 0 ? 'Sette e mezzo reale!' : d > 0 ? 'Mano vinta' : d < 0 ? (r.bust[viewer] ? 'Sballato' : 'Mano persa') : viewer === r.banco ? 'Pari e patta' : 'Nessuna puntata'
+function HandResult({ r, viewer, names, watching }: { r: SHandResult; viewer: number; names: string[]; watching?: boolean }) {
+  const d = watching ? 0 : r.delta[viewer]
+  const text = watching ? 'Fine mano' : r.reale[viewer] && d > 0 ? 'Sette e mezzo reale!' : d > 0 ? 'Mano vinta' : d < 0 ? (r.bust[viewer] ? 'Sballato' : 'Mano persa') : viewer === r.banco ? 'Pari e patta' : 'Nessuna puntata'
   return (
     <motion.div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
       <div className="rounded-2xl border border-neon-gold/60 bg-night-950/85 px-5 py-3 text-center backdrop-blur">

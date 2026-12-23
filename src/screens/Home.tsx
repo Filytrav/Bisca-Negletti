@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { AnimatePresence, motion, type Variants } from 'motion/react'
-import { BookOpen, CalendarDays, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
+import { BookOpen, CalendarDays, Eye, Globe, KeyRound, ListMusic, Play, Settings, Trophy, User } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { Link, useNavigate } from 'react-router-dom'
@@ -96,7 +96,7 @@ export default function Home() {
             <TourCard />
           </div>
           <div className="lg:h-6" />
-          <SectionTitle icon="👥">Con la crew</SectionTitle>
+          <SectionTitle icon="👥" right={firebaseEnabled && <LiveButton />}>Con la crew</SectionTitle>
           <CrewRow />
         </aside>
         <div className="lg:col-start-1 lg:row-start-2">
@@ -757,6 +757,73 @@ function BugiePreview() {
         BUGIARDO!
       </motion.span>
     </div>
+  )
+}
+
+/** Tasto piccolo "Guarda": quante partite sono in corso, e l'elenco quando lo tocchi. */
+function LiveButton() {
+  const navigate = useNavigate()
+  const [open, setOpen] = useState(false)
+  const [rooms, setRooms] = useState<import('../online/rooms').LiveRoom[] | null>(null)
+  const [now, setNow] = useState(() => Date.now())
+  // l'online si carica poco dopo la Home, per non rallentarla; se tocchi il tasto, subito
+  const [ready, setReady] = useState(false)
+  useEffect(() => {
+    const t = setTimeout(() => setReady(true), 3000)
+    return () => clearTimeout(t)
+  }, [])
+  const on = ready || open
+  useEffect(() => {
+    if (!on) return
+    let off: (() => void) | undefined
+    let gone = false
+    Promise.all([import('../online/firebase'), import('../online/rooms')])
+      .then(async ([{ ensureUser }, { subscribeLive }]) => {
+        const me = (await ensureUser()).uid
+        if (gone) return
+        off = subscribeLive((all) => {
+          setNow(Date.now())
+          setRooms(all.filter((r) => !r.uids.includes(me)))
+        })
+      })
+      .catch(() => setRooms([]))
+    return () => {
+      gone = true
+      off?.()
+    }
+  }, [on])
+  const count = rooms?.length ?? 0
+  return (
+    <>
+      <button onClick={() => setOpen(true)} aria-label={count ? `Guarda: ${count} ${count === 1 ? 'partita' : 'partite'} in corso` : 'Guarda le partite in corso'} className="flex min-h-9 items-center gap-1.5 rounded-full border border-neon-blue/40 px-3 text-xs font-semibold text-neon-cyan">
+        <Eye size={14} /> Guarda
+        {count > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-neon-pink px-1 text-[10px] font-bold text-white">{count}</span>}
+      </button>
+      <Modal open={open} onClose={() => setOpen(false)} title="Partite in corso">
+        {!rooms ? (
+          <p className="text-muted">Cerco le partite…</p>
+        ) : !count ? (
+          <p className="text-sm text-muted">Nessuno sta giocando online adesso.</p>
+        ) : (
+          <ul className="space-y-2">
+            {rooms.map((r) => {
+              const min = r.startedAt ? Math.max(0, Math.round((now - r.startedAt) / 60_000)) : null
+              return (
+                <li key={r.code} className="flex items-center gap-3 rounded-2xl border border-neon-blue/30 bg-night-900/60 p-2">
+                  <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate font-semibold">{r.poteri && '⚡ '}{GAME_NAMES[r.game].classic}</p>
+                    <p className="line-clamp-2 text-xs text-muted">{r.names.join(', ')}</p>
+                    <p className="text-[11px] text-neon-cyan">{[r.step, min === null ? null : min < 1 ? 'appena iniziata' : `da ${min} min`].filter(Boolean).join(' · ')}</p>
+                  </div>
+                  <Button size="sm" onClick={() => navigate(`/stanza/${r.code}`)}>Guarda</Button>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+      </Modal>
+    </>
   )
 }
 

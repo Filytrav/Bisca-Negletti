@@ -59,7 +59,7 @@ export function GameView(props: GameViewProps) {
     useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game })
   }, [props.cfg.seats, props.cfg.game])
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
-  const resuming = !!props.cfg.resume || props.cfg.mode === 'replay'
+  const resuming = !!props.cfg.resume || props.cfg.mode === 'replay' || !!props.cfg.guest
   const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
@@ -91,7 +91,7 @@ export function GameView(props: GameViewProps) {
   }, [])
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)
-  const saved = resuming ? loadSaved() : null
+  const saved = resuming && !props.cfg.guest ? loadSaved() : null
   const [wins, setWins] = useState(saved?.series?.wins ?? [0, 0])
   const [game, setGame] = useState(saved?.series?.game ?? 1)
   // la serie si salva insieme alla partita
@@ -135,12 +135,12 @@ export function GameView(props: GameViewProps) {
   return (
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <Shaker>
-        <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 ? { wins, target, game } : null} />
+        <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
       </Shaker>
       <TableSpotlight />
       <TableSnow />
       <ClutchLayer />
-      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
+      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
   )
 }

@@ -29,6 +29,8 @@ export interface Gate {
   /** online: secondi prima di ripartire comunque */
   left: number
   press: () => void
+  /** guardo e basta: niente tasto */
+  watching?: boolean
 }
 
 /**
@@ -42,7 +44,9 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
   if (startedAt.current.key !== key) startedAt.current = { key, at: Date.now() }
   const room = useRoomReady()
   const online = cfg.mode === 'online' && !!cfg.roomCode && room.code === cfg.roomCode
-  const pressed = !!key && pressedKey === key
+  // chi guarda non preme niente: riparte quando sono pronti i giocatori
+  const watching = online && !!room.me && !room.humans.some((h) => h.uid === room.me)
+  const pressed = !!key && (watching || pressedKey === key)
 
   // l'orologio serve solo online (attesa massima) e nei replay
   useEffect(() => {
@@ -68,7 +72,7 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
     setPressedKey(key)
     if (online && cfg.roomCode) import('../online/rooms').then(({ setReady }) => setReady(cfg.roomCode!, vkey)).catch(() => {})
   }
-  return { done, pressed, waiting, left: Math.max(0, Math.ceil((GATE_MAX_MS - elapsed) / 1000)), press }
+  return { done, pressed, waiting, left: Math.max(0, Math.ceil((GATE_MAX_MS - elapsed) / 1000)), press, watching }
 }
 
 /** il tasto "Avanti" con, online, chi manca e quanto si aspetta ancora */
@@ -76,9 +80,9 @@ export function GateButton({ gate, label = 'Avanti' }: { gate: Gate; label?: str
   if (gate.done) return null
   return (
     <div className="mt-4 flex flex-col items-center gap-2">
-      <Button size="lg" onClick={gate.press} disabled={gate.pressed} autoFocus>
+      {!gate.watching && <Button size="lg" onClick={gate.press} disabled={gate.pressed} autoFocus>
         {gate.pressed ? 'Pronto!' : label}
-      </Button>
+      </Button>}
       {gate.pressed && gate.waiting.length > 0 && (
         <p className="text-center text-xs text-muted">
           Aspetto {gate.waiting.join(', ')} · si riparte comunque tra {gate.left} s

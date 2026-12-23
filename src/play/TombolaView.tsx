@@ -71,7 +71,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
     prizesSeen.current = s.won.length
     for (const w of fresh) {
       const mine = w.winners.some(([p]) => p === viewer)
-      const who = [...new Set(w.winners.map(([p]) => (p === viewer ? 'Tu' : cfg.seats[p].name)))].join(' e ')
+      const who = [...new Set(w.winners.map(([p]) => (p === viewer && !cfg.spectator ? 'Tu' : cfg.seats[p].name)))].join(' e ')
       clutch(`${PRIZE_NAME[w.prize].toUpperCase()}! ${who}`, mine ? 'gold' : 'pink')
       w.winners.forEach(([p]) => cheer(cfg.seats[p]))
       if (mine) {

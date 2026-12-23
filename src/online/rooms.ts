@@ -52,6 +52,10 @@ export interface Room {
   rules?: number
   /** poteri di ogni posto nella partita in corso, fissati quando parte */
   picks?: string[][] | null
+  /** chi ospita non vuole che la partita si guardi da fuori */
+  noWatch?: boolean | null
+  /** in due comincia chi vince la moneta, anche nella rivincita (stanze dalla v102): così chi entra dopo parte uguale */
+  coin?: boolean
   /** stanza visibile nell'elenco delle stanze pubbliche */
   public?: boolean
 }
@@ -147,9 +151,9 @@ export async function savePicks(room: Room, seat: number, game: GameId, picks: s
   if (room.status === 'lobby' || room.host === user.uid) await set(roomRef(room.code, `/seats/${seat}/picks/${game}`), picks)
   else await setReady(room.code, picksCode(game, picks))
 }
-export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES })
+export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
-export const rematchRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp(), rules: RULES })
+export const rematchRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), seed: randomSeed(), rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, coin: true })
 /** rivincita veloce: dico che sono pronto (o ci ripenso) */
 export async function voteRematch(code: string, on: boolean) {
   const user = await ensureUser()
@@ -275,6 +279,8 @@ export interface PublicRoom {
   /** Sala dei poteri */
   poteri?: boolean
   t: number
+  /** partita già iniziata, da guardare (vedi publishLive) */
+  live?: boolean
 }
 
 const pubRef = (code = '') => ref(getRtdb(), `publicRooms${code ? `/${code}` : ''}`)
@@ -305,11 +311,82 @@ export function subscribePublicRooms(cb: (rooms: PublicRoom[]) => void) {
     cb(
       Object.entries(all)
         .map(([code, r]) => ({ ...r, code }))
-        .filter((r) => r.players < r.n && now - r.t < 3 * 3600_000)
+        .filter((r) => !r.live && r.players < r.n && now - r.t < 3 * 3600_000)
         .sort((a, b) => b.t - a.t),
     )
   })
 }
+
+/* ---------------- partite in corso da guardare ---------------- */
+
+export interface LiveRoom {
+  code: string
+  game: GameId
+  /** nomi dei giocatori */
+  names: string[]
+  uids: string[]
+  poteri?: boolean
+  /** torneo o serata: "gioco 2 di 5" */
+  step?: string
+  startedAt?: number
+  t: number
+}
+
+/** ogni quanto chi ospita rinnova la voce, e dopo quanto una voce ferma non conta più */
+export const LIVE_EVERY_MS = 60_000
+const LIVE_STALE_MS = 6 * 60_000
+
+/** L'host segna la partita tra quelle da guardare. Sta tra le stanze pubbliche, ma senza posti liberi: chi cerca un posto non la vede. */
+export async function publishLive(room: Room) {
+  const user = await ensureUser()
+  const list = room.tour ?? room.playlist
+  const seats = room.seats.filter((s): s is RoomSeat => !!s)
+  await set(pubRef(room.code), {
+    live: true,
+    game: room.game,
+    n: room.n,
+    players: room.n,
+    host: user.uid,
+    hostName: seats.find((s) => s.uid === user.uid)?.name ?? 'Negletto',
+    tour: !!list,
+    poteri: !!room.opts?.poteri,
+    names: seats.map((s) => s.name),
+    uids: seats.flatMap((s) => (s.uid ? [s.uid] : [])),
+    ...(list ? { step: `gioco ${list.idx + 1} di ${list.seq.length}` } : {}),
+    ...(room.startedAt ? { startedAt: room.startedAt } : {}),
+    t: serverTimestamp(),
+  })
+  onDisconnect(pubRef(room.code)).remove()
+}
+
+/** Partite in corso, dalla più recente. */
+export function subscribeLive(cb: (rooms: LiveRoom[]) => void) {
+  let offset = 0
+  const offClock = onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (offset = Number(s.val()) || 0))
+  const off = onValue(
+    pubRef(),
+    (snap) => {
+      const now = Date.now() + offset
+      cb(
+        Object.entries((snap.val() ?? {}) as Record<string, Omit<LiveRoom, 'code'> & { live?: boolean }>)
+          .filter(([, r]) => r.live && now - r.t < LIVE_STALE_MS)
+          .map(([code, r]) => ({ ...r, code, names: r.names ?? [], uids: r.uids ?? [] }))
+          .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)),
+      )
+    },
+    () => cb([]),
+  )
+  return () => {
+    offClock()
+    off()
+  }
+}
+
+/** Chi ospita decide se la partita si può guardare da fuori. */
+export const setNoWatch = (code: string, on: boolean) => update(roomRef(code), { noWatch: on || null })
+
+/** quante persone guardano: collegate ma senza un posto (né uno tenuto da un bot) */
+export const watchersOf = (room: Pick<Room, 'seats' | 'presence'>) => Object.keys(room.presence).filter((u) => !room.seats.some((s) => s?.uid === u || s?.was === u)).length
 
 /** Serata: l'host salva chi ha vinto la partita appena finita. */
 export const saveListResult = (code: string, idx: number, r: ListResult) => set(roomRef(code, `/playlist/results/${idx}`), r)

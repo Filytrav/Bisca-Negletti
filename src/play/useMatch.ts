@@ -47,6 +47,10 @@ export interface MatchConfig {
   mySeat?: number
   /** si salva a ogni mossa per poterla riprendere (partite contro i bot e passa il telefono) */
   saveable?: boolean
+  /** guardo e basta: il tavolo si vede dal primo posto, con le carte in mano coperte */
+  spectator?: boolean
+  /** guardo da fuori (non ho un posto nella stanza): niente presentazioni, replay e serie */
+  guest?: boolean
   /** partita ripresa: mosse già giocate (JSON) */
   resume?: string[]
 }
@@ -176,7 +180,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
-  const enqueuedRef = useRef(0)
+  // chi entra a guardare parte dalle mosse già giocate: dal database servono solo le successive
+  const enqueuedRef = useRef(cfg.mode === 'online' ? resumed.hist.length : 0)
   const appliedRef = useRef(resumed.hist.length)
   const thinkingRef = useRef(false)
   const timers = useRef<number[]>([])
@@ -331,7 +336,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   // a partita finita la si salva per rivederla (non i replay stessi)
   const savedReplay = useRef<number | null>(null)
   useEffect(() => {
-    if (!engineOver || cfg.mode === 'replay' || savedReplay.current === cfg.seed || !history.length) return
+    if (!engineOver || cfg.guest || cfg.mode === 'replay' || savedReplay.current === cfg.seed || !history.length) return
     savedReplay.current = cfg.seed
     const r = engine.result(state)
     saveReplay({

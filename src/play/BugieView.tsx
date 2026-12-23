@@ -204,7 +204,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="bugie">
         <ScoreChip label="Tavolo dei" value={KIND_PLURAL[table]} />
-        <ScoreChip label="Gettoni" value={s.lives[viewer]} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Gettoni'} value={s.lives[viewer]} color="pink" />
       </TopBar>
 
       <div ref={tableRef} className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
@@ -258,11 +258,11 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         <div className="absolute inset-x-0 top-[64%] flex flex-col items-center gap-1 px-4">
           {shown ? (
             <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-sm text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
-              {names[shown.loser]} {shown.loser === viewer ? 'perdi' : 'perde'} un gettone
+              {names[shown.loser]} {shown.loser === viewer && !cfg.spectator ? 'perdi' : 'perde'} un gettone
             </motion.p>
           ) : s.lastPlay ? (
             <motion.div key={s.moveCount} className="rounded-2xl bg-night-950/75 px-4 py-1.5 text-center" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-              <p className="text-xs text-muted">{names[s.lastPlay.by]} {s.lastPlay.by === viewer ? 'hai giocato' : 'gioca'} {s.lastPlay.cards.length} {s.lastPlay.cards.length === 1 ? 'carta coperta' : 'carte coperte'}</p>
+              <p className="text-xs text-muted">{names[s.lastPlay.by]} {s.lastPlay.by === viewer && !cfg.spectator ? 'hai giocato' : 'gioca'} {s.lastPlay.cards.length} {s.lastPlay.cards.length === 1 ? 'carta coperta' : 'carte coperte'}</p>
               <p className="font-display text-lg">“{claim(s.lastPlay.cards.length, s.table)}!”</p>
             </motion.div>
           ) : (
@@ -283,8 +283,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
           {myTurn && !canPlay && <span className="text-neon-pink">· nessuno ha più carte: devi andare a vedere</span>}
         </div>
         {meOut ? (
-          <p className="text-sm text-muted">Sei fuori: goditi le bugie degli altri</p>
-        ) : handoff.needCover ? (
+          <p className="text-sm text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi le bugie degli altri'}</p>
+        ) : handoff.needCover || cfg.spectator ? (
           <div className="flex -space-x-8">{hand.map((c) => <CardView key={c} faceUp={false} width={W} />)}</div>
         ) : (
           <div className="flex justify-center" style={{ height: W * 1.6 + 18 }}>
@@ -321,7 +321,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
           {myTurn && canCall && (
             <Button variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
           )}
-          {!myTurn && !m.over && !busy && <p className="self-center text-sm text-muted">{m.current === viewer ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+          {!myTurn && !m.over && !busy && <p className="self-center text-sm text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         </div>
       </div>
 

@@ -172,7 +172,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         w={small}
         count={count}
         tone={mine ? 'blue' : 'pink'}
-        label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
+        label={cfg.spectator ? (n === 4 ? `coppia ${team + 1}` : cfg.seats[team].name) : n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
         badge={s.scope[team] > 0 && <span className="absolute -bottom-2 -left-3 z-10 rounded-full border border-neon-gold bg-night-900 px-1.5 font-tech text-[10px] text-neon-gold">S×{s.scope[team]}</span>}
       >
         {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
@@ -187,8 +187,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="scopa">
         {s.variant !== 'classica' && <span className="hidden rounded-full border border-neon-gold/60 px-2.5 py-1 font-tech text-[10px] text-neon-gold sm:inline">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
-        <ScoreChip label="Noi" value={s.totals[myTeam]} />
-        <ScoreChip label="Loro" value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : 'Noi'} value={s.totals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
       </TopBar>
 
@@ -198,7 +198,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           viewer={viewer}
           seat={(p, place) => (
             <>
-              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={[n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : null, s.powers && n === 4 ? `⚡${s.energy![p]}` : null, s.gold?.[p] ? 'scopa ×2' : null].filter(Boolean).join(' · ') || undefined} offline={offline?.includes(p)} />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={[n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : null, s.powers && n === 4 ? `⚡${s.energy![p]}` : null, s.gold?.[p] ? 'scopa ×2' : null].filter(Boolean).join(' · ') || undefined} offline={offline?.includes(p)} />
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                 {[...hand(p)].sort((a, b) => Number(peeked.has(a)) - Number(peeked.has(b))).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -311,6 +311,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                 <CardView
                   layoutId={c}
                   card={c}
+                  faceUp={!cfg.spectator}
                   width={HW}
                   transition={spring}
                   className={clsx(canPlay && 'cursor-pointer')}

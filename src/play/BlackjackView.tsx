@@ -192,7 +192,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [histLen])
 
-  const names = n === 1 ? ['Tu', DON_FICHES] : cfg.seats.map((x, i) => (i === viewer ? 'Tu' : x.name))
+  const names = n === 1 ? ['Tu', DON_FICHES] : cfg.seats.map((x, i) => (i === viewer && !cfg.spectator ? 'Tu' : x.name))
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -296,7 +296,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
               <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} delayOf={(j) => dealDelay(viewer, i, j)} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
             </div>
           ))}
-          {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
+          {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
         </div>
         <div className="flex min-h-12 flex-wrap items-center justify-center gap-2">
           {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}

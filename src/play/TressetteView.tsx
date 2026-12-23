@@ -127,7 +127,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         w={small}
         count={0}
         tone={mine ? 'blue' : 'pink'}
-        label={n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
+        label={cfg.spectator ? (n === 4 ? `coppia ${team + 1}` : cfg.seats[team].name) : n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
         badge={count > 0 && <span className={clsx('absolute -left-3 -top-2 z-10 whitespace-nowrap rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{fmtThirds(thirdsOf(s.taken[team]))}</span>}
       >
         {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
@@ -142,8 +142,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="tressette">
-        <ScoreChip label="Noi" value={s.totals[myTeam]} />
-        <ScoreChip label="Loro" value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : 'Noi'} value={s.totals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
       </TopBar>
 
@@ -155,7 +155,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             const shown = new Set(s.shown[p])
             return (
               <>
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
                 <MiniFan cardW={small} maxW={place === 'top' ? small * (n === 2 ? 5 : 3.2) : small * 2}>
                   {hand(p).map((c, i) => (
                     <DealIn key={c} dealing={deal.dealing} i={i} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -198,7 +198,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                   {s.drawn.map((d) => (
                     <div key={d.card} className="flex flex-col items-center">
                       <CardView card={d.card} width={Math.round(small * 0.75)} />
-                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[9px] text-muted">{d.player === viewer ? 'tu' : cfg.seats[d.player].name}</span>
+                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[9px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
                     </div>
                   ))}
                 </motion.div>
@@ -242,6 +242,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                   <CardView
                     layoutId={c}
                     card={c}
+                    faceUp={!cfg.spectator}
                     width={W}
                     transition={spring}
                     className={clsx(ok ? 'cursor-pointer' : 'cursor-default', canPlay && !ok && 'opacity-45 saturate-50')}

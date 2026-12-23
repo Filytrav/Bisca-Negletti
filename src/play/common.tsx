@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Crown, Flame, Play, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
+import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
@@ -119,15 +119,21 @@ const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
+  const { guest, watchers = 0 } = useTourCtx()
   return (
     <div className="relative z-20 flex items-center gap-3 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
-      <button onClick={() => setConfirm(true)} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
+      <button onClick={() => (guest ? navigate('/') : setConfirm(true))} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
         <LogOut size={18} />
       </button>
       {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
       <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight neon-text sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
+        {watchers > 0 && (
+          <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-neon-cyan/50 px-1.5 py-1 font-tech text-[11px] text-neon-cyan">
+            <Eye size={13} /> {watchers}
+          </span>
+        )}
         {/* qui, nelle partite online, compare il pulsante di chat e reazioni */}
         <span data-chat-slot className="empty:hidden" />
         <MusicButton />
@@ -198,7 +204,7 @@ export function HandoffCover({ name, onReady }: { name: string; onReady: () => v
 
 /** Stampa animata tipo timbro ("SCOPA!", "PRESA x3", ...). */
 /** partita di un torneo: il riepilogo mostra i punti torneo e porta al tabellone invece della rivincita */
-export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torneo' | 'lista'; spectator?: boolean }>(() => ({ active: false, last: false, kind: 'torneo', spectator: false }))
+export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torneo' | 'lista'; spectator?: boolean; /** guardo da fuori: esco senza conferma */ guest?: boolean; /** quante persone guardano da fuori */ watchers?: number }>(() => ({ active: false, last: false, kind: 'torneo', spectator: false, guest: false, watchers: 0 }))
 
 /** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
 export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
@@ -542,7 +548,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 ))}
               </div>
             )}
-            {!online && !tour.active && info?.summary.game !== 'intesa' && (
+            {!online && !tour.active && !tour.spectator && info?.summary.game !== 'intesa' && (
               <button onClick={() => navigate('/replay')} className="mt-4 inline-flex items-center gap-1.5 text-xs text-neon-cyan">
                 <Play size={12} /> Rivedi la partita
               </button>

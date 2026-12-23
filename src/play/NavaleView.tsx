@@ -422,6 +422,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   const myShips = s.ships[viewer] ?? (s.phase === 'place' ? draft : null)
   const enemyShips = s.ships[enemy]
+  /** chi guarda non vede dove sono le navi ancora a galla */
+  const hideMine = !!cfg.spectator && !m.over
   const myShots = s.shots[viewer]
   const theirShots = s.shots[enemy]
   const sunkOfEnemy = new Set(myShots.filter((x) => x.sunk !== null).map((x) => x.sunk!))
@@ -455,8 +457,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="navale">
-        <ScoreChip label="Le tue navi" value={fleetLeft(s.ships[viewer], sunkOfMine)} />
-        <ScoreChip label="Nemiche" value={fleetLeft(enemyShips, sunkOfEnemy)} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Le tue navi'} value={fleetLeft(s.ships[viewer], sunkOfMine)} />
+        <ScoreChip label={cfg.spectator ? cfg.seats[enemy].name : 'Nemiche'} value={fleetLeft(enemyShips, sunkOfEnemy)} color="pink" />
       </TopBar>
 
       {s.phase === 'place' ? (
@@ -488,7 +490,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <PlayerTag seat={cfg.seats[enemy]} active={m.current === enemy && !m.over} align="left" offline={offline?.includes(enemy)} />
-              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">{moving ? <span className="text-neon-cyan">la tua flotta</span> : 'acque nemiche'}</span>
+              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">{moving ? <span className="text-neon-cyan">la tua flotta</span> : cfg.spectator ? 'la sua flotta' : 'acque nemiche'}</span>
             </div>
             {grid(
               true,
@@ -502,7 +504,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
                 {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Ship key={k} cells={cells} sunk={sunkOfEnemy.has(k)} color="#ff2bd6" /> : null))}
                 {myShots.map((x) => <Mark key={x.cell} shot={x} fresh={freshSet.has(`${viewer}-${x.cell}`)} />)}
                 {/* radar: riquadro 3×3 con quante caselle di nave c'erano */}
-                {s.scans?.[viewer].map((sc, k) => {
+                {!hideMine && s.scans?.[viewer].map((sc, k) => {
                   const r = Math.max(0, Math.floor(sc.cell / N) - 1)
                   const c = Math.max(0, (sc.cell % N) - 1)
                   const r2 = Math.min(N - 1, Math.floor(sc.cell / N) + 1)
@@ -534,9 +536,9 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             {grid(
               false,
               <>
-                {myShips?.map((cells, k) => <Ship key={k} cells={cells} sunk={sunkOfMine.has(k)} color="#3ff0ff" selected={power === 'shield' && !sunkOfMine.has(k)} />)}
+                {myShips?.map((cells, k) => (hideMine && !sunkOfMine.has(k) ? null : <Ship key={k} cells={cells} sunk={sunkOfMine.has(k)} color="#3ff0ff" selected={power === 'shield' && !sunkOfMine.has(k)} />))}
                 {/* scudo attivo: bolla sulla nave */}
-                {s.shield?.[viewer] != null && myShips?.[s.shield[viewer]!] && <ShieldBubble cells={myShips[s.shield[viewer]!]} />}
+                {!hideMine && s.shield?.[viewer] != null && myShips?.[s.shield[viewer]!] && <ShieldBubble cells={myShips[s.shield[viewer]!]} />}
                 {power === 'shield' &&
                   myShips?.map((cells, k) =>
                     sunkOfMine.has(k) ? null : (
@@ -554,7 +556,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             )}
             <div className="flex flex-col gap-2">
               <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" />
-              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">la tua flotta</span>
+              <span className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">{cfg.spectator ? 'la sua flotta' : 'la tua flotta'}</span>
               {myTurn && (
                 <motion.span className="font-display text-sm text-neon-cyan glow-blue" animate={{ opacity: [1, 0.4, 1] }} transition={{ repeat: Infinity, duration: 1.2 }}>
                   {moving ? (!mv ? 'Tocca la nave da spostare (mai colpita)' : !mv.cells ? 'Tocca dove metterla' : 'Tocca ancora per girarla, poi conferma') : power === 'shield' ? 'Tocca una tua nave da proteggere' : power === 'torpedo' ? (torpedoDir === 'col' ? 'Scegli la colonna del siluro' : 'Scegli la riga del siluro') : power === 'bomb' ? 'Dove sganci la bomba?' : power === 'radar' ? 'Dove guardi col radar?' : 'Fuoco! Scegli dove sparare'}
