@@ -104,7 +104,7 @@ export default function Numbers() {
               {most.map((g) => (
                 <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={String(g.played)} part={g.played / top} color="bg-neon-pink" note={g.best ? `Vince di più ${g.best.name}, ${Math.round((100 * g.best.won) / g.best.played)}%` : undefined} />
               ))}
-              <p className="text-[11px] text-muted">Ogni partita conta una volta per ogni Negletto che l'ha giocata. Per il migliore servono almeno {MIN_PLAYED} partite.</p>
+              <p className="text-[11px] text-muted">Ogni partita conta una volta per ogni Negletto che l’ha giocata. Per il migliore servono almeno {MIN_PLAYED} partite.</p>
             </div>
           ) : (
             <Empty>Ancora nessuna partita{online ? ' online' : ''}.</Empty>

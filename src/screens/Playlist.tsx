@@ -212,6 +212,12 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
   const kings = gamblers.filter((i) => chipsOf(i, bets, results) === richest)
   const best = done ? bestMoments(seq.map((m, i) => ({ game: m.game, moments: results[i]?.moments }))) : []
   const who = (i: number) => (i === viewer ? 'Tu' : players[i]?.name ?? `Giocatore ${i + 1}`)
+  /** chi ha vinto un gioco: "Vinci tu", "Vince Marco", "Vincete tu e Marco", "Vincono Marco e Gino" */
+  const winText = (w: number[]) => {
+    const me = w.includes(viewer)
+    const list = w.map((i) => (i === viewer ? 'tu' : who(i))).join(' e ')
+    return `${w.length > 1 ? (me ? 'Vincete' : 'Vincono') : me ? 'Vinci' : 'Vince'} ${list}`
+  }
 
   return (
     <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
@@ -265,7 +271,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
                 <p className="truncate text-sm font-semibold">
                   {i + 1}. {GAME_NAMES[m.game].classic}
                 </p>
-                <p className="truncate text-xs text-muted">{r ? (r.winners.length ? `Vince ${r.winners.map(who).join(' e ')}` : 'Pareggio') : current ? 'Si gioca adesso' : 'Da giocare'}</p>
+                <p className="truncate text-xs text-muted">{r ? (r.winners.length ? winText(r.winners) : 'Pareggio') : current ? 'Si gioca adesso' : 'Da giocare'}</p>
                 {!done && r?.moments?.[0] && (
                   <p className="truncate text-xs text-neon-gold">
                     {MOMENTS[r.moments[0].k].title}: {r.moments[0].s.map(who).join(' e ')}

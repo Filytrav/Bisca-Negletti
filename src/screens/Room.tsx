@@ -368,7 +368,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                   {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
                   {isHost && s.uid !== uid && (
                     <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
-                      <UserX size={12} /> Libera posto
+                      <UserX size={12} /> Libera il posto
                     </button>
                   )}
                 </motion.div>

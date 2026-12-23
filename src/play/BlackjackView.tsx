@@ -342,8 +342,8 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
           </button>
         ))}
       </div>
-      <div className="flex items-center gap-2">
-        <Button variant="outline" aria-label="Meno" onClick={() => setA((x) => clamp(x - step))}>−</Button>
+      <div className="flex items-center gap-2 max-[359px]:gap-1">
+        <Button className="max-[359px]:px-3" variant="outline" aria-label="Meno" onClick={() => setA((x) => clamp(x - step))}>−</Button>
         <input
           type="number"
           inputMode="numeric"
@@ -351,11 +351,11 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
           max={chips}
           value={a}
           onChange={(e) => setA(clamp(Number(e.target.value) || 1))}
-          className="h-11 w-20 rounded-xl border border-neon-gold/60 bg-night-950/70 text-center font-display text-lg text-neon-gold focus:outline-none"
+          className="h-11 w-20 max-[359px]:w-14 rounded-xl border border-neon-gold/60 bg-night-950/70 text-center font-display text-lg text-neon-gold focus:outline-none"
           aria-label="Fiches da puntare"
         />
-        <Button variant="outline" aria-label="Più" onClick={() => setA((x) => clamp(x + step))}>+</Button>
-        <Button icon={<Coins size={16} />} onClick={() => onBet(clamp(a))}>
+        <Button className="max-[359px]:px-3" variant="outline" aria-label="Più" onClick={() => setA((x) => clamp(x + step))}>+</Button>
+        <Button className="whitespace-nowrap max-[359px]:px-3" icon={<Coins size={16} />} onClick={() => onBet(clamp(a))}>
           Punta {clamp(a)}
         </Button>
       </div>

@@ -136,7 +136,9 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
 
   /** mazzetto delle prese di una squadra (in terzi di punto) */
   const pile = (team: number) => {
-    const cards = s.lastTrick && teamOf(s.lastTrick.winner, n) === team && !m.pending && !hiding ? s.lastTrick.cards.map((c) => c.card) : []
+    // solo prese di questa smazzata: le carte dell'ultima presa di quella prima sono già state rimescolate,
+    // e la stessa carta in due posti spariva dal tavolo quando veniva giocata
+    const cards = s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === team && !m.pending && !hiding ? s.lastTrick.cards.map((c) => c.card) : []
     const count = hiding ? 0 : s.taken[team].length
     const mine = team === myTeam
     return (

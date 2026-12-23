@@ -220,7 +220,7 @@ export function TourLine() {
         ) : (
           <span className="flex items-center gap-1.5 text-[11px] text-muted">
             <Countdown to={next.startAt} /> · {count(next)}/{next.maxPlayers}
-            {open.length > 1 && ` · altri ${open.length - 1}`}
+            {open.length > 1 && (open.length === 2 ? ' · e un altro' : ` · altri ${open.length - 1}`)}
           </span>
         )}
       </span>

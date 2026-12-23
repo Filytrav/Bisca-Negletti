@@ -504,7 +504,7 @@ function SeatRow({ seat, active, color, hint, offline, clock, captured = 0 }: { 
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
       <span className={clsx('h-4 w-4 shrink-0 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
       <CapturedTray n={captured} color={color === 'cyan' ? 'pink' : 'cyan'} />
-      {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}
+      {hint && <span className="ml-auto min-w-0 text-balance text-right font-display text-sm leading-tight max-[359px]:text-xs text-neon-cyan glow-blue">{hint}</span>}
       {clock && !hint && <span className="ml-auto" />}
       {clock && <Clock {...clock} active={active} color={color} />}
     </div>

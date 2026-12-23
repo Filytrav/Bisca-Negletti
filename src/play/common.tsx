@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
-import { useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { COMMON_HOLE, COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
@@ -135,10 +135,18 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
 /** Barra in alto: esci, nome del gioco, punteggio. */
 const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa', tressette: 'Tressette', settemezzo: '7 e mezzo', blackjack: 'Blackjack', tombola: 'Tombola', dama: 'Dama', forza4: 'Forza 4', dadi: 'Dadi', bugie: 'Bugie', rubamazzo: 'Rubamazzo', chiamata: 'Chiamata', navale: 'Navale', memory: 'Memory', intesa: 'Intesa' }
 
+/** cosa succede davvero alla partita se si esce: online continua, da soli resta salvata, il resto si perde */
+export function leaveText(pathname: string, game: GameId) {
+  if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dalla Home.' : 'Un bot gioca al posto tuo. Finché la stanza è aperta puoi rientrare dalla Home.'
+  if (pathname === '/partita' && game !== 'intesa') return 'La partita resta salvata: la ritrovi in Home finché non ne inizi un’altra.'
+  return pathname.startsWith('/torneo/') ? 'Il torneo in corso andrà perso.' : 'La partita in corso andrà persa.'
+}
+
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
   const [confirm, setConfirm] = useState(false)
   const { guest, watchers = 0 } = useTourCtx()
+  const { pathname } = useLocation()
   return (
     <div className="relative z-20 flex items-center gap-3 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
       <button onClick={() => (guest ? navigate('/') : setConfirm(true))} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
@@ -163,12 +171,12 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
         title="Abbandoni il tavolo?"
         footer={
           <>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Resto</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Esco</Button>
+            <Button variant="ghost" onClick={() => setConfirm(false)}>Resta</Button>
+            <Button variant="danger" onClick={() => navigate('/')}>Esci</Button>
           </>
         }
       >
-        La partita in corso andrà persa.
+        {leaveText(pathname, game)}
       </Modal>
     </div>
   )
@@ -471,7 +479,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const seriesDone = series ? Math.max(...series.wins) >= series.target : false
   const seriesWon = series ? series.wins[info.viewerTeam] >= series.target : false
   const label = rematchLabel ?? (series ? (seriesDone ? 'Nuova serie' : `Partita ${series.game + 1}`) : 'Rivincita')
-  const title = tour.spectator ? 'Fine partita' : outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : 'Pareggio'
+  const title = tour.spectator ? 'Fine partita' : outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : info?.result.teamScores.length === 1 ? 'Fine partita' : 'Pareggio'
 
   return (
     <>

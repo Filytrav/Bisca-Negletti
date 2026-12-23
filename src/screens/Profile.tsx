@@ -139,7 +139,7 @@ export default function Profile() {
               {/* bloccata: tocchi e vedi come si sblocca; sbloccata: la indossi (la "i" mostra come l'hai presa) */}
               <button onClick={() => (ok ? set({ frame: g }) : setInfo({ type: 'frame', game: g }))} aria-pressed={frame === g} className={clsx('flex w-full flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
                 <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
-                <span className="w-full truncate text-center text-[10px]">{GAME_NAMES[g].classic}</span>
+                <span className="w-full text-balance break-words text-center text-[10px] leading-tight">{GAME_NAMES[g].classic}</span>
               </button>
               <button onClick={() => setInfo({ type: 'frame', game: g })} aria-label={`Come si sblocca la cornice ${GAME_NAMES[g].classic}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-1.5', ok ? 'text-neon-cyan' : 'text-muted')}>
                 {ok ? <Info size={15} /> : <Lock size={14} />}
@@ -153,7 +153,7 @@ export default function Profile() {
           return (
             <button key={f} onClick={() => (ok ? set({ frame: f }) : navigate('/natale'))} aria-pressed={frame === f} aria-label={`Cornice ${XMAS_FRAME_NAMES[f]}${ok ? '' : ', bloccata: vedi come si vince'}`} className={clsx('relative flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
               <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
-              <span className="w-full truncate text-center text-[10px]">{XMAS_FRAME_NAMES[f]}</span>
+              <span className="w-full text-balance break-words text-center text-[10px] leading-tight">{XMAS_FRAME_NAMES[f]}</span>
               {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}
             </button>
           )
@@ -162,7 +162,7 @@ export default function Profile() {
         {[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => (
           <button key={f} onClick={() => set({ frame: f })} aria-pressed={frame === f} className={clsx('flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'opacity-90 hover:opacity-100')}>
             <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
-            <span className="w-full truncate text-center text-[10px]">Evento</span>
+            <span className="w-full text-balance break-words text-center text-[10px] leading-tight">Evento</span>
           </button>
         ))}
       </div>
@@ -307,7 +307,7 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
                     Oppure Google
                   </Button>
                 </div>
-                {tab === 'new' && <p className="text-[11px] text-muted">Non serve l'email: ricordati la password, non si può recuperare.</p>}
+                {tab === 'new' && <p className="text-[11px] text-muted">Non serve l’email: ricordati la password, non si può recuperare.</p>}
               </form>
             </>
           )}

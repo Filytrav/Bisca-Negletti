@@ -233,7 +233,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           {game === 'scopa' && (
             <Field label="Variante">
               <Seg
-                options={[['classica', 'Classica'], ['assi', "D'assi"], ...(n === 4 ? [['scopone', 'Scopone'] as ['scopone', string]] : [])]}
+                options={[['classica', 'Classica'], ['assi', 'D’assi'], ...(n === 4 ? [['scopone', 'Scopone'] as ['scopone', string]] : [])]}
                 value={effVariant}
                 onChange={(v) => setVariant(v as typeof variant)}
               />
@@ -294,9 +294,9 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 
 export function Seg<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
   return (
-    <div className="inline-flex rounded-xl border border-neon-blue/40 bg-night-950/60 p-1">
+    <div className="inline-flex max-w-full flex-wrap rounded-xl border border-neon-blue/40 bg-night-950/60 p-1">
       {options.map(([v, label]) => (
-        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition', value === v ? 'neon-btn' : 'text-muted hover:text-text')}>
+        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition max-[359px]:px-2', value === v ? 'neon-btn' : 'text-muted hover:text-text')}>
           {label}
         </button>
       ))}

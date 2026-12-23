@@ -194,14 +194,14 @@ export function ProfileStats() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.03 }}
             whileTap={{ scale: 0.96 }}
-            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left', st.played ? 'border-neon-blue/50' : 'border-white/10 opacity-60')}
+            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left max-[359px]:p-2', st.played ? 'border-neon-blue/50' : 'border-white/10 opacity-60')}
           >
             <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
             <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/80 to-night-950/30" />
             <div className="relative flex items-center gap-2">
               <WinRing pct={pctOf(st.won, st.played)} size={44} stroke={5} />
               <div className="min-w-0">
-                <p className="truncate font-display text-sm">{short(g)}</p>
+                <p className="break-words font-display text-sm leading-tight max-[359px]:text-[11px]">{short(g)}</p>
                 <p className="text-[11px] text-muted">{st.played ? `${st.won} vinte su ${st.played}` : 'mai giocato'}</p>
               </div>
             </div>
@@ -365,7 +365,7 @@ function DuelScore({ games, d, name }: { games: [GameId, [number, number, number
   const rest = games.slice(shown.length)
   const rows = [
     ...shown.map(([g, t]) => ({ key: g as string, cover: g as GameId | null, label: short(g), w: t[0], l: t[1] })),
-    ...(rest.length ? [{ key: 'altri', cover: null, label: `Altri ${rest.length} giochi`, w: rest.reduce((a, [, t]) => a + t[0], 0), l: rest.reduce((a, [, t]) => a + t[1], 0) }] : []),
+    ...(rest.length ? [{ key: 'altri', cover: null, label: rest.length === 1 ? 'Un altro gioco' : `Altri ${rest.length} giochi`, w: rest.reduce((a, [, t]) => a + t[0], 0), l: rest.reduce((a, [, t]) => a + t[1], 0) }] : []),
   ]
   const run = currentRun(d?.last)
   const wide = [
@@ -620,7 +620,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
         {GAME_IDS.map((g) => (
           <button key={g} onClick={() => setMedal(PLATINUM[g].id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
             <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
-            <span className={clsx('w-full truncate text-center text-[10px]', unlocked[PLATINUM[g].id] ? 'text-neon-cyan' : 'text-muted')}>{short(g)}</span>
+            <span className={clsx('w-full text-balance break-words text-center text-[10px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-neon-cyan' : 'text-muted')}>{short(g)}</span>
           </button>
         ))}
       </div>
@@ -638,7 +638,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
                 <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/60" />
                 <div className="relative flex min-w-0 flex-1 items-center gap-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-display">{short(g)}</p>
+                    <p className="truncate font-display max-[359px]:text-sm">{short(g)}</p>
                     <div className="mt-1.5 flex items-center gap-2">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
                         <motion.div className={clsx('h-full rounded-full', plat ? 'bg-gradient-to-r from-neon-cyan via-white to-neon-pink' : 'bg-gradient-to-r from-neon-blue to-neon-cyan')} initial={{ width: 0 }} animate={{ width: `${(n / list.length) * 100}%` }} transition={{ duration: 0.8 }} />
@@ -703,7 +703,7 @@ export function Rivals({ h2h }: { h2h: Profile['h2h'] }) {
   if (!vittima && !bestia) return null
   return (
     <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-      {[['Vittima preferita', vittima, vittima && `${vittima.w} vinte`, 'text-neon-cyan'], ['Bestia nera', bestia, bestia && `${bestia.l} perse`, 'text-neon-pink']].map(([label, h, sub, color]) => (
+      {[['Vittima preferita', vittima, vittima && vittima.w === 1 ? '1 vinta' : `${vittima.w} vinte`, 'text-neon-cyan'], ['Bestia nera', bestia, bestia && bestia.l === 1 ? '1 persa' : `${bestia.l} perse`, 'text-neon-pink']].map(([label, h, sub, color]) => (
         <div key={label as string} className="rounded-xl bg-night-950/50 px-2 py-2">
           <p className="text-[10px] text-muted">{label as string}</p>
           <p className={clsx('truncate font-display text-sm', color as string)}>{h ? (h as { name: string }).name : '—'}</p>

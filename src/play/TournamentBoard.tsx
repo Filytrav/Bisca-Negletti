@@ -58,7 +58,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
   const resultText = (r: TourResult) => {
     if (r.winners.length === 0 || r.winners.length >= n) return 'Pareggio'
     const who = r.winners.map(nameOf)
-    const head = who.length > 1 ? `Vincono ${who.join(' e ')}` : `Vince ${who[0]}`
+    const head = who.length > 1 ? `${r.winners.includes(viewer) ? 'Vincete' : 'Vincono'} ${who.join(' e ')}` : r.winners[0] === viewer ? 'Vinci tu' : `Vince ${who[0]}`
     // in due si vede il risultato; in più giocatori il punteggio di chi ha vinto
     return n === 2 ? `${head} · ${r.scores[viewer]}–${r.scores[1 - viewer]}` : `${head} · ${r.scores[r.winners[0]]}`
   }
@@ -226,7 +226,7 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
         )}
       </motion.div>
       <h1 className="mt-2 font-display text-4xl neon-text">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? 'Re della Bisca, in coppia!' : 'Re della Bisca!') : 'Torneo perso'}</h1>
-      <p className="mt-1 text-muted">{!champs.length ? 'Nessun re stasera.' : champs.length > 1 ? `Vincono ${champNames.join(' e ')}` : `${iWon ? 'Hai' : `${players[champs[0]].name} ha`} vinto il torneo`}</p>
+      <p className="mt-1 text-muted">{!champs.length ? 'Nessun re stasera.' : champs.length > 1 ? `${iWon ? 'Vincete' : 'Vincono'} ${champNames.join(' e ')}` : `${iWon ? 'Hai' : `${players[champs[0]].name} ha`} vinto il torneo`}</p>
       <div className="mt-8 flex items-end justify-center gap-4">
         {order.map((seat, k) => {
           const pl = players.length === 2 ? k : placeOf(seat)
