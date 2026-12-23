@@ -196,7 +196,7 @@ export function PileSlot({ w, count, tone, children, badge, label }: { w: number
         {badge}
       </div>
       {/* sui tavoli bassi la scritta sta di fianco: sotto finirebbe dietro ai giocatori */}
-      {label && <span className="mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75">{label}</span>}
+      {label && <span className={clsx('mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75', /* un nome è più largo del mazzetto: si allinea a destra per non uscire dal tavolo */ label.length > 5 && 'self-end')}>{label}</span>}
     </div>
   )
 }
