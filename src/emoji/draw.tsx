@@ -1,8 +1,8 @@
 import { createElement, Fragment, type ReactNode } from 'react'
 
 /**
- * Emoji nostre: al posto di quelle del telefono (diverse tra iPhone e Android) si vedono i disegni di public/art/emoji.webp,
- * un foglio 9×9 nello stesso ordine di SHEET. Nei testi si continuano a scrivere le emoji normali: le cambia il runtime JSX qui accanto.
+ * Emoji nostre: al posto di quelle del telefono (diverse tra iPhone e Android) si vedono i disegni di public/art/emoji-*.webp,
+ * tre misure dello stesso foglio 9×9 nello stesso ordine di SHEET. Nei testi si continuano a scrivere le emoji normali: le cambia il runtime JSX qui accanto.
  */
 const SHEET = [...'⚡🛡🔥🎲👑🎯⭐✨⚔💥💣🚢🧠🔍🎓✅🎮👥📅🏅🎰📣🧹🧺💛🍀♟🔁⏰👏👋🤝🎉🪅🤡🐣🥚🌷☀🏖🍉🍦🌊🐚🎃👻🧛🕷🦇🌿🧦⛄❄😗😏🙄🤷😛😌🤥😎🙈🤔🤫🎩🎭🐰🕶🧙🎄🎁🦌🍗😱😉😤🔴🃏🂡🃎💰']
 const SIDE = 9

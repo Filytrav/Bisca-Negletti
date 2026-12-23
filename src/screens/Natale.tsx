@@ -78,7 +78,7 @@ export default function Natale() {
               const ok = xmasDone(t, c.id)
               return (
                 <li key={c.id} data-c={c.id} className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60', sel === c.id && 'ring-2 ring-neon-cyan')}>
-                  <span className="w-8 shrink-0 text-center text-2xl" aria-hidden>{c.icon}</span>
+                  <span className="w-10 shrink-0 text-center text-2xl" aria-hidden>{c.icon}</span>
                   <div className="min-w-0 flex-1">
                     <p className={clsx('font-display leading-tight', ok && 'text-neon-gold')}>{c.title}</p>
                     <p className="text-xs text-muted">{c.text}</p>

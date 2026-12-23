@@ -595,12 +595,18 @@ html.lite .power-cover::before { animation: none; }
 @keyframes cardHolo { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
 @media (prefers-reduced-motion: reduce) { .card-holo::before { animation: none; opacity: .5; } }
 
-/* emoji disegnate (src/emoji): grandi come il testo intorno */
+/* emoji disegnate (src/emoji): un po' più grandi del testo intorno.
+   Tre fogli: rimpicciolire troppo un disegno lo sgrana, quindi ogni schermo prende quello della sua misura.
+   Lato in pixel interi, se no i bordi si sfocano. */
 .emoji {
   display: inline-block;
-  width: 1.35em;
-  height: 1.35em;
-  vertical-align: -0.32em;
+  width: 1.65em;
+  height: 1.65em;
+  width: round(up, 1.65em, 1px);
+  height: round(up, 1.65em, 1px);
+  margin-block: -0.2em;
+  vertical-align: middle;
   flex-shrink: 0;
-  background: url('/art/emoji.webp') 0 0 / 900% 900% no-repeat;
+  background: url('/art/emoji-2x.webp') 0 0 / 900% 900% no-repeat;
+  background-image: image-set(url('/art/emoji-1x.webp') 1x, url('/art/emoji-15x.webp') 1.5x, url('/art/emoji-2x.webp') 2x);
 }
