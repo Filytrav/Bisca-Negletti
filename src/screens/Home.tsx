@@ -249,6 +249,9 @@ const POWER_HALL: { id: GameId; text: string }[] = [
   { id: 'forza4', text: 'Blocco, bomba, jolly' },
   { id: 'dama', text: 'Corazza, scambio, doppio passo' },
   { id: 'briscola', text: 'Sbircia, cambio, raddoppio' },
+  { id: 'scopa', text: 'Sbircia, calamita, scopa d’oro' },
+  { id: 'dadi', text: 'Occhiata, nuovi dadi, paracadute' },
+  { id: 'memory', text: 'Lampo, mescola, bis' },
 ]
 function PowerGrid() {
   const navigate = useNavigate()

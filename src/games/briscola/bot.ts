@@ -186,3 +186,23 @@ export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => numbe
   if (level === 'medio') return mood ? moodCard(s, heuristicMove(s), mood, rand) : heuristicMove(s)
   return monteCarlo(s, s.n === 4 ? 40 : 60, rand, mood)
 }
+
+/** ogni tanto una mossa a caso: se si gioca sempre uguale fino in fondo, un solo errore dell'altro falsa il conto */
+const SLIP = 0.15
+/** per l'allenatore: quanto rende ogni carta in tanti mondi possibili (gli stessi per tutte), in punti di distacco */
+export function rateBriscola(s: BriscolaState, samples: number, rand: () => number): { moves: CardId[]; runs: number[][] } {
+  const team = teamOf(s.turn, s.n)
+  const moves = s.hands[s.turn].slice()
+  const runs = moves.map(() => [] as number[])
+  const any = (w: BriscolaState) => w.hands[w.turn][Math.floor(rand() * w.hands[w.turn].length)]
+  for (let i = 0; i < samples; i++) {
+    const world = determinize(s, s.turn, rand)
+    moves.forEach((m, k) => {
+      let w = briscola.apply(world, m)
+      while (!briscola.isOver(w)) w = briscola.apply(w, rand() < SLIP ? any(w) : heuristicMove(w))
+      const r = briscola.result(w).teamScores
+      runs[k].push(r[team] - r[1 - team])
+    })
+  }
+  return { moves, runs }
+}

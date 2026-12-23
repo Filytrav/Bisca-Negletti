@@ -136,3 +136,26 @@ export function scopaBot(s: ScopaState, level: BotLevel, rand: () => number = Ma
   if (level === 'medio') return mood ? closeByStyle(moves, (m) => scoreMove(s, m), (m) => moodScore(s, m, mood), 4) : heuristicMove(s)
   return monteCarlo(s, 24, rand, mood)
 }
+
+/** ogni tanto una mossa a caso: se si gioca sempre uguale fino in fondo, un solo errore dell'altro falsa il conto */
+const SLIP = 0.15
+/** per l'allenatore: quanto rende ogni giocata nella smazzata, in tanti mondi possibili (gli stessi per tutte) */
+export function rateScopa(s: ScopaState, samples: number, rand: () => number): { moves: ScopaPlay[]; runs: number[][] } {
+  const team = teamOf(s.turn, s.n)
+  const moves = playMoves(s)
+  const runs = moves.map(() => [] as number[])
+  const any = (w: ScopaState) => {
+    const all = playMoves(w)
+    return all[Math.floor(rand() * all.length)]
+  }
+  for (let i = 0; i < samples; i++) {
+    const world = determinize(s, s.turn, rand)
+    moves.forEach((m, k) => {
+      let w = scopa.apply(world, m)
+      while (w.round === s.round && !w.over) w = scopa.apply(w, rand() < SLIP ? any(w) : heuristicMove(w))
+      const gain = w.totals.map((t, j) => t - s.totals[j])
+      runs[k].push(gain[team] - gain[1 - team])
+    })
+  }
+  return { moves, runs }
+}

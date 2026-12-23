@@ -1,5 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+  {
+    v: 109,
+    date: '23/12/2026',
+    items: [
+      'Allenatore: a fine partita il Professore Glitch rivede le tue mosse e ti mostra al massimo 3 momenti in cui potevi fare meglio, e perché. Per ora in Briscola, Scopa, Tressette, Dama e Forza 4 senza poteri',
+      'Lo trovi nel riepilogo di fine partita e nei Replay (il cappello dorato), anche per le partite online. Lo vedi solo tu',
+      'Coi poteri: in Home tornano nell’elenco anche Scopa, Dadi e Memory',
+    ],
+  },
   { v: 108, date: '23/12/2026', items: ['Bot con un carattere anche in Scopa, Tressette, Briscola chiamata, Memory, Rubamazzo, Dama, Forza 4 e Battaglia navale. In questi ultimi quattro il Bugiardo non c’è: non c’è niente su cui bluffare.', 'I caratteri si scelgono anche nei tornei e nelle serate.'] },
   { v: 107, date: '23/12/2026', items: ['I bot possono avere un carattere: Prudente, Spericolato, Bugiardo o A sorpresa. Si sceglie a parte dal livello e solo se vuoi, contro i bot e nelle stanze online.', 'Per ora in Dadi bugiardi, Carte bugiarde, Sette e mezzo, Briscola e Blackjack (qui senza il Bugiardo). Ogni carattere ha un nome e ogni tanto dice la sua.'] },
   { v: 106, date: '23/12/2026', items: ['Memory coi poteri: sui telefoni piccoli le carte non coprono più i giocatori.', 'Ritocchi trovati nel controllo generale: volume nelle Impostazioni, regole di Forza 4.'] },

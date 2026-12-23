@@ -198,3 +198,26 @@ export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = 
   if (level === 'medio') return search(s, 4, 300, rand, style)
   return search(s, 14, 900, rand, style)
 }
+
+/** per l'allenatore: valore di ogni colonna, tutte guardate alla stessa profondità (sopra 9000 = vince di sicuro, sotto −9000 = perde) */
+export function rateForza4(s: Forza4State, maxDepth: number, timeMs: number): { moves: number[]; values: number[]; depth: number } {
+  const moves = cols(s)
+  const me = s.turn + 1
+  const ctx: Ctx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false, style: { me, attack: 1, guard: 1 } }
+  const b = s.board.slice()
+  let values = moves.map(() => 0)
+  let done = 0
+  for (let depth = 2; depth <= Math.min(maxDepth, COLS * ROWS - s.moveCount); depth++) {
+    const next = moves.map((c) => {
+      const r = dropRow(b, c)
+      b[at(r, c)] = me
+      const v = lineThrough(b, r, c) ? 10000 + depth : -negamax(b, 3 - me, depth - 1, -Infinity, Infinity, ctx, s.moveCount + 1)
+      b[at(r, c)] = 0
+      return v
+    })
+    if (ctx.aborted) break
+    values = next
+    done = depth
+  }
+  return { moves, values, depth: done }
+}

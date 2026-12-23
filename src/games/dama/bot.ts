@@ -138,3 +138,18 @@ export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math
   if (level === 'medio') return searchRoot(s, 4, 400, rand, style)
   return searchRoot(s, 12, 900, rand, style)
 }
+
+/** per l'allenatore: valore di ogni mossa (100 = una pedina), tutte guardate alla stessa profondità */
+export function rateDama(s: DamaState, maxDepth: number, timeMs: number): { moves: DamaMove[]; values: number[]; depth: number } {
+  const moves = boardMoves(s)
+  const ctx: SearchCtx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false, style: PLAIN }
+  let values = moves.map(() => 0)
+  let done = 0
+  for (let depth = 2; depth <= maxDepth; depth++) {
+    const next = moves.map((m) => -negamax(applyToBoard(s.board, m, s.turn), (1 - s.turn) as 0 | 1, depth - 1, -Infinity, Infinity, ctx))
+    if (ctx.aborted) break
+    values = next
+    done = depth
+  }
+  return { moves, values, depth: done }
+}

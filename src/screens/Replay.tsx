@@ -1,10 +1,11 @@
 import clsx from 'clsx'
-import { Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
+import { GraduationCap, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
+import { canCoach } from '../core/coachGames'
 import { loadReplays, useReplayRun, type Replay } from '../core/replays'
 import { GameView } from '../play/GameView'
 import type { MatchConfig } from '../play/useMatch'
@@ -18,7 +19,7 @@ export default function ReplayList() {
   const list = useMemo(loadReplays, [])
   return (
     <Screen title="Replay" back="/profilo?scheda=statistiche">
-      <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.</p>
+      <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.{list.some(canCoach) && <> Con <GraduationCap size={15} className="inline text-neon-gold" aria-label="il cappello" /> l’allenatore ti dice dove potevi fare meglio.</>}</p>
       {!list.length && <p className="text-center text-muted">Ancora niente: gioca una partita e la ritrovi qui.</p>}
       <div className="space-y-2">
         {list.map((r, i) => (
@@ -33,8 +34,8 @@ export function ReplayRow({ r, index = 0 }: { r: Replay; index?: number }) {
   const won = r.winners.length === 1 && r.winners[0] === teamOfSeat(r, r.mySeat)
   const draw = r.winners.length !== 1
   return (
-    <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
-      <Link to={`/replay/${encodeURIComponent(r.id)}`} className="flex items-center gap-3 rounded-2xl border border-white/10 bg-night-900/60 p-2.5 transition hover:border-neon-cyan/60">
+    <motion.div className="flex items-stretch gap-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
+      <Link to={`/replay/${encodeURIComponent(r.id)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-night-900/60 p-2.5 transition hover:border-neon-cyan/60">
         <img src={coverUrl(r.game)} alt="" className="h-10 w-14 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">
@@ -45,8 +46,13 @@ export function ReplayRow({ r, index = 0 }: { r: Replay; index?: number }) {
           </p>
         </div>
         <span className={clsx('shrink-0 rounded-full px-2 py-0.5 font-tech text-[11px]', draw ? 'bg-white/10 text-muted' : won ? 'bg-neon-cyan/15 text-neon-cyan' : 'bg-neon-pink/15 text-neon-pink')}>{draw ? 'Pari' : won ? 'Vinta' : 'Persa'}</span>
-        <Play size={18} className="shrink-0 text-neon-cyan" />
+        <Play size={18} className={clsx('shrink-0 text-neon-cyan', canCoach(r) && 'max-sm:hidden')} />
       </Link>
+      {canCoach(r) && (
+        <Link to={`/allenatore/${encodeURIComponent(r.id)}`} aria-label={`Allenatore: ${GAME_NAMES[r.game].classic}, ${when(r.at)}`} title="Allenatore" className="flex w-11 shrink-0 items-center justify-center rounded-2xl border border-neon-gold/40 bg-night-900/60 text-neon-gold transition hover:border-neon-gold">
+          <GraduationCap size={20} />
+        </Link>
+      )}
     </motion.div>
   )
 }

@@ -8,7 +8,8 @@ import { COMMON_HOLE, COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINU
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
-import { useReplayRun } from '../core/replays'
+import { canCoach } from '../core/coachGames'
+import { loadReplays, useReplayRun } from '../core/replays'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
@@ -555,9 +556,22 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </div>
             )}
             {!online && !tour.active && !tour.spectator && info?.summary.game !== 'intesa' && (
-              <button onClick={() => navigate('/replay')} className="mt-4 inline-flex items-center gap-1.5 text-xs text-neon-cyan">
-                <Play size={12} /> Rivedi la partita
-              </button>
+              <div className="mt-4 flex justify-center gap-6">
+                <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-cyan">
+                  <Play size={12} /> Rivedi la partita
+                </button>
+                {end.game && canCoach({ game: end.game, opts: info.summary.powers ? { poteri: true } : undefined }) && (
+                  <button
+                    onClick={() => {
+                      const r = loadReplays().find((x) => x.seed === end.seed && x.game === end.game)
+                      navigate(r ? `/allenatore/${encodeURIComponent(r.id)}` : '/replay')
+                    }}
+                    className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-gold"
+                  >
+                    <GraduationCap size={14} /> Allenatore
+                  </button>
+                )}
+              </div>
             )}
             <div className="mt-6 flex justify-center gap-3">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>

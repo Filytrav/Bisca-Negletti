@@ -114,10 +114,10 @@ function determinize(s: TressetteState, me: number, rand: () => number): Tresset
 }
 
 /** punteggio della smazzata in terzi (con l'ultima), per la squadra */
-function playoutScore(s: TressetteState, team: number) {
+function playoutScore(s: TressetteState, team: number, pick: (w: TressetteState) => CardId = tressetteHeuristic) {
   const round = s.round
   let w = s
-  while (!w.over && w.round === round) w = tressette.apply(w, tressetteHeuristic(w))
+  while (!w.over && w.round === round) w = tressette.apply(w, pick(w))
   const r = w.lastRound!
   const t = r.thirds.map((x, i) => x + (r.ultima === i ? 3 : 0))
   return t[team] - t[1 - team]
@@ -149,4 +149,24 @@ export function tressetteBot(s: TressetteState, level: BotLevel, rand: () => num
   }
   if (level === 'medio') return mood ? moodCard(s, tressetteHeuristic(s), mood, level, rand) : tressetteHeuristic(s)
   return monteCarlo(s, s.n === 4 ? 30 : 45, rand, mood)
+}
+
+/** ogni tanto una mossa a caso: se si gioca sempre uguale fino in fondo, un solo errore dell'altro falsa il conto */
+const SLIP = 0.15
+
+/** per l'allenatore: quanto rende ogni carta nella smazzata, in tanti mondi possibili (gli stessi per tutte), in terzi di distacco */
+export function rateTressette(s: TressetteState, samples: number, rand: () => number): { moves: CardId[]; runs: number[][] } {
+  const team = teamOf(s.turn, s.n)
+  const moves = tressette.legalMoves(s)
+  const runs = moves.map(() => [] as number[])
+  const pick = (w: TressetteState) => {
+    if (rand() >= SLIP) return tressetteHeuristic(w)
+    const all = tressette.legalMoves(w)
+    return all[Math.floor(rand() * all.length)]
+  }
+  for (let i = 0; i < samples; i++) {
+    const world = determinize(s, s.turn, rand)
+    moves.forEach((m, k) => runs[k].push(playoutScore(tressette.apply(world, m), team, pick)))
+  }
+  return { moves, runs }
 }
