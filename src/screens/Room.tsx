@@ -30,7 +30,7 @@ import { ALL_MOODS, GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } f
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
-import { TOUR_OPTS, type TourGame } from '../core/tournament'
+import { baseOpts } from '../core/gameOptions'
 import { tombolaOpen } from '../core/themed'
 import { standings } from '../core/tournament'
 import { lineupFor, listStandings, type ListResult } from '../core/playlist'
@@ -634,7 +634,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
               now: nextGame,
               powers: (g) => keepPowers(room.opts, g, room.n),
               pick: (g) => {
-                const opts = { ...(TOUR_OPTS[g as TourGame] ?? {}), ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
+                const opts = { ...baseOpts(g), ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
                 proposeGame(live.current.room, g === room.game ? null : { game: g, opts }).catch(console.error)
               },
             }

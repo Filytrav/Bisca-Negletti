@@ -10,11 +10,12 @@ import { betDelta, chipsOf, type ListBets } from '../core/bets'
 import type { GameId } from '../core/engine'
 import { bestMoments, MOMENTS } from '../core/moments'
 import { sfx, victoryConfetti } from '../core/fx'
-import { describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
-import { lineupFor, lineupText, listStandings, type ListMatch, type ListResult } from '../core/playlist'
+import { baseOpts, describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
+import { lineupFor, lineupText, listStandings, whyNotInList, type ListMatch, type ListResult } from '../core/playlist'
 import { GAME_IDS } from '../core/engine'
 import { useSettings } from '../core/settings'
-import { hasPowers, TOUR_OPTS, type TourGame } from '../core/tournament'
+import { tombolaOpen } from '../core/themed'
+import { hasPowers } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -27,12 +28,10 @@ const MAX = 10
 
 /** regole di un gioco per la serata (a 4 la Scopa può essere anche Scopone) */
 function fieldsFor(game: GameId, n: number): OptField[] {
-  if (game === 'chiamata') return []
-  const f = OPTION_FIELDS[game as TourGame]
+  const f = OPTION_FIELDS[game]
   if (game === 'scopa' && lineupFor(game, n, 0).length === 4) return f.map((x) => (x.key === 'variant' ? { ...x, choices: [...x.choices, ['scopone', 'Scopone']] } : x))
   return f.filter((x) => x.key !== 'segnali' || lineupFor(game, n, 0).length === 4)
 }
-const defaults = (g: GameId) => (g === 'chiamata' ? {} : { ...TOUR_OPTS[g as TourGame] })
 
 /** Crea una serata: nome, quanti giocatori, la lista dei giochi (con le loro regole). Poi si apre la stanza online. */
 export default function PlaylistSetup() {
@@ -42,16 +41,17 @@ export default function PlaylistSetup() {
   const [name, setName] = useState('')
   const [n, setN] = useState(2)
   const [list, setList] = useState<ListMatch[]>([
-    { game: 'briscola', opts: defaults('briscola') },
-    { game: 'scopa', opts: defaults('scopa') },
-    { game: 'dadi', opts: defaults('dadi') },
+    { game: 'briscola', opts: baseOpts('briscola') },
+    { game: 'scopa', opts: baseOpts('scopa') },
+    { game: 'dadi', opts: baseOpts('dadi') },
   ])
   const [open, setOpen] = useState<number | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // tutti i giochi: se il numero non torna si gioca a turno (gli altri guardano) o si aggiungono bot
-  const ok = GAME_IDS
-  const valid = list
+  const why = (g: GameId) => whyNotInList(g, n, tombolaOpen())
+  const ok = GAME_IDS.filter((g) => !why(g))
+  const valid = list.filter((m) => !why(m.game))
 
   const move = (i: number, d: number) =>
     setList((l) => {
@@ -102,17 +102,18 @@ export default function PlaylistSetup() {
         <ul className="space-y-2">
           <AnimatePresence initial={false}>
             {list.map((m, i) => {
-              const good = true
-              const how = lineupText(m.game, n)
+              const bad = why(m.game)
+              const good = !bad
+              const how = bad ?? (m.game === 'intesa' ? 'solo persone vere, niente bot' : lineupText(m.game, n))
               const fields = fieldsFor(m.game, n)
               return (
                 <motion.li key={`${m.game}-${i}`} layout initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, x: 30 }} className={clsx('rounded-2xl border p-2', good ? 'border-white/10 bg-night-950/40' : 'border-neon-pink/40 opacity-60')}>
                   <div className="flex items-center gap-2">
                     <span className="w-5 text-center font-display text-sm text-muted">{i + 1}</span>
-                    <img src={coverUrl(m.game)} alt="" className="h-9 w-12 rounded-lg object-cover" />
+                    <img src={coverUrl(m.game)} alt="" className="h-9 w-12 shrink-0 rounded-lg object-cover max-[430px]:hidden" />
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-semibold">{GAME_NAMES[m.game].classic}</p>
-                      <p className="text-[11px] leading-tight text-muted">{[m.game === 'chiamata' ? null : describeOpts(m.game as TourGame, m.opts) || 'regole base', how].filter(Boolean).join(' · ')}</p>
+                      <p className="text-sm font-semibold leading-tight">{GAME_NAMES[m.game].classic}</p>
+                      <p className="text-[11px] leading-tight text-muted">{[describeOpts(m.game, m.opts) || 'regole base', how].filter(Boolean).join(' · ')}</p>
                     </div>
                     {fields.length > 0 && good && (
                       <button onClick={() => setOpen((o) => (o === i ? null : i))} aria-label="Regole" className={clsx('rounded-full border p-1.5', open === i ? 'border-neon-cyan text-neon-cyan' : 'border-white/15 text-muted')}>
@@ -151,7 +152,7 @@ export default function PlaylistSetup() {
             </p>
             <div className="flex flex-wrap gap-2">
               {ok.flatMap((g): { g: GameId; p: number }[] => (hasPowers(g) ? [{ g, p: 0 }, { g, p: 1 }] : [{ g, p: 0 }])).map(({ g, p }) => (
-                <button key={`${g}${p}`} onClick={() => setList((l) => [...l, { game: g, opts: p ? { ...defaults(g), poteri: 1 } : defaults(g) }])} aria-label={`Aggiungi ${GAME_NAMES[g].classic}${p ? ' coi poteri' : ''}`} className={p ? POWER_CHIP : "flex items-center gap-2 rounded-xl border border-neon-blue/40 bg-night-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-neon-cyan"}>
+                <button key={`${g}${p}`} onClick={() => setList((l) => [...l, { game: g, opts: p ? { ...baseOpts(g), poteri: 1 } : baseOpts(g) }])} aria-label={`Aggiungi ${GAME_NAMES[g].classic}${p ? ' coi poteri' : ''}`} className={p ? POWER_CHIP : "flex items-center gap-2 rounded-xl border border-neon-blue/40 bg-night-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-neon-cyan"}>
                   <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
                   {p ? '⚡ ' : ''}{GAME_NAMES[g].classic}
                 </button>
