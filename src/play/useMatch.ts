@@ -9,7 +9,7 @@ import { dama, type DamaMove } from '../games/dama/engine'
 import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
 import { chiamata, type ChiamataMove } from '../games/chiamata/engine'
-import { navale, type NavaleMove } from '../games/navale/engine'
+import { navale, type NavaleMove, type NavaleState } from '../games/navale/engine'
 import { memory, type MemoryMove, type MemoryState } from '../games/memory/engine'
 import { intesa } from '../games/intesa/engine'
 import { dadi, type DadiMove } from '../games/dadi/engine'
@@ -104,6 +104,11 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   }
   if (game === 'navale') {
     const t = (move as NavaleMove).t
+    // una nave va a fondo: si aspetta che sia scesa quasi tutta
+    if (t === 'shot' || t === 'bomb' || t === 'torpedo') {
+      const last = navale.apply(state as NavaleState, move as NavaleMove).last
+      if ((last?.shots ?? [last?.shot]).some((x) => x && x.sunk !== null)) return t === 'torpedo' ? 2700 : 2200
+    }
     return t === 'place' ? 300 : t === 'radar' ? 1500 : t === 'shield' || t === 'move' ? 700 : t === 'torpedo' ? 1800 : 1300
   }
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito

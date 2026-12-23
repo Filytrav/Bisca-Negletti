@@ -6,6 +6,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     items: [
       'Battaglia navale: fuoco nuovo. Brucia solo la nave colpita e ancora a galla; quando affonda si spegne e restano le croci',
       'Radar: il fascio gira e mostra il numero, poi si riduce a un segnalino che scala quando colpisci e sparisce quando non c’è più niente da trovare',
+      'Le navi affondate si inclinano e vanno giù tra schiuma e bolle',
       'Siluro e Bomba hanno la loro animazione, e dal PC le griglie sono più grandi',
       'Scritte più grandi e leggibili in tutti i giochi, a partire dai poteri',
       'Sistemati i giocatori e i punteggi che uscivano dallo schermo a Blackjack, Scopa a 4 e Sette e mezzo; a fine partita i tasti sono sempre in vista',

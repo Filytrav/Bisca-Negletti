@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence, motion, useAnimationControls } from 'motion/react'
 import { Bomb, Move, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
@@ -32,9 +32,38 @@ function useShipImage(size: number) {
 }
 
 /** una nave sopra le caselle che occupa */
-/** la nave affondata si inclina e scende un poco (sempre la stessa animazione, non riparte a ogni disegno) */
-const SINK_H = { scale: 0.94, opacity: 0.85, rotate: [0, -6, 4], y: [0, 2, 4] }
-const SINK_V = { scale: 0.94, opacity: 0.85, rotate: [0, 4, -3], y: [0, 2, 4] }
+/** la nave a fondo: relitto scuro sott'acqua, un po' storto */
+const WRECK_H = { scale: 0.9, opacity: 0.6, rotate: 4, y: 3 }
+const WRECK_V = { scale: 0.9, opacity: 0.6, rotate: -3, y: 3 }
+/** l'affondamento: sussulto del colpo, si inclina da una parte, dall'altra, e va giù */
+const SINK_H = { scale: [1, 1.05, 1, 0.94, 0.9], opacity: [1, 1, 1, 0.9, 0.6], rotate: [0, 3, -13, 11, 4], y: [0, -3, 0, 2, 3] }
+const SINK_V = { scale: [1, 1.05, 1, 0.94, 0.9], opacity: [1, 1, 1, 0.9, 0.6], rotate: [0, -3, 11, -8, -3], y: [0, -3, 0, 2, 3] }
+/** secondi (a velocità normale) che dura l'affondamento, dopo il colpo */
+const SINK = 2.3
+/** bolle: posizione lungo la nave, misura, ritardo (fisse, niente casualità a ogni disegno) */
+const BUBBLES = Array.from({ length: 14 }, (_, i) => ({ at: 6 + ((i * 41) % 88), size: 5 + ((i * 7) % 4) * 2.5, wait: 0.35 + i * 0.13, up: 22 + ((i * 13) % 18) }))
+
+/** schiuma e bolle attorno alla nave che va giù */
+function SinkWater({ horiz, len, delay }: { horiz: boolean; len: number; delay: number }) {
+  const f = speedFactor()
+  return (
+    <>
+      {[0, 1, 2].map((i) => (
+        <motion.span key={`w${i}`} className="absolute inset-0 rounded-full border-2 border-[#bff9ff] blur-[1px]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scaleX: horiz ? 1.18 : 1.9, scaleY: horiz ? 1.9 : 1.18, opacity: [0, 0.75, 0] }} transition={{ delay: (delay + 0.5 + i * 0.5) * f, duration: 1.1 * f, ease: 'easeOut' }} />
+      ))}
+      {BUBBLES.slice(0, 4 + len * 2).map((b, i) => (
+        <motion.span
+          key={`b${i}`}
+          className="absolute z-10 rounded-full border border-white/90 bg-[#bff9ff]/40"
+          style={{ width: b.size, height: b.size, ...(horiz ? { left: `${b.at}%`, top: `${35 + (i % 3) * 15}%` } : { top: `${b.at}%`, left: `${30 + (i % 3) * 18}%` }) }}
+          initial={{ y: 0, scale: 0.3, opacity: 0 }}
+          animate={{ y: -b.up, x: [0, 3, -3, 2], scale: [0.3, 1, 1.25], opacity: [0, 1, 0] }}
+          transition={{ delay: (delay + b.wait) * f, duration: 0.9 * f, ease: 'easeOut', repeat: 1 }}
+        />
+      ))}
+    </>
+  )
+}
 
 function Ship({ cells, sunk, sinkDelay, color, ghost, selected }: { cells: number[]; sunk?: boolean; /** appena affondata: secondi da aspettare perché il colpo arrivi (assente = era già a fondo) */ sinkDelay?: number; color: string; ghost?: 'ok' | 'bad'; selected?: boolean }) {
   const sorted = cells.slice().sort((a, b) => a - b)
@@ -42,37 +71,40 @@ function Ship({ cells, sunk, sinkDelay, color, ghost, selected }: { cells: numbe
   const a = sorted[0]
   const img = useShipImage(sorted.length)
   const len = sorted.length
+  const f = speedFactor()
+  /** sta andando a fondo: me lo ricordo, così la mossa dopo non taglia l'affondamento a metà */
+  const sinkAt = useRef<number | undefined>(undefined)
+  if (!sunk) sinkAt.current = undefined
+  else if (sinkDelay !== undefined) sinkAt.current = sinkDelay
+  const wait = sinkAt.current ?? 0
+  const going = !!sunk && sinkAt.current !== undefined
+  const lit = `brightness(1.35) contrast(1.15) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px ${color})`
+  const place = { width: horiz ? '100%' : `${len * 100}%`, height: horiz ? '100%' : `${100 / len}%`, transform: `translate(-50%, -50%) ${horiz ? '' : 'rotate(90deg)'}` }
   return (
     <motion.div
       className="pointer-events-none absolute p-[1.2%]"
       style={{ left: `${(a % N) * 10}%`, top: `${Math.floor(a / N) * 10}%`, width: `${horiz ? len * 10 : 10}%`, height: `${horiz ? 10 : len * 10}%` }}
-      initial={{ scale: 0.6, opacity: 0 }}
-      animate={sunk ? (horiz ? SINK_H : SINK_V) : { scale: selected ? 1.06 : 1, opacity: ghost ? 0.75 : 1 }}
-      transition={sunk ? { duration: sinkDelay === undefined ? 0 : 1.6, delay: sinkDelay ?? 0, ease: 'easeInOut' } : undefined}
+      initial={{ scale: sunk ? 1 : 0.6, opacity: 0 }}
+      animate={sunk ? { opacity: 1 } : { scale: selected ? 1.06 : 1, opacity: ghost ? 0.75 : 1 }}
+      transition={sunk ? { duration: 0, delay: wait * f } : undefined}
     >
-      {/* (C) appena affondata: bolle che salgono per qualche secondo */}
-      {sunk && sinkDelay !== undefined &&
-        [0, 1, 2, 3, 4].map((i) => (
-          <motion.span key={`b${i}`} className="absolute z-10 rounded-full border border-[#bff9ff] bg-[#bff9ff]/20" style={{ width: 6 + (i % 3) * 3, height: 6 + (i % 3) * 3, left: `${15 + i * 17}%`, top: '50%' }} initial={{ y: 0, opacity: 0 }} animate={{ y: [-2, -28 - i * 4], opacity: [0, 1, 0] }} transition={{ delay: sinkDelay + 0.3 + i * 0.25, duration: 1.4, repeat: 2, repeatDelay: 0.6 }} />
-        ))}
+      {/* (C) appena affondata: schiuma e bolle mentre va giù */}
+      {going && <SinkWater horiz={horiz} len={len} delay={wait} />}
       {(ghost || selected) && <div className={clsx('absolute inset-0 rounded-lg border-2', ghost === 'bad' ? 'border-red-500 bg-red-500/25' : 'border-neon-gold bg-neon-gold/15')} />}
       {img ? (
         // disegno orizzontale: per le navi verticali lo giro di 90°
-        <div className="relative h-full w-full">
+        <motion.div
+          className="relative h-full w-full"
+          // con initial={false} una sequenza salta subito alla fine: per l'affondamento serve la partenza
+          initial={going ? { scale: 1, opacity: 1, rotate: 0, y: 0 } : false}
+          animate={sunk ? (going ? (horiz ? SINK_H : SINK_V) : horiz ? WRECK_H : WRECK_V) : { scale: 1, opacity: 1, rotate: 0, y: 0 }}
+          transition={going ? { duration: SINK * f, delay: wait * f, ease: 'easeInOut', times: [0, 0.06, 0.32, 0.68, 1] } : { duration: 0 }}
+        >
           <div className="absolute inset-[4%] rounded-full" style={{ background: sunk ? 'rgb(24 14 16 / 0.7)' : 'rgb(10 30 60 / 0.55)', boxShadow: sunk ? '0 0 0 1.5px rgb(255 93 59 / 0.55)' : `0 0 0 1.5px ${color}, 0 0 14px ${color}88` }} />
-          <img
-            src={shipImg(len)}
-            alt=""
-            draggable={false}
-            className="absolute left-1/2 top-1/2 max-w-none object-contain"
-            style={{
-              width: horiz ? '100%' : `${len * 100}%`,
-              height: horiz ? '100%' : `${100 / len}%`,
-              transform: `translate(-50%, -50%) ${horiz ? '' : 'rotate(90deg)'}`,
-              filter: sunk ? 'grayscale(1) brightness(.6) contrast(1.1)' : `brightness(1.35) contrast(1.15) drop-shadow(0 0 1px #fff) drop-shadow(0 0 6px ${color})`,
-            }}
-          />
-        </div>
+          <img src={shipImg(len)} alt="" draggable={false} className="absolute left-1/2 top-1/2 max-w-none object-contain" style={{ ...place, filter: sunk ? 'grayscale(1) brightness(.6) contrast(1.1)' : lit }} />
+          {/* la nave ancora accesa, che si spegne mentre scende */}
+          {going && <motion.img src={shipImg(len)} alt="" draggable={false} className="absolute left-1/2 top-1/2 max-w-none object-contain" style={{ ...place, filter: `brightness(1.9) contrast(1.1) drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px ${color})` }} initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: (wait + SINK * 0.45) * f, duration: SINK * 0.45 * f, ease: 'easeIn' }} />}
+        </motion.div>
       ) : (
         <div
           className="h-full w-full rounded-full border-2"
@@ -119,6 +151,10 @@ function Flame({ cell }: { cell: number }) {
  * Quando la nave affonda (wreck) le fiamme si spengono e restano le croci: a colpo d'occhio si vede cosa brucia ancora.
  */
 function Mark({ shot, fresh, small, at = MISSILE, by = 'missile', wreck, wreckAt }: { shot: Shot; fresh: boolean; small?: boolean; /** secondi prima dell'impatto */ at?: number; /** come arriva: col missile, di rimbalzo (bracci della bomba) o col siluro */ by?: 'missile' | 'blast' | 'torpedo'; /** la nave su questa casella è affondata */ wreck?: boolean; /** … proprio adesso, tra questi secondi */ wreckAt?: number }) {
+  // come per la nave: l'istante dell'affondamento resta anche dopo la mossa seguente
+  const wreckRef = useRef(wreckAt)
+  if (wreckAt !== undefined) wreckRef.current = wreckAt
+  const down = wreck ? wreckRef.current : undefined
   const sunk = shot.sunk !== null
   const k = small ? 0.45 : sunk ? 1.4 : 1
   const f = speedFactor()
@@ -151,18 +187,18 @@ function Mark({ shot, fresh, small, at = MISSILE, by = 'missile', wreck, wreckAt
             </>
           )}
           {/* (B) fiamma accesa finché la nave è a galla; se affonda adesso si spegne dopo lo scoppio */}
-          {(!wreck || wreckAt !== undefined) && (
+          {(!wreck || down !== undefined) && (
             <motion.span
               className={small ? 'h-full w-full' : 'h-[88%] w-[88%]'}
               initial={fresh ? { scale: 0, opacity: 0 } : false}
               animate={wreck ? { scale: 0.3, opacity: 0 } : { scale: 1, opacity: 1 }}
-              transition={wreck ? { delay: (wreckAt ?? 0) * f + 0.35, duration: 0.5 } : { delay: fresh ? D + 0.12 : 0, type: 'spring', stiffness: 320, damping: 16 }}
+              transition={wreck ? { delay: ((down ?? 0) + SINK * 0.35) * f, duration: 0.6 * f } : { delay: fresh ? D + 0.12 : 0, type: 'spring', stiffness: 320, damping: 16 }}
             >
               <Flame cell={shot.cell} />
             </motion.span>
           )}
           {wreck && (
-            <motion.svg viewBox="0 0 20 20" className="absolute h-[52%] w-[52%]" initial={wreckAt !== undefined ? { scale: 0, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (wreckAt ?? 0) * f + 0.7, duration: 0.25 }} aria-hidden>
+            <motion.svg viewBox="0 0 20 20" className="absolute h-[52%] w-[52%]" initial={down !== undefined ? { scale: 0, opacity: 0 } : false} animate={{ scale: 1, opacity: 1 }} transition={{ delay: ((down ?? 0) + SINK * 0.8) * f, duration: 0.25 }} aria-hidden>
               <path d="M4 4L16 16M16 4L4 16" stroke="#1a0b08" strokeWidth="6" strokeLinecap="round" />
               <path d="M4 4L16 16M16 4L4 16" stroke="#ff7a5c" strokeWidth="3" strokeLinecap="round" />
             </motion.svg>
@@ -412,7 +448,8 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   // effetti del colpo appena sparato
   const [stamp, setStamp] = useState<{ text: string; color: 'gold' | 'pink' | 'blue' } | null>(null)
-  const [boom, setBoom] = useState(0)
+  // la griglia trema quando una nave affonda (senza rimontarla: farebbe ripartire scoppio e fiamme)
+  const quake = useAnimationControls()
   const shotsKey = s.shots[0].length + s.shots[1].length
   useEffect(() => {
     if (!s.last) return
@@ -431,7 +468,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         sfx(shot.sunk !== null ? 'sink' : 'boom')
         vibrate(shot.sunk !== null ? [60, 40, 90] : 40)
         if (shot.sunk !== null) {
-          setBoom((b) => b + 1)
+          void quake.start({ x: [0, -10, 9, -7, 5, -2, 0], y: [0, 4, -4, 3, -1, 0] }, { duration: 0.5 })
           if (s.winner !== null) clutch('FLOTTA AFFONDATA!', by === viewer ? 'gold' : 'pink')
           const size = s.ships[1 - by]![shot.sunk].length
           setStamp({ text: `${SHIP_NAMES[size].toUpperCase()} AFFONDATA!`, color: 'pink' })
@@ -603,7 +640,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           )}
         </div>
       ) : (
-        <motion.div key={`boom${boom}`} animate={boom ? { x: [0, -10, 9, -7, 5, -2, 0], y: [0, 4, -4, 3, -1, 0] } : {}} transition={{ duration: 0.5 }} className="flex flex-1 flex-col items-center justify-center gap-3 p-3 lg:flex-row lg:gap-10">
+        <motion.div animate={quake} className="flex flex-1 flex-col items-center justify-center gap-3 p-3 lg:flex-row lg:gap-10">
           <div className="flex flex-col items-center gap-2">
             <div className="flex items-center gap-3">
               <PlayerTag seat={cfg.seats[enemy]} active={m.current === enemy && !m.over} align="left" offline={offline?.includes(enemy)} />
@@ -702,7 +739,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color === 'blue' ? 'blue' : stamp?.color === 'pink' ? 'pink' : 'gold'} at="top" />
       </div>
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[shownTurn].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} delay={1800} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} delay={2700} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }
