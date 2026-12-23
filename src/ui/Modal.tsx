@@ -43,9 +43,9 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
             transition={{ type: 'spring', stiffness: 380, damping: 30 }}
           >
             {/* contenuto lungo: scorre dentro la finestra, titolo e X restano fermi */}
-            <div className="neon-panel neon-panel-pink flex max-h-full min-h-0 flex-col rounded-3xl p-5">
-              <div className="mb-4 flex shrink-0 items-center justify-between gap-4">
-                <h2 id={titleId} className="font-display text-2xl neon-text">
+            <div className="neon-panel neon-panel-pink flex max-h-full min-h-0 flex-col rounded-3xl p-5 [@media(max-height:620px)]:p-4">
+              <div className="mb-4 [@media(max-height:620px)]:mb-2 flex shrink-0 items-center justify-between gap-4">
+                <h2 id={titleId} className="min-w-0 break-words font-display text-2xl neon-text [@media(max-height:620px)]:text-lg">
                   {title}
                 </h2>
                 <button onClick={onClose} aria-label="Chiudi" className="rounded-full p-1.5 text-muted hover:bg-white/10 hover:text-text">
