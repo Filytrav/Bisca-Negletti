@@ -1,3 +1,4 @@
+import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import type { BotLevel } from '../core/brand'
@@ -333,6 +334,15 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     later(() => setLocked(false), ms)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // il tasto Segnala sa che partita c'è sullo schermo
+  useEffect(() => {
+    const m = { cfg, moves: history.map((h) => h.move) }
+    setLiveMatch(m)
+    return () => {
+      if (getLiveMatch() === m) setLiveMatch(null)
+    }
+  }, [cfg, history])
 
   // salvataggio a ogni mossa; a partita finita la si toglie
   useEffect(() => {

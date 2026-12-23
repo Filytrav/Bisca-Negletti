@@ -13,6 +13,7 @@ import { Info, Lock } from 'lucide-react'
 import { Panel, Screen } from '../ui/Screen'
 import { Seg } from './GameSetup'
 import { APP_VERSION } from '../core/appVersion'
+import { firebaseEnabled } from '../online/config'
 import { CHANGELOG } from '../core/changelog'
 
 export default function SettingsScreen() {
@@ -50,6 +51,12 @@ export default function SettingsScreen() {
             <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
             {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
             <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
+            {firebaseEnabled && (
+              <div>
+                <Toggle label="Tasto Segnala" checked={s.report} onChange={(report) => s.set({ report })} />
+                <p className="mt-1 pr-16 text-xs text-muted">Una bandierina sul bordo sinistro: se vedi qualcosa che non va, toccala e si salva la partita com’è in quel momento.</p>
+              </div>
+            )}
           </div>
         </Panel>
 
