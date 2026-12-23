@@ -1,6 +1,11 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 116,
+    date: '23/12/2026',
+    items: ['Testa a testa più ricco nel profilo degli amici: chi è in serie, vittorie più larghe, la tua carta migliore, i colpi migliori di tutti e due e le ultime cinque sfide. Si riempie con le partite online nuove'],
+  },
+  {
     v: 115,
     date: '23/12/2026',
     items: [

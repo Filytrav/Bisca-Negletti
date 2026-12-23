@@ -8,6 +8,10 @@ import { Link } from 'react-router-dom'
 import { durationText } from '../core/numbers'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
+import { cardName } from '../core/cards'
+import { currentRun, KEEP, topCard, topShots } from '../core/faceoff'
+import { MOMENTS } from '../core/moments'
+import { CardView } from '../ui/CardView'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
@@ -79,7 +83,7 @@ function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolea
         {showGame && <p className="truncate text-sm font-semibold">{short(h.g)}</p>}
         <p className="flex items-center gap-1 text-[11px] text-muted">
           {h.online ? <><Globe size={11} /> online</> : h.bot ? <><Bot size={11} /> bot {h.bot}</> : 'in locale'}
-          <span>· {when(h.t)}</span>
+          <span className="whitespace-nowrap">· {when(h.t)}</span>
         </p>
       </div>
       {h.me !== undefined && (
@@ -311,6 +315,7 @@ function FaceOff({ uid, name, avatar, legacy }: { uid: string; name: string; ava
         </motion.div>
       </div>
       <HeadToHead uid={uid} name={name} legacy={legacy} />
+      <DuelDetail uid={uid} name={name} />
     </>
   )
 }
@@ -357,6 +362,84 @@ function HeadToHead({ uid, name, legacy }: { uid: string; name: string; legacy?:
         </>
       )}
     </div>
+  )
+}
+
+/** Serie, vittorie larghe, carta migliore, colpi e ultime partite: si riempie dalle partite nuove */
+function DuelDetail({ uid, name }: { uid: string; name: string }) {
+  const d = totalsOf(useStats()).h2h?.[uid]
+  if (!d?.last?.length)
+    return <p className="mt-3 text-center text-xs text-muted">Dalla prossima partita online tra voi qui trovi serie, colpi migliori e ultime sfide.</p>
+  const run = currentRun(d.last)
+  const card = topCard(d.cards)
+  const shots = [
+    { who: 'Tu', color: 'text-neon-cyan', list: topShots(d.shots?.me) },
+    { who: name, color: 'text-neon-pink', list: topShots(d.shots?.opp) },
+  ]
+  const head = 'mb-1.5 mt-4 text-xs font-semibold uppercase tracking-wider text-muted'
+  const wide = [
+    { label: 'La tua vittoria più larga', x: d.wide?.me, a: d.wide?.me?.me, b: d.wide?.me?.opp, color: 'text-neon-cyan' },
+    { label: 'La sua vittoria più larga', x: d.wide?.opp, a: d.wide?.opp?.opp, b: d.wide?.opp?.me, color: 'text-neon-pink' },
+  ].filter((w) => w.x)
+  return (
+    <>
+      {run && (
+        <p className="mt-3 flex items-center justify-center gap-1.5 rounded-xl bg-night-950/50 px-3 py-2 text-sm">
+          <Flame size={16} className={run.o === 'win' ? 'text-neon-gold' : 'text-neon-pink'} />
+          <span className="min-w-0 truncate">{run.o === 'win' ? 'Hai vinto tu' : `Ha vinto ${name}`}</span>
+          <b className="shrink-0">{run.n === 1 ? 'l’ultima' : run.n >= KEEP ? `le ultime ${KEEP} e oltre` : `le ultime ${run.n}`}</b>
+        </p>
+      )}
+      {wide.length > 0 && (
+        <div className={clsx('mt-2 grid gap-2 text-center', wide.length > 1 && 'grid-cols-2')}>
+          {wide.map((w) => (
+            <div key={w.label} className="rounded-xl bg-night-950/50 px-2 py-2">
+              <p className={clsx('tabular font-display text-xl', w.color)}>{w.a} – {w.b}</p>
+              <p className="text-[11px] leading-tight text-muted">{w.label}</p>
+              <p className="text-[11px] text-text">{short(w.x!.g)}</p>
+            </div>
+          ))}
+        </div>
+      )}
+      {card && (
+        <div className="mt-2 flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+          <CardView card={card.card} width={40} />
+          <div className="min-w-0 flex-1">
+            <p className="text-[11px] text-muted">La tua carta migliore</p>
+            <p className="font-semibold leading-tight">{cardName(card.card)}</p>
+            <p className="text-xs text-muted">
+              ti ha portato <b className="text-neon-gold">{card.points === 1 ? '1 punto' : `${card.points} punti`}</b> · {short(card.g)}
+            </p>
+          </div>
+        </div>
+      )}
+      {shots.some((s) => s.list.length) && (
+        <>
+          <p className={head}>Colpi migliori</p>
+          <div className="grid grid-cols-2 gap-2">
+            {shots.map((s, i) => (
+              <div key={i} className="min-w-0 rounded-xl bg-night-950/50 px-3 py-2">
+                <p className={clsx('mb-1 truncate text-xs font-semibold', s.color)}>{s.who}</p>
+                {s.list.length === 0 && <p className="text-xs text-muted">Ancora niente</p>}
+                {s.list.map((x) => (
+                  <div key={x.k} className="mb-1.5 last:mb-0">
+                    <p className="text-sm font-semibold leading-tight">{MOMENTS[x.k].title}</p>
+                    <p className="text-[11px] leading-tight text-muted">{MOMENTS[x.k].text(x.v)}</p>
+                    <p className="text-[11px] leading-tight text-text">{short(x.g)}</p>
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+        </>
+      )}
+      <p className={head}>Ultime sfide</p>
+      <div className="space-y-1.5">
+        {d.last.slice(0, 5).map((x, i) => (
+          <HistoryRow key={`${x.t}-${i}`} h={{ ...x, online: true }} />
+        ))}
+      </div>
+    </>
   )
 }
 
