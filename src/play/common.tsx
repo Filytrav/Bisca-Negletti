@@ -822,13 +822,13 @@ const DEAL_MS = 1100
  * A ogni nuova mano (key): prima la mescolata a centro tavolo, poi le carte che arrivano nelle mani.
  * Blocca bot e giocatori finché non è finita.
  */
-export function useDealIntro(key: string | number, hold: (ms: number) => void) {
+export function useDealIntro(key: string | number, hold: (ms: number) => void, /** attesa in più dopo la distribuzione */ extra = 0) {
   const [phase, setPhase] = useState<'intro' | 'dealing' | 'idle'>('intro')
   useEffect(() => {
     const f = speedFactor()
     setPhase('intro')
     sfx('shuffle')
-    hold((INTRO_MS + DEAL_MS) * f)
+    hold((INTRO_MS + DEAL_MS + extra) * f)
     const t1 = setTimeout(() => setPhase('dealing'), INTRO_MS * f)
     const ticks = Array.from({ length: 6 }, (_, i) => setTimeout(() => sfx('deal'), (INTRO_MS + 80 + i * 140) * f))
     const t2 = setTimeout(() => setPhase('idle'), (INTRO_MS + DEAL_MS) * f)

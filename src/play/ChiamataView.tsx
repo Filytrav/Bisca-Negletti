@@ -14,7 +14,7 @@ import { PointTally, type TallySide } from './Tally'
 import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
-import { MiniFan, placeOf, SeatGrid, TABLE_TINT, trickOffset, trickWidth } from './Seats'
+import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch } from './useMatch'
 
 const spring = { type: 'spring' as const, stiffness: 240, damping: 26 }
@@ -158,7 +158,6 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
               </>
             )
           }}
-          tint={s.trump ? { color: TABLE_TINT[s.trump], from: '50% 0%' } : null}
           center={(box) => {
             const cw = trickWidth(box, W * 1.25, 5)
             return (
