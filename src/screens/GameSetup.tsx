@@ -310,7 +310,7 @@ function PowersSetup({ game, local }: { game: GameId; local: boolean }) {
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
       <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Scegli i tuoi 3 poteri</p>
-      <p className="mb-3 text-sm text-muted">Tocca un potere per prenderlo: esce quello che hai scelto per primo. {local ? 'Anche il secondo giocatore sceglie i suoi, qui sotto.' : 'Anche l’avversario ne avrà 3.'}</p>
+      <p className="mb-3 text-sm text-muted">{local ? 'Anche il secondo giocatore sceglie i suoi, qui sotto.' : 'Anche l’avversario ne avrà 3.'}</p>
       <PowerPicker game={game} value={picks} onChange={setPicks} />
       {local && (
         <div className="mt-3">
