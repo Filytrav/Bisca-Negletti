@@ -1,6 +1,11 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 117,
+    date: '23/12/2026',
+    items: ['Testa a testa in tre viste corte (Punteggio, Colpi, Ultime sfide): sta tutto nello schermo, senza scorrere e senza schede tagliate, anche sui telefoni piccoli'],
+  },
+  {
     v: 116,
     date: '23/12/2026',
     items: ['Testa a testa più ricco nel profilo degli amici: chi è in serie, vittorie più larghe, la tua carta migliore, i colpi migliori di tutti e due e le ultime cinque sfide. Si riempie con le partite online nuove'],

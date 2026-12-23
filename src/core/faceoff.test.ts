@@ -1,7 +1,10 @@
-import { describe, expect, it } from 'vitest'
+import { afterAll, describe, expect, it, vi } from 'vitest'
 import { currentRun, detailOf, KEEP, mergeDetail, topCard, topShots, type Duel } from './faceoff'
 import { cardPoints } from '../games/briscola/engine'
-import { teamOfIn, type Engine, type GameId } from './engine'
+import { GAME_IDS, teamOfIn, type Engine, type GameId } from './engine'
+import { MOMENTS } from './moments'
+import { POWER_GAMES } from './powers'
+import { ENGINES } from '../play/useMatch'
 import { briscola } from '../games/briscola/engine'
 import { scopa } from '../games/scopa/engine'
 import { tressette } from '../games/tressette/engine'
@@ -34,6 +37,13 @@ describe('testa a testa', () => {
       expect(a.last![0].me).toBe(b.last![0].opp)
       expect(a.wide?.me).toEqual(a.last![0].o === 'win' ? a.last![0] : undefined)
       expect(a.shots?.me ?? {}).toEqual(b.shots?.opp ?? {})
+    }
+  })
+
+  it('Briscola in 4: le carte dei quattro posti sommano tutti i 120 punti', () => {
+    for (let seed = 1; seed <= 10; seed++) {
+      const { input } = play(briscola, 'briscola', seed, 4)
+      expect([0, 1, 2, 3].reduce((a, i) => a + total(detailOf(input, i, (i + 1) % 4, 1).cards?.briscola), 0)).toBe(120)
     }
   })
 
@@ -86,4 +96,41 @@ describe('testa a testa', () => {
     expect(currentRun(l('draw', 'win'))).toBeNull()
     expect(currentRun()).toBeNull()
   })
+})
+
+describe('testa a testa in tutte le modalità', () => {
+  const powers = new Set<GameId>(POWER_GAMES)
+  const cases = GAME_IDS.filter((g) => g !== 'intesa').flatMap((g) =>
+    [2, 3, 4, 5, 6].flatMap((n) => (powers.has(g) ? [false, true] : [false]).map((p) => [g, n, p] as const)),
+  )
+  it.each(cases)('%s in %i, poteri %s', (game, seats, poteri) => {
+    const engine = ENGINES[game]
+    const opts = poteri ? { poteri: 1 } : {}
+    let match
+    try {
+      // un numero di giocatori non previsto fa saltare il motore: quella modalità non esiste
+      if (engine.numPlayers(engine.create(1, seats, opts)) !== seats) return
+      match = play(engine, game, 11, seats, opts)
+    } catch {
+      return
+    }
+    const { input } = match
+    const err = vi.spyOn(console, 'error')
+    for (let me = 0; me < seats; me++)
+      for (let opp = 0; opp < seats; opp++) {
+        const [a, b] = [teamOfIn(game, me, seats), teamOfIn(game, opp, seats)]
+        if (a === b) continue
+        const d = detailOf(input, me, opp, 1)
+        const w = input.result.winners
+        expect(d.last![0].o).toBe(!w.length ? 'draw' : w.includes(a) ? 'win' : 'lose')
+        if (d.last![0].me !== undefined) expect([d.last![0].me, d.last![0].opp]).toEqual([input.result.teamScores[a], input.result.teamScores[b]])
+        expect(d).toEqual(JSON.parse(JSON.stringify(d)))
+        for (const x of topShots(d.shots?.me)) expect(MOMENTS[x.k].text(x.v)).not.toMatch(/undefined|NaN/)
+        played.add(`${game} ${seats}${poteri ? ' poteri' : ''}`)
+      }
+    expect(err).not.toHaveBeenCalled()
+  })
+  const played = new Set<string>()
+  // se un motore smettesse di accettare una modalità, qui se ne accorge
+  afterAll(() => expect(played.size).toBe(58))
 })
