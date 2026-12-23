@@ -1,8 +1,10 @@
 import type { BotLevel } from '../../core/brand'
+import type { BotMood } from '../../core/moods'
 import { fullDeck, rankOf, suitOf, type CardId } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { hasPower } from '../../core/picks'
 import { shuffle } from '../../core/rng'
+import { closeByStyle, pickByStyle } from '../style'
 import { isPlay, playMoves, scopa, SCOPA_COST, type ScopaMove, type ScopaPlay, type ScopaPower, type ScopaPowerMove, type ScopaState } from './engine'
 
 /** valore "strategico" di una carta per i punti di fine smazzata */
@@ -43,6 +45,19 @@ export function heuristicMove(s: ScopaState): ScopaPlay {
   return moves.reduce((best, m) => (scoreMove(s, m) > scoreMove(s, best) ? m : best))
 }
 
+/** quanto piace una mossa al carattere */
+export function moodScore(s: ScopaState, m: ScopaPlay, mood: BotMood): number {
+  const left = m.take.length ? s.table.filter((c) => !m.take.includes(c)) : [...s.table, m.card]
+  const open = left.length > 0 && tableSum(left) <= 10
+  // il prudente non lascia scope e cala carte basse di valore
+  if (mood === 'prudente') return (open ? -6 : 0) - (m.take.length ? 0 : value(m.card))
+  // lo spericolato prende più carte che può, anche se lascia la scopa
+  if (mood === 'spericolato') return m.take.length * 2 + (open ? 1 : 0)
+  // il bugiardo cala una carta di cui ha la gemella: sembra un regalo, ma se la riprende
+  const twin = s.hands[s.turn].some((c) => c !== m.card && rankOf(c) === rankOf(m.card))
+  return twin ? (m.take.length ? 1 : 4) : 0
+}
+
 function determinize(s: ScopaState, me: number, rand: () => number): ScopaState {
   const seen = new Set<CardId>([...s.hands[me], ...s.table, ...s.taken.flat()])
   const pool = shuffle(fullDeck().filter((c) => !seen.has(c)), rand)
@@ -50,7 +65,7 @@ function determinize(s: ScopaState, me: number, rand: () => number): ScopaState 
   return { ...s, hands, deck: pool }
 }
 
-function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaPlay {
+function monteCarlo(s: ScopaState, samples: number, rand: () => number, mood?: BotMood): ScopaPlay {
   const me = s.turn
   const team = teamOf(me, s.n)
   const moves = playMoves(s)
@@ -71,6 +86,8 @@ function monteCarlo(s: ScopaState, samples: number, rand: () => number): ScopaPl
   totals.forEach((t, k) => {
     if (t > totals[best]) best = k
   })
+  // il difficile segue il carattere solo se in media ci rimette meno di un quarto di punto
+  if (mood) return closeByStyle(candidates, (m) => totals[candidates.indexOf(m)] / samples, (m) => moodScore(s, m, mood), 0.25)
   return candidates[best]
 }
 
@@ -106,7 +123,7 @@ function powerMove(s: ScopaState, level: BotLevel, rand: () => number): ScopaPow
   return null
 }
 
-export function scopaBot(s: ScopaState, level: BotLevel, rand: () => number = Math.random): ScopaMove {
+export function scopaBot(s: ScopaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): ScopaMove {
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   const moves = playMoves(s)
@@ -114,8 +131,8 @@ export function scopaBot(s: ScopaState, level: BotLevel, rand: () => number = Ma
     // prende quando può, altrimenti carta a caso
     const takes = moves.filter((m) => m.take.length)
     const pool = takes.length && rand() < 0.7 ? takes : moves
-    return pool[Math.floor(rand() * pool.length)]
+    return mood ? pickByStyle(pool, (m) => moodScore(s, m, mood), rand) : pool[Math.floor(rand() * pool.length)]
   }
-  if (level === 'medio') return heuristicMove(s)
-  return monteCarlo(s, 24, rand)
+  if (level === 'medio') return mood ? closeByStyle(moves, (m) => scoreMove(s, m), (m) => moodScore(s, m, mood), 4) : heuristicMove(s)
+  return monteCarlo(s, 24, rand, mood)
 }

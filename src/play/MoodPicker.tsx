@@ -1,10 +1,8 @@
 import clsx from 'clsx'
-import type { GameId } from '../core/engine'
-import { GAME_MOODS, MOODS, type MoodChoice } from '../core/moods'
+import { MOODS, type BotMood, type MoodChoice } from '../core/moods'
 
 /** Carattere dei bot: facoltativo, si sceglie a parte dal livello. */
-export function MoodPicker({ game, value, onChange }: { game: GameId; value: MoodChoice | undefined; onChange: (v: MoodChoice | undefined) => void }) {
-  const list = GAME_MOODS[game] ?? []
+export function MoodPicker({ moods: list, value, onChange }: { moods: BotMood[]; value: MoodChoice | undefined; onChange: (v: MoodChoice | undefined) => void }) {
   const options: { id: MoodChoice | undefined; label: string }[] = [
     { id: undefined, label: 'Normale' },
     ...list.map((x) => ({ id: x, label: `${MOODS[x].emoji} ${MOODS[x].label}` })),

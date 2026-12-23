@@ -1,5 +1,7 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { rankOf, type CardId } from '../../core/cards'
+import { pickByStyle } from '../style'
 import { rubamazzo, type RubaMove, type RubaState } from './engine'
 
 /** valore di una mossa: carte guadagnate, carte tolte agli altri, rischio di farsi rubare dopo */
@@ -24,13 +26,22 @@ function score(s: RubaState, m: RubaMove, level: BotLevel): number {
   return v
 }
 
-export function rubamazzoBot(s: RubaState, level: BotLevel, rand: () => number = Math.random): RubaMove {
+/** prudente: mazzo piccolo e al sicuro. Spericolato: ruba appena può, e pensa dopo. */
+function moodScore(s: RubaState, m: RubaMove, mood: BotMood): number {
+  if (mood === 'spericolato') return m.take.kind === 'steal' ? 4 : m.take.kind === 'table' ? 1 : 0
+  if (m.take.kind === 'none') return 0
+  const r = rankOf(m.card)
+  const visible = [...s.seen, ...s.hands[s.turn]].filter((c: CardId) => rankOf(c) === r).length
+  return (-Math.max(0, 4 - visible) / 4) * (s.piles[s.turn].length + 2) * 0.5
+}
+
+export function rubamazzoBot(s: RubaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): RubaMove {
   const moves = rubamazzo.legalMoves(s)
-  if (level === 'facile' && rand() < 0.35) return moves[Math.floor(rand() * moves.length)]
+  if (level === 'facile' && rand() < 0.35) return mood ? pickByStyle(moves, (m) => moodScore(s, m, mood), rand) : moves[Math.floor(rand() * moves.length)]
   let best = moves[0]
   let bv = -Infinity
   for (const m of moves) {
-    const v = score(s, m, level) + rand() * 0.01
+    const v = score(s, m, level) + rand() * 0.01 + (mood ? moodScore(s, m, mood) * MOOD_WEIGHT[level] : 0)
     if (v > bv) {
       bv = v
       best = m

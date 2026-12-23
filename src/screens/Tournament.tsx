@@ -18,6 +18,8 @@ import { Seg } from './GameSetup'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { firebaseEnabled } from '../online/config'
 import { PicksCard } from '../play/PowerPicker'
+import { MoodPicker } from '../play/MoodPicker'
+import { ALL_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -66,6 +68,7 @@ export default function TournamentSetup() {
     })
   }
   const [level, setLevel] = useState<BotLevel>('medio')
+  const [mood, setMood] = useState<MoodChoice | undefined>()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const total = totalMatches(counts)
@@ -91,7 +94,7 @@ export default function TournamentSetup() {
       i === 0
         ? { name: nickname, kind: 'human', avatar: myAvatar }
         : mode === 'bot'
-          ? { name: players > 2 ? `${BOTS[level].name} ${i}` : BOTS[level].name, kind: 'bot', level, avatar: `bot-${level}` }
+          ? { name: moodName(BOTS[level].name, mood, players > 2 ? i : undefined), kind: 'bot', level, avatar: moodAvatar(level, mood), ...(mood ? { mood } : {}) }
           : { name: `Giocatore ${i + 1}`, kind: 'human', avatar: avatarId(4 + i) },
     )
     const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }
@@ -157,6 +160,12 @@ export default function TournamentSetup() {
             ))}
           </div>
         )}
+        {mode === 'bot' && (
+          <div className="mt-4">
+            <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">Carattere</p>
+            <MoodPicker moods={ALL_MOODS} value={mood} onChange={setMood} />
+          </div>
+        )}
         {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: {players > 2 ? 'gli amici entrano' : 'l’amico entra'} con il codice, oppure ci metti {players > 2 ? 'dei bot' : 'un bot'}.</p>}
         {error && <p className="mt-3 text-sm text-neon-pink">{error}</p>}
       </Panel>
@@ -167,7 +176,7 @@ export default function TournamentSetup() {
           <>
             <span className="font-semibold text-text">{total} partite</span> · {players} giocatori
             <br />
-            {mode === 'online' ? 'Online' : mode === 'local' ? 'Passa il telefono' : `Contro ${BOTS[level].name}`}
+            {mode === 'online' ? 'Online' : mode === 'local' ? 'Passa il telefono' : `Contro ${moodName(BOTS[level].name, mood)}`}
           </>
         }
       >

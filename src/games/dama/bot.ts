@@ -1,17 +1,36 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { hasPower } from '../../core/picks'
+import { pickByStyle } from '../style'
 import { applyToBoard, boardMoves, damaCost, legalMovesFor, rc, retreatTo, type Board, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from './engine'
 
+/** che cosa conta per ognuno dei due: quanto avanzare e quanto tenere la riga di casa */
+interface Style {
+  push: [number, number]
+  home: [number, number]
+}
+const PLAIN: Style = { push: [5, 5], home: [8, 8] }
+
+function styleOf(me: 0 | 1, level: BotLevel, mood?: BotMood): Style {
+  if (!mood) return PLAIN
+  const w = MOOD_WEIGHT[level]
+  const st: Style = { push: [5, 5], home: [8, 8] }
+  // il prudente tiene la riga di casa e avanza piano, lo spericolato corre a fare dama
+  st.push[me] += mood === 'prudente' ? -4 * w : 6 * w
+  st.home[me] += mood === 'prudente' ? 22 * w : -8 * w
+  return st
+}
+
 /** valutazione dal punto di vista del Bianco */
-function evaluate(b: Board): number {
+function evaluate(b: Board, { push, home }: Style): number {
   let score = 0
   for (let sq = 0; sq < 64; sq++) {
     const p = b[sq]
     if (!p) continue
     const [r, c] = rc(sq)
     const center = c >= 2 && c <= 5 && r >= 2 && r <= 5 ? 6 : 0
-    if (p === 1) score += 100 + (7 - r) * 5 + center + (r === 7 ? 8 : 0)
-    else if (p === -1) score -= 100 + r * 5 + center + (r === 0 ? 8 : 0)
+    if (p === 1) score += 100 + (7 - r) * push[0] + center + (r === 7 ? home[0] : 0)
+    else if (p === -1) score -= 100 + r * push[1] + center + (r === 0 ? home[1] : 0)
     else if (p === 2) score += 165 + center
     else score -= 165 + center
   }
@@ -22,6 +41,7 @@ interface SearchCtx {
   deadline: number
   nodes: number
   aborted: boolean
+  style: Style
 }
 
 function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: number, ctx: SearchCtx, frozen = -1): number {
@@ -32,7 +52,7 @@ function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: numb
   const color = turn === 0 ? 1 : -1
   if (!moves.length) return -100000 - depth
   // le prese non contano nella profondità (evita l'effetto orizzonte)
-  if (depth <= 0 && !moves[0].captures.length) return color * evaluate(b)
+  if (depth <= 0 && !moves[0].captures.length) return color * evaluate(b, ctx.style)
   moves.sort((x, y) => y.captures.length - x.captures.length)
   let best = -Infinity
   for (const m of moves) {
@@ -44,10 +64,10 @@ function negamax(b: Board, turn: 0 | 1, depth: number, alpha: number, beta: numb
   return best
 }
 
-function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => number): DamaMove {
+function searchRoot(s: DamaState, maxDepth: number, timeMs: number, rand: () => number, style: Style): DamaMove {
   const moves = boardMoves(s)
   if (moves.length === 1) return moves[0]
-  const ctx: SearchCtx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false }
+  const ctx: SearchCtx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false, style }
   let bestMove = moves[Math.floor(rand() * moves.length)]
   for (let depth = 1; depth <= maxDepth; depth++) {
     let iterBest: DamaMove | null = null
@@ -104,11 +124,17 @@ function powerMove(s: DamaState, level: BotLevel, rand: () => number): DamaAnyMo
   return null
 }
 
-export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math.random): DamaAnyMove {
+export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): DamaAnyMove {
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   const moves = boardMoves(s)
-  if (level === 'facile') return moves[Math.floor(rand() * moves.length)]
-  if (level === 'medio') return searchRoot(s, 4, 400, rand)
-  return searchRoot(s, 12, 900, rand)
+  if (level === 'facile') {
+    if (!mood) return moves[Math.floor(rand() * moves.length)]
+    // riga di partenza: quella di casa vale di più per il prudente, quelle avanti per lo spericolato
+    const row = (m: DamaMove) => (s.turn === 0 ? 7 - rc(m.path[0])[0] : rc(m.path[0])[0])
+    return pickByStyle(moves, (m) => (mood === 'prudente' ? (row(m) === 0 ? -1 : 1) : row(m)), rand)
+  }
+  const style = styleOf(s.turn, level, mood)
+  if (level === 'medio') return searchRoot(s, 4, 400, rand, style)
+  return searchRoot(s, 12, 900, rand, style)
 }

@@ -1,4 +1,5 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { fullDeck, rankOf, suitOf, type CardId, type Suit } from '../../core/cards'
 import { teamOf } from '../../core/engine'
 import { shuffle } from '../../core/rng'
@@ -67,6 +68,32 @@ export function tressetteHeuristic(s: TressetteState): CardId {
   return moves.slice().sort((a, b) => cost(a) - cost(b))[0]
 }
 
+/** la carta che piace al carattere (niente = quella del livello) */
+function moodCard(s: TressetteState, base: CardId, mood: BotMood, level: BotLevel, rand: () => number): CardId {
+  const moves = tressette.legalMoves(s)
+  if (moves.length === 1) return base
+  const w = MOOD_WEIGHT[level]
+  const cheap = moves.slice().sort((a, b) => cost(a) - cost(b))[0]
+  if (!s.table.length) {
+    if (mood === 'prudente') return rand() < 0.4 * w ? cheap : base
+    // lo spericolato apre con la carta più forte
+    if (mood === 'spericolato') return rand() < 0.6 * w ? moves.slice().sort((a, b) => str(b) - str(a))[0] : base
+    // il bugiardo esce basso proprio nel seme dove ha il tre o il due
+    const strong = moves.filter((c) => str(c) < 8 && val(c) === 0 && s.hands[s.turn].some((x) => suitOf(x) === suitOf(c) && (rankOf(x) === 3 || rankOf(x) === 2)))
+    return strong.length && rand() < 0.7 * w ? strong[0] : base
+  }
+  const winner = tressetteTrickWinner(s.table)
+  if (s.n === 4 && teamOf(winner, 4) === teamOf(s.turn, 4)) return base
+  const takes = moves.filter((c) => tressetteTrickWinner([...s.table, { player: s.turn, card: c }]) === s.turn).sort((a, b) => str(a) - str(b))
+  const pot = s.table.reduce((t, x) => t + val(x.card), 0)
+  // il prudente tiene le carte forti per le prese che valgono
+  if (mood === 'prudente') return takes.includes(base) && pot < 2 && rand() < 0.5 * w ? cheap : base
+  // lo spericolato prende sempre
+  if (mood === 'spericolato') return !takes.includes(base) && takes.length && rand() < 0.9 * w ? takes[takes.length - 1] : base
+  // il bugiardo ogni tanto lascia andare una presa che era sua
+  return takes.includes(base) && pot < 3 && rand() < 0.4 * w ? cheap : base
+}
+
 /** Mondo plausibile: carte ignote ridistribuite rispettando carte note e semi mancanti. */
 function determinize(s: TressetteState, me: number, rand: () => number): TressetteState {
   const gone = played(s)
@@ -96,7 +123,7 @@ function playoutScore(s: TressetteState, team: number) {
   return t[team] - t[1 - team]
 }
 
-function monteCarlo(s: TressetteState, samples: number, rand: () => number): CardId {
+function monteCarlo(s: TressetteState, samples: number, rand: () => number, mood?: BotMood): CardId {
   const me = s.turn
   const team = teamOf(me, s.n)
   const moves = tressette.legalMoves(s)
@@ -106,15 +133,20 @@ function monteCarlo(s: TressetteState, samples: number, rand: () => number): Car
     const world = determinize(s, me, rand)
     for (const m of moves) score.set(m, score.get(m)! + playoutScore(tressette.apply(world, m), team))
   }
-  return moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
+  const best = moves.reduce((a, b) => (score.get(b)! > score.get(a)! ? b : a))
+  if (!mood) return best
+  // il difficile segue il carattere solo se in media ci rimette un decimo di punto o meno
+  const want = moodCard(s, best, mood, 'facile', rand)
+  return (score.get(best)! - score.get(want)!) / samples <= 0.3 ? want : best
 }
 
-export function tressetteBot(s: TressetteState, level: BotLevel, rand: () => number = Math.random): CardId {
+export function tressetteBot(s: TressetteState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): CardId {
   const moves = tressette.legalMoves(s)
   if (level === 'facile') {
     // a caso, ma metà delle volte ragiona
-    return rand() < 0.5 ? tressetteHeuristic(s) : moves[Math.floor(rand() * moves.length)]
+    const card = rand() < 0.5 ? tressetteHeuristic(s) : moves[Math.floor(rand() * moves.length)]
+    return mood ? moodCard(s, card, mood, level, rand) : card
   }
-  if (level === 'medio') return tressetteHeuristic(s)
-  return monteCarlo(s, s.n === 4 ? 30 : 45, rand)
+  if (level === 'medio') return mood ? moodCard(s, tressetteHeuristic(s), mood, level, rand) : tressetteHeuristic(s)
+  return monteCarlo(s, s.n === 4 ? 30 : 45, rand, mood)
 }

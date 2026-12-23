@@ -4,6 +4,15 @@ import { briscolaBot } from '../games/briscola/bot'
 import { bugieBot } from '../games/bugie/bot'
 import { dadiBot } from '../games/dadi/bot'
 import { setteMezzoBot } from '../games/settemezzo/bot'
+import { chiamataBot } from '../games/chiamata/bot'
+import { damaBot } from '../games/dama/bot'
+import { forza4Bot } from '../games/forza4/bot'
+import { memoryBot } from '../games/memory/bot'
+import { navaleBot } from '../games/navale/bot'
+import { rubamazzoBot } from '../games/rubamazzo/bot'
+import { scopaBot } from '../games/scopa/bot'
+import { tressetteBot } from '../games/tressette/bot'
+import { POWER_GAMES } from './powers'
 import { ENGINES } from '../play/useMatch'
 import type { BotLevel } from './brand'
 import type { GameId } from './engine'
@@ -11,7 +20,12 @@ import { GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type TalkKin
 import { createRng } from './rng'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const BOT: Partial<Record<GameId, (s: any, level: BotLevel, rand: () => number, mood?: BotMood) => unknown>> = { dadi: dadiBot, bugie: bugieBot, settemezzo: setteMezzoBot, blackjack: blackjackBot, briscola: briscolaBot }
+const BOT: Partial<Record<GameId, (s: any, level: BotLevel, rand: () => number, mood?: BotMood) => unknown>> = { dadi: dadiBot, bugie: bugieBot, settemezzo: setteMezzoBot, blackjack: blackjackBot, briscola: briscolaBot, scopa: scopaBot, tressette: tressetteBot, chiamata: chiamataBot, rubamazzo: rubamazzoBot, dama: damaBot, forza4: forza4Bot, navale: navaleBot, memory: memoryBot }
+/** quanti si siedono al tavolo */
+const SIZES: Partial<Record<GameId, number[]>> = { chiamata: [5], dama: [2], forza4: [2], navale: [2] }
+
+/** qui il medio cerca a fondo: una partita basta */
+const SLOW: GameId[] = ['dama', 'forza4']
 
 describe('caratteri dei bot', () => {
   for (const [game, moods] of Object.entries(GAME_MOODS) as [GameId, BotMood[]][])
@@ -20,8 +34,8 @@ describe('caratteri dei bot', () => {
       const bot = BOT[game]!
       for (const mood of moods)
         for (const level of ['facile', 'medio'] as BotLevel[])
-          for (const [n, poteri] of [[2, false], [4, false], ...(game === 'dadi' || game === 'briscola' ? [[2, true]] : [])] as [number, boolean][])
-            for (let seed = 1; seed <= 6; seed++) {
+          for (const [n, poteri] of [...(SIZES[game] ?? [2, 4]).map((x) => [x, false]), ...(POWER_GAMES.includes(game) ? [[2, true]] : [])] as [number, boolean][])
+            for (let seed = 1; seed <= (SLOW.includes(game) && level === 'medio' ? 1 : 6); seed++) {
               const rand = createRng(seed)
               let s = E.create(seed, n, poteri ? { poteri: true } : {})
               let moves = 0

@@ -1,11 +1,21 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { hasPower } from '../../core/picks'
 import { at, COLS, dropRow, f4Cost, forza4, JOLLY, lineFor, lineThrough, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from './engine'
 
 const ORDER = [3, 2, 4, 1, 5, 0, 6]
 
+/** quanto pesano le file proprie (attack) e quelle dell'altro (guard) */
+interface Style {
+  me: number
+  attack: number
+  guard: number
+}
+
 /** valuta tutte le finestre da 4 dal punto di vista di `me` (1 o 2) */
-function evaluate(b: number[], me: number): number {
+function evaluate(b: number[], me: number, style: Style): number {
+  const attack = me === style.me ? style.attack : style.guard
+  const guard = me === style.me ? style.guard : style.attack
   const op = 3 - me
   let score = 0
   for (let r = 0; r < ROWS; r++) if (b[at(r, 3)] === me) score += 4
@@ -19,10 +29,10 @@ function evaluate(b: number[], me: number): number {
       else if (b[x] === op) o++
     }
     if (m && o) return 0
-    if (m === 3) return 6
-    if (m === 2) return 2
-    if (o === 3) return -7
-    if (o === 2) return -2
+    if (m === 3) return 6 * attack
+    if (m === 2) return 2 * attack
+    if (o === 3) return -7 * guard
+    if (o === 2) return -2 * guard
     return 0
   }
   for (let r = 0; r < ROWS; r++)
@@ -39,13 +49,14 @@ interface Ctx {
   deadline: number
   nodes: number
   aborted: boolean
+  style: Style
 }
 
 function negamax(b: number[], who: number, depth: number, alpha: number, beta: number, ctx: Ctx, filled: number): number {
   if ((++ctx.nodes & 1023) === 0 && performance.now() > ctx.deadline) ctx.aborted = true
   if (ctx.aborted) return 0
   if (filled === COLS * ROWS) return 0
-  if (depth === 0) return evaluate(b, who)
+  if (depth === 0) return evaluate(b, who, ctx.style)
   let best = -Infinity
   for (const c of ORDER) {
     const r = dropRow(b, c)
@@ -62,10 +73,10 @@ function negamax(b: number[], who: number, depth: number, alpha: number, beta: n
 
 const cols = (s: Forza4State) => forza4.legalMoves(s).filter((m): m is number => typeof m === 'number')
 
-function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => number): number {
+function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => number, style: Style): number {
   const moves = cols(s)
   const me = s.turn + 1
-  const ctx: Ctx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false }
+  const ctx: Ctx = { deadline: performance.now() + timeMs, nodes: 0, aborted: false, style }
   const b = s.board.slice()
   // un po' di varietà: a parità di valore vince la colonna che viene prima, e l'ordine viene mescolato appena
   // (niente rumore sul punteggio: con l'alfa-beta falserebbe i limiti e il bot non vedrebbe le minacce)
@@ -166,20 +177,24 @@ function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4M
   return null
 }
 
-export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = Math.random): Forza4Move {
+export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): Forza4Move {
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   const moves = cols(s)
   if (level === 'facile') {
     // Zio Lag vede le quaterne solo ogni tanto
     const win = winningMove(s, s.turn + 1)
-    if (win >= 0 && rand() < 0.7) return win
+    if (win >= 0 && rand() < (mood === 'spericolato' ? 0.9 : mood === 'prudente' ? 0.6 : 0.7)) return win
     const block = winningMove(s, 2 - s.turn)
-    if (block >= 0 && rand() < 0.5) return block
+    if (block >= 0 && rand() < (mood === 'prudente' ? 0.75 : mood === 'spericolato' ? 0.35 : 0.5)) return block
     const central = moves.filter((c) => c >= 1 && c <= 5)
     const pool = central.length && rand() < 0.6 ? central : moves
     return pool[Math.floor(rand() * pool.length)]
   }
-  if (level === 'medio') return search(s, 4, 300, rand)
-  return search(s, 14, 900, rand)
+  // il prudente guarda soprattutto le file dell'altro, lo spericolato le sue
+  // (al difficile basta pochissimo: cercando così a fondo, di più gli farebbe perdere partite già vinte)
+  const w = level === 'difficile' ? 0.1 : MOOD_WEIGHT[level]
+  const style: Style = { me: s.turn + 1, attack: mood === 'spericolato' ? 1 + w : 1, guard: mood === 'prudente' ? 1 + 1.5 * w : 1 }
+  if (level === 'medio') return search(s, 4, 300, rand, style)
+  return search(s, 14, 900, rand, style)
 }

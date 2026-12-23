@@ -1,4 +1,5 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { rankOf, suitOf, type CardId, type Suit } from '../../core/cards'
 import { POINTS, STRENGTH, trickWinner } from '../briscola/engine'
 import { CALL_ORDER, chiamata, type ChiamataMove, type ChiamataState } from './engine'
@@ -16,16 +17,19 @@ function handValue(hand: CardId[], suit: Suit) {
   return v
 }
 
-export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => number = Math.random): ChiamataMove {
+export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): ChiamataMove {
   const me = s.turn
   const hand = s.hands[me]
   const legal = chiamata.legalMoves(s)
+  const w = MOOD_WEIGHT[level]
 
   if (s.phase === 'auction') {
     const best = Math.max(...SUITS.map((x) => handValue(hand, x)))
     // più è forte la mano, più si scende con la chiamata
     const noise = level === 'facile' ? (rand() - 0.5) * 30 : (rand() - 0.5) * 6
-    const depth = Math.max(0, Math.min(9, Math.floor((best + noise - 38) / 5)))
+    // il prudente chiama solo con carte buone, lo spericolato anche senza; il bugiardo ogni tanto finge una mano forte
+    const nerve = mood === 'prudente' ? -8 * w : mood === 'spericolato' ? 10 * w : mood === 'bugiardo' && rand() < 0.5 ? 14 * w : 0
+    const depth = Math.max(0, Math.min(9, Math.floor((best + noise + nerve - 38) / 5)))
     const want = CALL_ORDER[depth]
     const calls = legal.filter((m): m is { t: 'call'; rank: (typeof CALL_ORDER)[number] } => m.t === 'call')
     const ok = calls.filter((m) => CALL_ORDER.indexOf(m.rank) <= depth)
@@ -40,7 +44,7 @@ export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => numbe
     let bv = -Infinity
     for (const x of SUITS) {
       const own = hand.includes(`${x}${s.call}` as CardId)
-      const v = handValue(hand, x) - (own ? 25 : 0) + rand() * (level === 'facile' ? 20 : 1)
+      const v = handValue(hand, x) - (own ? (mood === 'bugiardo' ? 25 - 15 * w : 25) : 0) + rand() * (level === 'facile' ? 20 : 1)
       if (v > bv) {
         bv = v
         bestSuit = x
@@ -67,6 +71,9 @@ export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => numbe
   const value = (c: CardId) => POINTS[rankOf(c)] + (suitOf(c) === trump ? 4 + STRENGTH[rankOf(c)] : 0)
   const cheapest = (list: CardId[]) => list.reduce((a, b) => (value(b) < value(a) ? b : a))
   if (!s.table.length) {
+    // lo spericolato ogni tanto apre con un carico
+    const loads = cards.filter((c) => suitOf(c) !== trump && POINTS[rankOf(c)] >= 10)
+    if (mood === 'spericolato' && loads.length && rand() < 0.4 * w) return { t: 'play', card: loads[0] }
     // apro: carta di poco valore, non briscola se posso
     const plain = cards.filter((c) => suitOf(c) !== trump && POINTS[rankOf(c)] === 0)
     return { t: 'play', card: plain.length ? cheapest(plain) : cheapest(cards) }
@@ -75,11 +82,15 @@ export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => numbe
   const pot = s.table.reduce((t, x) => t + POINTS[rankOf(x.card)], 0)
   const last = s.table.length === 4
   if (friend(current) && (last || level !== 'difficile' || STRENGTH[rankOf(s.table.find((x) => x.player === current)!.card)] >= 8)) {
+    // il compagno segreto bugiardo non regala punti al chiamante: così sembra un avversario
+    if (mood === 'bugiardo' && iAmPartner && !s.revealed && rand() < 0.9 * w) return { t: 'play', card: cheapest(cards) }
     // la mano è nostra: carico punti senza sprecare briscole
     const loads = cards.filter((c) => suitOf(c) !== trump).sort((a, b) => POINTS[rankOf(b)] - POINTS[rankOf(a)])
     return { t: 'play', card: loads[0] ?? cheapest(cards) }
   }
   const winners = cards.filter((c) => trickWinner([...s.table, { player: me, card: c }], trump) === me)
-  if (winners.length && (pot >= 4 || last || level === 'difficile')) return { t: 'play', card: cheapest(winners) }
+  // da quanti punti in tavola vale la pena prendere
+  const worth = mood === 'prudente' ? 4 + 4 * w : mood === 'spericolato' ? 4 - 4 * w : 4
+  if (winners.length && (pot >= worth || (last && mood !== 'prudente') || (last && pot > 0) || (level === 'difficile' && (mood !== 'prudente' || pot > 0)))) return { t: 'play', card: cheapest(winners) }
   return { t: 'play', card: cheapest(cards) }
 }

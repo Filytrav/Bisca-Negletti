@@ -1,6 +1,8 @@
 import type { BotLevel } from '../../core/brand'
+import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
 import { canUse } from '../../core/picks'
 import { createRng } from '../../core/rng'
+import { pickByStyle } from '../style'
 import { berths, crossCells, FLEET, N, navale, navaleCost, randomFleet, type NavaleMove, type NavalePower, type NavaleState } from './engine'
 
 const neighbors = (c: number) => {
@@ -9,7 +11,17 @@ const neighbors = (c: number) => {
   return [r > 0 ? c - N : -1, r < N - 1 ? c + N : -1, k > 0 ? c - 1 : -1, k < N - 1 ? c + 1 : -1].filter((x) => x >= 0)
 }
 
-export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = Math.random): NavaleMove {
+/** quanto una flotta è spinta verso i bordi (il prudente) o in mezzo al mare (lo spericolato) */
+const edgeCells = (ships: number[][]) => ships.flat().filter((c) => c % N === 0 || c % N === N - 1 || c < N || c >= N * (N - 1)).length
+
+/** tra qualche flotta a caso, quella che piace al carattere: non sempre la stessa, sennò si impara */
+function moodFleet(mood: BotMood, rand: () => number) {
+  const fleets = Array.from({ length: 4 }, () => randomFleet(createRng(Math.floor(rand() * 1e9))))
+  return fleets.reduce((a, b) => ((mood === 'prudente' ? edgeCells(b) - edgeCells(a) : edgeCells(a) - edgeCells(b)) > 0 ? b : a))
+}
+
+export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): NavaleMove {
+  if (s.phase === 'place' && mood) return { t: 'place', ships: moodFleet(mood, rand) }
   if (s.phase === 'place') return { t: 'place', ships: randomFleet(createRng(Math.floor(rand() * 1e9))) }
   const me = s.turn
   const shots = s.shots[me]
@@ -20,6 +32,12 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
   const sunkCells = new Set(shots.filter((x) => x.sunk !== null).flatMap((x) => enemy[x.sunk!]))
   const open = shots.filter((x) => x.hit && !sunkCells.has(x.cell)).map((x) => x.cell)
   const moves = navale.legalMoves(s).filter((m): m is { t: 'shot'; cell: number } => m.t === 'shot')
+  // cercando le navi: il prudente spara lontano dai colpi già fatti, lo spericolato vicino a dove ha già colpito
+  const hits = shots.filter((x) => x.hit)
+  const dist = (a: number, b: number) => Math.abs(Math.floor(a / N) - Math.floor(b / N)) + Math.abs((a % N) - (b % N))
+  const near = (c: number, list: { cell: number }[]) => list.reduce((d, x) => Math.min(d, dist(c, x.cell)), 8)
+  const like = (c: number) => (mood === 'prudente' ? near(c, shots) : -near(c, hits))
+  const hunt = (cells: number[]) => (mood ? { t: 'shot' as const, cell: pickByStyle(cells, like, rand) } : pick(cells))
   const pick = (cells: number[]) => ({ t: 'shot' as const, cell: cells[Math.floor(rand() * cells.length)] })
 
   // poteri: il bot li usa con un po' di criterio (Nonna Ping meno spesso)
@@ -66,11 +84,11 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
   }
 
   if (level === 'facile') {
-    if (open.length && rand() < 0.6) {
+    if (open.length && rand() < (mood === 'prudente' ? 0.75 : mood === 'spericolato' ? 0.5 : 0.6)) {
       const around = open.flatMap(neighbors).filter(free)
       if (around.length) return pick(around)
     }
-    return pick(moves.map((m) => m.cell))
+    return hunt(moves.map((m) => m.cell))
   }
   if (open.length) {
     // bersaglio: se ci sono due colpi in fila, prosegui sulla linea
@@ -90,7 +108,7 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
   const remaining = FLEET.filter((_, i) => !shots.some((x) => x.sunk === i))
   if (level === 'medio') {
     const parity = moves.map((m) => m.cell).filter((c) => (Math.floor(c / N) + (c % N)) % 2 === 0)
-    return pick(parity.length ? parity : moves.map((m) => m.cell))
+    return hunt(parity.length ? parity : moves.map((m) => m.cell))
   }
   const misses = new Set(shots.filter((x) => !x.hit).map((x) => x.cell))
   const score = new Array(N * N).fill(0)
@@ -106,7 +124,7 @@ export function navaleBot(s: NavaleState, level: BotLevel, rand: () => number = 
   let best = -1
   let bv = -1
   for (const m of moves) {
-    const v = score[m.cell] + rand() * 0.5
+    const v = score[m.cell] + rand() * 0.5 + (mood ? like(m.cell) * MOOD_WEIGHT[level] : 0)
     if (v > bv) {
       bv = v
       best = m.cell

@@ -24,7 +24,7 @@ import { DEFAULT_PRIZE } from './PrizeEditor'
 import { isXmas, SERATA_MIN } from '../core/natale'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } from '../core/moods'
+import { ALL_MOODS, GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } from '../core/moods'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { standings } from '../core/tournament'
@@ -209,10 +209,10 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const isHost = effectiveHost(room) === uid
   const [copied, setCopied] = useState(false)
   const [botLevel, setBotLevel] = useState<BotLevel>('medio')
-  // il carattere solo nelle stanze di un gioco: in tornei e serate i giochi cambiano
-  const moods = room.tour || room.playlist ? undefined : GAME_MOODS[room.game]
+  // in tornei e serate i giochi cambiano: si possono scegliere tutti i caratteri
+  const moods = room.tour || room.playlist ? ALL_MOODS : GAME_MOODS[room.game]
   const [picked, setBotMood] = useState<MoodChoice | undefined>()
-  const botMood = moods ? picked : undefined
+  const botMood = moods && (picked === 'sorpresa' || moods.some((x) => x === picked)) ? picked : undefined
   const full = room.seats.every(Boolean)
   const ver = roomVersions(room.seats, room.presence, uid)
   const sameVersion = !ver.meOld && !ver.old.length

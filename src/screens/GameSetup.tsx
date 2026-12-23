@@ -267,7 +267,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
           )}
           {mode === 'bot' && n > 1 && GAME_MOODS[game] && (
             <Field label="Carattere">
-              <MoodPicker game={game} value={mood} onChange={setMood} />
+              <MoodPicker moods={GAME_MOODS[game]} value={mood} onChange={setMood} />
             </Field>
           )}
         </div>

@@ -27,7 +27,7 @@ export const MOODS: Record<BotMood, { label: string; emoji: string; name: string
       punta: ['Poco, ma buono.', 'Non mi allargo.', 'Il minimo indispensabile.'],
       accusa: ['Questa non mi torna.', 'Fammi controllare…', 'Mi sa che esageri.'],
       carta: ['Solo una, piccola.', 'Oddio, va bene, una.'],
-      sto: ['Mi accontento.', 'Sto bene così.', 'Non si sa mai.'],
+      sto: ['Mi accontento.', 'Per me va bene così.', 'Non si sa mai.'],
       vince: ['La pazienza paga.', 'Visto? Senza correre.'],
       perde: ['Lo sapevo, ho rischiato troppo.', 'La prossima volta resto a casa.'],
     },
@@ -37,7 +37,7 @@ export const MOODS: Record<BotMood, { label: string; emoji: string; name: string
     emoji: '🔥',
     name: 'Cugino All-In',
     short: 'All-In',
-    text: 'Punta forte e rilancia quasi sempre.',
+    text: 'Attacca sempre e rischia volentieri.',
     quote: 'Se non rischi, che sei venuto a fare?',
     lines: {
       inizio: ['Si va a tutta!', 'Oggi sbanco.', 'Tenetevi forte!'],
@@ -63,7 +63,7 @@ export const MOODS: Record<BotMood, { label: string; emoji: string; name: string
       punta: ['Giuro su mia nonna.', 'Mai stato così sincero.', 'Fidati, dai.'],
       accusa: ['Tra bugiardi ci si riconosce.', 'A me non la racconti.'],
       carta: ['Una carta, per amicizia.', 'Mi serve proprio questa… forse.'],
-      sto: ['Ho un punto che non ti dico.', 'Io sto. Pensaci bene.'],
+      sto: ['Ho un punto che non ti dico.', 'Vai pure tu. Pensaci bene.'],
       vince: ['Non ho barato. Quasi.', 'La verità vince sempre, no?'],
       perde: ['Vi ho fatto vincere io.', 'Tutto calcolato.'],
     },
@@ -73,14 +73,23 @@ export const MOODS: Record<BotMood, { label: string; emoji: string; name: string
 /** quanto pesa il carattere: più il bot è bravo, meno si lascia trascinare (così il livello conta sempre) */
 export const MOOD_WEIGHT: Record<BotLevel, number> = { facile: 1, medio: 0.7, difficile: 0.35 }
 
-const ALL: BotMood[] = ['prudente', 'spericolato', 'bugiardo']
-/** i caratteri che hanno senso in ogni gioco (al Blackjack si gioca contro il banco: niente da far credere) */
+/** tutti i caratteri: nei tornei e nelle serate, dove i giochi cambiano */
+export const ALL_MOODS: BotMood[] = ['prudente', 'spericolato', 'bugiardo']
+/** i caratteri che hanno senso in ogni gioco: il Bugiardo solo dove c'è qualcosa da far credere */
 export const GAME_MOODS: Partial<Record<GameId, BotMood[]>> = {
-  dadi: ALL,
-  bugie: ALL,
-  settemezzo: ALL,
-  briscola: ALL,
+  dadi: ALL_MOODS,
+  bugie: ALL_MOODS,
+  settemezzo: ALL_MOODS,
+  briscola: ALL_MOODS,
+  scopa: ALL_MOODS,
+  tressette: ALL_MOODS,
+  chiamata: ALL_MOODS,
+  memory: ALL_MOODS,
   blackjack: ['prudente', 'spericolato'],
+  rubamazzo: ['prudente', 'spericolato'],
+  dama: ['prudente', 'spericolato'],
+  forza4: ['prudente', 'spericolato'],
+  navale: ['prudente', 'spericolato'],
 }
 
 /** il carattere vero in questa partita: 'sorpresa' dipende dal seme, quindi cambia alla rivincita ed è uguale per tutti online */
@@ -94,7 +103,7 @@ export function moodOf(game: GameId, choice: MoodChoice | undefined, seed: numbe
 /** nome e avatar: con "A sorpresa" si vede solo il livello, altrimenti non sarebbe una sorpresa */
 export const moodName = (base: string, choice?: MoodChoice, number?: number) => {
   const name = choice && choice !== 'sorpresa' ? MOODS[choice][number ? 'short' : 'name'] : base
-  return `${name}${number ? ` ${number}` : ''}${choice === 'sorpresa' ? ' (?)' : ''}`
+  return `${name}${number ? ` ${number}` : ''}${choice === 'sorpresa' && !number ? ' (?)' : ''}`
 }
 /** facce disegnate per i caratteri: finché non ci sono si vede quella del livello */
 const MOOD_ART: BotMood[] = []
@@ -103,6 +112,7 @@ export const moodAvatar = (level: BotLevel, choice?: MoodChoice) => (choice && c
 /** che cosa ha appena fatto il bot, per scegliere la frase */
 export function talkKind(game: GameId, move: unknown): TalkKind {
   const t = typeof move === 'object' && move ? (move as { t?: string }).t : undefined
+  if (game === 'chiamata') return t === 'call' ? 'punta' : t === 'pass' ? 'sto' : 'gioca'
   if (t === 'call') return 'accusa'
   if (t === 'bid' || t === 'bet') return 'punta'
   if (game === 'settemezzo' || game === 'blackjack') return t === 'stop' || t === 'stand' ? 'sto' : 'carta'
