@@ -73,7 +73,7 @@ describe('battaglia navale con i poteri', () => {
   it('radar: conta le caselle di nave nel 3×3 senza finire il turno', () => {
     let s: NavaleState = { ...start(), energy: [3, 0] }
     s = navale.apply(s, { t: 'radar', cell: 11 })
-    expect(s.scans![0]).toEqual([{ cell: 11, count: 6 }])
+    expect(s.scans![0]).toEqual([{ cell: 11, count: 6, after: 0 }])
     expect(s.turn).toBe(0)
     expect(s.energy![0]).toBe(0)
   })

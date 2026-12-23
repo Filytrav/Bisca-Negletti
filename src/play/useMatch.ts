@@ -104,7 +104,7 @@ function postMs(game: GameId, state: unknown, move: unknown) {
   }
   if (game === 'navale') {
     const t = (move as NavaleMove).t
-    return t === 'place' ? 300 : t === 'radar' || t === 'shield' || t === 'move' ? 700 : 1300
+    return t === 'place' ? 300 : t === 'radar' ? 1500 : t === 'shield' || t === 'move' ? 700 : t === 'torpedo' ? 1800 : 1300
   }
   // si alzano i bicchieri / si girano le carte: tempo per vedere chi ha mentito
   if (game === 'dadi') return (move as DadiMove).t === 'call' ? 5000 : (move as DadiMove).t === 'reroll' ? 1300 : 900

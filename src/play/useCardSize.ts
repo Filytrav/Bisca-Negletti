@@ -1,5 +1,8 @@
 import { useEffect, useState } from 'react'
 
+/** telefono basso (es. 360×640): sul tavolo le carte degli altri si stringono, o finiscono tagliate */
+export const isShort = () => window.innerHeight > window.innerWidth && window.innerHeight < 720
+
 /** Larghezza carta in base allo schermo: grande su desktop, compatta su telefono. */
 export function useCardSize(base = 6.2, min = 54, max = 104) {
   const calc = () => {

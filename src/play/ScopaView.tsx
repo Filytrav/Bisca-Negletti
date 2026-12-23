@@ -9,10 +9,10 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
 import { isPlay, lockedFor, playMoves, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
+import { RoundOverlay, carte, CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
-import { useCardSize } from './useCardSize'
+import { isShort, useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, PileSlot, SeatGrid } from './Seats'
 import { useFacts, useMatch } from './useMatch'
 import { PowerBar } from './PowerBar'
@@ -25,7 +25,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const s = m.state
   const n = s.n
   const W = useCardSize(6.8)
-  const small = Math.round(W * 0.62)
+  const small = Math.round(W * (n === 4 && isShort() ? 0.5 : 0.62))
   /** le mie carte: solo 3 in mano, quindi un po' più grandi */
   const HW = Math.round(W * 1.15)
 
@@ -187,8 +187,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="scopa">
         {s.variant !== 'classica' && <span className="hidden rounded-full border border-neon-gold/60 px-2.5 py-1 font-tech text-[10px] text-neon-gold sm:inline">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : 'Noi'} value={s.totals[myTeam]} />
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={s.totals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
       </TopBar>
 
@@ -237,7 +237,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -Math.min(i, 3) * 1.5, y: -Math.min(i, 3) * 1.5 }} />
               ))}
               {/* la scritta sta sotto il mazzo, non sopra le carte */}
-              {s.deck.length > 0 && <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] leading-none text-muted" style={{ width: small }}>{s.deck.length} carte</span>}
+              {s.deck.length > 0 && <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] leading-none text-text/75" style={{ width: small }}>{carte(s.deck.length)}</span>}
             </div>
           }
           tr={pile(1 - myTeam)}
@@ -345,12 +345,12 @@ function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam
   ]
   const order = [myTeam, 1 - myTeam]
   return (
-    <table className={clsx('w-full', compact ? 'text-xs' : 'text-sm')}>
+    <table className={clsx('w-full table-fixed', compact ? 'text-xs' : 'text-sm')}>
       <thead>
         <tr className="text-muted">
           <th className="text-left font-normal" />
           {order.map((t) => (
-            <th key={t} className={clsx('truncate px-2 text-right font-semibold', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
+            <th key={t} className={clsx('w-[36%] px-2 pb-1 text-right align-bottom font-semibold leading-tight break-words', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
           ))}
         </tr>
       </thead>
@@ -381,15 +381,13 @@ function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam
 
 function RoundSummary({ bd, myTeam, names, totals, gate }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; totals: number[]; gate: Gate }) {
   return (
-    <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="neon-panel w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
+    <RoundOverlay>
         <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
         <Breakdown bd={bd} myTeam={myTeam} names={names} />
         <p className="mt-3 text-center text-sm text-muted">
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
         </p>
         <GateButton gate={gate} />
-      </motion.div>
-    </motion.div>
+      </RoundOverlay>
   )
 }

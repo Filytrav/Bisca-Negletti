@@ -11,6 +11,7 @@ import { CardView } from '../ui/CardView'
 import { FrenchCard, FrenchPipCard, type FrenchFigure, type FrenchRank } from '../ui/FrenchCard'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, cheer } from './common'
 import { clutch } from './Clutch'
+import { useIsWide } from '../ui/useIsWide'
 import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
@@ -75,8 +76,10 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const s = m.state
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.5)
-  const dealerW = Math.round(W * 0.8)
+  const crowd = n > 3
+  const wide = useIsWide()
+  const small = Math.round(W * (crowd ? 0.42 : 0.5))
+  const dealerW = Math.round(W * (crowd && wide ? 0.62 : 0.8))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -249,23 +252,23 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
               {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
             </motion.p>
           ) : (
-            <p className="font-tech text-[9px] tracking-wider text-muted/70">IL BANCO TIRA FINO A 17 · BLACKJACK PAGA 3 A 2</p>
+            <p className="text-[11px] text-muted">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
           )}
         </div>
 
         {/* gli altri giocatori */}
         {others.length > 0 && (
-          <div ref={rowRef} className={clsx('flex w-full max-w-3xl shrink-0 gap-2 overflow-x-auto pb-1', others.length <= 2 ? 'justify-center' : 'snap-x')}>
+          <div ref={rowRef} className={clsx('flex w-full max-w-3xl shrink-0 gap-2 overflow-x-auto pb-1', others.length <= 3 ? 'justify-center' : 'snap-x')}>
             {others.map((p) => {
               const hs = handsOf(p)
               return (
-                <div key={p} data-bj-seat={p} className={clsx('flex min-w-[9rem] shrink-0 snap-center flex-col items-center gap-1 rounded-2xl border bg-night-950/40 p-1.5', m.current === p && !shown && !m.over ? 'border-neon-cyan/70' : 'border-white/10')}>
-                  <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>} />
+                <div key={p} data-bj-seat={p} className={clsx('flex snap-center flex-col', others.length === 3 ? 'min-w-0 max-w-[13rem] flex-1' : 'min-w-[9rem] shrink-0', ' items-center gap-1 rounded-2xl border bg-night-950/40 p-1.5', m.current === p && !shown && !m.over ? 'border-neon-cyan/70' : 'border-white/10')}>
+                  <PlayerTag narrow seat={cfg.seats[p]} align={wide ? 'left' : 'center'} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>} />
                   <div className="flex gap-1">
                     {hs.map((h, i) => (
                       <div key={i} className="flex flex-col items-center gap-0.5">
                         <Fan cards={h.cards} width={small} delayOf={(j) => dealDelay(p, i, j)} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
-                        <div className="flex items-center gap-1">
+                        <div className="flex flex-wrap items-center justify-center gap-1">
                           <BetChip v={h.bet} />
                           {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[p]?.[i]} />}
                         </div>

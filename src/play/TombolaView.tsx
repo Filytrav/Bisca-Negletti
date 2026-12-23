@@ -162,7 +162,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
 
         {/* le mie cartelle */}
         {mine.length > 0 && (
-          <div className="flex w-full max-w-md shrink-0 flex-col gap-2">
+          <div className="my-auto flex w-full max-w-md shrink-0 flex-col gap-3 lg:max-w-xl">
             {mine.map((c, i) => (
               <CartellaView key={i} card={c} drawn={drawn} last={last} win={s.won.some((w) => w.winners.some(([p, k]) => p === viewer && k === i))} />
             ))}

@@ -9,10 +9,10 @@ import { hasPower, powerLeft } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
+import { carte, DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
 import { briscolaTip, GuideTip } from './guide'
-import { useCardSize } from './useCardSize'
+import { isShort, useCardSize } from './useCardSize'
 import { PowerBar } from './PowerBar'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
@@ -28,7 +28,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.62)
+  const small = Math.round(W * (n === 4 && isShort() ? 0.5 : 0.62))
   /** le mie carte: solo 3 in mano, quindi un po' più grandi */
   const HW = Math.round(W * 1.15)
 
@@ -179,7 +179,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           viewer={viewer}
           seat={(p, place) => (
             <>
-              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`}${s.insured?.includes(p) ? ' · assicurata' : ''}${signsOf(p) ? ` · ${signsOf(p)}` : ''}`} offline={offline?.includes(p)} />
+              <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={`${n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : carte(s.hands[p].length)}${s.insured?.includes(p) ? ' · assicurata' : ''}${signsOf(p) ? ` · ${signsOf(p)}` : ''}`} offline={offline?.includes(p)} />
               <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                 {hand(p).map((c, i) => (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -194,7 +194,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
-                  const off = trickOffset(placeOf(player, viewer, n), n)
+                  const off = trickOffset(placeOf(player, viewer, n), n, box)
                   return (
                     <CardView
                       key={card}
@@ -221,7 +221,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
               {deckTop.map((c, i) => (
                 <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
               ))}
-              {s.deck.length > 1 && <span className="absolute bottom-0 left-0 font-tech text-[10px] text-muted">{s.deck.length} carte</span>}
+              {s.deck.length > 1 && <span className="absolute bottom-0 left-0 font-tech text-[10px] text-text/75">{carte(s.deck.length)}</span>}
             </div>
           }
           tr={pile(1 - myTeam)}

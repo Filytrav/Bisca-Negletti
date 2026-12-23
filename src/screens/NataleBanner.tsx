@@ -22,7 +22,7 @@ export function NataleBanner() {
         <img src={XMAS_ART.banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-r from-night-950/80 via-night-950/20 to-transparent" />
         <span className="absolute inset-y-0 left-3 flex w-[42%] flex-col justify-center">
-          <span className="font-tech text-[9px] uppercase tracking-widest text-neon-gold">Fino al 6 gennaio</span>
+          <span className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Fino al 6 gennaio</span>
           <span className="font-display text-lg leading-tight sm:text-2xl lg:text-lg">Natale dei Negletti</span>
         </span>
       </button>

@@ -25,7 +25,7 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
             <motion.span key={i} className={clsx('h-3 w-5 rounded-sm border', i < energy ? 'border-neon-gold bg-neon-gold shadow-[0_0_8px_#ffd166]' : 'border-white/20 bg-white/5')} animate={i === energy - 1 ? { scale: [1.4, 1] } : {}} />
           ))}
         </div>
-        {enemyEnergy !== undefined && <span className="ml-auto font-tech text-[10px] text-muted">avversario ⚡{enemyEnergy}</span>}
+        {enemyEnergy !== undefined && <span className="ml-auto font-tech text-[11px] text-muted">avversario ⚡{enemyEnergy}</span>}
       </div>
       <div className="grid gap-1.5" style={{ gridTemplateColumns: `repeat(${powers.length}, minmax(0, 1fr))` }}>
         {powers.map((p) => {
@@ -36,12 +36,13 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
               disabled={!ok && active !== p.id}
               onClick={() => onPick(p.id)}
               whileTap={{ scale: 0.92 }}
-              className={clsx('flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:opacity-35', active === p.id ? 'border-neon-gold bg-neon-gold/20 text-neon-gold shadow-[0_0_14px_#ffd16688]' : 'border-neon-blue/40 bg-night-900/70 text-neon-cyan')}
+              className={clsx('relative flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:border-white/10', active === p.id ? 'border-neon-gold bg-neon-gold/20 text-neon-gold shadow-[0_0_14px_#ffd16688]' : 'border-neon-blue/40 bg-night-900/70 text-neon-cyan')}
             >
-              {p.icon}
-              <span className="text-[11px] font-semibold leading-tight">{p.name}</span>
-              <span className="text-[9px] leading-tight text-muted">{p.left === 0 ? 'finito' : p.text}</span>
-              <span className="font-tech text-[10px] text-neon-gold">⚡{p.cost}{p.left ? ` · ne hai ${p.left}` : ''}</span>
+              <span className={clsx(!ok && active !== p.id && 'opacity-45')}>{p.icon}</span>
+              <span className={clsx('text-xs font-semibold leading-tight', !ok && active !== p.id && 'text-muted')}>{p.name}</span>
+              <span className="text-[11px] leading-tight text-muted">{p.left === 0 ? 'finito' : p.text}</span>
+              <span className={clsx('font-tech text-[11px]', !ok && active !== p.id ? 'text-neon-gold/60' : 'text-neon-gold')}>⚡{p.cost}</span>
+              {!!p.left && <span title={`Te ne restano ${p.left} in questa partita`} className="absolute right-1 top-1 rounded-full bg-neon-gold/20 px-1.5 text-[10px] font-semibold text-neon-gold">×{p.left}</span>}
             </motion.button>
           )
         })}

@@ -109,9 +109,9 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
           </motion.span>
         )}
       </motion.div>
-      <div className="leading-tight">
+      <div className="rounded-lg bg-night-950/75 px-1.5 py-0.5 leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
-        {info && <p className="text-[11px] text-muted">{info}</p>}
+        {info && <p className="text-[11px] text-text/75">{info}</p>}
       </div>
     </div>
   )
@@ -159,10 +159,25 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
   )
 }
 
+/** "1 carta", "3 carte" */
+export const carte = (n: number) => (n === 1 ? '1 carta' : `${n} carte`)
+
+/** Riepilogo di fine smazzata: copre lo schermo sotto la barra in alto (il tavolo sui portatili è basso e lo tagliava). */
+export function RoundOverlay({ children }: { children: React.ReactNode }) {
+  return createPortal(
+    <motion.div className="fixed inset-x-0 bottom-0 top-14 z-30 flex overflow-y-auto bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <motion.div className="neon-panel m-auto w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
+        {children}
+      </motion.div>
+    </motion.div>,
+    document.body,
+  )
+}
+
 export function ScoreChip({ label, value, color = 'blue' }: { label: string; value: React.ReactNode; color?: 'blue' | 'pink' }) {
   return (
-    <div className={clsx('flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
-      <span className="text-muted">{label}</span>
+    <div className={clsx('flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-[11px] sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+      <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
       <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{value}</span>
     </div>
   )
@@ -187,7 +202,7 @@ export function TurnBanner({ show, text = 'Tocca a te', low }: { show: boolean; 
           animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1.1] }}
           transition={{ duration: 1.3, times: [0, 0.2, 0.75, 1] }}
         >
-          <p className="whitespace-nowrap font-display text-3xl text-neon-cyan glow-blue">{text}</p>
+          <p className="whitespace-nowrap rounded-full border border-neon-cyan/60 bg-night-950/85 px-6 py-2 font-display text-3xl text-neon-cyan max-[374px]:px-4 max-[374px]:text-2xl">{text}</p>
         </motion.div>
       )}
     </AnimatePresence>
@@ -436,7 +451,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20', outcome === 'lose' && 'end-glitch')}
               >
                 {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
                 {outcome === 'win' && (
@@ -489,7 +504,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                         <Crown size={18} fill="currentColor" />
                       </motion.span>
                     )}
-                    <p className="truncate text-xs text-muted">{n}</p>
+                    <p className="line-clamp-2 text-xs text-balance text-muted">{n}</p>
                     <CountUp to={info.result.teamScores[i]} delay={0.8} ticks={i === info.viewerTeam} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-neon-cyan' : 'text-neon-pink')} />
                   </motion.div>
                 )
@@ -573,7 +588,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 )}
               </div>
             )}
-            <div className="mt-6 flex justify-center gap-3">
+            {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
+            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 bg-night-900 px-6 py-4">
               <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
               {tour.active ? (
                 onRematch ? (

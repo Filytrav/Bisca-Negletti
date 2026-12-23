@@ -38,9 +38,21 @@ export const TRICK_OFFSET: Record<Place | 'bottom', [number, number]> = {
   topRight: [0.56, -0.5],
 }
 
+/** Tavolo largo e basso (PC): la croce diventa quasi una fila, così le carte non rimpiccioliscono per l'altezza. */
+const FLAT_OFFSET: Record<Place | 'bottom', [number, number]> = {
+  left: [-1.7, 0],
+  topLeft: [-1.15, -0.12],
+  top: [-0.56, -0.1],
+  bottom: [0.56, 0.1],
+  topRight: [1.15, -0.12],
+  right: [1.7, 0],
+}
+const isFlat = (box: Box, n: number) => n === 4 && box.w > box.h * 2.2
+
 /** In due le carte giocate stanno affiancate (un po' sfalsate), non una sopra l'altra: in larghezza c'è
  * più spazio che in altezza, quindi possono essere grandi. */
-export function trickOffset(place: Place | 'bottom', n: number): [number, number] {
+export function trickOffset(place: Place | 'bottom', n: number, box?: Box): [number, number] {
+  if (box && isFlat(box, n)) return FLAT_OFFSET[place]
   if (n === 2) return place === 'bottom' ? [0.56, 0.12] : [-0.56, -0.12]
   return TRICK_OFFSET[place]
 }
@@ -48,6 +60,7 @@ export function trickOffset(place: Place | 'bottom', n: number): [number, number
 /** larghezza delle carte della presa perché la croce stia nella cella del centro */
 export function trickWidth(box: Box, maxW: number, n: number) {
   if (box.w < 60 || box.h < 60) return maxW
+  if (isFlat(box, n)) return Math.round(Math.max(36, Math.min(maxW, box.w / 4.6, box.h / (1.3 * 1.6))))
   const spanX = n === 2 ? 2.2 : n === 3 ? 2.3 : 3.15 // da sinistra a destra, in carte
   const spanY = n === 2 ? 1.3 : 2.05 // altezze di carta dall'alto al basso
   return Math.round(Math.max(36, Math.min(maxW, box.w / spanX, box.h / (spanY * 1.6))))
@@ -118,7 +131,9 @@ export function SeatGrid({
   const [centerRef, box] = useBox<HTMLDivElement>()
   const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const at = (pl: Place[]) => others.filter((p) => pl.includes(placeOf(p, viewer, n) as Place)).sort((a, b) => ORDER[placeOf(a, viewer, n) as Place] - ORDER[placeOf(b, viewer, n) as Place])
-  const side = (pl: Place) => at([pl]).map((p) => <div key={p} className="flex min-w-0 flex-col items-center gap-1">{seat(p, pl)}</div>)
+  const side = (pl: Place) => at([pl]).map((p) => <div key={p} className={clsx('flex min-w-0 flex-col items-center gap-1 [@media(min-aspect-ratio:1/1)]:gap-2', pl === 'right' ? '[@media(min-aspect-ratio:1/1)]:flex-row-reverse' : '[@media(min-aspect-ratio:1/1)]:flex-row')}>{seat(p, pl)}</div>)
+  // senza niente negli angoli in alto i giocatori ai lati usano anche la prima riga: sui telefoni bassi finivano tagliati
+  const sideRow = tl || tr ? undefined : '1 / 3'
   return (
     // il tavolo ha la sua misura dal layout a colonna; la griglia lo riempie in posizione assoluta, così
     // la riga centrale ha sempre un'altezza vera (Safari su iPad la calcolava a zero e le carte giocate
@@ -136,11 +151,11 @@ export function SeatGrid({
         ))}
       </div>
       <div className="relative z-[2] flex items-start justify-end" style={{ gridArea: 'tr' }}>{tr}</div>
-      <div className="relative z-[2] flex flex-col items-center justify-center gap-3" style={{ gridArea: 'left' }}>{side('left')}</div>
+      <div className="relative z-[2] flex flex-col items-center justify-center gap-3" style={{ gridArea: 'left', ...(sideRow && { gridRow: sideRow }) }}>{side('left')}</div>
       <div ref={centerRef} className="relative min-h-0 min-w-0" style={{ gridArea: 'center' }}>
         {center(box)}
       </div>
-      <div className="relative z-[2] flex flex-col items-center justify-center gap-3" style={{ gridArea: 'right' }}>{side('right')}</div>
+      <div className="relative z-[2] flex flex-col items-center justify-center gap-3" style={{ gridArea: 'right', ...(sideRow && { gridRow: sideRow }) }}>{side('right')}</div>
       <div className="relative z-[2] flex items-end justify-start" style={{ gridArea: 'bl' }}>{bl}</div>
       <div className="relative z-[2] flex min-w-0 items-end justify-center" style={{ gridArea: 'me' }}>{me}</div>
       <div className="relative z-[2] flex items-end justify-end" style={{ gridArea: 'br' }}>{br}</div>
@@ -180,7 +195,8 @@ export function PileSlot({ w, count, tone, children, badge, label }: { w: number
         {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px] text-white', tone === 'blue' ? 'bg-neon-blue' : 'bg-neon-pink')}>{count}</span>}
         {badge}
       </div>
-      {label && <span className="mt-0.5 max-w-[5rem] truncate font-tech text-[9px] uppercase tracking-wider text-muted">{label}</span>}
+      {/* sui tavoli bassi la scritta sta di fianco: sotto finirebbe dietro ai giocatori */}
+      {label && <span className="mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75">{label}</span>}
     </div>
   )
 }

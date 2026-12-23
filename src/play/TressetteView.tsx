@@ -7,8 +7,8 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
-import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
-import { useCardSize } from './useCardSize'
+import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
+import { isShort, useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate, type Gate } from './roundGate'
@@ -31,7 +31,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.62)
+  const small = Math.round(W * (n === 4 && isShort() ? 0.5 : 0.62))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -142,8 +142,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="tressette">
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : 'Noi'} value={s.totals[myTeam]} />
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={s.totals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
       </TopBar>
 
@@ -155,7 +155,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             const shown = new Set(s.shown[p])
             return (
               <>
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : `${s.hands[p].length} carte`} offline={offline?.includes(p)} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : carte(s.hands[p].length)} offline={offline?.includes(p)} />
                 <MiniFan cardW={small} maxW={place === 'top' ? small * (n === 2 ? 5 : 3.2) : small * 2}>
                   {hand(p).map((c, i) => (
                     <DealIn key={c} dealing={deal.dealing} i={i} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -171,7 +171,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
             return (
               <div className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
-                  const off = trickOffset(placeOf(player, viewer, n), n)
+                  const off = trickOffset(placeOf(player, viewer, n), n, box)
                   return (
                     <CardView
                       key={card}
@@ -198,7 +198,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                   {s.drawn.map((d) => (
                     <div key={d.card} className="flex flex-col items-center">
                       <CardView card={d.card} width={Math.round(small * 0.75)} />
-                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[9px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
+                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[10px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
                     </div>
                   ))}
                 </motion.div>
@@ -212,7 +212,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                 {s.deck.slice(0, 3).map((c, i) => (
                   <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
                 ))}
-                <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] text-muted">{s.deck.length} carte</span>
+                <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] text-text/75">{carte(s.deck.length)}</span>
               </div>
             ) : null
           }
@@ -274,7 +274,7 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
         <tr className="text-muted">
           <th className="py-1 text-left font-normal">Ultima smazzata</th>
           {rows.map((t) => (
-            <th key={t} className={clsx('py-1 font-normal', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{t === myTeam ? (names[t] === 'Tu' ? 'Tu' : 'Noi') : 'Loro'}</th>
+            <th key={t} className={clsx('py-1 font-normal', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{t === myTeam ? (names[t] === 'Tu' ? 'Tu' : 'Noi') : names[myTeam] === 'Tu' ? names[t] : 'Loro'}</th>
           ))}
         </tr>
       </thead>
@@ -298,8 +298,7 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
 
 function RoundSummary({ r, myTeam, names, totals, target, gate }: { r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number; gate: Gate }) {
   return (
-    <motion.div className="absolute inset-0 z-30 flex items-center justify-center bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="neon-panel w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
+    <RoundOverlay>
         <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
         <RoundTable r={r} myTeam={myTeam} names={names} />
         <p className="mt-3 text-center text-xs text-muted">I terzi avanzati non contano.</p>
@@ -307,7 +306,6 @@ function RoundSummary({ r, myTeam, names, totals, target, gate }: { r: Tressette
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>
         <GateButton gate={gate} />
-      </motion.div>
-    </motion.div>
+      </RoundOverlay>
   )
 }

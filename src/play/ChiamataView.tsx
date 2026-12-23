@@ -9,7 +9,7 @@ import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
+import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { MiniFan, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
@@ -118,7 +118,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             return (
               <>
                 <div className="relative max-w-[6rem] [&_p]:max-w-[5.6rem] [&_p]:truncate">
-                  <PlayerTag narrow seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? `${s.hands[p].length} carte`} />
+                  <PlayerTag narrow seat={cfg.seats[p]} active={m.current === p && !m.over} offline={offline?.includes(p)} info={role(p) ?? carte(s.hands[p].length)} />
                   {p === s.caller && <Crown size={16} className="absolute -top-2 left-1/2 -translate-x-1/2 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />}
                   <AnimatePresence>
                     {bid && (

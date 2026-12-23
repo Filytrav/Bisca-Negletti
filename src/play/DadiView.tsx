@@ -198,7 +198,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             return (
               <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 flex min-w-[4.5rem] flex-col items-center', others.length > 1 ? '[&_p]:max-w-[5.4rem]' : 'whitespace-nowrap', out && 'opacity-35 grayscale')}>
                 {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} dadi${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
+                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} ${s.count[p] === 1 && !s.extra?.[p] ? 'dado' : 'dadi'}${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
                 <div className="relative mt-1 flex h-14 items-start justify-center">
                   {!out && <Cup color={color} n={s.dice[p].length || s.count[p]} lifted={!!shown} shaking={(rolling || reroller === p) && !shown} size={(n > 4 ? 46 : 54) * big} />}
                   {!shown && s.chute?.[p] && (
@@ -235,7 +235,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         <div className="absolute inset-x-0 top-[50%] flex -translate-y-1/2 flex-col items-center gap-2 px-4">
           {bid ? (
             <>
-              <p className="font-tech text-[10px] uppercase tracking-[0.3em] text-muted">{shown ? `${names[shown.caller]} non ci crede` : `Puntata di ${names[bid.by]}`}</p>
+              <p className="rounded-full bg-night-950/80 px-3 py-0.5 text-center text-xs font-semibold text-text">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : `Puntata di ${names[bid.by]}`}</p>
               <motion.div
                 key={`${bid.q}-${bid.v}-${bid.by}`}
                 className="flex items-center gap-3 rounded-3xl border-2 bg-night-950/80 px-5 py-2"
@@ -249,12 +249,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
                 <Die v={bid.v} size={52 * big} />
               </motion.div>
               {shown && (
-                <motion.p className="rounded-full bg-neon-gold px-4 py-1 text-center font-display text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
-                  Ce ne sono {shown.count} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
+                <motion.p className="rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+                  {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
                 </motion.p>
               )}
               {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
-              {!shown && (s.noJoker ? <p className="rounded-full border border-neon-gold bg-night-950/90 px-3 py-0.5 text-xs text-neon-gold">In questo giro gli 1 non sono jolly</p> : <p className="text-xs text-muted">Gli 1 valgono come jolly</p>)}
+              {!shown && (s.noJoker ? <p className="rounded-full border border-neon-gold bg-night-950/90 px-3 py-0.5 text-xs text-neon-gold">In questo giro gli 1 non sono jolly</p> : <p className="rounded-full bg-night-950/75 px-3 py-0.5 text-xs text-text/75">Gli 1 valgono come jolly</p>)}
             </>
           ) : (
             !busy && (
@@ -288,7 +288,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               </AnimatePresence>
             </div>
           )}
-          {!meOut && !hideMine && !cfg.spectator && <p className="text-[11px] text-muted">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
+          {!meOut && !hideMine && !cfg.spectator && <p className="rounded-lg bg-night-950/75 px-2 py-0.5 text-[11px] text-text/75">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
         </div>
         <TurnBanner show={myTurn} low />
       </div>

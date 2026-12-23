@@ -6,7 +6,7 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { optionsFor, type RubaMove, type RubaState, type Take } from '../games/rubamazzo/engine'
 import { CardView } from '../ui/CardView'
-import { cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
+import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
 import { fitWidth, MiniFan, SeatGrid } from './Seats'
@@ -95,7 +95,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="rubamazzo">
         <ScoreChip label="Mazzo" value={s.deck.length} />
-        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Tuo mazzetto'} value={s.piles[viewer].length} color="pink" />
+        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Mazzetto'} value={s.piles[viewer].length} color="pink" />
       </TopBar>
       <LayoutGroup>
         <SeatGrid
@@ -131,13 +131,13 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
           bl={
             <div className="flex flex-col items-center">
               <Pile cards={s.piles[viewer]} width={small} glow={glowOf(viewer)} />
-              <span className="mt-0.5 font-tech text-[9px] uppercase tracking-wider text-muted">{cfg.spectator ? '' : 'tuo'}</span>
+              <span className="mt-0.5 rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75">{cfg.spectator ? '' : 'tuo'}</span>
             </div>
           }
           br={
             <div className="flex flex-col items-center">
               <CardView faceUp={false} width={Math.round(small * 0.85)} />
-              <span className="mt-0.5 font-tech text-[9px] text-muted">{s.deck.length} carte</span>
+              <span className="mt-0.5 rounded bg-night-950/75 px-1 font-tech text-[10px] text-text/75">{carte(s.deck.length)}</span>
             </div>
           }
           me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}

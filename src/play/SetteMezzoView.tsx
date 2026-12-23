@@ -9,7 +9,7 @@ import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
-import { useCardSize } from './useCardSize'
+import { isShort, useCardSize } from './useCardSize'
 import { MiniFan, SeatGrid } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
@@ -22,7 +22,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const s = m.state
   const n = s.n
   const W = useCardSize()
-  const small = Math.round(W * 0.8)
+  const small = Math.round(W * (isShort() ? 0.58 : 0.8))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -140,9 +140,12 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
             const visible = shown ? cards : cards.slice(1)
             const visibleScore = visible.reduce((t, c) => t + (shown ? 0 : cardValue(c)), 0)
             return (
-              <div data-seat={p} className="flex flex-col items-center gap-1.5">
+              <div data-seat={p} className={clsx('flex flex-col items-center gap-1.5 [@media(min-aspect-ratio:1/1)]:gap-3', place === 'right' || place === 'topRight' ? '[@media(min-aspect-ratio:1/1)]:flex-row-reverse' : '[@media(min-aspect-ratio:1/1)]:flex-row')}>
+                <div className="flex flex-col items-center gap-1.5">
                 <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
                 <SeatBadges banco={banco === p} bet={shown ? 0 : s.bets[p]} status={statusOf(p)} />
+                </div>
+                <div className="flex flex-col items-center gap-1.5">
                 <MiniFan cardW={small} maxW={place === 'top' ? small * 3 : small * 1.9}>
                   {cards.map((c, i) => (
                     <DealIn key={c} dealing={deal.dealing} i={p} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
@@ -151,6 +154,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
                   ))}
                 </MiniFan>
                 {cards.length > 0 && <ScorePill value={shown ? shown.totals[p] : visibleScore} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} />}
+                </div>
               </div>
             )
           }}
@@ -164,9 +168,9 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
                   ))}
                 </div>
               )}
-              <p className="pointer-events-none absolute inset-x-0 bottom-1 whitespace-nowrap text-center font-tech text-[8px] tracking-wider text-muted/60">IL PARI VA AL BANCO · REALE PAGA DOPPIO</p>
             </>
           )}
+          me={!shown && <p className="pointer-events-none rounded-lg bg-night-950/75 px-2 py-0.5 text-center text-[11px] text-muted">Il pari va al banco · il reale paga doppio</p>}
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={myTurn && betting} text="Punta!" />
@@ -185,7 +189,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
               <DealIn key={c} dealing={deal.dealing} i={viewer} from="bottom" className="relative" style={{ marginLeft: i ? (myCards.length > 4 ? -W * 0.45 : -W * 0.15) : 0 }}>
                 <CardView layoutId={c} card={c} faceUp={!cfg.spectator || !!shown || i > 0} flipIn width={W} transition={spring} style={{ rotate: (i - (myCards.length - 1) / 2) * 5 }} />
                 {i === 0 && !shown && (
-                  <span className="absolute -top-2 left-1 z-10 flex items-center gap-1 rounded-full bg-night-950/90 px-1.5 py-0.5 text-[9px] text-muted">
+                  <span className="absolute -top-2 left-1 z-10 flex items-center gap-1 rounded-full bg-night-950/90 px-1.5 py-0.5 text-[10px] text-muted">
                     <EyeOff size={10} /> coperta
                   </span>
                 )}
@@ -271,13 +275,13 @@ function Chips({ v }: { v: number }) {
 function SeatBadges({ banco, bet, status }: { banco: boolean; bet: number; status: string }) {
   return (
     <div className="flex min-h-5 items-center gap-1">
-      {banco && <span className="rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[9px] text-night-950">BANCO</span>}
+      {banco && <span className="rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[10px] text-night-950">BANCO</span>}
       {bet > 0 && (
         <span className="flex items-center gap-1 rounded-full border border-neon-gold/70 bg-night-950/70 px-2 py-0.5 font-tech text-[10px] text-neon-gold">
           <Coins size={10} /> {bet}
         </span>
       )}
-      {status === 'stood' && <span className="rounded-full border border-neon-cyan/60 px-2 py-0.5 font-tech text-[9px] text-neon-cyan">STA</span>}
+      {status === 'stood' && <span className="rounded-full border border-neon-cyan/60 px-2 py-0.5 font-tech text-[10px] text-neon-cyan">STA</span>}
     </div>
   )
 }
@@ -302,9 +306,9 @@ function HandResult({ r, viewer, names, watching }: { r: SHandResult; viewer: nu
   const d = watching ? 0 : r.delta[viewer]
   const text = watching ? 'Fine mano' : r.reale[viewer] && d > 0 ? 'Sette e mezzo reale!' : d > 0 ? 'Mano vinta' : d < 0 ? (r.bust[viewer] ? 'Sballato' : 'Mano persa') : viewer === r.banco ? 'Pari e patta' : 'Nessuna puntata'
   return (
-    <motion.div className="pointer-events-none absolute inset-x-0 top-1/2 z-30 flex -translate-y-1/2 justify-center" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-      <div className="rounded-2xl border border-neon-gold/60 bg-night-950/85 px-5 py-3 text-center backdrop-blur">
-        <p className={clsx('font-display text-2xl', d > 0 ? 'text-neon-gold' : d < 0 ? 'text-neon-pink' : 'text-text')}>{text}</p>
+    <motion.div className="pointer-events-none absolute inset-x-0 bottom-3 z-30 flex justify-center" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
+      <div className="rounded-2xl border border-neon-gold/60 max-w-[11.5rem] bg-night-950/90 px-3 py-2 text-center sm:max-w-none sm:px-5">
+        <p className={clsx('font-display text-xl leading-tight sm:text-2xl', d > 0 ? 'text-neon-gold' : d < 0 ? 'text-neon-pink' : 'text-text')}>{text}</p>
         <p className="mt-1 text-xs text-muted">
           Banco: {names[r.banco]} con {r.bust[r.banco] ? 'sballato' : fmt(r.totals[r.banco])}
         </p>
