@@ -14,6 +14,7 @@ import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tourname
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { CardView } from '../ui/CardView'
+import { Roll } from '../ui/Roll'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
@@ -175,10 +176,20 @@ export function RoundOverlay({ children }: { children: React.ReactNode }) {
 }
 
 export function ScoreChip({ label, value, color = 'blue' }: { label: string; value: React.ReactNode; color?: 'blue' | 'pink' }) {
+  // il punteggio cambia: le cifre girano e, se sale, il riquadro si accende
+  const num = typeof value === 'number' ? value : null
+  const prev = useRef(num)
+  const [up, setUp] = useState(0)
+  useEffect(() => {
+    if (num !== null && prev.current !== null && num > prev.current) setUp((x) => x + 1)
+    prev.current = num
+  }, [num])
+  const glow = color === 'blue' ? '#3ff0ff' : '#ff2bd6'
   return (
-    <div className={clsx('flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-[11px] sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+    <div className={clsx('relative flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-[11px] sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
       <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
-      <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{value}</span>
+      <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{num === null ? value : <Roll value={num} />}</span>
+      {up > 0 && <motion.span key={up} aria-hidden className="pointer-events-none absolute -inset-px rounded-full" style={{ boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${glow}` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.1 }} />}
     </div>
   )
 }
@@ -350,7 +361,7 @@ export interface SeriesInfo {
   game: number
 }
 
-export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0 }: { open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
+export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, delay = 0, tally }: { /** conta dei punti prima del riepilogo; chiama done quando ha finito */ tally?: (done: () => void) => React.ReactNode;  open: boolean; info: EndInfo | null; onRematch?: () => void; rematchLabel?: string; series?: SeriesInfo | null; /** ms di attesa prima di comparire (per lasciar finire l'ultima animazione) */ delay?: number }) {
   const end = useEndSeats()
   const lite = useSettings((x) => x.lite)
   const tour = useTourCtx()
@@ -369,6 +380,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     return () => clearTimeout(t)
   }, [wanted, delay])
   const open = wanted && ready && !replaying
+  // prima la conta dei punti (se il gioco ce l'ha), poi il riepilogo. La partita si registra subito, così chi esce non la perde
+  const [counted, setCounted] = useState(false)
+  useEffect(() => {
+    if (!wanted) setCounted(false)
+  }, [wanted])
+  const counting = open && !!tally && !counted && !lite
+  const shown = open && !counting
   useEffect(() => {
     if (!open) return
     useEndOpen.setState({ open: true })
@@ -383,6 +401,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const [newCos, setNewCos] = useState<string[]>([])
   // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
   const recorded = useRef(false)
+  /** novità di questa partita, per i suoni quando il riepilogo si vede */
+  const news = useRef<{ got: Achievement[]; cos: number }>({ got: [], cos: 0 })
 
   // nella serata chi guarda non vince né perde
   const outcome: MatchSummary['outcome'] | null = info ? (tour.spectator || info.result.winners.length === 0 ? 'draw' : info.result.winners.includes(info.viewerTeam) ? 'win' : 'lose') : null
@@ -399,19 +419,30 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const before = unlockedIds(totalsOf(useStats.getState()))
     const got = record({ ...info.summary, ...info.live?.(), seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
     // retri e tavoli appena sbloccati
-    setNewCos(unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id)))
+    const cos = unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id))
+    setNewCos(cos)
     setEarned(got)
+    news.current = { got, cos: cos.length }
+  }, [open, info, outcome, record])
+  // festa e suoni delle novità: quando il riepilogo si vede
+  const cheered = useRef(false)
+  useEffect(() => {
+    if (!wanted) cheered.current = false
+    if (!shown || !recorded.current || cheered.current) return
+    cheered.current = true
+    if (tour.spectator) return
+    const { got, cos } = news.current
     const plat = got.find((a) => a.tier === 'platino')
-    // suoni delle novità, quando compaiono nel riepilogo
     if (got.length && !plat) setTimeout(() => sfx('medal'), 1100)
-    if (unlockedIds(totalsOf(useStats.getState())).length > before.length) setTimeout(() => sfx('unlock'), 1250)
+    if (cos) setTimeout(() => sfx('unlock'), 1250)
     if (plat) setTimeout(() => setParty(plat), 1300)
     if (outcome === 'win') {
       sfx('win')
       victoryConfetti()
       vibrate([60, 40, 120])
     } else if (outcome === 'lose') sfx('lose')
-  }, [open, info, outcome, record])
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, shown, info])
 
   if (!info) return null
   const lines = outcome === 'win' ? WIN_LINES : LOSE_LINES
@@ -424,8 +455,17 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     <>
     <PlatinumParty a={party} onClose={() => setParty(null)} />
     <AnimatePresence>
-      {open && (
-        <motion.div className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      {counting && (
+        <motion.div key="conta" className="fixed inset-0 z-50 flex overflow-y-auto bg-night-950/80 p-4 backdrop-blur-sm" onClick={() => setCounted(true)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="neon-panel m-auto w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
+            <h2 className="mb-3 text-center font-display text-2xl neon-text">Contiamo i punti</h2>
+            {tally!(() => setCounted(true))}
+            <button className="mx-auto mt-3 block px-4 py-1 text-sm text-neon-cyan">Salta</button>
+          </motion.div>
+        </motion.div>
+      )}
+      {shown && (
+        <motion.div key="fine" className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div
             className={clsx('absolute inset-0 backdrop-blur-sm', outcome === 'lose' ? 'bg-black/80 grayscale' : 'bg-black/65')}
             initial={{ opacity: 0 }}

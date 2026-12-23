@@ -19,6 +19,8 @@ export interface TressetteRound {
   ultima: number
   /** punti della smazzata per squadra */
   points: number[]
+  /** carte prese per squadra (per la conta a fine smazzata) */
+  taken: CardId[][]
 }
 
 export interface TressetteState {
@@ -63,7 +65,7 @@ export const thirdsOf = (cards: CardId[]) => cards.reduce((t, c) => t + T_THIRDS
 export function roundPoints(taken: CardId[][], ultimaTeam: number): TressetteRound {
   const thirds = taken.map(thirdsOf)
   const points = thirds.map((t, i) => Math.floor((t + (i === ultimaTeam ? 3 : 0)) / 3))
-  return { thirds, ultima: ultimaTeam, points }
+  return { thirds, ultima: ultimaTeam, points, taken }
 }
 
 function deal(base: Omit<TressetteState, 'deck' | 'hands' | 'table' | 'taken' | 'turn' | 'lastTrick' | 'drawn' | 'shown' | 'voids' | 'tricksPlayed'>): TressetteState {

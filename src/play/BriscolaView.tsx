@@ -2,13 +2,14 @@ import clsx from 'clsx'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { Eye, Flame, Repeat, Shield, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { SUIT_NAMES, sortHand } from '../core/cards'
+import { SUIT_NAMES, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
+import { PointTally, type TallySide } from './Tally'
 import { carte, DealIn, EndModal, HandoffCover, ShuffleIntro, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, TurnBanner, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { clutch } from './Clutch'
 import { briscolaTip, GuideTip } from './guide'
@@ -313,10 +314,19 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
 
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} tally={(done) => <PointTally sides={tallySides(s.taken, m.result!.teamScores, names, myTeam)} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
       <span className="sr-only" aria-live="polite">
         {s.lastTrick ? `Presa di ${cfg.seats[s.lastTrick.winner].name}, ${cardPoints(s.lastTrick.cards.map((c) => c.card))} punti` : ''}
       </span>
     </div>
   )
+}
+
+/** le due squadre per la conta finale; "Poteri" pareggia i punti dati o tolti dai poteri */
+function tallySides(taken: CardId[][], scores: number[], names: string[], myTeam: number): TallySide[] {
+  return [myTeam, 1 - myTeam].map((t) => {
+    const cards = taken[t].map((card) => ({ card, v: cardPoints([card]) })).filter((x) => x.v > 0)
+    const rest = scores[t] - cardPoints(taken[t])
+    return { name: names[t], tone: t === myTeam ? 'blue' : 'pink', cards, extra: rest ? [{ label: 'Poteri', v: rest }] : [] }
+  })
 }

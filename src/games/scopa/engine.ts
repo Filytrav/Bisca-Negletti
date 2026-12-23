@@ -52,7 +52,7 @@ export interface ScopaState {
   totals: number[]
   lastMove: { player: number; card: CardId; take: CardId[]; scopa: boolean; /** contava doppio (Scopa d'oro) */ gold?: boolean } | null
   /** riepilogo dell'ultima smazzata conclusa (per la UI) */
-  lastRound: { breakdown: TeamBreakdown[]; leftoverTo: number | null; leftover: CardId[] } | null
+  lastRound: { breakdown: TeamBreakdown[]; leftoverTo: number | null; leftover: CardId[]; /** carte prese per squadra (per la conta) */ taken: CardId[][] } | null
   over: boolean
   /** Sala dei poteri */
   powers?: boolean
@@ -317,7 +317,7 @@ export const scopa: Engine<ScopaState, ScopaMove> = {
     if (lastCapturer !== null) taken = taken.map((t, i) => (i === lastCapturer ? [...t, ...leftover] : t))
     const bd = breakdown(taken, scope, next.goldScope)
     const totals = next.totals.map((t, i) => t + bd[i].points.total)
-    const lastRound = { breakdown: bd, leftoverTo: lastCapturer, leftover }
+    const lastRound = { breakdown: bd, leftoverTo: lastCapturer, leftover, taken }
     const [a, b] = totals
     const over = Math.max(a, b) >= s.target && a !== b
     if (over) return { ...next, taken, table: [], totals, lastRound, over: true }

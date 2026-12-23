@@ -17,7 +17,7 @@ export default function Challenges() {
   return (
     <Screen title="Sfide" back="/">
       <div className="mx-auto grid w-full max-w-xl gap-3">
-        <DailyBanner />
+        <DailyBanner intro={!toEvent} />
         <WeeklyCard />
         <div ref={themed} className="scroll-mt-4 empty:hidden">
           <ThemedCard />

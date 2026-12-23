@@ -7,6 +7,7 @@ import { teamOf } from '../core/engine'
 import { burst, sfx } from '../core/fx'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
+import { PointTally } from './Tally'
 import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
 import { isShort, useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
@@ -65,6 +66,10 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate.done, summary])
 
+  // il punteggio in alto sale quando la conta è finita
+  const [counted, setCounted] = useState(false)
+  useEffect(() => setCounted(false), [summary])
+  const shownTotals = summary && !counted ? s.totals.map((t, i) => t - summary.points[i]) : s.totals
   const pendingCard = m.pending?.move
   const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
   const hiding = deal.intro || !!summary
@@ -142,8 +147,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   return (
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="tressette">
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={s.totals[myTeam]} />
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
       </TopBar>
 
@@ -223,7 +228,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
           <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
-          <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} />}</AnimatePresence>
+          <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} counted={counted} onCounted={() => setCounted(true)} />}</AnimatePresence>
         </SeatGrid>
 
         {/* la mia mano */}
@@ -261,7 +266,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} tally={(done) => s.lastRound && <RoundTally r={s.lastRound} myTeam={myTeam} names={names} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }
@@ -296,15 +301,34 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
   )
 }
 
-function RoundSummary({ r, myTeam, names, totals, target, gate }: { r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number; gate: Gate }) {
+/** conta della smazzata: asso 1 punto, due, tre e figure un terzo, più l'ultima presa */
+function RoundTally({ r, myTeam, names, onDone }: { r: TressetteRound; myTeam: number; names: string[]; onDone: () => void }) {
+  return (
+    <PointTally
+      fmt={fmtThirds}
+      onDone={onDone}
+      sides={[myTeam, 1 - myTeam].map((t) => ({
+        name: names[t],
+        tone: t === myTeam ? 'blue' : 'pink',
+        cards: r.taken[t].map((card) => ({ card, v: thirdsOf([card]) })).filter((x) => x.v > 0),
+        extra: r.ultima === t ? [{ label: 'Ultima', v: 3 }] : [],
+      }))}
+    />
+  )
+}
+
+function RoundSummary({ r, myTeam, names, totals, target, gate, counted, onCounted }: { counted: boolean; onCounted: () => void; r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number; gate: Gate }) {
   return (
     <RoundOverlay>
         <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
+        <RoundTally r={r} myTeam={myTeam} names={names} onDone={onCounted} />
+        <motion.div className="mt-3" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
         <RoundTable r={r} myTeam={myTeam} names={names} />
-        <p className="mt-3 text-center text-xs text-muted">I terzi avanzati non contano.</p>
+        <p className="mt-2 text-center text-xs text-muted">I terzi avanzati non contano.</p>
         <p className="mt-2 text-center text-sm text-muted">
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>
+        </motion.div>
         <GateButton gate={gate} />
       </RoundOverlay>
   )

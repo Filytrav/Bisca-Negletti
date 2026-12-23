@@ -9,6 +9,7 @@ import { cardPoints } from '../games/briscola/engine'
 import { chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from '../games/chiamata/engine'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { PointTally, type TallySide } from './Tally'
 import { carte, cheer, DealIn, EndModal, HandoffCover, PlayerTag, ShuffleIntro, Stamp, TopBar, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { useCardSize } from './useCardSize'
@@ -87,6 +88,17 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (m.result) onOver?.(m.result, viewer)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
+
+  /** conta finale: chi ha chiamato (col compagno) contro gli altri */
+  const sides = (): TallySide[] => {
+    const callers = [...new Set([s.caller!, s.partner ?? s.caller!])]
+    const worth = (ok: (p: number) => boolean) => s.taken.flatMap((t, p) => (ok(p) ? t : [])).map((card) => ({ card, v: cardPoints([card]) })).filter((x) => x.v > 0)
+    const mine = callers.includes(viewer)
+    return [
+      { name: callers.map((p) => names[p]).join(' e '), tone: mine ? 'blue' : 'pink', cards: worth((p) => callers.includes(p)) },
+      { name: 'Gli altri', tone: mine ? 'pink' : 'blue', cards: worth((p) => !callers.includes(p)) },
+    ]
+  }
 
   // asta: un suono a ogni offerta
   useEffect(() => {
@@ -250,7 +262,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         </div>
       </LayoutGroup>
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} delay={1200} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} delay={1200} tally={s.caller === null ? undefined : (done) => <PointTally sides={sides()} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
       <span className="sr-only" aria-live="polite">{s.lastTrick ? `Presa di ${cfg.seats[s.lastTrick.winner].name}, ${cardPoints(s.lastTrick.cards.map((c) => c.card))} punti` : ''}</span>
     </div>
   )

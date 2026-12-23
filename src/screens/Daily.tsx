@@ -1,5 +1,5 @@
 import clsx from 'clsx'
-import { CalendarDays, Play } from 'lucide-react'
+import { Play } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
@@ -12,6 +12,7 @@ import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { CalendarPage, CalendarTear } from './CalendarTear'
 
 /** La sfida di oggi e il mio tentativo (anche se fatto su un altro dispositivo) */
 export function useDaily() {
@@ -82,18 +83,18 @@ export function useDaily() {
 }
 
 /** Sfida del giorno: stessa partita per tutti contro il Professore, un tentativo valido, classifica del giorno */
-export function DailyBanner() {
+export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del giorno si strappa il foglio */ intro?: boolean }) {
   const { ch, attempt, inProgress, elsewhere, start, resume } = useDaily()
   const [board, setBoard] = useState(false)
   return (
     <>
+      {intro && <CalendarTear date={ch.date} game={GAME_NAMES[ch.game].classic} skip={!!attempt} />}
       <motion.div className="neon-panel neon-panel-pink relative overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
         <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/40" />
         <div className="relative flex items-center gap-3">
-          <motion.div className="flex h-14 w-14 shrink-0 flex-col items-center justify-center rounded-2xl border-2 border-neon-gold bg-night-950/80 text-neon-gold shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
-            <CalendarDays size={18} />
-            <span className="font-display text-sm leading-none">{Number(ch.date.slice(8))}</span>
+          <motion.div className="shrink-0 rounded-xl shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
+            <CalendarPage date={ch.date} small />
           </motion.div>
           <div className="min-w-0 flex-1">
             <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>

@@ -6,6 +6,7 @@ import { cardName, rankOf, suitOf, type CardId, type Rank, type Suit } from '../
 import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
 import { NegFace } from './NegFace'
+import { useTilt } from './useTilt'
 
 export const SUIT_COLOR: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#9b30ff' }
 const RANK_LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10' }
@@ -21,13 +22,15 @@ interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
   flipIn?: boolean
   /** carta appena calata sul tavolo: un'onda di luce quando tocca il panno */
   slam?: boolean
+  /** si inclina sotto il dito anche se il tocco lo gestisce chi la contiene */
+  alive?: boolean
 }
 
 /** carte speciali (assi, settebello, re): riflesso olografico */
 export const isSpecialCard = (c: CardId) => rankOf(c) === 1 || rankOf(c) === 10 || c === 'D7'
 
 /** Carta da gioco: fronte dal deck pack attivo (o neon disegnato), retro dalle impostazioni. */
-export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, slam, className, style, ...rest }: CardViewProps) {
+export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, slam, alive, className, style, ...rest }: CardViewProps) {
   const lite = useSettings((st) => st.lite)
   const height = Math.round(width * 1.6)
   const showFace = !!(faceUp && card)
@@ -35,6 +38,9 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
   const sides = useRef({ face: showFace, back: !showFace || !!flipIn })
   if (showFace) sides.current.face = true
   else sides.current.back = true
+  // carta viva: solo quelle che si possono toccare
+  const touchable = !lite && showFace && (alive || !!rest.whileHover)
+  const tilt = useTilt(touchable)
   const both = sides.current.face && sides.current.back && !!card
   return (
     <motion.div
@@ -42,10 +48,12 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
       style={{ width, height, ...style }}
       role="img"
       aria-label={showFace ? cardName(card) : 'Carta coperta'}
+      {...(touchable ? tilt.on : null)}
       {...rest}
     >
       <div
-        className={clsx('absolute inset-0 rounded-[inherit] shadow-[var(--shadow-card)] transition-[filter,box-shadow] duration-200', dim && 'brightness-50 saturate-50')}
+        ref={tilt.body}
+        className={clsx('card-tilt absolute inset-0 rounded-[inherit] shadow-[var(--shadow-card)]', dim && 'brightness-50 saturate-50')}
         style={
           highlight
             ? { boxShadow: `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` }
@@ -73,6 +81,7 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
           <Back kind={back} />
         )}
         {showFace && !lite && isSpecialCard(card!) && <span aria-hidden className="card-holo pointer-events-none absolute inset-0 overflow-hidden rounded-[inherit]" />}
+        {touchable && <span ref={tilt.glare} aria-hidden className="pointer-events-none absolute inset-0 rounded-[inherit] opacity-0 mix-blend-screen transition-opacity duration-200" />}
       </div>
       {slam && !lite && (
         <motion.span

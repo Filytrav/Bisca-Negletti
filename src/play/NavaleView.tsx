@@ -32,12 +32,11 @@ function useShipImage(size: number) {
 }
 
 /** una nave sopra le caselle che occupa */
-/** la nave a fondo: relitto scuro sott'acqua, un po' storto */
-const WRECK_H = { scale: 0.9, opacity: 0.6, rotate: 4, y: 3 }
-const WRECK_V = { scale: 0.9, opacity: 0.6, rotate: -3, y: 3 }
+/** la nave a fondo non si vede più: restano le croci */
+const WRECK = { scale: 0.8, opacity: 0, rotate: 0, y: 3 }
 /** l'affondamento: sussulto del colpo, si inclina da una parte, dall'altra, e va giù */
-const SINK_H = { scale: [1, 1.05, 1, 0.94, 0.9], opacity: [1, 1, 1, 0.9, 0.6], rotate: [0, 3, -13, 11, 4], y: [0, -3, 0, 2, 3] }
-const SINK_V = { scale: [1, 1.05, 1, 0.94, 0.9], opacity: [1, 1, 1, 0.9, 0.6], rotate: [0, -3, 11, -8, -3], y: [0, -3, 0, 2, 3] }
+const SINK_H = { scale: [1, 1.05, 1, 0.92, 0.8], opacity: [1, 1, 1, 0.9, 0], rotate: [0, 3, -13, 11, 4], y: [0, -3, 0, 2, 3] }
+const SINK_V = { scale: [1, 1.05, 1, 0.92, 0.8], opacity: [1, 1, 1, 0.9, 0], rotate: [0, -3, 11, -8, -3], y: [0, -3, 0, 2, 3] }
 /** secondi (a velocità normale) che dura l'affondamento, dopo il colpo */
 const SINK = 2.3
 /** bolle: posizione lungo la nave, misura, ritardo (fisse, niente casualità a ogni disegno) */
@@ -97,7 +96,7 @@ function Ship({ cells, sunk, sinkDelay, color, ghost, selected }: { cells: numbe
           className="relative h-full w-full"
           // con initial={false} una sequenza salta subito alla fine: per l'affondamento serve la partenza
           initial={going ? { scale: 1, opacity: 1, rotate: 0, y: 0 } : false}
-          animate={sunk ? (going ? (horiz ? SINK_H : SINK_V) : horiz ? WRECK_H : WRECK_V) : { scale: 1, opacity: 1, rotate: 0, y: 0 }}
+          animate={sunk ? (going ? (horiz ? SINK_H : SINK_V) : WRECK) : { scale: 1, opacity: 1, rotate: 0, y: 0 }}
           transition={going ? { duration: SINK * f, delay: wait * f, ease: 'easeInOut', times: [0, 0.06, 0.32, 0.68, 1] } : { duration: 0 }}
         >
           <div className="absolute inset-[4%] rounded-full" style={{ background: sunk ? 'rgb(24 14 16 / 0.7)' : 'rgb(10 30 60 / 0.55)', boxShadow: sunk ? '0 0 0 1.5px rgb(255 93 59 / 0.55)' : `0 0 0 1.5px ${color}, 0 0 14px ${color}88` }} />

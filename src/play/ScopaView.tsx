@@ -3,13 +3,15 @@ import clsx from 'clsx'
 import { Eye, Lock, Magnet, Star, Undo2 } from 'lucide-react'
 import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardId } from '../core/cards'
+import { rankOf, suitOf, SUITS, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
-import { burst, sfx, vibrate } from '../core/fx'
+import { burst, countNote, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
-import { isPlay, lockedFor, playMoves, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
+import { isPlay, lockedFor, playMoves, PRIMIERA, SCOPA_COST, SCOPA_MAX_ENERGY, type ScopaMove, type ScopaState, type TeamBreakdown } from '../games/scopa/engine'
 import { CardView } from '../ui/CardView'
-import { RoundOverlay, carte, CountUp, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
+import { Roll } from '../ui/Roll'
+import { fanLeft, useSteps } from './Tally'
+import { RoundOverlay, carte, DealIn, EndModal, ShuffleIntro, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff , cheer, isMe, useFlash } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { isShort, useCardSize } from './useCardSize'
@@ -128,6 +130,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate.done, summary])
 
+  // il punteggio in alto sale quando la conta è finita
+  const [counted, setCounted] = useState(false)
+  useEffect(() => setCounted(false), [summary])
+  const shownTotals = summary && !counted ? s.totals.map((t, i) => t - summary.breakdown[i].points.total) : s.totals
+
   const names = teamNames(cfg.seats, viewer)
   const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
@@ -187,8 +194,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     <div className="relative z-10 flex h-dvh flex-col">
       <TopBar game="scopa">
         {s.variant !== 'classica' && <span className="hidden rounded-full border border-neon-gold/60 px-2.5 py-1 font-tech text-[10px] text-neon-gold sm:inline">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={s.totals[myTeam]} />
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={s.totals[1 - myTeam]} color="pink" />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
+        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
         <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
       </TopBar>
 
@@ -246,7 +253,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
-          <AnimatePresence>{summary && <RoundSummary bd={summary.breakdown} myTeam={myTeam} names={names} totals={s.totals} gate={gate} />}</AnimatePresence>
+          <AnimatePresence>{summary && <RoundSummary r={summary} counted={counted} onCounted={() => setCounted(true)} myTeam={myTeam} names={names} totals={s.totals} gate={gate} />}</AnimatePresence>
         </SeatGrid>
 
         {s.powers && (
@@ -330,12 +337,21 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       </LayoutGroup>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
-      <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} tally={(done) => s.lastRound && <Breakdown bd={s.lastRound.breakdown} taken={s.lastRound.taken} myTeam={myTeam} names={names} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </div>
   )
 }
 
-function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; compact?: boolean }) {
+/** carte che contano per una voce della conta (per le scope non ci sono carte: si vede il numero) */
+const forVoice = (key: string, cards: CardId[]) => {
+  if (key === 'denari') return cards.filter((c) => suitOf(c) === 'D')
+  if (key === 'settebello') return cards.filter((c) => c === 'D7')
+  if (key === 'primiera') return SUITS.flatMap((x) => cards.filter((c) => suitOf(c) === x).sort((a, b) => PRIMIERA[rankOf(b)] - PRIMIERA[rankOf(a)]).slice(0, 1))
+  return key === 'carte' ? cards : []
+}
+
+/** Conta della smazzata, una voce alla volta: con taken si vedono anche le carte che la decidono. */
+function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBreakdown[]; taken?: CardId[][]; myTeam: number; names: string[]; compact?: boolean; onDone?: () => void }) {
   const rows: [string, (b: TeamBreakdown) => React.ReactNode, keyof TeamBreakdown['points']][] = [
     ['Carte', (b) => b.cards, 'carte'],
     ['Denari', (b) => b.denari, 'denari'],
@@ -344,49 +360,82 @@ function Breakdown({ bd, myTeam, names, compact }: { bd: TeamBreakdown[]; myTeam
     ['Scope', (b) => b.scope, 'scope'],
   ]
   const order = [myTeam, 1 - myTeam]
+  const step = useSteps(rows.length, 900, onDone)
+  const k = compact ? rows.length : step
+  useEffect(() => {
+    if (!k || compact) return
+    countNote(k / rows.length)
+    if (order.some((t) => bd[t].points[rows[k - 1][2]] > 0)) sfx('chips')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [k])
+  const voice = rows[Math.max(0, k - 1)][2]
+  const W = 34
   return (
-    <table className={clsx('w-full table-fixed', compact ? 'text-xs' : 'text-sm')}>
-      <thead>
-        <tr className="text-muted">
-          <th className="text-left font-normal" />
-          {order.map((t) => (
-            <th key={t} className={clsx('w-[36%] px-2 pb-1 text-right align-bottom font-semibold leading-tight break-words', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
-          ))}
-        </tr>
-      </thead>
-      <tbody>
-        {rows.map(([label, val, key], i) => (
-          <motion.tr key={label} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.2 + i * 0.25 }} className="border-t border-white/10">
-            <td className="py-1 text-muted">{label}</td>
+    <>
+      {taken && (
+        <div className="mb-3 grid grid-cols-2 gap-4" aria-hidden>
+          {order.map((t) => {
+            const cards = k ? forVoice(voice, taken[t]) : []
+            return (
+              <div key={t} className="relative" style={{ height: W * 1.6 + 6 }}>
+                {cards.map((c, i) => (
+                  <motion.div key={`${voice}${c}`} className="absolute top-1" style={{ left: fanLeft(i, cards.length, W), zIndex: i }} initial={{ y: -18, scale: 1.25, opacity: 0 }} animate={{ y: 0, scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 420, damping: 24, delay: i * 0.02 }}>
+                    <CardView card={c} width={W} highlight={bd[t].points[voice] > 0 ? 'gold' : null} />
+                  </motion.div>
+                ))}
+                {k > 0 && !cards.length && (
+                  <motion.p key={voice} className={clsx('flex h-full items-center justify-center font-display text-2xl', bd[t].points[voice] > 0 ? 'text-neon-gold' : 'text-muted')} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
+                    {voice === 'scope' ? (bd[t].scope === 1 ? '1 scopa' : `${bd[t].scope} scope`) : '–'}
+                  </motion.p>
+                )}
+              </div>
+            )
+          })}
+        </div>
+      )}
+      <table className={clsx('w-full table-fixed', compact ? 'text-xs' : 'text-sm')}>
+        <thead>
+          <tr className="text-muted">
+            <th className="text-left font-normal" />
             {order.map((t) => (
-              <td key={t} className="px-2 py-1 text-right tabular">
-                {val(bd[t])}
-                {bd[t].points[key] > 0 && <span className="ml-1.5 text-neon-gold">+{bd[t].points[key]}</span>}
+              <th key={t} className={clsx('w-[36%] px-2 pb-1 text-right align-bottom font-semibold leading-tight break-words', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map(([label, val, key], i) => (
+            <motion.tr key={label} initial={false} animate={{ opacity: i < k ? 1 : 0, x: i < k ? 0 : -10 }} className={clsx('border-t border-white/10', !compact && k < rows.length && i === k - 1 && 'bg-neon-gold/10')}>
+              <td className="py-1 text-muted">{label}</td>
+              {order.map((t) => (
+                <td key={t} className="px-2 py-1 text-right tabular">
+                  {val(bd[t])}
+                  {bd[t].points[key] > 0 && <span className="ml-1.5 text-neon-gold">+{bd[t].points[key]}</span>}
+                </td>
+              ))}
+            </motion.tr>
+          ))}
+          <tr className="border-t border-white/20 font-display">
+            <td className="py-1.5">Punti</td>
+            {order.map((t) => (
+              <td key={t} className={clsx('px-2 text-right', compact ? 'text-sm' : 'text-lg', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>
+                <Roll value={rows.slice(0, k).reduce((sum, [, , key]) => sum + bd[t].points[key], 0)} />
               </td>
             ))}
-          </motion.tr>
-        ))}
-        <tr className="border-t border-white/20 font-display">
-          <td className="py-1.5">Punti</td>
-          {order.map((t) => (
-            <td key={t} className={clsx('px-2 text-right', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>
-              <CountUp to={bd[t].points.total} duration={1.6} />
-            </td>
-          ))}
-        </tr>
-      </tbody>
-    </table>
+          </tr>
+        </tbody>
+      </table>
+    </>
   )
 }
 
-function RoundSummary({ bd, myTeam, names, totals, gate }: { bd: TeamBreakdown[]; myTeam: number; names: string[]; totals: number[]; gate: Gate }) {
+function RoundSummary({ r, myTeam, names, totals, gate, counted, onCounted }: { r: NonNullable<ScopaState['lastRound']>; myTeam: number; names: string[]; totals: number[]; gate: Gate; counted: boolean; onCounted: () => void }) {
   return (
     <RoundOverlay>
         <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
-        <Breakdown bd={bd} myTeam={myTeam} names={names} />
-        <p className="mt-3 text-center text-sm text-muted">
+        <Breakdown bd={r.breakdown} taken={r.taken} myTeam={myTeam} names={names} onDone={onCounted} />
+        <motion.p className="mt-3 text-center text-sm text-muted" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
-        </p>
+        </motion.p>
         <GateButton gate={gate} />
       </RoundOverlay>
   )

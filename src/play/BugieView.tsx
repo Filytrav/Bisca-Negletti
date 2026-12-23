@@ -11,6 +11,7 @@ import { carte, cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, Scor
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { TiltBox } from '../ui/TiltBox'
 import { GateButton, useRoundGate } from './roundGate'
 import { useCardSize } from './useCardSize'
 
@@ -305,7 +306,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
                     exit={{ opacity: 0, transition: { duration: 0.2 } }}
                     transition={{ type: 'spring', stiffness: 300, damping: 22, delay: dealing ? i * 0.06 : 0 }}
                   >
-                    <BCard id={c} kind={s.kinds[c]} width={W} highlight={on ? 'pink' : s.kinds[c] === s.table || s.kinds[c] === 'J' ? 'gold' : null} />
+                    <TiltBox on={canPlay}><BCard id={c} kind={s.kinds[c]} width={W} highlight={on ? 'pink' : s.kinds[c] === s.table || s.kinds[c] === 'J' ? 'gold' : null} /></TiltBox>
                   </motion.button>
                 )
               })}
