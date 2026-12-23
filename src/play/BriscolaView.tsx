@@ -5,14 +5,14 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { speedFactor, useSettings } from '../core/settings'
 import { SUIT_NAMES, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
-import { burst, sfx } from '../core/fx'
+import { sfx } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
 import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, decisiveTrick, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { CardView, SuitIcon } from '../ui/CardView'
 import { HOT, useHotStreak } from './hot'
 import { FlyPoints } from './FlyPoints'
-import { useLiveHand } from './LiveHand'
+import { LiveCard, useLiveHand } from './LiveHand'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
 import { TrumpReveal } from './TrumpReveal'
@@ -136,7 +136,6 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (s.lastTrick.points >= 21) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
     if (s.lastTrick.points >= 20 && s.lastTrick.points < 21) {
       setStamp(`+${s.lastTrick.points}`)
-      burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 40)
       const t = setTimeout(() => setStamp(null), 1100)
       return () => clearTimeout(t)
     }
@@ -328,7 +327,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                 const mid = (arr.length - 1) / 2
                 return (
                   <DealIn key={c} dealing={deal.dealing} i={i * n + viewer} from="bottom" className="mx-[-4px]">
-                  <div {...live.slot(i, HW)}><div {...live.sway(i)}>
+                  <LiveCard live={live} i={i} w={HW}>
                   <CardView
                     layoutId={c}
                     card={c}
@@ -349,7 +348,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
                       } else m.submit(c)
                     }}
                   />
-                  </div></div>
+                  </LiveCard>
                   </DealIn>
                 )
               })}

@@ -4,12 +4,16 @@ import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
-import { burst, sfx } from '../core/fx'
+import { sfx } from '../core/fx'
+import { speedFactor } from '../core/settings'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { CardView } from '../ui/CardView'
+import { FlyPoints } from './FlyPoints'
+import { LiveCard, useLiveHand } from './LiveHand'
+import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
-import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash, TrickGain } from './common'
+import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
 import { isShort, useCardSize } from './useCardSize'
 import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
@@ -76,6 +80,10 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const hiding = deal.intro || !!summary
   const hand = (p: number) => (hiding ? [] : s.hands[p].filter((c) => c !== pendingCard))
 
+  // la carta che chiude la presa cade col peso dei punti in tavola (un punto di Tressette ne vale 6 di Briscola)
+  const heavy = m.pending && table.length === n && spring !== SLOW ? thirdsOf(table.map((x) => x.card)) * 2 : 0
+  useHeavyLanding(heavy ? pendingCard : null, heavy)
+  const live = useLiveHand(s.hands[viewer].length)
   useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.tressette(cfg.seats.length), m.over)
 
   // suoni e timbri
@@ -85,6 +93,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   }, [histLen])
   const [stamp, setStamp] = useState<string | null>(null)
   const freshTrick = useFlash(s.tricksPlayed)
+  const flying = useFlash(s.tricksPlayed, 2100)
+  const wonPoints = Math.floor(thirdsOf(s.lastTrick?.cards.map((c) => c.card) ?? []) / 3)
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
     sfx('take')
@@ -92,7 +102,6 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (t3 >= 3) cheer(cfg.seats[s.lastTrick.winner])
     if (t3 >= 4) {
       setStamp(`+${fmtThirds(t3)}`)
-      burst(0.5, teamOf(s.lastTrick.winner, n) === myTeam ? 0.7 : 0.3, 30)
       const t = setTimeout(() => setStamp(null), 1100)
       return () => clearTimeout(t)
     }
@@ -142,7 +151,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         {cards.map((c, i) => (
           <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
         ))}
-        <TrickGain k={s.tricksPlayed} points={freshTrick && cards.length ? Math.floor(thirdsOf(s.lastTrick?.cards.map((c) => c.card) ?? []) / 3) : 0} tone={mine ? 'blue' : 'pink'} />
+        {flying && cards.length > 0 && wonPoints > 0 && <FlyPoints key={`${s.round}-${s.tricksPlayed}`} points={wonPoints} sparks={wonPoints * 3} tone={mine ? 'blue' : 'pink'} />}
       </PileSlot>
     )
   }
@@ -177,17 +186,18 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
           center={(box) => {
             const cw = trickWidth(box, W * 1.25, n)
             return (
-              <div className="absolute left-1/2 top-1/2">
+              <div data-trick-center className="absolute left-1/2 top-1/2">
                 {table.map(({ player, card }, i) => {
                   const off = trickOffset(placeOf(player, viewer, n), n, box)
                   return (
                     <CardView
                       key={card}
+                      data-trick={card}
                       layoutId={card}
                       card={card}
                       width={cw}
                       transition={spring}
-                      slam
+                      slam={card === pendingCard && weightOf(heavy) > 0 ? (LAND_MS / 1000) * speedFactor() : true}
                       className="absolute"
                       style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
                       highlight={m.pending && i === table.length - 1 ? 'pink' : null}
@@ -236,7 +246,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
 
         {/* la mia mano */}
         <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }}>
+          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }} {...live.hand}>
             {sortHand(hand(viewer)).map((c, i, arr) => {
               const mid = (arr.length - 1) / 2
               const ok = legal.has(c)
@@ -247,6 +257,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
               const overlap = -Math.max(4, arr.length > 1 ? (arr.length * W - avail) / (arr.length - 1) : 0)
               return (
                 <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? overlap : 0 }}>
+                  <LiveCard live={live} i={i} w={W}>
                   <CardView
                     layoutId={c}
                     card={c}
@@ -261,6 +272,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
                     flipIn
                     onClick={() => ok && m.submit(c)}
                   />
+                  </LiveCard>
                 </DealIn>
               )
             })}

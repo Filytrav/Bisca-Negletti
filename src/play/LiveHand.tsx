@@ -27,3 +27,12 @@ export function useLiveHand(count: number) {
     sway: (i: number) => ({ className: clsx(!lite && 'live-sway'), style: { animationDelay: `${-i * 0.83}s`, animationDuration: `${3.4 + (i % 3) * 0.5}s` } }),
   }
 }
+
+/** avvolge una carta della mano (dentro DealIn): si scosta e ondeggia */
+export function LiveCard({ live, i, w, children }: { live: ReturnType<typeof useLiveHand>; i: number; w: number; children: React.ReactNode }) {
+  return (
+    <div {...live.slot(i, w)}>
+      <div {...live.sway(i)}>{children}</div>
+    </div>
+  )
+}
