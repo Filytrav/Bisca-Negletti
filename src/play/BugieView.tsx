@@ -131,7 +131,12 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [dealing])
+  // solo quando si ricomincia: alla prima apertura (partita ripresa, pagina ricaricata) i giri già visti
+  // restano visti, se no l'ultima sfida copriva il tavolo e non si poteva più giocare
+  const seedNow = useRef(cfg.seed)
   useEffect(() => {
+    if (seedNow.current === cfg.seed) return
+    seedNow.current = cfg.seed
     seen.current = 0
     setReveal(null)
     setDealing(true)

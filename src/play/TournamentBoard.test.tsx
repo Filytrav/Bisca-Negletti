@@ -14,7 +14,7 @@ describe('tabellone del torneo in più giocatori', () => {
     const r = { winners: [0, 2], scores: [80, 40, 80, 40], bonus: false }
     render(<MemoryRouter><TournamentBoard seq={seq} results={[r, r]} players={players} viewer={0} /></MemoryRouter>)
     expect(screen.getByText('Re della Bisca, in coppia!')).toBeTruthy()
-    expect(screen.getByText('Vincono tu e Luca')).toBeTruthy()
+    expect(screen.getByText('Vincete tu e Luca')).toBeTruthy()
   })
 
   it('in tre a metà torneo mostra la classifica', () => {

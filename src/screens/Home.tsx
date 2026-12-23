@@ -346,7 +346,7 @@ function PowerGrid() {
                 {ready && <span className="absolute right-1.5 top-1.5 rounded-full bg-neon-gold px-2 py-0.5 font-tech text-[10px] font-bold text-night-950 shadow-[0_0_10px_#ffd166]">⚡ POTERI</span>}
                 <div className="absolute inset-x-2 bottom-1.5">
                   <p className="font-display text-sm leading-tight">{GAME_NAMES[id].classic}</p>
-                  <p className="truncate text-[10px] text-muted">{text}</p>
+                  <p className="text-balance text-[10px] leading-tight text-muted">{text}</p>
                 </div>
               </div>
             </motion.button>
@@ -443,7 +443,7 @@ function Cabinet({ id, players, index, compact }: { id: GameId; players: string;
           <span className="absolute right-2 top-2 whitespace-nowrap rounded-full border border-neon-pink/70 bg-night-950/80 px-2 py-0.5 font-tech text-[10px] text-neon-pink">{players} GIOC.</span>
         </div>
         <div className={clsx('px-1', compact ? 'mt-1' : 'mt-2')}>
-          <h2 className={clsx('truncate font-display text-base text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]', !compact && 'sm:text-lg')}>{g.classic}</h2>
+          <h2 className={clsx('truncate font-display text-base max-[359px]:text-[13px] text-text transition group-hover:text-neon-cyan group-hover:[text-shadow:0_0_12px_#3ff0ff]', !compact && 'sm:text-lg')}>{g.classic}</h2>
           {!compact && <p className="line-clamp-1 text-xs text-muted">{g.tagline}</p>}
         </div>
       </motion.button>

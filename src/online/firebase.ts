@@ -158,7 +158,7 @@ export async function registerAccount(nick: string, password: string, stay: bool
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {
-    if ((e as { code?: string }).code === 'auth/already-logged') throw new Error('Esci prima dall\'account in uso')
+    if ((e as { code?: string }).code === 'auth/already-logged') throw new Error('Esci prima dall’account in uso')
     throw authError(e)
   }
 }

@@ -728,7 +728,7 @@ function BugieRules() {
         />
       </Section>
       <Section title="Casi particolari">
-        <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi tocca deve per forza andare a vedere.']} />
+        <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi è di turno deve per forza andare a vedere.']} />
       </Section>
     </>
   )
@@ -1018,11 +1018,11 @@ function IntesaRules() {
           'Da 2 a 6 giocatori. In 2 o 3 giocate insieme; da 4 in su due squadre (posti pari contro posti dispari).',
           'Sul tavolo: un telefono solo, lo tengono i suggeritori. In voce: ognuno col suo telefono, vicini o in chiamata.',
           'A ogni manche uno della squadra indovina e gli altri suggeriscono: una parola a testa, a turno, per arrivare alla parola segreta.',
-          'Una manche dura 60 secondi. L’indovino preme Prenoto per rispondere: il tempo si ferma e i suggeritori dicono se è giusta (dopo 5 secondi vale giusta).',
+          'Una manche dura 60 secondi. L’indovino preme Prenoto per rispondere: il tempo si ferma e i suggeritori dicono se è giusta (dopo 5 secondi vale come giusta).',
           'Giusta +1, sbagliata −1. Hai 3 Passo a manche (0 punti, 2 secondi di pausa).',
           'Raddoppio: 2 a partita per squadra, la parola dopo vale doppio (anche in negativo).',
           'Indizio irregolare (la parola stessa, un pezzo di lei, gesti): gli avversari premono Irregolare e la squadra perde 1 punto.',
-          'Tre manche per squadra, a turno indovinano tutti. In parità c’è lo spareggio: una parola, 15 secondi, vince chi la prende prima.',
+          'Tre manche per squadra, a turno indovinano tutti. In caso di parità c’è lo spareggio: una parola, 15 secondi, vince chi la prende prima.',
           'Scritta (online, senza chiamata): i suggeritori scrivono un indizio a testa, a turno, entro 10 secondi; il gioco blocca la parola segreta e i suoi pezzi. L’indovino scrive la risposta: quando inizia a scrivere il tempo si ferma e ha 10 secondi. Manche da 90 secondi, spareggio da 20.',
           'Allenamento: da solo, 60 secondi. Due bot ti danno gli indizi una parola alla volta e tu scrivi la risposta. Ogni tanto è la Sfida del giorno, con le stesse parole per tutti.',
         ]}

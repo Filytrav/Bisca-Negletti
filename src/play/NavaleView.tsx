@@ -471,7 +471,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           void quake.start({ x: [0, -10, 9, -7, 5, -2, 0], y: [0, 4, -4, 3, -1, 0] }, { duration: 0.5 })
           if (s.winner !== null) clutch('FLOTTA AFFONDATA!', by === viewer ? 'gold' : 'pink')
           const size = s.ships[1 - by]![shot.sunk].length
-          setStamp({ text: `${SHIP_NAMES[size].toUpperCase()} AFFONDATA!`, color: 'pink' })
+          setStamp({ text: `${SHIP_NAMES[size].toUpperCase()} AFFONDAT${size > 3 ? 'A' : 'O'}!`, color: 'pink' })
           cheer(cfg.seats[by])
           cheer(cfg.seats[1 - by], 'bad')
           if (by === viewer) burst(0.5, 0.45, 50)

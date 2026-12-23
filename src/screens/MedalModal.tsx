@@ -17,11 +17,13 @@ const day = (t: number) => (t > 1 ? new Date(t).toLocaleDateString('it-IT', { da
  * e (se è di un gioco) le altre medaglie dello stesso gioco, toccabili.
  * Si apre sopra a tutto (anche sopra il riepilogo di fine partita).
  */
+const ONE: Record<string, string> = { settimane: 'settimana', sfide: 'sfida', poteri: 'potere', pezzi: 'pezzo', vittorie: 'vittoria', medaglie: 'medaglia', scope: 'scopa', punti: 'punto', 'punti concessi': 'punto concesso', dame: 'dama', carte: 'carta', gettoni: 'gettone', bugiardi: 'bugiardo' }
 /** Testo dell'avanzamento: "9 su 15 vittorie", "tuo record: 2 scope". */
 export function progressText(id: string, t: StatsSnapshot, got: boolean) {
   const p = progressOf(id, t)
   if (!p) return null
-  const u = p.unit ? ` ${p.unit}` : ''
+  // con 1 il nome va al singolare: "0 su 1 settimana", "Tuo record: 1 scopa"
+  const u = p.unit ? ` ${(p.record ? p.cur : p.goal) === 1 ? (ONE[p.unit] ?? p.unit) : p.unit}` : ''
   if (p.record) return p.cur === 0 && !p.lower ? (got ? null : 'Non ci sei ancora andato vicino') : `Tuo record: ${p.cur}${u}${got ? '' : p.lower ? ` (serve ${p.goal} o meno)` : ` su ${p.goal}`}`
   return got ? null : `${Math.min(p.cur, p.goal)} su ${p.goal}${u}`
 }

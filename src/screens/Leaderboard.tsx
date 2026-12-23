@@ -72,7 +72,7 @@ export default function Leaderboard() {
             .sort((a, b) => b.o.won - a.o.won || b.o.elo - a.o.elo)
             .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, sub: `${o.won}/${o.played} vinte · ELO medio ${o.elo}` }))
         const cg = crewGame
-        return list.sort((a, b) => b.elo[cg] - a.elo[cg]).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[cg], sub: `${p.played[cg]} partite` }))
+        return list.sort((a, b) => b.elo[cg] - a.elo[cg]).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: p.elo[cg], sub: p.played[cg] === 1 ? '1 partita' : `${p.played[cg]} partite` }))
       }
       return Object.entries(mine?.h2h ?? {})
         .map(([uid, h]) => ({ uid, name: h.name, value: h.w - h.l, sub: `${h.w} – ${h.l}` }))

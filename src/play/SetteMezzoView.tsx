@@ -142,7 +142,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
             return (
               <div data-seat={p} className={clsx('flex flex-col items-center gap-1.5 [@media(min-aspect-ratio:1/1)]:gap-3', place === 'right' || place === 'topRight' ? '[@media(min-aspect-ratio:1/1)]:flex-row-reverse' : '[@media(min-aspect-ratio:1/1)]:flex-row')}>
                 <div className="flex flex-col items-center gap-1.5">
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
+                <PlayerTag narrow={n > 3} seat={cfg.seats[p]} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<Chips v={s.chips[p]} />} />
                 <SeatBadges banco={banco === p} bet={shown ? 0 : s.bets[p]} status={statusOf(p)} />
                 </div>
                 <div className="flex flex-col items-center gap-1.5">
@@ -170,7 +170,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
               )}
             </>
           )}
-          me={!shown && <p className="pointer-events-none rounded-lg bg-night-950/75 px-2 py-0.5 text-center text-[11px] text-muted">Il pari va al banco · il reale paga doppio</p>}
+          me={!shown && <p className="pointer-events-none shrink-0 whitespace-nowrap rounded-lg bg-night-950/75 px-2 py-0.5 text-center text-[11px] text-muted">Il pari va al banco · il reale paga doppio</p>}
         >
           <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
           <TurnBanner show={myTurn && betting} text="Punta!" />

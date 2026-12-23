@@ -156,14 +156,14 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
         </p>
 
         {/* giocatori e ruoli */}
-        <div className="flex flex-wrap justify-center gap-3">
+        <div className="flex flex-wrap justify-center gap-x-2 gap-y-3">
           {cfg.seats.map((seat, i) => {
             const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
             return (
-              <div key={i} className="flex w-16 flex-col items-center text-center">
+              <div key={i} className="flex w-[5.25rem] flex-col items-center text-center">
                 <Avatar name={seat.name} avatar={seat.avatar} size={38} active={r === 'indovino'} />
                 <span className="mt-0.5 w-full truncate text-[11px]">{names[i]}</span>
-                <span className={clsx('font-tech text-[10px] uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
+                <span className={clsx('font-tech text-[10px] uppercase tracking-tight', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
               </div>
             )
           })}
@@ -296,7 +296,7 @@ function Judge({ role, guesser, left, onJudge }: { role: string; guesser: string
           </button>
         </div>
       ) : (
-        <p className="mt-2 text-sm text-muted">Decidono i suggeritori (se nessuno tocca, vale giusta).</p>
+        <p className="mt-2 text-sm text-muted">Decidono i suggeritori (se nessuno tocca, vale come giusta).</p>
       )}
     </div>
   )
@@ -416,7 +416,7 @@ function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: 
 }
 
 const RECORD_KEY = 'bisca-negletti:intesa-record'
-/** Allenamento: il record di parole indovinate su questo telefono */
+/** Allenamento: il record di punti su questo telefono */
 function Record({ score, daily }: { score: number; daily: boolean }) {
   const [prev] = useState(() => Number(localStorage.getItem(RECORD_KEY) ?? 0) || 0)
   useEffect(() => {
@@ -424,7 +424,7 @@ function Record({ score, daily }: { score: number; daily: boolean }) {
   }, [score, prev])
   return (
     <p className="mb-2 text-center font-display text-lg">
-      {score} parole{daily ? ' nella Sfida del giorno' : ''} ·{' '}
+      {score} {Math.abs(score) === 1 ? 'punto' : 'punti'}{daily ? ' nella Sfida del giorno' : ''} ·{' '}
       {score > prev ? <span className="text-neon-gold">nuovo record!</span> : <span className="text-muted">record {prev}</span>}
     </p>
   )

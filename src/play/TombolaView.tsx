@@ -214,7 +214,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
             </span>
           ))}
         </div>
-        <p className="mt-3 text-xs text-muted">Usciti {s.drawn.length} numeri su 90. Tieni premuto un numero per la sua smorfia.</p>
+        <p className="mt-3 text-xs text-muted">{s.drawn.length === 1 ? 'Uscito 1 numero' : `Usciti ${s.drawn.length} numeri`} su 90. Tieni premuto un numero per la sua smorfia.</p>
       </Modal>
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>

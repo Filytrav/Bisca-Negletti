@@ -307,7 +307,7 @@ function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['
     <div className="flex w-full max-w-[900px] items-center gap-3">
       <PlayerTag seat={seat} active={active} align="left" offline={offline} />
       <img src={IMG[color]} alt="" className="h-6 w-6 object-contain" style={{ filter: `drop-shadow(0 0 6px ${COLOR[color]})` }} />
-      {hint && <span className="ml-auto font-display text-sm text-neon-cyan glow-blue">{hint}</span>}
+      {hint && <span className="ml-auto min-w-0 text-balance text-right font-display text-sm leading-tight max-[359px]:text-xs text-neon-cyan glow-blue">{hint}</span>}
     </div>
   )
 }

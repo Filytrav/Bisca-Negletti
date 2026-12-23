@@ -1,6 +1,18 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 123,
+    date: '23/12/2026',
+    items: [
+      'Dadi bugiardi e Carte bugiarde: riprendendo una partita (o ricaricando la pagina) il tavolo non resta più bloccato sull’ultima sfida',
+      'Tressette: dalla seconda smazzata una carta giocata poteva non vedersi sul tavolo. Ora si vede sempre',
+      'Uscendo da una partita il messaggio dice cosa succede davvero: da soli resta salvata, online un bot gioca al posto tuo e puoi rientrare',
+      'Giro su tutte le scritte: singolari e plurali, “Vinci tu” al posto di “Vince Tu”, “Incrociatore affondato”, nomi dei giochi interi nel Profilo',
+      'Telefoni piccoli: a Blackjack i tasti della puntata stanno nello schermo, a Sette e mezzo i nomi non si accavallano più',
+      'Briscola coi poteri: Sbircia si spegne quando non c’è più niente da sbirciare',
+    ],
+  },
+  {
     v: 122,
     date: '23/12/2026',
     items: [

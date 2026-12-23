@@ -281,7 +281,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           <div className="flex justify-center px-3">
             <PowerBar
               powers={[
-                { id: 'peek' as const, name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: briscolaCost(s).peek },
+                { id: 'peek' as const, name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: briscolaCost(s).peek, off: s.hands[(viewer + 1) % n].every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c)) },
                 { id: 'swap' as const, name: 'Cambio', text: 'prendi la briscola', icon: <Repeat size={18} />, cost: briscolaCost(s).swap, off: !(s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) },
                 { id: 'double' as const, name: 'Raddoppio', text: 'questa presa ×2', icon: <Flame size={18} />, cost: briscolaCost(s).double, off: s.double != null },
                 { id: 'redraw' as const, name: 'Scarto', text: 'cambi una carta', icon: <Undo2 size={18} />, cost: briscolaCost(s).redraw, off: s.deck.length < 2 },
