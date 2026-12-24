@@ -7,30 +7,11 @@ import json
 import os
 import sys
 
+import natale
+import sconfitta
+import vittoria
 from acqua import finita
-from base import *
-
-W, P = 'wyzowl/', 'pokerth/'
-usati = set()
-
-
-def w(nome, *a, **k):
-    usati.add(nome)
-    return rec(W + nome + '.flac', *a, **k)
-
-
-def p(nome, *a, **k):
-    return rec(P + nome + '.wav', *a, **k)
-
-
-def nota(pr, n, d=0.4, f=100, b=0, dur=None):
-    """una nota di uno strumento vero, col picco a 1"""
-    return norm(suona([dict(p=pr, b=b, note=[(0, d, n, f)])], 60, dur or d + 0.6))
-
-
-def frase(parti, bpm, dur, bagnato=0.16, lunga=1.1):
-    return norm(sfuma(stanza(suona(parti, bpm, dur), bagnato, lunga)[:int(dur * SR)], 0.001, 0.25))
-
+from frasi import *
 
 S = {}  # nome -> (gruppo, forza in dB, [varianti])
 FX, FESTA = 'effetti', 'festa'
@@ -41,7 +22,6 @@ def metti(nome, forte, *varianti, g=FX):
 
 
 # ————— carte: registrazioni vere —————
-legno = lambda r=1.0: w('foley-wood-touch', r)
 tonfo = lambda r=1.0: w('impact-light-soft', r)
 schiocco = lambda i, r: [p('call', r), p('dealtwocards', r, da=0.04, a=0.14), p('dealtwocards', r, da=0.28, a=0.38), w('foley-card-touch', r)][i]
 
@@ -234,8 +214,6 @@ metti('handLose', -19, frase([dict(p=59, note=[(0, .4, 70, 86), (.5, .9, 66, 90)
 metti('bust', -17, mix((frase([dict(p=57, note=[(0, 1.6, 58, 104)], pieghe=[(i * .1, -7 * (i / 15) ** 1.4) for i in range(16)])], 130, 0.95, 0.1, .7), 0, -1), (w('impact-heavy-firm', 1), 0.72, -3), (p('bet', 0.9, da=0.33), 0.76, -9)))
 
 # ————— momenti di festa: piccoli brani suonati —————
-rull = lambda b0, b1, n, f0, f1, passo=.125: [(b0 + i * passo, passo, n, f0 + (f1 - f0) * i * passo / max(.01, b1 - b0)) for i in range(int((b1 - b0) / passo))]
-trem = lambda b, d, n, f, passo=.125: [(b + i * passo, passo * .9, n, f - 10 * (i % 2)) for i in range(int(d / passo))]
 
 
 # Scopa: due colpi di saggina e lo strappo di mandolino con la fisarmonica
@@ -257,24 +235,11 @@ metti('clutch', -14, presenza(mix((w('reverse-whoosh-short-strong', 1), 0, -8), 
 metti('medal', -16, mix((frase([dict(p=9, note=[(0, .4, 79, 92), (.25, .4, 83, 92), (.5, .4, 86, 96), (.75, 1.6, 91, 104)]), dict(p=61, v=84, note=[(.75, 1.5, n, 88) for n in (55, 62, 67, 71)]), dict(p=46, note=[(.75 + i * .06, 1.2, n, 86) for i, n in enumerate([67, 71, 74, 79, 83, 86])]),
     dict(p=47, note=[(.75, 1, 43, 88)])], 132, 2.0, .22, 1.4), 0, 0), (w('shimmer-medium-sparkle', 1), 0.36, -13)), g=FESTA)
 
-# Vittoria: tarantella di quattro battute, mandolino e fisarmonica in testa, ottoni in coda
-sol = [(0, 74), (1 / 3, 78), (2 / 3, 81), (1, 86), (4 / 3, 81), (5 / 3, 78), (2, 79), (7 / 3, 83), (8 / 3, 86), (3, 85), (10 / 3, 83), (11 / 3, 81)]
-metti('win', -13, frase([
-    dict(p=25, b=16, pan=50, note=[(b, .3, n, 104 if b % 1 == 0 else 88) for b, n in sol] + trem(4, 2.6, 86, 112, 1 / 6) + trem(4, 2.6, 81, 92, 1 / 6)),
-    dict(p=21, b=8, v=92, pan=78, note=[(b, .28, n - 12, 92) for b, n in sol] + [(4, 2.5, n, 96) for n in (69, 74, 78)]),
-    dict(p=24, v=100, note=[(b + o, .25, n, 78) for b, c in [(0, (57, 62, 66)), (1, (57, 62, 66)), (2, (59, 62, 67)), (3, (57, 61, 67))] for o in (1 / 3, 2 / 3) for n in c]),
-    dict(p=32, note=[(0, .6, 38, 104), (1, .6, 45, 98), (2, .6, 43, 104), (3, .6, 45, 104), (4, 2, 38, 114)]),
-    dict(p=61, v=100, note=[(3, .28, 69, 96), (3 + 1 / 3, .28, 71, 98), (3 + 2 / 3, .28, 73, 102)] + [(4, 2.4, n, 108) for n in (62, 66, 69, 74)]),
-    dict(p=47, note=rull(3, 4, 45, 60, 110, 1 / 6) + [(4, 2, 38, 122)]),
-    dict(p=0, batteria=True, note=[(b / 3, .2, 54, 96 if b % 3 == 0 else 58) for b in range(12)] + [(b, .3, 36, 96) for b in range(5)] + [(4, 2, 49, 104), (4, .3, 54, 110)])], 152, 3.2, .17, 1.5), g=FESTA)
-# Sconfitta: il trombone con la sordina, "ua ua ua uaaa", e il tonfo della tuba
-metti('lose', -16, frase([
-    dict(p=59, note=[(0, .8, 62, 100), (1, .8, 61, 98), (2, .8, 60, 98), (3, 2.4, 59, 106)],
-         pieghe=[(b + i * .1, (-.7 * np.sin(np.pi * i / 8)) * (i < 8)) for b in (0, 1, 2) for i in range(9)] + [(3 + i * .08, .55 * np.sin(i * 1.15) - i * .035) for i in range(28)]),
-    dict(p=57, v=78, note=[(0, .8, 50, 88), (1, .8, 49, 88), (2, .8, 48, 88), (3, 2.2, 47, 92)]),
-    dict(p=58, note=[(5.6, .4, 35, 116)]), dict(p=40, batteria=True, note=[(5.6, .3, 36, 100), (5.6, .5, 49, 40)])], 138, 3.0, .12, 1), g=FESTA)
+# vittoria, sconfitta e ingresso nel Natale: le versioni scelte da Filippo il 24/12/2026
+metti('win', -13, vittoria.western(), g=FESTA)
+metti('lose', -16, sconfitta.western(), g=FESTA)
+metti('natale', -16, natale.passo_felpato(), g=FESTA)
 # Platino: fanfara vera, col rullo di timpani
-ac = lambda b, d, ns, f: [(b, d, n, f) for n in ns]
 metti('platinum', -12, mix((frase([
     dict(p=56, pan=54, note=[(0, .3, 67, 100), (.333, .3, 67, 96), (.667, .3, 67, 100), (1, .9, 72, 110), (2, .3, 71, 104), (2.333, .3, 72, 104), (2.667, .3, 74, 108), (3, 1, 76, 114), (4, .5, 77, 110), (4.5, .5, 74, 108), (5, 3.4, 79, 120)]),
     dict(p=61, v=104, pan=74, note=ac(0, .3, (55, 60, 64), 92) + ac(.333, .3, (55, 60, 64), 88) + ac(.667, .3, (55, 60, 64), 92) + ac(1, .9, (60, 64, 67), 102) + ac(2, .9, (55, 62, 67), 100) + ac(3, .95, (57, 60, 64, 69), 104) + ac(4, .95, (57, 62, 65, 69), 106) + ac(5, 3.4, (60, 64, 67, 72), 116)),

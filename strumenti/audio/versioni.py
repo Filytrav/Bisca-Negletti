@@ -395,14 +395,19 @@ def fai(a):
     return file, round(giro, 5)
 
 
-if __name__ == '__main__':
-    gioco = sys.argv[1] == '--gioco'
-    lavori = [(v, k, GIOCO) for k, v in SCELTE.items()] if gioco else [(n, n, sys.argv[1]) for n in sys.argv[2:] or B]
-    os.makedirs(lavori[0][2], exist_ok=True)
+def nel_gioco(scelte):
+    """rifà i brani scelti e li mette nel gioco"""
     with ProcessPoolExecutor(4) as ex:
-        giri = dict(ex.map(fai, lavori))
-    if gioco:
-        p = os.path.join(GIOCO, 'musiche.json')
-        json.dump({**json.load(open(p)), **giri}, open(p, 'w'), indent=2)
+        giri = dict(ex.map(fai, [(v, k, GIOCO) for k, v in scelte.items()]))
+    p = os.path.join(GIOCO, 'musiche.json')
+    json.dump({**json.load(open(p)), **giri}, open(p, 'w'), indent=2)
+
+
+if __name__ == '__main__':
+    if sys.argv[1] == '--gioco':
+        nel_gioco(SCELTE)
     else:
+        os.makedirs(sys.argv[1], exist_ok=True)
+        with ProcessPoolExecutor(4) as ex:
+            giri = dict(ex.map(fai, [(n, n, sys.argv[1]) for n in sys.argv[2:] or B]))
         json.dump({k: [B[k][0], v] for k, v in giri.items()}, open(os.path.join(sys.argv[1], 'versioni.json'), 'w'), ensure_ascii=False, indent=1)

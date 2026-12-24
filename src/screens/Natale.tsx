@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import { Check, Gift, Lock, Play } from 'lucide-react'
 import { motion } from 'motion/react'
-import { lazy, Suspense, useRef, useState } from 'react'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
+import { sfx } from '../core/fx'
+import { setMusicScene } from '../core/music'
 import { giftWaiting, isXmas, XMAS_CHALLENGES, XMAS_REWARDS, xmasCount, xmasDaysLeft, xmasDone } from '../core/natale'
 import { useGift } from '../core/nataleUi'
 import type { CardBack } from '../core/settings'
@@ -26,6 +28,12 @@ export default function Natale() {
   const live = isXmas()
   const [sel, setSel] = useState<string | null>(null)
   const list = useRef<HTMLUListElement>(null)
+  // il suo suono d'ingresso e la sua musica, poi si torna a quella del menu
+  useEffect(() => {
+    sfx('natale')
+    setMusicScene('natale')
+    return () => setMusicScene('menu')
+  }, [])
   const pick = (id: string) => {
     setSel(id)
     list.current?.querySelector(`[data-c="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })

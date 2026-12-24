@@ -3,6 +3,7 @@ import bugieUrl from '../assets/audio/musica-bugie.mp3'
 import casinoUrl from '../assets/audio/musica-casino.mp3'
 import menteUrl from '../assets/audio/musica-mente.mp3'
 import menuUrl from '../assets/audio/musica-menu.mp3'
+import nataleUrl from '../assets/audio/musica-natale.mp3'
 import torneoUrl from '../assets/audio/musica-torneo.mp3'
 import giri from '../assets/audio/musiche.json'
 import { audio, loadAudio } from './audio'
@@ -13,8 +14,8 @@ import { useSettings } from './settings'
  * Si scarica solo il brano che serve, e solo se la musica è accesa. Quando si cambia scena uno sfuma nell'altro.
  */
 
-export type Scene = 'menu' | 'bisca' | 'casino' | 'mente' | 'bugie' | 'torneo'
-const URLS: Record<Scene, string> = { menu: menuUrl, bisca: biscaUrl, casino: casinoUrl, mente: menteUrl, bugie: bugieUrl, torneo: torneoUrl }
+export type Scene = 'menu' | 'bisca' | 'casino' | 'mente' | 'bugie' | 'torneo' | 'natale'
+const URLS: Record<Scene, string> = { menu: menuUrl, bisca: biscaUrl, casino: casinoUrl, mente: menteUrl, bugie: bugieUrl, torneo: torneoUrl, natale: nataleUrl }
 
 /** brano per ogni gioco */
 export const SCENE_OF: Record<string, Scene> = {
