@@ -172,7 +172,7 @@ function Regia() {
     const cam = camera as THREE.PerspectiveCamera
     const lite = useSettings.getState().lite
     const fermo = lite || matchMedia('(prefers-reduced-motion: reduce)').matches
-    const k = fermo ? 1 : 1 - Math.exp(-Math.min(dt, 0.05) * 3.4)
+    const k = fermo ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * 3.4)
     pos.current.lerp(v.p.set(...c.pos), k)
     look.current.lerp(v.l.set(...c.look), k)
     zoom.current += (c.zoom - zoom.current) * k * 1.4
