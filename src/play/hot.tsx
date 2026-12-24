@@ -12,7 +12,7 @@ export const HOT = { briscola: (n: number) => (n === 2 ? 5 : 3), chiamata: () =>
 export const useHot = create<{ seats: number[] }>(() => ({ seats: [] }))
 function setHot(seats: number[]) {
   const now = useHot.getState().seats
-  if (seats.some((x) => !now.includes(x))) sfx('unlock')
+  if (seats.some((x) => !now.includes(x))) sfx('flame')
   if (seats.join() !== now.join()) useHot.setState({ seats })
 }
 

@@ -61,7 +61,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' || lp.t === 'redraw' ? 'whoosh' : 'unlock')
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' || lp.t === 'redraw' ? 'whoosh' : 'power')
     setStamp({ peek: 'SBIRCIA!', swap: 'CAMBIO BRISCOLA!', double: 'RADDOPPIO!', redraw: 'SCARTO!', insure: 'ASSICURATA!' }[lp.t])
     const t = setTimeout(() => setStamp(null), 1100)
     return () => clearTimeout(t)

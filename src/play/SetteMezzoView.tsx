@@ -48,7 +48,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     if (d > 0) {
       sfx('chips')
       burst(0.5, 0.75, Math.min(60, 10 + d))
-    } else if (d < 0) sfx('lose')
+    } else if (d < 0 && !lh.bust[viewer]) sfx('handLose')
     // ultima mano: il riepilogo della partita arriva da solo; le altre aspettano "Avanti"
     if (!s.over) {
       m.pause(true)

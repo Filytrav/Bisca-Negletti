@@ -117,7 +117,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     if (d > 0) {
       sfx('chips')
       burst(0.5, 0.75, Math.min(60, 10 + d))
-    } else if (d < 0) sfx('lose')
+    } else if (d < 0) sfx('handLose')
     }, wait)
     if (!s.over) {
       m.pause(true)

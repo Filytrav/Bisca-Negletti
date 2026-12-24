@@ -89,7 +89,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     seen.current = calls
     const r = s.last
     setReveal(r)
-    sfx('liar')
+    sfx('dubito')
     const t: number[] = []
     t.push(window.setTimeout(() => {
       setStamp(r.liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'SINCERO!', color: 'gold' })

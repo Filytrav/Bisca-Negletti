@@ -1,5 +1,6 @@
 import { motion, type HTMLMotionProps } from 'motion/react'
 import clsx from 'clsx'
+import { sfx } from '../core/fx'
 
 type Variant = 'neon' | 'outline' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
@@ -24,13 +25,17 @@ const SIZES: Record<Size, string> = {
   lg: 'h-14 px-7 text-lg gap-2.5 rounded-2xl',
 }
 
-export function Button({ variant = 'neon', size = 'md', icon, className, children, disabled, ...rest }: ButtonProps) {
+export function Button({ variant = 'neon', size = 'md', icon, className, children, disabled, onClick, ...rest }: ButtonProps) {
   return (
     <motion.button
       whileHover={disabled ? undefined : { y: -2 }}
       whileTap={disabled ? undefined : { y: 1, scale: 0.97 }}
       transition={{ type: 'spring', stiffness: 500, damping: 30 }}
       disabled={disabled}
+      onClick={(e) => {
+        sfx('tap')
+        onClick?.(e)
+      }}
       className={clsx(
         'inline-flex select-none items-center justify-center whitespace-nowrap transition-[filter,opacity]',
         'disabled:cursor-not-allowed disabled:opacity-45 enabled:hover:brightness-110',

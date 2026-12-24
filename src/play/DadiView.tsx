@@ -43,7 +43,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     setReveal(r)
     // ultimo dado in gioco: sfida decisiva
     if (r.dice.filter((d) => d.length > 0).length <= 2 && r.dice.some((d) => d.length === 1)) clutch('SFIDA DECISIVA', 'pink')
-    sfx('liar')
+    sfx('dubito')
     window.setTimeout(() => sfx('cupSlam'), 250 * f)
     const t: number[] = []
     t.push(window.setTimeout(() => {
@@ -113,7 +113,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       setReroller(lp.by)
       sfx('diceShake')
     } else if (lp.t === 'extra') sfx('diceShake')
-    else sfx(lp.t === 'peek' ? 'reveal' : 'unlock')
+    else sfx(lp.t === 'peek' ? 'reveal' : 'power')
     const t = setTimeout(() => {
       setStamp(null)
       setReroller(null)

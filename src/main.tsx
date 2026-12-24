@@ -7,6 +7,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'
 import App from './App'
+import { initSounds } from './core/fx'
 import { initMusic } from './core/music'
 import './index.css'
 import { startUpdateWatch } from './core/appVersion'
@@ -51,6 +52,7 @@ createRoot(document.getElementById('root')!).render(
   </StrictMode>,
 )
 
+initSounds()
 initMusic()
 
 // versione nuova pubblicata: la Home ricarica la pagina da sola (mai durante una partita)

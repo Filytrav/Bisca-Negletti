@@ -22,13 +22,12 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
   const open = (e: React.MouseEvent) => {
     if (step !== 'wait') return
     setStep('shake')
-    sfx('diceShake')
+    sfx('packShake')
     vibrate([20, 40, 20, 40, 40])
     const r = e.currentTarget.getBoundingClientRect()
     setTimeout(() => {
       setStep('torn')
-      sfx('whoosh')
-      sfx('unlock')
+      sfx('packOpen')
       vibrate(80)
       burst((r.left + r.width / 2) / window.innerWidth, (r.top + 40) / window.innerHeight, 70)
     }, 600)
