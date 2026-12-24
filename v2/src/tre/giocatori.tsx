@@ -49,6 +49,7 @@ interface Uni {
 /** altezza (0-1) dove finiscono le spalle e comincia la testa */
 /** i personaggi con le braccia stanno più su: gli avambracci si appoggiano al bordo del tavolo */
 const SU_VIVO = 0.2
+const ALTO_VIVO = 3.25
 const COLLO = { busto: '0.35, 0.8', vivo: '0.36, 0.62' }
 function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo: boolean) {
   m.onBeforeCompile = (sh) => {
@@ -69,7 +70,11 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo: boolea
         transformed.y -= testa * abs(uPiega) * 0.12;
         transformed.z += h * h * uSporge * 1.1 + testa * cos((uv.x - 0.5) * 3.0) * 0.18;
         transformed.y *= 1.0 - uSchiaccia;
-        transformed.x *= 1.0 + uSchiaccia * 0.6;`,
+        transformed.x *= 1.0 + uSchiaccia * 0.6;
+        ${vivo ? `// chi alza le braccia si alza: la felpa continua fin sotto il bordo del tavolo
+        #ifdef USE_MAP
+        if (uv.y < 0.001) { transformed.y -= 0.6; vMapUv.y -= 0.6 / ${ALTO_VIVO}; }
+        #endif` : ''}`,
       ).replace(
         '#include <beginnormal_vertex>',
         `// il disegno prende la luce come se fosse tondo: i neon ai lati colorano le guance e le spalle
@@ -98,7 +103,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo: boolea
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (vivo ? 'vivo-v1' : 'burattino-v3')
+  m.customProgramCacheKey = () => (vivo ? 'vivo-v2' : 'burattino-v3')
 }
 
 export interface PostoVero {
@@ -251,7 +256,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   })
   // la testa dei personaggi vivi è un po' più piccola e più in alto nella figura
   const [k, x0, y0] = vivo ? [0.91, 0.045, -0.076] : (MISURE as Record<string, number[]>)[b.id]
-  const L = vivo ? 3.25 : 3.1
+  const L = vivo ? ALTO_VIVO : 3.1
   /** dal disegno rotondo dell'avatar (0-1) al piano del busto */
   const px = (v: number) => (x0 + v * k - 0.5) * L
   const py = (v: number) => (1 - (y0 + v * k)) * L

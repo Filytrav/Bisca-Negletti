@@ -119,10 +119,11 @@ def faccia(x):
 
 def sul_cappello(x):
     f, e = allinea(x[0], x[1], (140, 215, 280, 490), 40)
-    # chi alza le braccia resta col busto a mezz'aria: si allunga la felpa fino al bordo del tavolo
+    # chi alza le braccia resta col busto a mezz'aria: si allunga la felpa fino in fondo
+    # alla cella (il gioco ripete l'ultima riga piu' sotto, dietro il tavolo)
     y = int(np.nonzero((f[..., 3] > 0.9).sum(1) > 60)[0].max())
     if y < BASE - 8:
-        f[y - 12:BASE] = f[y - 12]
+        f[y - 12:] = f[y - 12]
     return f, e
 
 
@@ -145,6 +146,8 @@ def salva(caselle, dove):
         q[..., 3] = np.clip(q[..., 3], 0, 1)
         q[..., :3] = np.clip(q[..., :3] / np.maximum(q[..., 3:], 0.004), 0, 1)
         q[:3], q[-3:], q[:, :3], q[:, -3:] = [np.concatenate([z[..., :3], z[..., 3:] * 0], -1) for z in (q[:3], q[-3:], q[:, :3], q[:, -3:])]
+        if f[-1, :, 3].max() > 0.9:  # la felpa allungata arriva fino all'ultima riga
+            q[-4:] = q[-5]
         piccole.append(sbava(q))
     a = np.concatenate([np.concatenate(piccole[r * 4:r * 4 + 4], 1) for r in range(4)], 0)
     im = Image.fromarray((a * 255 + 0.5).astype(np.uint8), 'RGBA')
