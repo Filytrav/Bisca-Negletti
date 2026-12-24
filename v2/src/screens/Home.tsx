@@ -138,7 +138,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
   return (
     <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
       <header className="flex items-start justify-between gap-3">
-        <Link to="/profilo" className="flex min-w-0 items-center gap-2 rounded-full border-2 border-[#4a3d8c] bg-[#191433]/95 py-1 pl-1 pr-4 text-sm font-semibold">
+        <Link to="/profilo" className="flex min-w-0 items-center gap-2 rounded-full targhetta-mia py-1 pl-1 pr-4 text-sm font-semibold">
           <Avatar name={nickname || 'Ospite'} avatar={avatar} size={34} />
           <span className="truncate">{nickname || 'Ospite'}</span>
         </Link>
@@ -159,12 +159,12 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
           <span className="titolo-sotto">dei Negletti</span>
         </motion.h1>
         <ContinueRow />
-        <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="#ff3fb4" onClick={() => vai('giochi')} />
+        <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze, serate, tornei" colore="#2fb9f5" onClick={() => vai('crew')} />
-          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${oggi} · ${n}/${all}${n < all && left <= 2 ? (left === 1 ? ', ultimo giorno' : ', 2 giorni') : ''}`} colore="#34c77b" onClick={() => navigate('/sfide')} />
-          <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="#f2a71b" onClick={() => navigate('/?giochi=poteri')} />
-          <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="#8f5bff" onClick={() => navigate('/profilo')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze, serate, tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${oggi} · ${n}/${all}${n < all && left <= 2 ? (left === 1 ? ', ultimo giorno' : ', 2 giorni') : ''}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
+          <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
+          <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
         </div>
         <div className="hidden empty:hidden lg:block"><NearMini /></div>
       </div>
@@ -374,11 +374,11 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
       <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
-        <Voce i={0} grande icona={<KeyRound size={30} />} titolo="Entra" testo="Hai un codice? La stanza ti aspetta" colore="#2fb9f5" onClick={() => setJoin(true)} />
-        <Voce i={1} icona={<Users size={22} />} titolo="Crea una stanza" testo="Scegli il gioco, poi “Online con la crew”" colore="#ff3fb4" onClick={() => vai('giochi')} />
-        <Voce i={2} icona={<Globe size={22} />} titolo="Stanze pubbliche" testo="Guarda chi c’è" colore="#34c77b" onClick={() => setPub(true)} />
-        <Voce i={3} icona={<ListMusic size={22} />} titolo="Serata" testo="Una lista di giochi, uno dopo l’altro" colore="#f2a71b" onClick={() => navigate('/serata')} />
-        <Voce i={4} icona={<Trophy size={22} />} titolo="Torneo" testo="Con tabellone e coppa" colore="#8f5bff" onClick={() => navigate('/torneo')} />
+        <Voce i={0} grande icona={<KeyRound size={30} />} titolo="Entra" testo="Hai un codice? La stanza ti aspetta" colore="var(--v-blu)" onClick={() => setJoin(true)} />
+        <Voce i={1} icona={<Users size={22} />} titolo="Crea una stanza" testo="Scegli il gioco, poi “Online con la crew”" colore="var(--v-rosa)" onClick={() => vai('giochi')} />
+        <Voce i={2} icona={<Globe size={22} />} titolo="Stanze pubbliche" testo="Guarda chi c’è" colore="var(--v-verde)" onClick={() => setPub(true)} />
+        <Voce i={3} icona={<ListMusic size={22} />} titolo="Serata" testo="Una lista di giochi, uno dopo l’altro" colore="var(--v-oro)" onClick={() => navigate('/serata')} />
+        <Voce i={4} icona={<Trophy size={22} />} titolo="Torneo" testo="Con tabellone e coppa" colore="var(--v-viola)" onClick={() => navigate('/torneo')} />
         <div className="grid grid-cols-2 gap-2.5">
           {firebaseEnabled && <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/eventi')}><CalendarDays size={18} /> Tornei in programma</button>}
           <button className={clsx('tasto-lato !flex-row justify-center !py-3', !firebaseEnabled && 'col-span-2')} onClick={() => navigate('/profilo')}><Users size={18} /> Amici</button>

@@ -93,7 +93,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
           )}
         </AnimatePresence>
       </div>
-      <figcaption className="flex h-16 items-center gap-3 border-t border-white/10 px-3">
+      <figcaption className="flex min-h-20 shrink-0 items-center gap-3 border-t border-white/10 px-3 py-2">
         <button onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pausa' : 'Riproduci'} className="shrink-0 rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan">
           {playing ? <Pause size={14} /> : <Play size={14} />}
         </button>

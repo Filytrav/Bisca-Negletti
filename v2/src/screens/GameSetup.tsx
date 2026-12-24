@@ -127,7 +127,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         <div className="min-w-0 flex-1 lg:text-center">
           <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
           <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>
-          <Link to={`/regole/${game}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-[#5b4aa8] bg-[#221b4a] px-3 py-1.5 text-sm font-semibold text-[#e9e5ff]">
+          <Link to={`/regole/${game}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
             <BookOpen size={16} /> Regole
           </Link>
         </div>

@@ -154,7 +154,7 @@ export default function Room() {
     if (ver?.meOld && !reloadFor(ver.newest)) setStale(true)
   }, [ver?.meOld, ver?.newest])
 
-  if (!firebaseEnabled) return <Message title="Online non attivo" text="Per giocare online va configurato Firebase: trovi i passaggi nel README del progetto." />
+  if (!firebaseEnabled) return <Message title="Online non attivo" text="In questa versione l’online è spento. Puoi giocare coi bot o passarti il telefono." />
   if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
   if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
 

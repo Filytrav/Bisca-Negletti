@@ -22,6 +22,7 @@ import { ReplayRow } from './Replay'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ownedAccessories } from '../core/themed'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
+import { Vuoto } from '../ui/Vuoto'
 
 const PROFILE_TABS = [
   ['profilo', 'Profilo'],
@@ -334,7 +335,7 @@ function ReplaySection() {
           ))}
         </div>
       ) : (
-        <p className="text-sm text-muted">Le partite che finisci si salvano qui: potrai rivederle mossa per mossa.</p>
+        <Vuoto chi="zio" tasto="Gioca" a="/?giochi">Le partite che finisci si salvano qui, così le rivedi mossa per mossa. Anche quelle dove ho perso io.</Vuoto>
       )}
     </>
   )

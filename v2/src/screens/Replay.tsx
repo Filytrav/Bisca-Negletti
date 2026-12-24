@@ -11,6 +11,7 @@ import { GameView } from '../play/GameView'
 import type { MatchConfig } from '../play/useMatch'
 import { Avatar } from '../ui/Avatar'
 import { Screen } from '../ui/Screen'
+import { Vuoto } from '../ui/Vuoto'
 
 const when = (t: number) => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
@@ -19,8 +20,8 @@ export default function ReplayList() {
   const list = useMemo(loadReplays, [])
   return (
     <Screen title="Replay" back="/profilo?scheda=statistiche">
-      <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.{list.some(canCoach) && <> Con <GraduationCap size={15} className="inline text-neon-gold" aria-label="il cappello" /> l’allenatore ti dice dove potevi fare meglio.</>}</p>
-      {!list.length && <p className="text-center text-muted">Ancora niente: gioca una partita e la ritrovi qui.</p>}
+      {list.length > 0 && <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.{list.some(canCoach) && <> Con <GraduationCap size={15} className="inline text-neon-gold" aria-label="il cappello" /> l’allenatore ti dice dove potevi fare meglio.</>}</p>}
+      {!list.length && <Vuoto chi="zio" tasto="Gioca" a="/?giochi">Ancora niente. Gioca una partita e la ritrovi qui, da rivedere mossa per mossa.</Vuoto>}
       <div className="space-y-2">
         {list.map((r, i) => (
           <ReplayRow key={r.id} r={r} index={i} />

@@ -110,7 +110,7 @@ function Copertina({ g, i, poteri, apri }: { g: GameId; i: number; poteri: boole
         <meshBasicMaterial ref={alone} map={texAlone()} color={colore} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh geometry={CORNICE} position-z={-0.12}>
-        <meshStandardMaterial color="#1d1638" roughness={0.35} metalness={0.45} />
+        <meshStandardMaterial color={t.cornice} roughness={0.35} metalness={0.45} />
       </mesh>
       <mesh geometry={FILO}><meshBasicMaterial ref={filo} toneMapped={false} /></mesh>
       <mesh geometry={FACCIA} position-z={0.18}>

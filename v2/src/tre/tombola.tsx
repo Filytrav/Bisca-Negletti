@@ -1,4 +1,5 @@
 import { useFrame } from '@react-three/fiber'
+import { useTinte } from './bisca'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { speedFactor } from '../core/settings'
@@ -106,9 +107,10 @@ function Segno({ at, r, fresco }: { at: V3; r: number; fresco: boolean }) {
 export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: number[] }) {
   const W = 800, H = 720
   const last = drawn[drawn.length - 1]
+  const bar = !!useTinte().ottone
   const tex = usePittura(W, H, (g) => {
     const usciti = new Set(drawn)
-    g.fillStyle = '#171136'
+    g.fillStyle = bar ? '#24140a' : '#171136'
     g.fillRect(0, 0, W, H)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
@@ -116,19 +118,19 @@ export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: numbe
     for (let i = 0; i < 90; i++) {
       const x = (i % 10) * 80, y = Math.floor(i / 10) * 80
       const si = usciti.has(i + 1)
-      g.fillStyle = i + 1 === last ? '#ffd166' : si ? '#d8342f' : '#2b2260'
+      g.fillStyle = i + 1 === last ? '#ffd166' : si ? '#d8342f' : bar ? '#4a2f1c' : '#2b2260'
       g.beginPath()
       g.roundRect(x + 5, y + 5, 70, 70, 12)
       g.fill()
-      g.fillStyle = i + 1 === last ? '#1a0b08' : si ? '#fff' : '#8d84cf'
+      g.fillStyle = i + 1 === last ? '#1a0b08' : si ? '#fff' : bar ? '#d9b98c' : '#8d84cf'
       g.fillText(String(i + 1), x + 40, y + 43)
     }
-  }, [drawn.length])
+  }, [drawn.length, bar])
   const h = w * 0.9
   return (
     <group position={at}>
-      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><meshStandardMaterial color="#3a2a86" roughness={0.4} metalness={0.3} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.146}><planeGeometry args={[w, h]} /><meshBasicMaterial map={tex} toneMapped={false} color="#d8d4ff" /></mesh>
+      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><meshStandardMaterial color={bar ? '#6b3f20' : '#3a2a86'} roughness={0.4} metalness={0.3} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.146}><planeGeometry args={[w, h]} /><meshBasicMaterial map={tex} toneMapped={false} color={bar ? '#fff0dc' : '#d8d4ff'} /></mesh>
     </group>
   )
 }

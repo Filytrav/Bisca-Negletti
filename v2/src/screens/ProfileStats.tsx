@@ -25,6 +25,7 @@ import { Panel } from '../ui/Screen'
 import { POWER_GAMES } from '../core/powers'
 import { weeksFull } from '../core/weekly'
 import { THEMED_EVENTS, themedCount } from '../core/themed'
+import { Vuoto } from '../ui/Vuoto'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
 const short = (g: GameId) => GAME_NAMES[g].classic
@@ -211,7 +212,7 @@ export function ProfileStats() {
 
       <h3 className="mb-2 mt-6 font-display text-lg">Ultime partite</h3>
       {history.length === 0 ? (
-        <p className="rounded-xl bg-night-950/40 p-4 text-center text-sm text-muted">Le partite che giochi da qui compariranno in questa lista.</p>
+        <Vuoto chi="nonna" tasto="Gioca" a="/?giochi">Ancora niente, tesoro. Fai una partita e te la segno qui.</Vuoto>
       ) : (
         <div className="space-y-2">
           {history.slice(0, 10).map((h, i) => <HistoryRow key={`${h.t}-${i}`} h={h} />)}

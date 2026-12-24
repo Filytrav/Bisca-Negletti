@@ -13,6 +13,7 @@ import type { Seat } from '../play/useMatch'
 import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
 import MISURE from './busti.json'
+import { useTinte } from './bisca'
 import { scintille } from './effetti'
 import { fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import type { V3 } from './scena'
@@ -77,6 +78,7 @@ export interface PostoVero {
 
 export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: 'felice' | 'triste' | null }) {
   const b = useMemo(() => bustoDi(seat), [seat])
+  const { sedia } = useTinte()
   const tex = useTex(`v2/busti/${b.id}.webp`)
   const fr = b.cornice && b.cornice in FRAMES ? b.cornice : null
   const cornice = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
@@ -192,7 +194,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       <group ref={g}>
         {/* schienale della sedia, col bordo acceso del colore di chi ci sta seduto */}
         <mesh position={[0, 0.72, -0.3]} geometry={SEDIA}>
-          <meshStandardMaterial color="#33264f" roughness={0.5} />
+          <meshStandardMaterial color={sedia} roughness={0.5} />
         </mesh>
         <mesh position={[0, 0.72, -0.24]} geometry={FILO_SEDIA}>
           <meshBasicMaterial color={colore} toneMapped={false} />

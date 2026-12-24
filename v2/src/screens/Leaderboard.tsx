@@ -12,6 +12,7 @@ import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 import { PlayerProfileModal } from './ProfileStats'
 import { ChampionCard } from './Weekly'
+import { Vuoto } from '../ui/Vuoto'
 
 type Tab = 'generale' | 'gioco' | 'settimana' | 'mese' | 'crew' | 'h2h'
 type GameFilter = GameId | 'tutti'
@@ -95,9 +96,7 @@ export default function Leaderboard() {
     <Screen title="Classifiche" back="/">
       {!firebaseEnabled ? (
         <>
-          <Panel className="mb-5">
-            <p className="text-sm text-muted">Le classifiche online si attivano configurando Firebase (vedi README). Intanto ecco le tue statistiche su questo dispositivo.</p>
-          </Panel>
+          <Vuoto chi="prof">Le classifiche si riempiono con le partite online. Intanto ecco i tuoi numeri su questo dispositivo.</Vuoto>
           <LocalStats />
         </>
       ) : (

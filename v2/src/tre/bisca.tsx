@@ -19,12 +19,20 @@ export interface Tinte {
   /** luce calda: lampada sul panno e bordo del banco */
   caldo: string
   forza: number
+  /** luce d'ambiente, cuscini degli sgabelli, sedie dei giocatori, cornici delle copertine */
+  aria: string
+  cuscini: [string, string]
+  sedia: string
+  cornice: string
+  /** insegna di un colore solo (ottone acceso) invece dei neon rosa e blu */
+  ottone?: string
 }
+const NEON = { aria: '#b9b4ff', cuscini: ['#4d1d3f', '#1c2a5e'] as [string, string], sedia: '#33264f', cornice: '#1d1638' }
 const TINTE: Record<Theme, Tinte> = {
-  soft: { buio: '#0a0b1c', lampada: '#ffd9a8', a: '#ff4fc0', b: '#4fd6ff', c: '#a45bff', muro: '#3a2f5c', legno: '#5a3426', caldo: '#ffb45c', forza: 1 },
-  neon: { buio: '#07061a', lampada: '#ffc7ee', a: '#ff2bd6', b: '#3ff0ff', c: '#9b30ff', muro: '#332a68', legno: '#38224a', caldo: '#ff9ad8', forza: 1.35 },
-  bar: { buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', caldo: '#ffb45c', forza: 1.05 },
-  light: { buio: '#39406c', lampada: '#fff4e2', a: '#ff5fc4', b: '#5ab8ff', c: '#a678ff', muro: '#8f8bc0', legno: '#8d6248', caldo: '#ffd9a0', forza: 1.5 },
+  soft: { buio: '#0a0b1c', lampada: '#ffd9a8', a: '#ff4fc0', b: '#4fd6ff', c: '#a45bff', muro: '#3a2f5c', legno: '#5a3426', caldo: '#ffb45c', forza: 1, ...NEON },
+  neon: { buio: '#07061a', lampada: '#ffc7ee', a: '#ff2bd6', b: '#3ff0ff', c: '#9b30ff', muro: '#332a68', legno: '#38224a', caldo: '#ff9ad8', forza: 1.35, ...NEON },
+  bar: { buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', caldo: '#ffb45c', forza: 1.05, aria: '#ffd9b0', cuscini: ['#6b1f1c', '#23452f'], sedia: '#4a2a1a', cornice: '#3a2114', ottone: '#ffb04a' },
+  light: { buio: '#39406c', lampada: '#fff4e2', a: '#ff5fc4', b: '#5ab8ff', c: '#a678ff', muro: '#8f8bc0', legno: '#8d6248', caldo: '#ffd9a0', forza: 1.5, ...NEON },
 }
 export const useTinte = () => TINTE[useSettings((s) => s.theme)] ?? TINTE.soft
 
@@ -52,8 +60,8 @@ export function Bisca({ q }: { q: Qualita }) {
     <>
       <color attach="background" args={[t.buio]} />
       <fog attach="fog" args={[t.buio, 16, 52]} />
-      <ambientLight ref={sala} color="#b9b4ff" intensity={0.8} />
-      <hemisphereLight args={['#cfd4ff', t.legno, 0.7]} />
+      <ambientLight ref={sala} color={t.aria} intensity={0.8} />
+      <hemisphereLight args={[t.ottone ? '#ffe9cf' : '#cfd4ff', t.legno, 0.7]} />
       <spotLight ref={lampada} position={[0, 11.5, 1.5]} angle={0.85} penumbra={0.75} decay={1.6} color={t.lampada} intensity={420} castShadow={q === 'alta'} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={5} />
       <pointLight position={[-10, 4, -7]} color={t.a} intensity={62 * t.forza} distance={26} decay={1.7} />
       <pointLight position={[10, 4, -7]} color={t.b} intensity={62 * t.forza} distance={26} decay={1.7} />
@@ -154,15 +162,28 @@ function Insegna({ t }: { t: Tinte }) {
   const logo = useTex('v2/insegna.webp')
   const m = useRef<THREE.MeshBasicMaterial>(null)
   const al = useRef<THREE.MeshBasicMaterial>(null)
-  useFrame(({ clock }) => {
+  const posto = useRef<THREE.Group>(null)
+  useFrame(({ clock, size }, dt) => {
+    // da PC, nel menu, si sposta un po' a sinistra: se no la fascia degli eventi la copre
+    const x = useSala.getState().modo === 'menu' && size.width > size.height ? -2.2 : 0
+    if (posto.current) posto.current.position.x += (x - posto.current.position.x) * (1 - Math.exp(-dt * 4))
     const s = clock.elapsedTime
     const buco = s % 11 < 0.09 || (s % 11 > 0.2 && s % 11 < 0.26)
     const v = buco ? 0.35 : 1 + Math.sin(s * 2.1) * 0.05
     m.current?.color.setScalar(v * 1.35)
     if (al.current) al.current.opacity = 0.42 * v
   })
+  // tema bar: stesso disegno, ma tubi d'ottone acceso invece dei neon rosa e blu
+  const ottone = t.ottone
+  const tubi = useMemo(() => (sh: THREE.WebGLProgramParametersWithUniforms) => {
+    if (!ottone) return
+    sh.uniforms.ottone = { value: new THREE.Color(ottone) }
+    sh.fragmentShader = sh.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 ottone;')
+      .replace('#include <map_fragment>', 'vec3 tinta = diffuseColor.rgb;\n#include <map_fragment>\nvec3 d = diffuseColor.rgb / max(tinta, vec3(0.001));\ndiffuseColor.rgb = tinta * max(d.r, max(d.g, d.b)) * ottone;')
+  }, [ottone])
   return (
-    <group position={[0, 7, MURO_Z + 0.5]}>
+    <group ref={posto} position={[0, 7, MURO_Z + 0.5]}>
       <mesh position-z={-0.2}>
         <planeGeometry args={[22, 15]} />
         <meshBasicMaterial ref={al} map={texAlone()} color={t.c} transparent opacity={0.42} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
@@ -170,7 +191,7 @@ function Insegna({ t }: { t: Tinte }) {
       {logo && (
         <mesh>
           <planeGeometry args={[8.6, 8.6]} />
-          <meshBasicMaterial ref={m} map={logo} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+          <meshBasicMaterial key={ottone ?? 'neon'} ref={m} map={logo} onBeforeCompile={tubi} customProgramCacheKey={() => `insegna-${ottone ?? ''}`} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
         </mesh>
       )}
     </group>
@@ -276,7 +297,7 @@ function Bancone({ t, q }: { t: Tinte; q: Qualita }) {
             <meshStandardMaterial color="#26243c" metalness={0.7} roughness={0.35} />
           </mesh>
           {[-1, 1].map((s) => (
-            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={i % 2 ? '#1c2a5e' : '#4d1d3f'} filo={i % 2 ? t.b : t.a} />
+            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={t.cuscini[i % 2]} filo={i % 2 ? t.b : t.a} />
           ))}
         </group>
       ))}
@@ -339,7 +360,7 @@ function Banco({ t }: { t: Tinte }) {
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
       {[-10.5, -7.2, -3.9, 3.9, 7.2, 10.5].map((x, i) => (
-        <Sgabello key={x} p={[x, 0, 2.2]} colore={i % 2 ? '#1c2a5e' : '#4d1d3f'} filo={x < 0 ? t.a : t.b} />
+        <Sgabello key={x} p={[x, 0, 2.2]} colore={t.cuscini[i % 2]} filo={x < 0 ? t.a : t.b} />
       ))}
     </group>
   )
@@ -349,11 +370,16 @@ function Banco({ t }: { t: Tinte }) {
 function Lampadario({ t }: { t: Tinte }) {
   const g = useRef<THREE.Group>(null)
   const modo = useSala((s) => s.modo)
-  useFrame(({ clock }) => {
-    if (g.current) g.current.rotation.z = Math.sin(clock.elapsedTime * 0.7) * 0.025
+  useFrame(({ clock }, dt) => {
+    const o = g.current
+    if (!o) return
+    o.rotation.z = Math.sin(clock.elapsedTime * 0.7) * 0.025
+    // dietro alle pagine e alla giostra si tira su: se no la lampadina finisce sotto ai titoli
+    o.position.y += ((modo === 'menu' ? 16 : 30) - o.position.y) * (1 - Math.exp(-dt * 4))
+    o.visible = modo !== 'tavolo' && o.position.y < 28
   })
   return (
-    <group ref={g} position={[0, 16, -2]} visible={modo !== 'tavolo'}>
+    <group ref={g} position={[0, 16, -2]}>
       <mesh position-y={-3.6}>
         <cylinderGeometry args={[0.03, 0.03, 7, 5]} />
         <meshBasicMaterial color="#15131f" />

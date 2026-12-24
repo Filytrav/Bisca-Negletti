@@ -84,7 +84,7 @@ export default function PlaylistSetup() {
   return (
     <Screen title="Serata" back="/">
       <p className="-mt-4 mb-5 text-muted">Una lista di giochi da fare uno dopo l’altro nella stessa stanza online, con gli stessi amici. Niente punti torneo né coppe: alla fine si vede chi ne ha vinti di più, con i momenti migliori da condividere. Chi guarda un gioco può scommettere fiches finte su chi vince.</p>
-      {!firebaseEnabled && <p className="mb-4 text-neon-pink">La serata si gioca online: serve Firebase configurato.</p>}
+      {!firebaseEnabled && <p className="mb-4 text-neon-pink">La serata si gioca online, e in questa versione l’online è spento.</p>}
       <Panel>
         <label className="block">
           <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome</span>

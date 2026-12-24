@@ -14,6 +14,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { PlayerProfileModal } from './ProfileStats'
+import { Vuoto } from '../ui/Vuoto'
 
 const friendsApi = () => import('../online/friends')
 
@@ -116,7 +117,7 @@ export function InviteFriends({ code, game, label }: { code: string; game: GameI
         Invita amici{Object.keys(on).length ? ` (${Object.keys(on).length} online)` : ''}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Invita amici">
-        {!friends.length && <p className="text-sm text-muted">Non hai ancora amici salvati: apri il profilo di qualcuno e tocca «Aggiungi agli amici».</p>}
+        {!friends.length && <Vuoto chi="nonna">Non hai ancora amici salvati. Apri il profilo di qualcuno e tocca «Aggiungi agli amici».</Vuoto>}
         <div className="space-y-2">
           {sorted.map((f) => {
             const o = on[f.uid]

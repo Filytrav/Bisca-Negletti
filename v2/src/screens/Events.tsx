@@ -24,6 +24,7 @@ import { Seg } from '../ui/Controlli'
 import { ScalettaEditor } from './Tournament'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { PlayerProfileModal } from './ProfileStats'
+import { Vuoto } from '../ui/Vuoto'
 
 /* ——— utilità ——— */
 
@@ -165,9 +166,8 @@ export default function EventsScreen() {
           Crea un evento
         </Button>
       </Link>
-      {!firebaseEnabled && <p className="text-muted">Gli eventi funzionano online: serve Firebase configurato.</p>}
       {list === null && <p className="text-muted">Carico gli eventi…</p>}
-      {list?.length === 0 && <p className="text-center text-muted">Nessun evento in programma. Creane uno e invita la crew!</p>}
+      {list?.length === 0 && <Vuoto chi="don" tasto="Fai un torneo adesso" a="/torneo">{firebaseEnabled ? 'Nessun evento in programma. Creane uno e invita la crew, che il mazzo lo porto io.' : 'Gli eventi si giocano online, e in questa versione l’online è spento. Un torneo coi bot però si fa subito.'}</Vuoto>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {list?.map((e, i) => (
           <EventCard key={e.id} e={e} uid={uid} now={now} index={i} />

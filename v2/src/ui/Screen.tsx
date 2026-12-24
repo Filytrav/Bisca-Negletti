@@ -49,7 +49,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
           <div className="ml-auto flex gap-2">{actions}</div>
         </header>
       )}
-      {title ? <div className="foglio flex flex-1 flex-col">{children}</div> : children}
+      {title ? <div className="foglio flex flex-col">{children}</div> : children}
     </motion.main>
   )
 }

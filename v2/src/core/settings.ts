@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 export type Theme = 'soft' | 'neon' | 'bar' | 'light'
-export const THEMES: [Theme, string][] = [['soft', 'Neon leggero'], ['neon', 'Neon pieno'], ['bar', 'Sera da bar'], ['light', 'Chiaro']]
+export const THEMES: [Theme, string][] = [['bar', 'Sera da bar'], ['soft', 'Neon leggero'], ['neon', 'Neon pieno'], ['light', 'Chiaro']]
 
 export type CardStyleSetting = 'pop' | 'retro'
 export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
@@ -96,7 +96,7 @@ export const useSettings = create<SettingsState>()(
       hat: null,
       snow: true,
       table: null,
-      theme: 'soft',
+      theme: 'bar',
       cardStyle: 'pop',
       artLayout: 'full',
       animSpeed: 'normale',

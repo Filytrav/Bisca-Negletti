@@ -131,7 +131,7 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
       await ensureUser()
       if (!alive) return
       unsub = subscribePublicRooms(setRooms)
-    })().catch((e) => setError(String((e as Error).message).includes('ermission') ? 'Le stanze pubbliche non sono ancora attive: vanno aggiornate le regole di Firebase.' : (e as Error).message))
+    })().catch((e) => setError(String((e as Error).message).includes('ermission') ? 'Le stanze pubbliche per ora non rispondono. Riprova più tardi o entra con un codice.' : (e as Error).message))
     return () => {
       alive = false
       unsub?.()

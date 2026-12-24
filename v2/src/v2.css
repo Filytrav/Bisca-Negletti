@@ -62,6 +62,8 @@ html[data-theme="light"] .chip { background: #fff; }
 
 @layer components {
 /* ---------- menu principale ---------- */
+html { --v-rosa: #ff3fb4; --v-blu: #2fb9f5; --v-verde: #34c77b; --v-oro: #f2a71b; --v-viola: #8f5bff; }
+.targhetta-mia { background: #191433f2; border: 2px solid #4a3d8c; }
 .titolo-gioco { font-family: var(--font-display); line-height: .86; color: #fff6e6; display: flex; gap: .3em; align-items: baseline; transform-origin: left; font-size: clamp(1.5rem, 8.2vw, 4rem); text-shadow: 0 3px 0 #e0249f, 0 6px 0 #5b1c86, 0 0 34px rgb(255 79 192 / .7); margin-bottom: .35rem; }
 .titolo-sotto { font-size: .82em; color: #ffd166; text-shadow: 0 2px 0 #b0531a, 0 4px 0 #5b1c86, 0 0 24px rgb(255 209 102 / .5); }
 @media (min-width: 1024px) { .titolo-gioco { flex-direction: column; gap: 0; align-items: flex-start; font-size: 4.6rem; margin-bottom: 1rem; } .titolo-sotto { font-size: .56em; padding-left: 1.6em; } }
@@ -152,3 +154,48 @@ html[data-theme="light"] .voce-pausa { background: #fff; color: #3b2a86; border-
 }
 /* il regolamento dentro la finestra di pausa: una colonna sola */
 [role=dialog] .griglia-regole { grid-template-columns: minmax(0, 1fr); }
+
+/* ---- quando non c'è ancora niente: uno della compagnia lo dice con una nuvoletta ---- */
+.vuoto { display: flex; align-items: flex-end; justify-content: center; gap: .9rem; padding: .5rem 0 0; margin-bottom: 1.25rem; border-bottom: 5px solid #4a3d8c; }
+.vuoto-faccia { width: clamp(6rem, 28vw, 9rem); flex-shrink: 0; transform-origin: 50% 100%; margin-bottom: -2px; }
+.vuoto-nuvola { position: relative; align-self: center; max-width: 24rem; margin-bottom: .8rem; padding: .7rem .95rem .8rem; border-radius: 1.1rem; background: #2b2358; border: 2px solid #5b4aa8; transform-origin: 0 70%; }
+.vuoto-nuvola::before { content: ''; position: absolute; left: -.55rem; bottom: 1.4rem; width: .9rem; height: .9rem; rotate: 45deg; background: inherit; border: inherit; border-top: 0; border-right: 0; }
+html[data-theme="light"] .vuoto { border-color: #b9aee0; } html[data-theme="light"] .vuoto-nuvola { background: #fff; border-color: #b9aee0; }
+.mensola { background: linear-gradient(#5b3a8c, #241446); }
+
+/* le pagine si compongono pezzo per pezzo, invece di comparire tutte insieme */
+@media (prefers-reduced-motion: no-preference) {
+  .foglio > * { animation: posa .38s cubic-bezier(.2, .9, .3, 1.15) backwards; }
+  .foglio > :nth-child(2) { animation-delay: .05s; } .foglio > :nth-child(3) { animation-delay: .1s; } .foglio > :nth-child(4) { animation-delay: .15s; } .foglio > :nth-child(n+5) { animation-delay: .2s; }
+}
+@keyframes posa { from { opacity: 0; translate: 0 18px; } }
+
+/* ---- Sera da bar: legno, ottone e panno verde anche nei pezzi piccoli ---- */
+html[data-theme="bar"] {
+  --v-rosa: #cf3f2e; --v-blu: #2c7f78; --v-verde: #5b8f3a; --v-oro: #d9932a; --v-viola: #8a5236;
+  & body { background: #120b08; }
+  & .velo { background: radial-gradient(ellipse at 50% 20%, rgb(18 11 8 / .3), rgb(18 11 8 / .74)); }
+  & .targhetta-mia { background: #2a1a10f2; border-color: #8a5a34; }
+  & .titolo-gioco { text-shadow: 0 3px 0 #b8481c, 0 6px 0 #5a2a0c, 0 0 34px rgb(255 150 60 / .55); }
+  & .titolo-sotto { text-shadow: 0 2px 0 #a0541a, 0 4px 0 #5a2a0c, 0 0 24px rgb(255 200 100 / .45); }
+  & :is(.tondo, .tasto-lato, .voce-pausa) { color: #ffe9c9; background: linear-gradient(180deg, #5c3b27, #38220f); border-color: #a8713f; box-shadow: 0 4px 0 #1d1008, 0 8px 14px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .18); }
+  & .filtro { color: #e9d3b4; background: #2a1a10ee; border-color: #8a5a34; }
+  & .filtro-on, & .filtro-oro { color: #2a1408; background: #ffc765; border-color: #ffe6b0; box-shadow: 0 0 16px #ffb04a88; }
+  & :is(.targa, .chip, .consiglio, .mazzetto) { background: #2a1a10; }
+  & .targa { border-color: color-mix(in srgb, var(--tc) 55%, #6e4526); } & .targa-on { border-color: var(--tc); }
+  & .chip:not(.chip-oro), & .consiglio { border-color: #8a5a34; }
+  & .chip-oro { border-color: #ffc765; color: #ffd98a; }
+  & .insegna-parola { background: linear-gradient(#35200ff2, #1c110af2); box-shadow: 0 0 0 5px #5a3018, 0 0 26px #ffb02088, inset 0 0 22px #ffd16633; }
+  & .power-panel { background: linear-gradient(160deg, #4b3022, #2a1a10); box-shadow: 0 0 0 1.5px rgb(255 199 101 / .6), 0 0 22px rgb(255 176 74 / .18); }
+  & .fine-barra { background: linear-gradient(#35200f, #22140b); }
+  & .fine-velo.is-vinta { background: radial-gradient(ellipse 75% 65% at 50% 40%, rgb(255 190 80 / .22), rgb(28 12 4 / .86)); }
+  & .fine-velo.is-persa { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(26 16 10 / .55), rgb(10 6 4 / .92)); }
+  & .posto { border-color: rgb(168 113 63 / .5); background: rgb(28 16 8 / .55); }
+  & .posto-preso { border: 2px solid #a8713f; border-bottom-width: 6px; background: radial-gradient(ellipse 80% 60% at 50% 35%, rgb(255 170 70 / .18), transparent 70%), linear-gradient(180deg, #4b3022, #2a1a10); }
+  & .barra-alta::before { background: linear-gradient(180deg, rgb(18 11 8 / .86) 45%, transparent); }
+  & .menu-basso::before { background: linear-gradient(transparent, rgb(18 11 8 / .82) 5.5rem, rgb(18 11 8 / .6) 60%, rgb(18 11 8 / .85)); }
+  & .moneta-in-aria { background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgb(18 11 8 / .7)); }
+  & .punto-tasto button:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ffb04a, 0 0 22px 6px rgb(255 176 74 / .7); }
+  & .vuoto { border-color: #8a5a34; } & .vuoto-nuvola { background: #4b3022; border-color: #a8713f; }
+  & .mensola { background: linear-gradient(#a8713f, #4a2a16); }
+}
