@@ -93,7 +93,7 @@ export function Moneta({ lancia, faccia }: { lancia: boolean; faccia: 'testa' | 
           <mesh geometry={PROFILO} castShadow><meshStandardMaterial map={texZigrino()} metalness={0.35} roughness={0.35} emissive="#7a4c10" emissiveIntensity={0.45} /></mesh>
           <mesh position-y={H / 2 + 0.003} rotation-x={-Math.PI / 2}><circleGeometry args={[R - 0.004, 56]} />{testa ? <meshBasicMaterial key="t" map={testa} toneMapped={false} /> : <meshBasicMaterial color="#e6b450" />}</mesh>
           {/* da ferma e in piedi anche il rovescio si legge dritto */}
-          <mesh position-y={-H / 2 - 0.003} rotation-x={Math.PI / 2} rotation-z={lancia ? 0 : Math.PI}><circleGeometry args={[R - 0.004, 56]} />{croce ? <meshBasicMaterial key="t" map={croce} toneMapped={false} /> : <meshBasicMaterial color="#aab4d0" />}</mesh>
+          <mesh position-y={-H / 2 - 0.003} rotation-x={Math.PI / 2} rotation-z={lancia ? 0 : Math.PI}><circleGeometry args={[R - 0.004, 56]} />{croce ? <meshBasicMaterial key="t" map={croce} toneMapped={false} /> : <meshBasicMaterial color="#e6b450" />}</mesh>
         </group>
       </group>
     </>

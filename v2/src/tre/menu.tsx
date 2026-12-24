@@ -33,7 +33,7 @@ export function Compagnia() {
   return (
     <>
       <Tavolo w={8.2} d={5.2} />
-      {CREW.map((c, i) => <Personaggio key={i} seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
+      {CREW.map((c, i) => <Personaggio key={i} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
       <PilaFiches at={[-2.7, 0, 1.2]} v={85} max={5} s={0.8} />
       <Dado at={[2.2, 0, 1.75]} v={5} s={0.5} tiro={0} />
       <Dado at={[2.95, 0, 1.5]} v={3} s={0.5} tiro={0} />

@@ -64,7 +64,7 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
       <Inquadra vista={caduta ? vistaMoneta(alto) : vistaTavolo(alto)} />
       <InScena>
         <Tavolo w={9} d={5.6} />
-        <Personaggio seat={cfg.seats[me === 1 ? 0 : 1]} at={[0, -0.42, -3.75]} yaw={0} s={1.35} active={landed && first !== me} />
+        <Personaggio seat={cfg.seats[me === 1 ? 0 : 1]} at={[0, -0.42, -3.75]} yaw={0} s={1.35} entra active={landed && first !== me} />
         <Moneta lancia={flipping} faccia={face} />
       </InScena>
       <div className="flex flex-col items-center gap-3">

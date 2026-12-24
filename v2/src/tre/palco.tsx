@@ -34,13 +34,13 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const corto = basso(sw, sh)
   const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
   const mano = o.mano ?? 0
-  const gradi = alto ? (o.gradi?.[1] ?? 50) : (o.gradi?.[0] ?? 40)
+  const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? 29)
   const senza = !!o.senzaPersone
   const suM = o.su ?? 54
   const vista = useMemo(() => {
     const X = w / 2 + 0.45, Z = d / 2 + 0.45
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
-    if (!senza) punti.push([0, n > 2 && alto ? 2.95 : corto ? 2.85 : 3.65, -Z - 0.5])
+    if (!senza) punti.push([0, n > 2 && alto ? 2.95 : corto ? 2.85 : 4.05, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
     if (o.punti) punti.splice(0, punti.length, ...o.punti(alto, w, d))
     return inquadra(punti, gradi, sw, sh, { su: corto ? Math.min(suM, 48) : suM, giu: alto ? mano + 6 : mano * (corto && !o.largo ? 0.55 : 0.74), lati: alto ? 2 : 14 })
@@ -135,7 +135,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
         {!senzaTavolo && <Tavolo w={palco.w} d={palco.d} liscio={liscio} />}
         {!senzaPersone && altri.map((p) => {
           const o = palco.posto(p)
-          return <Personaggio key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} guarda={cx ? Math.sign(cx - Math.sign(o.at[0])) : 0} assente={offline?.includes(p)} umore={over && vincitori ? (vincitori.includes(p) ? 'felice' : 'triste') : null} />
+          return <Personaggio key={p} entra seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} guarda={cx ? Math.sign(cx - Math.sign(o.at[0])) : 0} assente={offline?.includes(p)} umore={over && vincitori ? (vincitori.includes(p) ? 'felice' : 'triste') : null} />
         })}
         {scena}
       </InScena>

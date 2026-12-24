@@ -13,11 +13,12 @@ import { HotLabel, useHot } from '../play/hot'
 import type { Seat } from '../play/useMatch'
 import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
+import OCCHI from './occhi.json'
 import MISURE from './busti.json'
 import { useTinte } from './bisca'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
-import { Attore, ditaDi, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Vivo } from './recita'
+import { Attore, ditaDi, INDOLE, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Vivo } from './recita'
 import { fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
@@ -45,7 +46,7 @@ interface Uni {
   /** personaggi vivi: figura di partenza, figura d'arrivo, quanto siamo in mezzo, specchio */
   figure: { value: THREE.Vector4 }
   /** rotellina sul cappello: centro (u, v), giro, accesa */
-  rotella: { value: THREE.Vector4 }
+  rotella: { value: THREE.Vector4 }; glitch: { value: THREE.Vector2 }
   /** personaggi vivi: busto che si inclina di lato */
   busto: { value: number }
   /** testa: gira, alza, inclina, spalle */
@@ -55,7 +56,7 @@ interface Uni {
   /** mani in movimento: dove sono (u, v) e di quanto sono spostate, due per la figura di partenza e due per quella d'arrivo */
   mani: { value: THREE.Vector4[] }
 }
-const nuoviUni = (): Uni => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { value: 0 }, schiaccia: { value: 0 }, figure: { value: new THREE.Vector4(0, 0, 1, 0) }, rotella: { value: new THREE.Vector4() }, busto: { value: 0 }, testa: { value: new THREE.Vector4() }, occhi: { value: new THREE.Vector4() }, mani: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } })
+const nuoviUni = (): Uni => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { value: 0 }, schiaccia: { value: 0 }, figure: { value: new THREE.Vector4(0, 0, 1, 0) }, rotella: { value: new THREE.Vector4() }, glitch: { value: new THREE.Vector2() }, busto: { value: 0 }, testa: { value: new THREE.Vector4() }, occhi: { value: new THREE.Vector4() }, mani: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } })
 /** altezza (0-1) dove finiscono le spalle e comincia la testa */
 /** i personaggi con le braccia stanno più su: gli avambracci si appoggiano al bordo del tavolo */
 const SU_VIVO = 0.2
@@ -72,11 +73,28 @@ const CALZA: Record<string, { w: number; x: number; y: number; r: number; suOcch
   occhiali27: { w: 0.25, x: 0, y: 0.008, r: 0, suOcchi: true },
   maschera27: { w: 0.28, x: 0, y: 0.014, r: 0, suOcchi: true },
 }
+/** occhi trovati da strumenti/occhi.py: per ogni figura (sinistro e destro) centro, mezza larghezza e mezza altezza */
+const occhio = (() => {
+  const fatti = new Map<string, { r: number; iride: THREE.Color; o: THREE.Vector4[] }>()
+  return (id: string) => {
+    let x = fatti.get(id)
+    if (!x) {
+      const d = (OCCHI as Record<string, { r: number; iride: number[]; o: number[][] }>)[id]
+      x = {
+        r: d?.r || 0.01,
+        iride: new THREE.Color().setRGB(d?.iride[0] ?? 0.3, d?.iride[1] ?? 0.3, d?.iride[2] ?? 0.3, THREE.SRGBColorSpace),
+        o: Array.from({ length: 32 }, (_, i) => new THREE.Vector4(...((d?.o[i] ?? [0, 0, 0, 0]) as [number, number, number, number]))),
+      }
+      fatti.set(id, x)
+    }
+    return x
+  }
+})()
 const COLLO = { busto: '0.35, 0.8', vivo: '0.36, 0.62' }
 /** mani = la maschera delle mani: con quella si ridisegnano solo le dita, davanti alle carte */
-function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo, mani?: { value: THREE.Texture | null }, viso?: [number, number, number, number]) {
+function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, vivo?: Vivo, maschera?: { value: THREE.Texture | null }, viso?: [number, number, number, number], mani = false) {
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: mani ?? { value: null }, uViso: { value: vivo ? vivo.viso.map((x) => new THREE.Vector4(...x)) : new THREE.Vector4(...(viso ?? [0.5, 0.6, 0.2, 0.25])) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
+    Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uGlitch: u.glitch, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: maschera ?? { value: null }, uOcchio: { value: occhio(id).o }, uIri: { value: occhio(id).iride }, uRaggio: { value: occhio(id).r }, uViso: { value: vivo ? vivo.viso.map((x) => new THREE.Vector4(...x)) : new THREE.Vector4(...(viso ?? [0.5, 0.6, 0.2, 0.25])) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
     sh.vertexShader =
       'uniform float uT;\nuniform float uBusto;\nuniform vec4 uTesta;\nuniform float uSporge;\nuniform float uPiega;\nuniform float uSchiaccia;\n' +
       sh.vertexShader.replace(
@@ -113,7 +131,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
       )
     if (vivo)
       sh.fragmentShader =
-        'uniform vec4 uFigure;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform sampler2D uMaschera;\n' +
+        'uniform vec4 uFigure;\nuniform vec2 uGlitch;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform vec4 uOcchio[32];\nuniform vec3 uIri;\nuniform float uRaggio;\nuniform sampler2D uMaschera;\n' +
         sh.fragmentShader
           .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
           #ifdef USE_MAP
@@ -141,45 +159,72 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
             // sopracciglia
             vec2 so = verso > 0.0 ? uOcchi.zw : uOcchi.wz;
             q.y -= 0.013 * (so.x * gobba((q - vec2(o.x - 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026) + so.y * gobba((q - vec2(o.y + 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026));
-            // le iridi gia' disegnate (di tre quarti sempre, di fronte se il foglio ha le pupille): basta spostarle
-            if ((lato && (abs(i - 6.0) < 0.5 || abs(i - 8.0) < 0.5))${vivo.pupille ? ' || (!lato && (i < 0.5 || (i > 1.5 && i < 4.5) || abs(i - 12.0) < 0.5 || abs(i - 13.0) < 0.5))' : ''}) {
-              vec2 d = (q - vec2(q.x < (o.x + o.y) * 0.5 ? o.x : o.y, o.z)) / vec2(o.w, o.w * 0.5);
-              q -= vec2(uOcchi.x * verso * 0.4, uOcchi.y * 0.12) * o.w * smoothstep(1.0, 0.25, dot(d, d));
-            }
             return q;
           }
-          // di fronte gli occhi del foglio sono pieni di luce, senza pupilla: qui si ridisegnano e guardano davvero
+          vec4 vicino(float i, vec2 q) {
+            int k = int(i + 0.5) * 2;
+            vec4 a = uOcchio[k], b = uOcchio[k + 1];
+            return abs(q.x - a.x) < abs(q.x - b.x) ? a : b;
+          }
+          // gli occhi li disegna il gioco dentro alle palpebre del foglio: stesse iridi in tutte le figure e, soprattutto,
+          // tutte e due che guardano nello stesso punto (nei disegni una andava spesso per conto suo)
           vec3 occhiVivi(float i, vec2 q, vec3 c) {
-            bool si = i < 0.5 || (i > 1.5 && i < 4.5) || abs(i - 12.0) < 0.5 || abs(i - 13.0) < 0.5;
-            if (!si) return c;
-            vec4 o = uIride[0];
-            vec2 d = q - vec2(q.x < (o.x + o.y) * 0.5 ? o.x : o.y, o.z);
-            float dentro = smoothstep(1.0, 0.8, length(d / vec2(o.w * 1.12, o.w * 0.72))) * smoothstep(0.62, 0.86, c.b / max(c.r, 0.01)) * smoothstep(0.08, 0.2, c.b);
-            vec2 p = d - vec2(uOcchi.x * (uFigure.w > 0.5 ? -1.0 : 1.0) * 0.42, uOcchi.y * 0.2) * o.w;
-            float l = length(p) / (o.w * 0.4);
-            vec3 occhio = vec3(0.82, 0.8, 0.75) * (1.0 - 0.35 * smoothstep(0.1, 0.45, d.y / o.w));
-            vec3 iride = mix(vec3(0.03, 0.2, 0.3), vec3(0.16, 0.5, 0.6), smoothstep(0.5, -0.8, p.y / (o.w * 0.4)));
-            iride *= 1.0 - 0.75 * smoothstep(0.72, 0.95, l);
-            iride = mix(vec3(0.004), iride, smoothstep(0.42, 0.54, l));
-            occhio = mix(iride, occhio, smoothstep(0.92, 1.06, l));
-            occhio = mix(occhio, vec3(1.0), smoothstep(0.2, 0.1, length(p / (o.w * 0.4) - vec2(-0.32, 0.36))));
+            vec4 o = vicino(i, q);
+            if (o.z <= 0.0) return c;
+            float dentro = smoothstep(0.1, 0.4, texture2D(uMaschera, cella(i, q)).r);
+            if (dentro <= 0.0) return c;
+            float verso = uFigure.w > 0.5 ? -1.0 : 1.0;
+            // il sospettoso guarda di traverso, chi e' di tre quarti guarda un filo piu' in la'
+            float traverso = abs(i - 5.0) < 0.5 || abs(i - 11.0) < 0.5 ? 0.45 : (i > 5.5 && i < 11.5 ? 0.12 : 0.0);
+            float r = uRaggio * (abs(i - 15.0) < 0.5 ? 0.86 : 1.0);
+            vec2 d = q - o.xy;
+            vec2 corsa = vec2(max(0.0, o.z - r * 0.72), max(0.0, o.w * 0.5));
+            vec2 p = d - vec2(clamp(uOcchi.x * verso + traverso, -1.0, 1.0), clamp(uOcchi.y * 0.55 + 0.12, -0.7, 0.7)) * corsa;
+            float l = length(p) / r;
+            float su = d.y / o.w;
+            // ombra della palpebra sul bianco, piu' scuro negli angoli
+            vec3 occhio = vec3(0.83, 0.82, 0.8) * (1.0 - 0.45 * smoothstep(0.15, 0.95, su)) * (1.0 - 0.28 * smoothstep(0.55, 1.05, abs(d.x) / o.z));
+            vec3 iride = uIri * mix(1.55, 0.5, smoothstep(-0.8, 0.7, p.y / r));
+            iride *= 1.0 - 0.8 * smoothstep(0.74, 0.96, l);
+            iride = mix(vec3(0.006), iride, smoothstep(0.4, 0.5, l));
+            occhio = mix(iride, occhio, smoothstep(0.94, 1.08, l));
+            occhio = mix(occhio, vec3(0.96), smoothstep(0.27, 0.17, length(p / r - vec2(-0.3 * verso, 0.36))));
+            occhio = mix(occhio, vec3(0.8), 0.6 * smoothstep(0.15, 0.08, length(p / r - vec2(0.34 * verso, -0.38))));
             return mix(c, occhio, dentro);
+          }
+          // il battito: la palpebra scende e risale, non si dissolve
+          float palpebra(float a, float b, vec2 q, float k) {
+            bool ca = abs(a - 1.0) < 0.5 || abs(a - 7.0) < 0.5, cb = abs(b - 1.0) < 0.5 || abs(b - 7.0) < 0.5;
+            if (ca == cb) return k;
+            vec4 o = vicino(ca ? b : a, q);
+            if (o.z <= 0.0) return k;
+            vec2 d = (q - o.xy) / vec2(o.z * 1.7, o.w * 2.2);
+            float qui = smoothstep(1.0, 0.8, max(abs(d.x), abs(d.y)));
+            float giu = mix(1.5, -1.5, cb ? k : 1.0 - k);
+            float chiuso = smoothstep(giu - 0.25, giu + 0.25, (q.y - o.y) / o.w);
+            return mix(k, cb ? chiuso : 1.0 - chiuso, qui);
           }
           #endif`)
           .replace('#include <map_fragment>', `#ifdef USE_MAP
           vec2 q = vec2(mix(vMapUv.x, 1.0 - vMapUv.x, uFigure.w), vMapUv.y);
+          // il vezzo di Prof. Glitch: per un attimo l'immagine si scompone a strisce
+          float striscia = floor(q.y * 19.0);
+          float rotta = uGlitch.x * step(0.5, fract(sin(striscia * 78.23 + uGlitch.y) * 9631.7));
+          q.x += rotta * (fract(sin(striscia * 12.98 + uGlitch.y * 3.1) * 43758.5) - 0.5) * 0.13;
           vec2 qa = mossa(uFigure.x, q, uMani[0], uMani[1]), qb = mossa(uFigure.y, q, uMani[2], uMani[3]);
           vec4 fa = figura(uFigure.x, qa), fb = figura(uFigure.y, qb);
-          ${mani || vivo.pupille ? '' : 'fa.rgb = occhiVivi(uFigure.x, qa, fa.rgb); fb.rgb = occhiVivi(uFigure.y, qb, fb.rgb);'}
+          ${mani ? '' : 'fa.rgb = occhiVivi(uFigure.x, qa, fa.rgb); fb.rgb = occhiVivi(uFigure.y, qb, fb.rgb);'}
           ${mani ? 'fa.a *= texture2D(uMaschera, cella(uFigure.x, qa)).g; fb.a *= texture2D(uMaschera, cella(uFigure.y, qb)).g;' : ''}
-          float fk = mix(fa.a, fb.a, uFigure.z);
-          vec4 fig = vec4(mix(fa.rgb * fa.a, fb.rgb * fb.a, uFigure.z) / max(fk, 0.001), fk);
+          float fz = palpebra(uFigure.x, uFigure.y, q, uFigure.z);
+          float fk = mix(fa.a, fb.a, fz);
+          vec4 fig = vec4(mix(fa.rgb * fa.a, fb.rgb * fb.a, fz) / max(fk, 0.001), fk);
           // la rotellina del caricamento gira: le stecche si accendono una dopo l'altra
           vec2 rq = (uFigure.z > 0.5 ? qb : qa) - uRotella.xy;
           float rr = length(rq);
           float acceso = fract(atan(rq.x, rq.y) / 6.2831853 - uRotella.z);
           float dove = smoothstep(0.036, 0.046, rr) * (1.0 - smoothstep(0.094, 0.104, rr)) * smoothstep(0.06, 0.22, max(fig.r, max(fig.g, fig.b)) - min(fig.r, min(fig.g, fig.b))) * uRotella.w;
           fig.rgb = min(fig.rgb * mix(1.0, 0.3 + 1.7 * acceso * acceso, dove), vec3(1.0));
+          fig.rgb = mix(fig.rgb, fig.rgb * (mod(striscia, 2.0) < 1.0 ? vec3(0.35, 1.25, 1.35) : vec3(1.35, 0.45, 1.25)), rotta * 0.75);
           diffuseColor *= fig;
           #endif`)
     else
@@ -197,7 +242,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? (vivo?.pupille ? 'mani-p-v1' : 'mani-v1') : vivo ? (vivo.pupille ? 'vivo-p-v1' : 'vivo-v4') : 'burattino-v5')
+  m.customProgramCacheKey = () => (mani ? 'mani-v3' : vivo ? 'vivo-v6' : 'burattino-v5')
 }
 
 export interface PostoVero {
@@ -206,14 +251,30 @@ export interface PostoVero {
   s: number
 }
 
-export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: 'felice' | 'triste' | null }) {
+/** una posa chiesta da fuori (anteprima del profilo): a ogni `key` nuova la fa */
+export interface Prova {
+  key: number
+  cosa: number
+}
+/** dove sta il dito (o il mouse) sullo schermo, da -1 a 1: nella Home la compagnia lo segue con lo sguardo */
+const dito = { x: 0, y: 0, quando: -1e4 }
+if (typeof window !== 'undefined') {
+  const f = (e: PointerEvent) => Object.assign(dito, { x: (e.clientX / innerWidth) * 2 - 1, y: 1 - (e.clientY / innerHeight) * 2, quando: performance.now() })
+  addEventListener('pointermove', f, { passive: true })
+  addEventListener('pointerdown', f, { passive: true })
+}
+/** chi era al tavolo un attimo fa: non rientra due volte (dal lancio della moneta alla partita) */
+const presenti = new Map<string, number>()
+const vTesta = new THREE.Vector3()
+
+export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: 'felice' | 'triste' | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
   const { sedia } = useTinte()
   const vivo = VIVI[b.id]
   const q = useQualita()
   const lato = Math.abs(yaw) > 0.4
   const giro = vivo && lato ? yaw * 0.35 : yaw
-  const attore = useMemo(() => new Attore(), [])
+  const attore = useMemo(() => new Attore(Math.random, INDOLE[b.id]), [b.id])
   const tex = useTex(vivo ? `v2/personaggi/${b.id}${q === 'alta' ? '' : '-basso'}.webp` : `v2/busti/${b.id}.webp`)
   const fr = b.cornice && b.cornice in FRAMES ? b.cornice : null
   const cornice = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
@@ -228,20 +289,21 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   const colore = useMemo(() => colorFor(seat.name), [seat.name])
   const u = useMemo(nuoviUni, [])
   const luci = useMemo(() => ({ ombra: { value: 0.5 }, forza: { value: 0.86 }, tinta: { value: 0.36 } }), [])
-  const mat = useMemo(() => {
-    const m = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.03, toneMapped: false })
-    burattino(m, u, luci, vivo, undefined, visoDi(b.id))
-    return m
-  }, [u, luci, vivo, b.id])
-  // le dita, ridisegnate davanti alle carte che tiene
+  // rosso: dove sono aperte le palpebre; verde: le mani
   const maschera = useTex(vivo ? `v2/personaggi/${b.id}-mani.webp` : null)
   const uMaschera = useMemo(() => ({ value: null as THREE.Texture | null }), [])
+  const mat = useMemo(() => {
+    const m = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.03, toneMapped: false })
+    burattino(m, u, luci, b.id, vivo, uMaschera, visoDi(b.id))
+    return m
+  }, [u, luci, vivo, b.id, uMaschera])
+  // le dita, ridisegnate davanti alle carte che tiene
   const matMani = useMemo(() => {
     if (!vivo) return null
     const m = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.03, toneMapped: false, depthWrite: false })
-    burattino(m, u, luci, vivo, uMaschera)
+    burattino(m, u, luci, b.id, vivo, uMaschera, undefined, true)
     return m
-  }, [u, luci, vivo, uMaschera])
+  }, [u, luci, vivo, uMaschera, b.id])
   useEffect(() => () => matMani?.dispose(), [matMani])
   uMaschera.value = maschera
   useEffect(() => () => mat.dispose(), [mat])
@@ -296,6 +358,18 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   }, [posto, vivo, attore])
   // quando il bot dice qualcosa muove la bocca, finché c'è il fumetto
   useEffect(() => useBotTalk.subscribe((x) => void (x.key && x.seat === posto && attore.parla(st.current.t, Math.min(2.4, 0.7 + x.text.length * 0.05)))), [posto, attore])
+  useEffect(() => {
+    if (!prova) return
+    attore.fai(prova.cosa, st.current.t, prova.cosa === GIOCA ? 0.6 : 1.5)
+    if (prova.cosa === ESULTA) st.current.salto = 0
+    if (prova.cosa === GIOCA) st.current.gioca = 0
+  }, [prova, attore])
+  // cornice o accessorio nuovi: è contento
+  const vestito = useRef(seat.avatar)
+  useEffect(() => {
+    if (segui && vestito.current !== seat.avatar) attore.smorfia(st.current.t, true)
+    vestito.current = seat.avatar
+  }, [seat.avatar, segui, attore])
   const viso = vivo ? vivo.viso[lato ? 1 : 0] : visoDi(b.id)
   // un accessorio sugli occhi sta più indietro di un cappello in cima alla testa, quando ci si sporge
   const altoHat = acc && acc.place.top > 0 ? 0.6 : 0.85
@@ -308,11 +382,33 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
     attore.parla(st.current.t, 1.2)
     attore.annuisci(st.current.t)
   }), [seat.uid, attore])
-  useFrame(({ clock }, dt0) => {
+  const arrivo = useRef({ da: -1, blocco: 6 + Math.random() * 9, fine: -1 })
+  const vezzo = INDOLE[b.id]?.vezzo
+  useFrame(({ clock, camera }, dt0) => {
     const dt = Math.min(dt0, 0.05)
     const c = st.current
     const t = clock.elapsedTime
     c.t = t
+    const ar = arrivo.current
+    if (ar.da < 0) {
+      if (!tex && vivo) return
+      ar.da = entra && !lite && performance.now() - (presenti.get(seat.name) ?? -1e4) > 1500 ? t + 0.1 * ((posto ?? 0) % 6) : t - 9
+      ar.blocco += t
+    }
+    if (entra) presenti.set(seat.name, performance.now())
+    // Zio Lag si blocca un attimo, Prof. Glitch si scompone: solo quando non sta giocando
+    if (vezzo && !lite && !umore && !assente && t > ar.blocco) {
+      if (ar.fine < 0) ar.fine = t + (vezzo === 'lag' ? 0.55 : 0.32)
+      const libero = !active && c.gioca < 0 && c.mossa < 0 && !presa.partite
+      if (t < ar.fine && libero) {
+        if (vezzo === 'lag') return
+        u.glitch.value.set(1, Math.floor(t * 16))
+      } else {
+        u.glitch.value.set(0, 0)
+        ar.fine = -1
+        ar.blocco = t + 9 + Math.random() * 12
+      }
+    }
     u.t.value = lite ? 0 : t + c.fase
     // ogni tanto si guarda in giro; se tocca a un altro guarda lui
     if (t > c.prossimo) {
@@ -426,6 +522,15 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       piega = attore.corpo.gira * 0.3 + (c.salto >= 0 || c.scossa >= 0 ? (piega - c.sguardo) * 0.7 : 0)
     }
     const p = attore.corpo
+    if (segui && performance.now() - segui.current.quando < 2600) {
+      const { x, y } = segui.current
+      Object.assign(p, { ox: x, oy: y * 1.2, gira: x * 0.8, alza: y * 0.7, inclina: -x * 0.04 })
+    }
+    if (curioso && !lite && performance.now() - dito.quando < 2200 && g.current) {
+      vTesta.set(0, 2.1, 0).applyMatrix4(g.current.matrixWorld).project(camera)
+      const x = THREE.MathUtils.clamp((dito.x - vTesta.x) * 1.6, -1, 1), y = THREE.MathUtils.clamp((dito.y - vTesta.y) * 1.4, -1, 1)
+      Object.assign(p, { ox: x, oy: y, gira: x * 0.7, alza: y * 0.6 })
+    }
     const vaga = lite ? 0 : 1
     // le molle portano ogni parte dove l'attore vuole, con un filo di ondeggiare che non si ripete
     const w = onda3(t, c.fase * 7) * vaga, w2 = onda3(t * 0.8, c.fase * 11 + 3) * vaga
@@ -436,7 +541,14 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
     u.piega.value += (piega - u.piega.value) * k * (c.scossa >= 0 || c.salto >= 0 ? 1 : 0.35)
     u.sporge.value += (sporge - u.sporge.value) * k
     u.schiaccia.value += (sch - u.schiaccia.value) * k
-    if (g.current) g.current.position.y += (y - g.current.position.y) * Math.min(1, k * 2)
+    if (g.current) {
+      const e = Math.min(1, Math.max(0, (t - ar.da) / 0.55)) - 1
+      // si siede: sale da dietro il tavolo, passa un filo la misura e si assesta
+      const su = 1 + 2.4 * e * e * e + 1.4 * e * e
+      g.current.visible = e > -1
+      if (e < 0) g.current.position.y = -2.6 * (1 - su)
+      else g.current.position.y += (y - g.current.position.y) * Math.min(1, k * 2)
+    }
     if (testa.current) {
       // cappelli e accessori: stesso collo, stessa inclinazione, stesso giro della testa
       const r = Math.sin(u.t.value * 1.7), T = u.testa.value
@@ -465,7 +577,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   const hat = b.hat === HAT ? { w: 0.82, x: 0.16, y: -0.27, r: 9 } : acc ? { w: acc.place.size, x: acc.place.left, y: acc.place.top, r: acc.place.rotate ?? 0 } : null
   const hr = cappello ? (cappello.image as { width: number; height: number }) : null
   return (
-    <group position={vivo ? [at[0], at[1] + SU_VIVO * s, at[2]] : at} rotation-y={giro} scale={s}>
+    <group position={vivo ? [at[0], at[1] + SU_VIVO * s, at[2]] : at} rotation={[-0.2, giro, 0]} scale={s}>
       <mesh position={[0, 1.5, -0.35]}>
         <planeGeometry args={[5.4, 5]} />
         <meshBasicMaterial ref={alone} map={texAlone()} color={colore} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
@@ -479,8 +591,8 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
           <meshBasicMaterial color={colore} toneMapped={false} />
         </mesh>
         {fr && cornice && (
-          <mesh position={[0, py(0.5), -0.12]}>
-            <planeGeometry args={[k * L * Math.min(1.5, 1 / FRAMES[fr]), k * L * Math.min(1.5, 1 / FRAMES[fr])]} />
+          <mesh position={[0, vivo ? 0.57 * L : py(0.5), -0.12]}>
+            <planeGeometry args={[(vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr]), (vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr])]} />
             <meshBasicMaterial map={cornice} transparent depthWrite={false} toneMapped={false} />
           </mesh>
         )}
@@ -518,7 +630,7 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   const c = colorFor(seat.name)
   return (
-    <Ancora at={[at[0], Math.max(0.1, at[1] + (bustoDi(seat).id in VIVI ? 0.5 : 0.9)), at[2] + 1.15]} className="z-20">
+    <Ancora at={[at[0], Math.max(0.1, at[1] + (bustoDi(seat).id in VIVI ? 0.5 : 0.9)), at[2] + 0.98]} className="z-20">
       <div data-player-tag data-seat={index >= 0 ? index : posto} data-uid={seat.uid} data-active={active ? 'true' : undefined} className="targa-wrap relative">
         <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
         <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>

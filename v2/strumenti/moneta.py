@@ -1,4 +1,4 @@
-"""Le due facce della moneta di inizio partita, in rilievo: testa (Don Fiches, oro) e croce (argento).
+"""Le due facce della moneta di inizio partita, in rilievo: testa (Don Fiches) e croce, tutte e due d'oro.
 
   python3 strumenti/moneta.py <don-fiches-fronte.jpg>   ->  public/v2/moneta-testa.webp, moneta-croce.webp
 """
@@ -14,6 +14,8 @@ y, x = np.mgrid[:N, :N]
 R = np.hypot(x - N / 2 + 0.5, y - N / 2 + 0.5) / (N / 2)
 FONT = subprocess.run(['fc-match', '-f', '%{file}', 'Inter Display:style=ExtraBold'], capture_output=True, text=True).stdout
 SEMI = subprocess.run(['fc-match', '-f', '%{file}', 'DejaVu Sans:bold'], capture_output=True, text=True).stdout
+
+ORO = (70, 34, 6), (214, 146, 40), (255, 236, 160)
 
 
 def scritta(parola):
@@ -97,6 +99,6 @@ def croce():
 
 
 r, i = testa(sys.argv[1])
-conia(r, 'TESTA', (70, 34, 6), (214, 146, 40), (255, 236, 160), i).save('public/v2/moneta-testa.webp', quality=88)
+conia(r, 'TESTA', *ORO, i).save('public/v2/moneta-testa.webp', quality=88)
 r, i = croce()
-conia(r, 'CROCE', (30, 34, 58), (146, 158, 188), (246, 250, 255), i).save('public/v2/moneta-croce.webp', quality=88)
+conia(r, 'CROCE', *ORO, i).save('public/v2/moneta-croce.webp', quality=88)

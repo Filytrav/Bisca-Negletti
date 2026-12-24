@@ -1,6 +1,17 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.1,
+    date: '25/12/2026',
+    items: [
+      'I personaggi hanno occhi nuovi: guardano dritto, sbattono le palpebre e seguono la partita',
+      'Visuale più bassa: gli avversari li hai di fronte, non più visti dall’alto',
+      'Nel Profilo, in Aspetto, il tuo personaggio si muove in anteprima mentre provi accessori e cornici, anche quelli da sbloccare',
+      'Ogni bot si muove a modo suo, e a inizio partita tutti si siedono al tavolo',
+      'La moneta d’inizio partita è dorata da tutti e due i lati',
+    ],
+  },
+  {
     v: 2,
     date: '24/12/2026',
     items: [

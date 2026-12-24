@@ -66,3 +66,21 @@ describe('attore', () => {
     expect(new Attore().ora(9, { ...fermo, assente: true })).toBe(CHIUSI)
   })
 })
+
+describe('caratteri', () => {
+  it('ognuno fa più spesso quello che ama, e chi è irrequieto cambia più in fretta', () => {
+    const cambi = (calma: number) => {
+      let seme = 7
+      const r = () => (seme = (seme * 16807) % 2147483647) / 2147483647
+      const a = new Attore(r, { calma, ama: 'tavolo' })
+      let n = 0, prima = 0
+      for (let i = 0; i < 60 * 60; i++) {
+        a.ora(i / 60, fermo)
+        if (a.corpo.oy !== prima) n++
+        prima = a.corpo.oy
+      }
+      return n
+    }
+    expect(cambi(0.5)).toBeGreaterThan(cambi(1.5))
+  })
+})

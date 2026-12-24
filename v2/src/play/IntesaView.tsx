@@ -155,7 +155,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   }
   const barraH = s.phase === 'pronti' ? 230 : typed ? 150 : 170
   const corto = useVista((v) => basso(v.w, v.h))
-  const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [38, 46], largo: [13, 7], alto: [7.6, 8.4] })
+  const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [29, 40], largo: [13, 7], alto: [7.6, 8.4] })
   const ruolo = (i: number) => {
     const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
     return <span className={clsx('font-tech uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>

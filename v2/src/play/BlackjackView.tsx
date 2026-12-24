@@ -221,7 +221,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') {
       const l = o.place === 'left' ? -1 : 1
-      return [l * (palco.w / 2 - (palco.alto ? 1.1 : 1.9)), 0, o.at[2] + (palco.alto ? 1.75 : 0.9)]
+      return [l * (palco.w / 2 - (palco.alto ? 1.2 : 1.9)), 0, o.at[2] + (palco.alto ? 2.25 : 0.9)]
     }
     return [o.at[0], 0, -palco.d / 2 + 1.5]
   }
@@ -230,7 +230,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     const z = zona(p)
     return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
   }
-  const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 1.65 : 1.6)]
+  const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : 1.85)]
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator })
   const f3 = (c: BJCard) => `${rankOf(c)}-${suitOf(c)}`
   const sc = palco.alto ? (n > 4 ? 0.8 : 0.92) : 1.1

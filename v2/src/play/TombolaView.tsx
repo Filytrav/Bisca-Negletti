@@ -105,11 +105,11 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
       return [p, { at: [k * passo, -0.42, -d / 2 - 0.95] as V3, yaw: -k * 0.05, s: alto ? 0.8 : 1.15, place: 'top' as const }]
     }))
   }
-  const palco = usePalco(n, viewer, { mano: barraH, gradi: [50, 58], largo: [17.4, 10], alto: [9.8, 15], posti, punti: (alto, w, d) => (alto ? [[w / 2, 0, d / 2], [-w / 2, 0, d / 2], [0, 2.4, -d / 2 - 1]] : [[w / 2 - 0.4, 0, d / 2], [-w / 2 + 0.4, 0, d / 2], [0, 2.9, -d / 2 - 1]]) })
+  const palco = usePalco(n, viewer, { mano: barraH, gradi: [40, 50], largo: [17.4, 10], alto: [9.8, 15], posti, punti: (alto, w, d) => (alto ? [[w / 2, 0, d / 2], [-w / 2, 0, d / 2], [0, 2.4, -d / 2 - 1]] : [[w / 2 - 0.4, 0, d / 2], [-w / 2 + 0.4, 0, d / 2], [0, 3.55, -d / 2 - 1]]) })
   const { alto } = palco
-  const TAB = alto ? { at: [-1.55, 0, -4.35] as V3, w: 5.5 } : { at: [-5, 0, -2.35] as V3, w: 5.5 }
-  const GABBIA: V3 = alto ? [3.2, 0, -5.6] : [5, 0, -2.6]
-  const PALLA: V3 = alto ? [3.1, 0, -2.75] : [0.6, 0, -1.7]
+  const TAB = alto ? { at: [-1.55, 0, -3.75] as V3, w: 5.5 } : { at: [-5, 0, -2.35] as V3, w: 5.5 }
+  const GABBIA: V3 = alto ? [3.2, 0, -5] : [5, 0, -2.6]
+  const PALLA: V3 = alto ? [3.1, 0, -2.35] : [0.6, 0, -1.7]
   const k = Math.max(1, mine.length)
   const largaC = alto ? 9 : k === 1 ? 8.6 : k === 2 ? 7.6 : 5.35
   const altaC = largaC * (330 / 930)

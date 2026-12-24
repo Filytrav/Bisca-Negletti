@@ -187,7 +187,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
   /* ---------------- tavolo in 3D ---------------- */
   const barra = meOut ? 64 : s.powers ? 212 : 118
-  const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54] })
+  const palco = usePalco(n, viewer, { mano: barra, gradi: [31, 43] })
   /** dove stanno bicchiere e dadi di un posto */
   const zona = (p: number): V3 => {
     if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]

@@ -13,8 +13,6 @@ export interface Vivo {
   viso: [[number, number, number, number], [number, number, number, number]]
   /** occhi: u del sinistro, u del destro, v, mezza larghezza */
   occhi: [[number, number, number, number], [number, number, number, number]]
-  /** il foglio di fronte ha gia' iridi e pupille: si spostano, senza ridisegnarle */
-  pupille?: boolean
   /** di tre quarti, se le mani non sono al solito posto: mani e punto dove stringono le carte */
   lato?: { mani: [P2, P2]; dita: [number, number, number] }
 }
@@ -27,96 +25,78 @@ export const VIVI: Record<string, Vivo> = {
   'bot-medio': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.43, 0.566, 0.583, 0.027], [0.508, 0.628, 0.6, 0.023]],
-    pupille: true,
   },
   'bot-bugiardo': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
     occhi: [[0.447, 0.556, 0.613, 0.024], [0.52, 0.613, 0.6455, 0.022]],
-    pupille: true,
   },
   'don-fiches': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.545, 0.61, 0.17, 0.22]],
     occhi: [[0.451, 0.549, 0.634, 0.022], [0.5105, 0.599, 0.6295, 0.021]],
-    pupille: true,
   },
   'bot-prudente': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
     occhi: [[0.433, 0.561, 0.611, 0.024], [0.519, 0.626, 0.624, 0.022]],
-    pupille: true,
   },
   'bot-spericolato': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.56, 0.61, 0.17, 0.22]],
     occhi: [[0.44, 0.558, 0.582, 0.027], [0.5265, 0.63, 0.607, 0.024]],
-    pupille: true,
   },
   'bot-difficile': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.45, 0.555, 0.6145, 0.022], [0.506, 0.601, 0.642, 0.02]],
-    pupille: true,
   },
   a1: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.445, 0.56, 0.609, 0.026], [0.509, 0.615, 0.6105, 0.024]],
-    pupille: true,
     // il suo foglio di tre quarti tiene le mani più al centro
     lato: { mani: [[0.455, 0.155], [0.645, 0.155]], dita: [0.565, 0.195, -0.05] },
   },
   a2: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.444, 0.563, 0.6275, 0.027], [0.505, 0.613, 0.6075, 0.026]],
-    pupille: true,
   },
   a4: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.443, 0.563, 0.613, 0.024], [0.5105, 0.612, 0.632, 0.024]],
-    pupille: true,
   },
   a6: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     // la benda sta ferma: il secondo occhio è fuori dal viso
     occhi: [[0.4505, 0.85, 0.6095, 0.02], [0.503, 0.85, 0.6345, 0.019]],
-    pupille: true,
   },
   a5: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4395, 0.5625, 0.6275, 0.027], [0.5095, 0.6135, 0.6415, 0.026]],
-    pupille: true,
   },
   a7: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.443, 0.564, 0.6255, 0.025], [0.532, 0.6305, 0.636, 0.023]],
-    pupille: true,
   },
   a8: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4475, 0.5585, 0.5935, 0.024], [0.523, 0.6235, 0.6135, 0.022]],
-    pupille: true,
   },
   a9: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
     occhi: [[0.441, 0.562, 0.629, 0.025], [0.523, 0.6195, 0.637, 0.023]],
-    pupille: true,
   },
   a10: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4395, 0.5605, 0.63, 0.026], [0.5155, 0.629, 0.625, 0.024]],
-    pupille: true,
   },
   a11: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4395, 0.563, 0.6115, 0.026], [0.5005, 0.611, 0.624, 0.025]],
-    pupille: true,
   },
   a12: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     // occhiali a specchio: niente pupille da muovere
     occhi: [[0.44, 0.56, 0.625, 0.001], [0.505, 0.6, 0.655, 0.001]],
-    pupille: true,
   },
   a3: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4425, 0.559, 0.6, 0.024], [0.52, 0.621, 0.625, 0.022]],
-    pupille: true,
   },
 }
 
@@ -177,6 +157,27 @@ export interface Situazione {
 }
 type Intento = 'riposo' | 'carte' | 'sceglie' | 'tavolo' | 'giocatore' | 'te' | 'sistema' | 'sbuffa'
 
+/** il carattere: come si muove quando non sta giocando */
+export interface Indole {
+  /** quanto fa durare le cose (1 = normale, meno = irrequieto) */
+  calma: number
+  /** quello che fa più volentieri */
+  ama: Intento
+  /** quanto sta proteso verso il tavolo */
+  sporge?: number
+  /** Zio Lag: ogni tanto si blocca. Prof. Glitch: ogni tanto si scompone */
+  vezzo?: 'lag' | 'glitch'
+}
+export const INDOLE: Record<string, Indole> = {
+  'bot-facile': { calma: 1.5, ama: 'riposo', vezzo: 'lag' },
+  'bot-medio': { calma: 0.85, ama: 'te' },
+  'bot-difficile': { calma: 0.95, ama: 'carte', vezzo: 'glitch' },
+  'bot-prudente': { calma: 1.35, ama: 'carte' },
+  'bot-bugiardo': { calma: 1.05, ama: 'giocatore' },
+  'bot-spericolato': { calma: 0.55, ama: 'tavolo', sporge: 0.12 },
+  'don-fiches': { calma: 1.4, ama: 'te' },
+}
+
 /** dove vorrebbe essere il corpo in questo momento */
 export interface Corpo {
   /** occhi: destra e alto positivi (-1..1) */
@@ -213,8 +214,10 @@ export class Attore {
   private caso = 0
   private annuisce = -9
   private r: () => number
-  constructor(r: () => number = Math.random) {
+  private indole?: Indole
+  constructor(r: () => number = Math.random, indole?: Indole) {
     this.r = r
+    this.indole = indole
   }
 
   /** mostra una figura per un po'; se sta calando una carta aspetta che abbia finito */
@@ -266,7 +269,7 @@ export class Attore {
     if (i !== this.intento && this.r() < 0.45) this.battito = Math.min(this.battito, t)
     this.intento = i
     this.da = t
-    this.fino = t + durata
+    this.fino = t + durata * (this.indole?.calma ?? 1)
     this.caso = this.r() * 2 - 1
   }
   private scegliIntento(t: number, s: Situazione) {
@@ -285,6 +288,8 @@ export class Attore {
       }
       return this.vai(this.intento === 'tavolo' || r < 0.7 ? (n > 0 ? 'carte' : 'tavolo') : r < 0.92 ? 'tavolo' : 'te', t, 0.45 + this.r() * 0.8)
     }
+    const ama = this.indole?.ama
+    if (ama && ama !== this.intento && (n > 0 || ama !== 'carte') && this.r() < 0.4) return this.vai(ama, t, 0.8 + this.r() * 1.4)
     if (r < 0.36) return this.vai('giocatore', t, 1 + this.r() * 1.8)
     if (r < 0.55) return this.vai('tavolo', t, 0.7 + this.r() * 1.3)
     if (r < 0.72 && n > 0) return this.vai('carte', t, 0.8 + this.r() * 1.4)
@@ -304,7 +309,7 @@ export class Attore {
     const z = this.caso
     const n = s.carte ?? 0
     const mid = (n - 1) / 2
-    Object.assign(c, { ox: z * 0.25, oy: 0, gira: z * 0.15, alza: 0, inclina: z * 0.02, sporge: s.attivo ? 0.2 : 0, spalle: 0, cs: 0, cd: 0, apri: 1, tira: 0 })
+    Object.assign(c, { ox: z * 0.25, oy: 0, gira: z * 0.15, alza: 0, inclina: z * 0.02, sporge: (s.attivo ? 0.2 : 0) + (this.indole?.sporge ?? 0), spalle: 0, cs: 0, cd: 0, apri: 1, tira: 0 })
     switch (this.intento) {
       case 'carte':
         // gli occhi scorrono il ventaglio

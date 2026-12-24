@@ -1,6 +1,6 @@
 import clsx from 'clsx'
-import { Cloud, Info, Lock, LogIn, LogOut, RefreshCw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { Cloud, Dices, Info, Lock, LogIn, LogOut, RefreshCw, Shirt } from 'lucide-react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { PLATINUM, totalsOf, useStats } from '../core/stats'
 import { GAME_IDS } from '../core/engine'
@@ -20,9 +20,11 @@ import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
 import { ReplayRow } from './Replay'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
-import { ownedAccessories } from '../core/themed'
+import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 import { Vuoto } from '../ui/Vuoto'
+
+const Anteprima = lazy(() => import('../ui/Anteprima'))
 
 const PROFILE_TABS = [
   ['profilo', 'Profilo'],
@@ -31,6 +33,113 @@ const PROFILE_TABS = [
   ['statistiche', 'Statistiche'],
 ] as const
 type ProfileTab = (typeof PROFILE_TABS)[number][0]
+
+/**
+ * Il guardaroba: in alto il personaggio come sarà al tavolo, sotto avatar, cornici e accessori.
+ * Anche quello che non hai ancora si può provare: resta solo nell'anteprima, con scritto come si vince.
+ */
+function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
+  const { nickname, set, avatar, frame, hat } = useSettings()
+  const all = totalsOf(useStats())
+  const navigate = useNavigate()
+  const mieNatale = xmasFrames(all)
+  const nome = nickname || 'Ospite'
+  /** cosa sto provando senza averlo */
+  const [provo, setProvo] = useState<{ tipo: 'cornice' | 'accessorio'; id: string; nome: string; come: string; vedi: () => void } | null>(null)
+  const metti = (x: Parameters<typeof set>[0]) => (setProvo(null), set(x))
+  const natale = () => navigate('/natale')
+
+  const cornici = [
+    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince col platino di ${GAME_NAMES[g].classic}.`, vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
+    // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
+    ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale, info: false })),
+    // vinte agli eventi
+    ...[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => ({ id: f, nome: 'Evento', ok: true, come: '', vedi: natale, info: false })),
+  ]
+  const miei = new Set(ownedAccessories(all).map((a) => a.id))
+  const cappello = xmasDone(all, 'cappello')
+  const accessori = [
+    ...(cappello || isXmas() ? [{ id: HAT, nome: 'Cappello Natale 2026', ok: cappello, come: 'Si vince con le sfide di Natale.', vedi: natale }] : []),
+    ...THEMED_EVENTS.map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}", dal ${giorno(e.from)}.`, vedi: () => navigate('/eventi') })),
+  ]
+  const corniceOra = provo?.tipo === 'cornice' ? provo.id : frame
+  const hatOra = provo?.tipo === 'accessorio' ? provo.id : hat
+  const intero = myAvatarId({ avatar, frame: corniceOra, hat: hatOra })
+  const aCaso = <T,>(x: T[]) => x[Math.floor(Math.random() * x.length)]
+
+  return (
+    <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-8">
+      <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-night-950/85 p-1 backdrop-blur-md lg:mx-0">
+        <Suspense fallback={<div className="h-56 rounded-3xl border-2 border-white/15 lg:h-80" />}>
+          <Anteprima avatar={intero} nome={nome} className="h-56 lg:h-80" />
+        </Suspense>
+        <div className="pointer-events-none absolute left-4 top-4">
+          <Avatar name={nome} avatar={intero} size={46} />
+        </div>
+        <button onClick={() => metti({ avatar: Math.floor(Math.random() * 12), frame: aCaso([null, ...cornici.filter((c) => c.ok).map((c) => c.id)]), hat: aCaso([null, ...accessori.filter((a) => a.ok).map((a) => a.id)]) })} aria-label="Vestimi a caso" title="Vestimi a caso" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-night-950/80 text-text transition active:scale-90">
+          <Dices size={20} />
+        </button>
+        {provo && (
+          <div className="mt-2 flex items-center gap-2 px-2 pb-1 flex-wrap" role="status">
+            <Lock size={16} className="shrink-0 text-neon-gold" />
+            <p className="min-w-0 flex-1 text-xs leading-snug min-w-[80%]"><b className="text-sm">{provo.nome}</b><br /><span className="text-muted">{provo.come}</span></p>
+            <Button size="sm" variant="outline" onClick={() => setProvo(null)}>Togli</Button>
+            <Button size="sm" onClick={provo.vedi}>Come si vince</Button>
+          </div>
+        )}
+      </div>
+
+      <div className="min-w-0">
+        <h2 className="mb-3 font-display text-xl neon-text">Avatar</h2>
+        <div className="grid grid-cols-6 gap-3 lg:grid-cols-8">
+          {Array.from({ length: 12 }, (_, i) => (
+            <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900' : 'opacity-70 hover:opacity-100')}>
+              <Avatar name={nome} avatar={avatarId(i)} size={48} />
+            </button>
+          ))}
+        </div>
+
+        <h2 className="mb-1 mt-8 font-display text-xl neon-text">Accessori</h2>
+        <p className="mb-3 text-xs text-muted">Quelli col lucchetto li puoi provare: restano tuoi quando li vinci.</p>
+        <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
+          <Pezzo nome="Nessuno" ok scelto={!hatOra} onClick={() => metti({ hat: null })}><Avatar name={nome} avatar={avatarId(avatar)} size={48} /></Pezzo>
+          {accessori.map((a) => (
+            <Pezzo key={a.id} nome={a.nome} ok={a.ok} scelto={hatOra === a.id} onClick={() => (a.ok ? metti({ hat: a.id }) : setProvo({ tipo: 'accessorio', ...a }))}>
+              <Avatar name={nome} avatar={`${avatarId(avatar)}~~${a.id}`} size={48} />
+            </Pezzo>
+          ))}
+        </div>
+
+        <h2 className="mb-1 mt-8 font-display text-xl neon-text">Cornice</h2>
+        <p className="mb-3 text-xs text-muted">Platina un gioco per sbloccare la sua cornice. La vedono tutti, anche online.</p>
+        <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5 lg:grid-cols-6">
+          <Pezzo nome="Nessuna" ok scelto={!corniceOra} onClick={() => metti({ frame: null })}><Avatar name={nome} avatar={avatarId(avatar)} size={44} /></Pezzo>
+          {cornici.map((c) => (
+            <Pezzo key={c.id} nome={c.nome} ok={c.ok} scelto={corniceOra === c.id} onClick={() => (c.ok ? metti({ frame: c.id }) : setProvo({ tipo: 'cornice', ...c }))} info={c.info ? c.vedi : undefined}>
+              <Avatar name={nome} avatar={`${avatarId(avatar)}~${c.id}`} size={44} />
+            </Pezzo>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+const giorno = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
+
+/** una casella del guardaroba */
+function Pezzo({ nome, ok, scelto, onClick, info, children }: { nome: string; ok: boolean; scelto: boolean; onClick: () => void; /** come si sblocca, o come l'hai preso */ info?: () => void; children: React.ReactNode }) {
+  return (
+    <div className="relative">
+      <button onClick={onClick} aria-pressed={scelto} aria-label={ok ? nome : `${nome}, da vincere: provalo`} className={clsx('flex h-full w-full flex-col items-center justify-between gap-3 rounded-2xl p-2 pt-5 transition', scelto ? (ok ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'bg-neon-gold/10 ring-2 ring-neon-gold') : 'bg-night-950/40')}>
+        <span className={clsx(!ok && !scelto && 'opacity-45 grayscale')}>{children}</span>
+        <span className="w-full text-balance break-words text-center text-xs leading-tight">{nome}</span>
+      </button>
+      {info ? (
+        <button onClick={info} aria-label={`Come si sblocca: ${nome}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-2', ok ? 'text-neon-cyan' : 'text-muted')}>{ok ? <Info size={15} /> : <Lock size={14} />}</button>
+      ) : !ok && <Lock size={14} className="absolute right-2 top-2 text-muted" />}
+    </div>
+  )
+}
 
 export default function Profile() {
   // schede: il profilo era lungo quasi 9 schermate; la scheda sta nell'indirizzo (es. /profilo?scheda=trofei)
@@ -49,8 +158,6 @@ export default function Profile() {
     if (firebaseEnabled) ensureUser().then((u) => setMyUid(u.uid)).catch(() => {})
   }, [])
   const unlocked = all.unlocked
-  const mineXmas = xmasFrames(all)
-  const navigate = useNavigate()
   const [crew, setCrew] = useState('')
   const [google, setGoogle] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
@@ -87,7 +194,10 @@ export default function Profile() {
         <>
           <Panel pink>
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
-              <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
+              <button onClick={() => setTab('aspetto')} className="flex shrink-0 flex-col items-center gap-3 pt-6">
+                <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
+                <span className="flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 px-4 text-sm font-semibold"><Shirt size={16} /> Cambia aspetto</span>
+              </button>
               <div className="w-full flex-1 space-y-3">
                 <label className="block text-sm text-muted">
                   Nickname
@@ -115,82 +225,7 @@ export default function Profile() {
         </>
       )}
 
-      {tab === 'aspetto' && (
-        <>
-      <h2 className="mb-3 font-display text-xl neon-text">Avatar</h2>
-      <div className="grid grid-cols-6 gap-3 sm:grid-cols-12">
-        {Array.from({ length: 12 }, (_, i) => (
-          <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900' : 'opacity-70 hover:opacity-100')}>
-            <Avatar name={nickname || 'Ospite'} avatar={avatarId(i)} size={48} />
-          </button>
-        ))}
-      </div>
-
-      <h2 className="mb-1 mt-8 font-display text-xl neon-text">Cornice</h2>
-      <p className="mb-3 text-xs text-muted">Platina un gioco per sbloccare la sua cornice. La vedono tutti, anche online.</p>
-      <div className="grid grid-cols-4 gap-x-3 gap-y-6 pt-2 sm:grid-cols-6 lg:grid-cols-12">
-        <button onClick={() => set({ frame: null })} aria-pressed={!frame} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2 transition', !frame ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'opacity-70')}>
-          <Avatar name={nickname || 'Ospite'} avatar={avatarId(avatar)} size={44} />
-          <span className="text-[10px]">Nessuna</span>
-        </button>
-        {GAME_IDS.map((g) => {
-          const ok = !!unlocked[PLATINUM[g].id]
-          return (
-            <div key={g} className="relative">
-              {/* bloccata: tocchi e vedi come si sblocca; sbloccata: la indossi (la "i" mostra come l'hai presa) */}
-              <button onClick={() => (ok ? set({ frame: g }) : setInfo({ type: 'frame', game: g }))} aria-pressed={frame === g} className={clsx('flex w-full flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === g ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
-                <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${g}`} size={44} />
-                <span className="w-full text-balance break-words text-center text-[10px] leading-tight">{GAME_NAMES[g].classic}</span>
-              </button>
-              <button onClick={() => setInfo({ type: 'frame', game: g })} aria-label={`Come si sblocca la cornice ${GAME_NAMES[g].classic}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-1.5', ok ? 'text-neon-cyan' : 'text-muted')}>
-                {ok ? <Info size={15} /> : <Lock size={14} />}
-              </button>
-            </div>
-          )
-        })}
-        {/* cornici di Natale: la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa */}
-        {(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mineXmas).map((f) => {
-          const ok = mineXmas.includes(f)
-          return (
-            <button key={f} onClick={() => (ok ? set({ frame: f }) : navigate('/natale'))} aria-pressed={frame === f} aria-label={`Cornice ${XMAS_FRAME_NAMES[f]}${ok ? '' : ', bloccata: vedi come si vince'}`} className={clsx('relative flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : ok ? 'opacity-90 hover:opacity-100' : 'opacity-35 grayscale')}>
-              <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
-              <span className="w-full text-balance break-words text-center text-[10px] leading-tight">{XMAS_FRAME_NAMES[f]}</span>
-              {!ok && <Lock size={12} className="absolute right-1 top-1 text-muted" />}
-            </button>
-          )
-        })}
-        {/* cornici vinte agli eventi */}
-        {[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => (
-          <button key={f} onClick={() => set({ frame: f })} aria-pressed={frame === f} className={clsx('flex flex-col items-center gap-4 rounded-2xl p-2 pt-4 transition', frame === f ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'opacity-90 hover:opacity-100')}>
-            <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~${f}`} size={44} />
-            <span className="w-full text-balance break-words text-center text-[10px] leading-tight">Evento</span>
-          </button>
-        ))}
-      </div>
-
-      {(xmasDone(all, 'cappello') || ownedAccessories(all).length > 0) && (
-        <>
-          <h2 className="mb-3 mt-8 font-display text-xl neon-text">Accessori</h2>
-          <div className="flex flex-wrap gap-3">
-            {[...(xmasDone(all, 'cappello') ? [{ id: HAT, name: 'Cappello Natale 2026' }] : []), ...ownedAccessories(all)].map((a) => {
-              const on = hat === a.id
-              return (
-                <button key={a.id} onClick={() => set({ hat: on ? null : a.id })} aria-pressed={on} className={clsx('flex items-center gap-4 rounded-2xl p-3 pr-5 text-left transition', on ? 'bg-neon-pink/15 ring-2 ring-neon-pink' : 'bg-night-950/40')}>
-                  <span className="pt-2">
-                    <Avatar name={nickname || 'Ospite'} avatar={`${avatarId(avatar)}~~${a.id}`} size={48} />
-                  </span>
-                  <span>
-                    <span className="block text-sm font-semibold">{a.name}</span>
-                    <span className="block text-xs text-muted">{on ? 'Indossato · tocca per toglierlo' : 'Tocca per indossarlo'}</span>
-                  </span>
-                </button>
-              )
-            })}
-          </div>
-        </>
-      )}
-        </>
-      )}
+      {tab === 'aspetto' && <Aspetto setInfo={setInfo} />}
 
       {tab === 'trofei' && (
         <>

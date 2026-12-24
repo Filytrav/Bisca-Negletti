@@ -59,6 +59,10 @@ interface Bubble {
   x: number
   y: number
   below: boolean
+  /** sopra la testa di chi sta di lato: stretto, per non coprire chi sta in fondo */
+  stretto: boolean
+  /** chi sta di fronte parla a fianco della testa: sotto coprirebbe le carte e le pedine */
+  fianco: boolean
 }
 
 /** Fumetto che esce dall'avatar del bot e sparisce da solo. */
@@ -73,23 +77,24 @@ export function BotTalk() {
     const x = rect.left + rect.width / 2, W = window.innerWidth
     // telefono in piedi, in quattro: ai lati sotto la targhetta ci sono le carte in tavola, si parla sopra la testa
     const testa = W < window.innerHeight && Math.abs(x - W / 2) > W * 0.2 && document.querySelectorAll('[data-player-tag]').length <= 4 && rect.top > 190
-    const below = !testa && rect.bottom + 60 < window.innerHeight
-    setBubble({ key: talk.key, text: talk.text, x, y: testa ? rect.top - 128 : below ? rect.bottom + 6 : rect.top - 40, below })
+    const fianco = Math.abs(x - W / 2) < W * 0.12 && rect.top > 104
+    const below = !testa && !fianco && rect.bottom + 60 < window.innerHeight
+    setBubble({ key: talk.key, text: talk.text, x, y: testa ? rect.top - 142 : fianco ? rect.top - 72 : below ? rect.bottom + 6 : rect.top - 40, below, stretto: testa || fianco, fianco })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [talk.key])
   useEffect(() => () => useBotTalk.setState({ key: null }), [])
-  const right = !!bubble && bubble.x > window.innerWidth / 2
+  const right = !!bubble && (bubble.fianco || bubble.x > window.innerWidth / 2)
   return (
     <AnimatePresence>
       {bubble && (
         <motion.div
           key={bubble.key}
           data-bot-talk
-          className="pointer-events-none fixed z-40 max-w-[min(70vw,260px)]"
-          style={{ top: bubble.y, ...(right ? { right: Math.max(8, window.innerWidth - bubble.x - 24) } : { left: Math.max(8, bubble.x - 24) }) }}
+          className={clsx('pointer-events-none fixed z-40', bubble.stretto ? 'max-w-[min(34vw,220px)]' : 'max-w-[min(70vw,260px)]')}
+          style={{ top: bubble.y, ...(right ? { right: Math.max(8, window.innerWidth - bubble.x + (bubble.fianco ? 58 : -24)) } : { left: Math.max(8, bubble.x - 24) }) }}
           initial={{ y: bubble.below ? -12 : 12, opacity: 0, scale: 0.6 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}

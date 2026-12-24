@@ -128,7 +128,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   /* ---------------- tavolo in 3D ---------------- */
   const n = cfg.seats.length
   const barra = s.powers ? 152 : 52
-  const palco = usePalco(n, viewer, { mano: barra, gradi: [54, 62], largo: [13.4, 8.2], alto: [6.8, 9.8] })
+  const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54], largo: [13.4, 8.2], alto: [6.8, 9.8] })
   // la griglia che dà le carte più grandi, sempre con le file piene
   const LW = palco.w - 0.5, LD = palco.d - 0.7
   const cols = [3, 4, 5, 6, 8, 9, 10, 12].filter((c) => total % c === 0).map((c) => ({ c, s: Math.min((LW / c) * 0.9, (LD / (total / c) / 1.6) * 0.92, 1.7) })).reduce((x, y) => (y.s > x.s * 1.01 ? y : x), { c: 4, s: 0 })

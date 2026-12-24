@@ -129,12 +129,12 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const mano = useMano(Math.max(1, myCards.length), { maxW: 122, sopra: 62 })
   const palco = usePalco(n, viewer, { mano: mano.alta + 30 })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator, dando: deal.dealing })
-  const mz: V3 = [0, 0, palco.alto ? -palco.d * 0.02 : 0.5]
+  const mz: V3 = [0, 0, palco.alto ? 0.5 : 0.95]
   /** dove stanno le carte e le puntate di un posto */
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
     const lato = o.place === 'left' ? -1 : o.place === 'right' ? 1 : 0
-    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.05 : 1.7)), 0, palco.alto ? o.at[2] + 2.05 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
+    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.05 : 1.7)), 0, palco.alto ? o.at[2] + 2.05 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
   }
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? 1.5 : 2.6, 0, palco.d / 2 - 0.8]
@@ -212,7 +212,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       <div className="absolute inset-x-0 bottom-0 z-30 fila-tasti flex min-h-[62px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
         {myTurn && betting &&
           moves.map((mv) => (
-            <Button key={mv.t === 'bet' ? mv.a : 0} data-mossa icon={<Coins size={16} />} onClick={() => m.submit(mv)}>
+            <Button key={mv.t === 'bet' ? mv.a : 0} data-mossa className="max-[430px]:!px-2.5 max-[430px]:!text-sm" icon={<Coins size={16} />} onClick={() => m.submit(mv)}>
               Punta {mv.t === 'bet' ? mv.a : ''}
             </Button>
           ))}
