@@ -1,5 +1,6 @@
 import { initializeApp, type FirebaseApp } from 'firebase/app'
 import {
+  connectAuthEmulator,
   browserLocalPersistence,
   browserSessionPersistence,
   EmailAuthProvider,
@@ -18,8 +19,8 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth'
-import { getDatabase, type Database } from 'firebase/database'
-import { getFirestore, type Firestore } from 'firebase/firestore'
+import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
+import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 
 import { firebaseConfig as config, firebaseEnabled } from './config'
 
@@ -37,6 +38,13 @@ function init() {
     auth = getAuth(app)
     rtdb = getDatabase(app)
     fs = getFirestore(app)
+    // prove: tutto l'online su emulatori locali, mai sui dati veri
+    const emu = import.meta.env.VITE_EMULATORI as string | undefined
+    if (emu) {
+      connectAuthEmulator(auth, `http://${emu}:9099`, { disableWarnings: true })
+      connectDatabaseEmulator(rtdb, emu, 9000)
+      connectFirestoreEmulator(fs, emu, 8085)
+    }
   }
 }
 

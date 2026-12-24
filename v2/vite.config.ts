@@ -21,5 +21,5 @@ export default defineConfig({
     tailwindcss(),
     { name: 'version-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: APP_VERSION }) }) } },
   ],
-  test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], testTimeout: 60000 },
+  test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], testTimeout: 60000, env: { VITE_FIREBASE_API_KEY: 'prova', VITE_FIREBASE_DATABASE_URL: 'https://prova.invalid', VITE_FIREBASE_PROJECT_ID: 'prova' } },
 })

@@ -1,3 +1,4 @@
+import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect } from 'react'
 import { createPortal } from 'react-dom'
@@ -56,7 +57,7 @@ export function ClutchLayer() {
           {/* scritta */}
           <div className="absolute inset-x-0 top-[24%] flex justify-center">
             <motion.span
-              className="font-display text-4xl tracking-wide sm:text-6xl"
+              className={clsx('px-4 text-center font-display leading-tight tracking-wide', text.length > 16 ? 'text-2xl sm:text-4xl' : 'text-4xl sm:text-6xl')}
               style={{ color: c, textShadow: `0 0 24px ${c}, 0 0 4px #fff` }}
               initial={{ scale: 0.4, opacity: 0, letterSpacing: '0.6em' }}
               animate={{ scale: 1, opacity: 1, letterSpacing: '0.05em' }}

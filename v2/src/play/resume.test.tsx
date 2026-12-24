@@ -56,7 +56,8 @@ it('Dadi bugiardi ripresa dopo una sfida: si può puntare', async () => {
 it('Carte bugiarde ripresa dopo una sfida: si può giocare', async () => {
   await resumed('bugie', BugieView)
   expect(screen.queryByText(/perd(i|e) un gettone/)).toBeNull()
-  expect(screen.getByRole('button', { name: /Scegli le carte/ })).toBeTruthy()
+  // in versione 2 le carte in mano sono oggetti 3D, con un tasto per ognuna
+  expect(document.querySelectorAll('[data-carta]').length).toBeGreaterThan(0)
 })
 
 it('Tressette, smazzata nuova: nei mazzetti non restano le carte di quella prima', async () => {
@@ -67,6 +68,6 @@ it('Tressette, smazzata nuova: nei mazzetti non restano le carte di quella prima
   for (let i = 0; i < 8; i++) await act(async () => void vi.advanceTimersByTime(1000))
   // la mano nuova è in tavola, non più il riepilogo
   expect(screen.queryByRole('button', { name: /Avanti/ })).toBeNull()
-  expect(screen.getByText('sue').parentElement!.querySelector('[role=img]')).toBeNull()
-  expect(screen.getByText('tue').parentElement!.querySelector('[role=img]')).toBeNull()
+  expect(screen.queryByText(/^sue · [1-9]/)).toBeNull()
+  expect(screen.queryByText(/^tue · [1-9]/)).toBeNull()
 })

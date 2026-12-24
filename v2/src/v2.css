@@ -103,3 +103,7 @@ html[data-theme="bar"] .modo { background: linear-gradient(180deg, #4b3022, #352
 .foglio > .-mt-4:first-child, .foglio > .-mt-3:first-child, .foglio > .-mt-2:first-child { margin-top: 0; }
 .barra-sotto { background: linear-gradient(180deg, #2b2358, #191340); border-top: 4px solid #5b4aa8; box-shadow: 0 -10px 24px rgb(0 0 0 / .45); }
 html[data-theme="light"] .barra-sotto { background: #fff; border-color: #b9aee0; } html[data-theme="bar"] .barra-sotto { background: linear-gradient(180deg, #4b3022, #2a1a10); border-color: #8a5a34; }
+.vs-targa { display: block; transform: skewX(-10deg); padding: .3rem 1.1rem; border-radius: .5rem; border: 3px solid #fff; font-family: var(--font-display); color: #0b0820; box-shadow: 0 6px 0 rgb(0 0 0 / .4); }
+/* mentre vola la moneta le scritte della partita si tolgono di mezzo */
+.moneta-in-aria { background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgb(7 6 26 / .7)); }
+body:has(.moneta-in-aria) .hud { opacity: 0; }

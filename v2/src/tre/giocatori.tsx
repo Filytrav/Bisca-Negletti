@@ -225,7 +225,7 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
       <div data-player-tag data-seat={index >= 0 ? index : posto} data-uid={seat.uid} data-active={active ? 'true' : undefined} className="targa-wrap relative">
         <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
         <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>
-          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.6rem] text-[11px]' : 'max-w-[8rem] text-[13px]')}>{seat.name}{offline && ' 💤'}</p>
+          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.6rem] text-[11px]' : 'max-w-[8rem] text-[13px]')}>{seat.name}{offline && ' (via)'}</p>
           {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.4rem] text-[10px]' : 'max-w-[9rem] text-[11px]')}>{info}</p>}
           <AnimatePresence>
             {active && seat.kind !== 'human' && (
