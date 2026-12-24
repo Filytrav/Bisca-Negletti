@@ -1,6 +1,17 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2,
+    date: '24/12/2026',
+    items: [
+      'La bisca è diventata un posto vero: tavolo in prospettiva, luci al neon, bancone, sgabelli e avversari seduti con te',
+      'Tutti e 15 i giochi hanno oggetti in 3D: carte che si piegano e si girano, dadi che rotolano, fiches, pedine, navi sull’acqua',
+      'Menu nuovo dentro la bisca, con le schermate che si passano la camera',
+      'Qualità alta o bassa: la sceglie il gioco da solo, la cambi dalle Impostazioni',
+      'Le regole scritte sono state ricontrollate gioco per gioco',
+    ],
+  },
+  {
     v: 129,
     date: '24/12/2026',
     items: [
