@@ -56,3 +56,5 @@ html[data-theme="light"] .chip { background: #fff; }
 .consiglio { border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .velo { transition: none; } }
+/* insegna con la parola (Intesa) */
+.insegna-parola { border-radius: 1.1rem; background: linear-gradient(#1b1440f2, #0e0a26f2); border: 3px solid #ffd166; box-shadow: 0 0 0 5px #3a1c5c, 0 0 26px #ffb02088, inset 0 0 22px #ffd16633; }

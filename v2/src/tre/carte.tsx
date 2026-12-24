@@ -291,7 +291,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     } else {
       if (v.dur) {
         // arrivata: un'onda se il colpo era pesante
-        if (v.peso) onda([tP.x, tP.y, tP.z], '#ffd166', 1.2 + v.peso * 1.6)
+        if (v.peso > 0.01) onda([tP.x, tP.y, tP.z], '#ffd166', 1.2 + v.peso * 1.6)
         v.dur = 0
       }
       const a = 1 - Math.exp(-dt * 16)
@@ -320,7 +320,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     }
     if (luce.current) {
       luce.current.visible = !!k.luce
-      if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = 0.72 + Math.sin(t * 4 + v.seme) * 0.18
+      if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
     }
   })
   const muovi = (e: ThreeEvent<PointerEvent>) => {

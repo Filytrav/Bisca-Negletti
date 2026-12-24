@@ -1,17 +1,20 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { teamOfIn } from '../core/engine'
 import { burst, sfx, vibrate } from '../core/fx'
 import { indiziDi } from '../games/intesa/indizi'
 import { setAttempt } from '../core/daily'
 import { current, diTurno, GIUDIZIO_MS, INDIZIO_MS, indizioValido, intesa, RISPOSTA_MS, roleOf, timeLeft, type IntesaMove, type IntesaState } from '../games/intesa/engine'
 import { serverNow } from '../online/clock'
-import { Avatar } from '../ui/Avatar'
-import { EndModal, ScoreChip, Stamp, TopBar } from './common'
+import { Ancora } from '../tre/ancore'
+import { Partita, TastiNascosti, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
+import { EndModal, PlayerTag, ScoreChip, Stamp } from './common'
 import type { GameViewProps } from './GameView'
 
-const ART = `${import.meta.env.BASE_URL}art/intesa/`
 type Act = IntesaMove extends infer T ? (T extends IntesaMove ? Omit<T, 'at'> : never) : never
 
 /** Intesa dei Negletti: "Sul tavolo" (un telefono solo) e "In voce" (ognuno col suo telefono). */
@@ -47,6 +50,11 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   const man = current(s)
   const left = timeLeft(s, now)
   const counting = s.phase === 'gioco' && now < s.runFrom
+  /** tempo pieno della manche, per l'anello attorno al pulsante */
+  const massimo = useRef(1)
+  const nManche = s.manches.length
+  const mancheVista = useRef(-1)
+  if (mancheVista.current !== nManche) { mancheVista.current = nManche; massimo.current = left } else massimo.current = Math.max(massimo.current, left)
   const bot = cfg.mode === 'bot'
   /** si scrive: risposta (Allenamento e scritta) e indizi (scritta) */
   const typed = bot || s.scritta
@@ -135,112 +143,109 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   const showWord = s.phase !== 'pronti' && s.phase !== 'fine' && !counting && role !== 'indovino'
   const urgent = s.phase === 'gioco' && !counting && sec <= 10
 
+  /* ---------------- tavolo in 3D ---------------- */
+  const prenota = !typed && s.phase === 'gioco' && !counting && (role === 'indovino' || role === 'tavolo')
+  const viste = cfg.seats.map((_, i) => i).filter((i) => i !== viewer)
+  const posti = (alto: boolean, w: number, d: number) => {
+    const passo = Math.min(alto ? 2.5 : 3.1, (w + (alto ? 0.4 : 2)) / viste.length)
+    return Object.fromEntries(viste.map((p, i) => {
+      const k = i - (viste.length - 1) / 2
+      return [p, { at: [k * passo, -0.42, -d / 2 - 0.95 + Math.abs(k) * 0.18] as V3, yaw: -k * 0.08, s: alto ? (viste.length > 4 ? 0.8 : viste.length > 3 ? 0.95 : 1.2) : 1.35, place: 'top' as const }]
+    }))
+  }
+  const barraH = s.phase === 'pronti' ? 230 : typed ? 150 : 170
+  const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [38, 46], largo: [13, 7], alto: [7.6, 8.4] })
+  const ruolo = (i: number) => {
+    const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
+    return <span className={clsx('font-tech uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
+  }
+  const intero = s.phase === 'gioco' || s.phase === 'prenotato' ? Math.max(0, Math.min(1, left / Math.max(1, massimo.current))) : 1
+  const bottone: V3 = [0, 0, palco.d * (palco.alto ? 0.24 : 0.27)]
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <div className="pointer-events-none absolute inset-0 -z-10 bg-cover bg-center opacity-35" style={{ backgroundImage: `url(${ART}sfondo.webp)` }} />
-      <TopBar game="intesa">
-        {s.coop ? (
+    <Partita
+      game="intesa"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer ?? -1}
+      current={s.phase === 'pronti' ? (next?.guesser ?? -1) : (man?.guesser ?? -1)}
+      over={s.phase === 'fine'}
+      vincitori={result ? cfg.seats.map((_, i) => i).filter((i) => s.coop || result.winners.includes(teamOfIn('intesa', i, n))) : null}
+      mano={barraH}
+      info={ruolo}
+      me={viewer === null ? <span className="hidden" /> : <PlayerTag seat={cfg.seats[viewer]} active={role === 'indovino'} align="left" info={ruolo(viewer)} />}
+      barra={
+        s.coop ? (
           <ScoreChip label="Parole" value={s.scores[0]} />
         ) : (
           <>
             <ScoreChip label="Sq. 1" value={s.scores[0]} />
             <ScoreChip label="Sq. 2" value={s.scores[1]} color="pink" />
           </>
-        )}
-      </TopBar>
-
-      <div className="flex flex-1 flex-col items-center gap-3 overflow-y-auto px-4 pb-[max(1rem,env(safe-area-inset-bottom))] pt-3">
-        <p className="font-tech text-[11px] uppercase tracking-widest text-muted">
-          {man?.spareggio || next?.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + (s.phase === 'pronti' ? 1 : 0), total)} di ${total}`}
-          {turnTeam !== undefined && !s.coop ? ` · Squadra ${turnTeam + 1}` : ''}
-        </p>
-
-        {/* giocatori e ruoli */}
-        <div className="flex flex-wrap justify-center gap-x-2 gap-y-3">
-          {cfg.seats.map((seat, i) => {
-            const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
-            return (
-              <div key={i} className="flex w-[5.25rem] flex-col items-center text-center">
-                <Avatar name={seat.name} avatar={seat.avatar} size={38} active={r === 'indovino'} />
-                <span className="mt-0.5 w-full truncate text-[11px]">{names[i]}</span>
-                <span className={clsx('font-tech text-[10px] uppercase tracking-tight', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
+        )
+      }
+      scena={<Pulsantone at={bottone} s={palco.alto ? 1 : 0.86} resta={intero} acceso={prenota} urgente={urgent} premuto={s.phase === 'prenotato'} onClick={prenota ? () => push({ t: 'prenoto' }) : undefined} />}
+    >
+      {s.phase !== 'pronti' && s.phase !== 'fine' && (
+        <>
+          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.17 : 0.18)]} className="z-20">
+            <div className="flex w-[min(90vw,30rem)] flex-col items-center gap-1.5 text-center">
+              <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 sm:min-h-16">
+                <AnimatePresence mode="wait">
+                  <motion.p key={counting ? 'pronti' : showWord ? s.word : 'nascosta'} className={clsx('break-words font-display uppercase', showWord ? 'text-3xl text-white sm:text-4xl' : 'text-xl text-muted sm:text-3xl')} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: -90, opacity: 0 }} transition={{ duration: 0.18 }}>
+                    {counting ? 'Pronti…' : showWord ? s.word : typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}
+                  </motion.p>
+                </AnimatePresence>
+                {s.double && <span className="absolute right-2 top-1 rounded-full bg-neon-gold px-2 py-0.5 font-display text-xs text-night-950">×2</span>}
               </div>
-            )
-          })}
-        </div>
+              {typed && !counting && <Clues s={s} now={now} bot={bot} names={names} />}
+            </div>
+          </Ancora>
+          <Ancora at={[bottone[0], 0.75, bottone[2]]} className="pointer-events-none z-20">
+            <div className="text-center font-display text-white drop-shadow-[0_2px_0_#000]">
+              <p className={clsx('tabular text-4xl leading-none', urgent && 'text-neon-gold')}>{counting ? Math.ceil((s.runFrom - now) / 1000) : sec}</p>
+              {prenota && <p className="text-sm">PRENOTO</p>}
+            </div>
+          </Ancora>
+        </>
+      )}
+      {prenota && <TastiNascosti mosse={[{ id: 'prenoto', testo: 'Prenoto', fai: () => push({ t: 'prenoto' }) }]} />}
 
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
         {s.phase === 'pronti' && next ? (
-          <motion.div key={`p-${s.manches.length}`} initial={{ scale: 0.9, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="neon-panel mt-2 w-full max-w-md rounded-3xl p-5 text-center">
+          <motion.div key={`p-${s.manches.length}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="neon-panel w-full max-w-md rounded-3xl p-4 text-center">
+            <p className="font-tech text-[11px] uppercase tracking-widest text-muted">{next.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + 1, total)} di ${total}`}{!s.coop ? ` · Squadra ${next.team + 1}` : ''}</p>
             <p className="font-display text-xl">Indovina {names[next.guesser]}</p>
             <p className="mt-1 text-sm text-muted">
               {viewer === null
                 ? `${cfg.seats[next.guesser].name}, non guardare lo schermo! Il telefono va a chi suggerisce: ${s.teams[next.team].filter((p) => p !== next.guesser).map((p) => cfg.seats[p].name).join(' e ')}.`
                 : viewer === next.guesser
-                  ? typed ? 'Tu indovini: leggi gli indizi e scrivi la risposta (quando inizi a scrivere il tempo si ferma, hai 10 secondi).' : 'Tu indovini: ascolta gli indizi e premi Prenoto quando hai la risposta.'
+                  ? typed ? 'Tu indovini: leggi gli indizi e scrivi la risposta (quando inizi a scrivere il tempo si ferma, hai 10 secondi).' : 'Tu indovini: ascolta gli indizi e premi il pulsante rosso quando hai la risposta.'
                   : isMyTeam(next.team)
                     ? typed ? 'Tu suggerisci: scrivi una parola a testa, a turno, entro 10 secondi.' : 'Tu suggerisci: una parola a testa, a turno.'
                     : 'Tocca agli altri: controlla che gli indizi siano regolari.'}
             </p>
-            {s.manches.length > 0 && <p className="mt-2 text-xs text-muted">Ultima manche: {current(s)?.parole.filter((p) => p.esito === 'giusta').length ?? 0} parole indovinate.</p>}
-            <div className="mt-4 flex flex-col gap-2">
-              {isMyTeam(next.team) && (
-                <button onClick={() => push({ t: 'via' })} className="neon-btn rounded-2xl py-3 font-display text-lg">
-                  Via!
-                </button>
-              )}
+            {s.manches.length > 0 && <p className="mt-1 text-xs text-muted">Ultima manche: {current(s)?.parole.filter((p) => p.esito === 'giusta').length ?? 0} parole indovinate.</p>}
+            <div className="mt-3 flex gap-2">
+              {isMyTeam(next.team) && <button data-mossa="via" onClick={() => push({ t: 'via' })} className="neon-btn flex-1 rounded-2xl py-3 font-display text-lg">Via!</button>}
               {canDouble && isMyTeam(next.team) && !next.spareggio && <DoubleBtn left={s.doubles[next.team]} onClick={() => push({ t: 'raddoppio' })} />}
-              {s.double && <p className="text-sm text-neon-gold">La prima parola vale doppio!</p>}
             </div>
+            {s.double && <p className="mt-2 text-sm text-neon-gold">La prima parola vale doppio!</p>}
           </motion.div>
         ) : s.phase !== 'fine' ? (
           <>
-            {/* tempo */}
-            <div className={clsx('relative flex h-24 w-24 items-center justify-center rounded-full border-4 font-display text-4xl tabular', urgent ? 'border-neon-pink text-neon-pink shadow-[var(--shadow-neon-pink)]' : 'border-neon-blue text-neon-cyan', s.phase === 'prenotato' && 'opacity-60')}>
-              {counting ? Math.ceil((s.runFrom - now) / 1000) : sec}
-            </div>
-
-            {/* la parola */}
-            <div className="relative flex min-h-28 w-full max-w-md items-center justify-center rounded-3xl border border-white/15 bg-night-950/70 p-4 text-center">
-              <AnimatePresence mode="wait">
-                {counting ? (
-                  <motion.p key="pronti" className="font-display text-2xl text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-                    Pronti…
-                  </motion.p>
-                ) : showWord ? (
-                  <motion.p key={s.word} className="break-words font-display text-4xl uppercase tracking-wide neon-text" initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: -90, opacity: 0 }}>
-                    {s.word}
-                  </motion.p>
-                ) : (
-                  <motion.p key="nascosta" className="font-display text-2xl text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                    {typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}
-                  </motion.p>
-                )}
-              </AnimatePresence>
-              {s.double && <span className="absolute right-3 top-2 rounded-full bg-neon-gold px-2 py-0.5 font-display text-xs text-night-950">×2</span>}
-            </div>
-            {typed && !counting && s.phase !== 'pronti' && <Clues s={s} now={now} bot={bot} names={names} />}
-            <p className="text-xs text-muted">
-              {!man?.spareggio && `Passo: ${s.passes} · `}
-              Indovinate: {man?.parole.filter((p) => p.esito === 'giusta').length ?? 0}
+            <p className="consiglio !py-1 !text-xs text-muted">
+              {man?.spareggio ? 'Spareggio, una parola' : `Manche ${Math.min(played, total)} di ${total}`}{turnTeam !== undefined && !s.coop ? ` · Squadra ${turnTeam + 1}` : ''} · Indovinate: {man?.parole.filter((p) => p.esito === 'giusta').length ?? 0}
             </p>
-
-            {/* comandi */}
             {typed ? (
               <Typed s={s} role={role} viewer={viewer ?? 0} bot={bot} counting={counting} names={names} now={now} push={push} canDouble={canDouble} />
             ) : s.phase === 'prenotato' ? (
               <Judge role={role} guesser={names[man!.guesser]} left={GIUDIZIO_MS - (now - (s.bookedAt ?? now))} onJudge={(ok) => push({ t: 'esito', ok })} />
             ) : (
-              <div className="flex w-full max-w-md flex-col items-center gap-3">
-                {(role === 'indovino' || role === 'tavolo') && (
-                  <motion.button whileTap={{ scale: 0.92 }} disabled={counting} onClick={() => push({ t: 'prenoto' })} aria-label="Prenoto" className="relative disabled:opacity-50">
-                    <img src={`${ART}pulsante.webp`} alt="" className="h-36 w-36 drop-shadow-[0_0_18px_#ff2bd6]" />
-                    <span className="absolute inset-x-0 top-[38%] font-display text-lg text-white drop-shadow">PRENOTO</span>
-                  </motion.button>
-                )}
+              <div className="flex w-full max-w-md flex-col items-center gap-2">
                 {(role === 'suggeritore' || role === 'tavolo') && (
                   <div className="flex w-full gap-2">
                     {!man?.spareggio && (
-                      <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border border-neon-blue/60 py-3 font-display text-neon-cyan disabled:opacity-40">
+                      <button data-mossa="passo" disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-neon-blue/60 bg-night-950/85 py-2.5 font-display text-neon-cyan disabled:opacity-40">
                         Passo ({s.passes})
                       </button>
                     )}
@@ -248,7 +253,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
                   </div>
                 )}
                 {!s.coop && (role === 'avversario' || role === 'tavolo') && (
-                  <button disabled={counting} onClick={() => push({ t: 'irregolare' })} className="w-full rounded-2xl border border-neon-pink/70 py-3 font-display text-neon-pink disabled:opacity-40">
+                  <button disabled={counting} onClick={() => push({ t: 'irregolare' })} className="w-full rounded-2xl border-2 border-neon-pink/70 bg-night-950/85 py-2.5 font-display text-neon-pink disabled:opacity-40">
                     Irregolare! <span className="text-xs text-muted">(-1 punto)</span>
                   </button>
                 )}
@@ -260,7 +265,47 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
 
       <Stamp text={stamp?.text ?? ''} show={!!stamp} color={stamp?.color} at="center" />
       <EndModal open={!!result} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} delay={900} />
-    </div>
+    </Partita>
+  )
+}
+
+/** il pulsante rosso al centro del tavolo, con l'anello del tempo che si consuma */
+function Pulsantone({ at, s, resta, acceso, urgente, premuto, onClick }: { at: V3; s: number; resta: number; acceso: boolean; urgente: boolean; premuto: boolean; onClick?: () => void }) {
+  const testa = useRef<THREE.Group>(null)
+  const m = useRef<THREE.MeshStandardMaterial>(null)
+  const spicchi = 60
+  const vivi = Math.ceil(resta * spicchi)
+  const im = useRef<THREE.InstancedMesh>(null)
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D()
+    const viva = new THREE.Color(urgente ? '#ff2bd6' : '#3ff0ff'), morta = new THREE.Color('#2b2260')
+    for (let i = 0; i < spicchi; i++) {
+      const a = (i / spicchi) * Math.PI * 2
+      o.position.set(Math.sin(a) * 1.42, 0.06, -Math.cos(a) * 1.42)
+      o.rotation.y = -a
+      o.updateMatrix()
+      im.current?.setMatrixAt(i, o.matrix)
+      im.current?.setColorAt(i, i < vivi ? viva : morta)
+    }
+    if (im.current) {
+      im.current.instanceMatrix.needsUpdate = true
+      if (im.current.instanceColor) im.current.instanceColor.needsUpdate = true
+    }
+  }, [vivi, urgente])
+  useFrame(({ clock }, dt) => {
+    if (testa.current) testa.current.position.y += ((premuto ? 0.2 : 0.38) - testa.current.position.y) * Math.min(1, dt * 18)
+    if (m.current) m.current.emissiveIntensity = acceso ? 0.7 + Math.sin(clock.elapsedTime * 5) * 0.3 : premuto ? 1.2 : 0.1
+  })
+  return (
+    <group position={at} scale={s}>
+      <instancedMesh ref={im} args={[undefined, undefined, spicchi]}><boxGeometry args={[0.1, 0.06, 0.24]} /><meshBasicMaterial toneMapped={false} /></instancedMesh>
+      <mesh position-y={0.16} castShadow><cylinderGeometry args={[1.16, 1.24, 0.32, 40]} /><meshStandardMaterial color="#2c2358" roughness={0.35} metalness={0.5} /></mesh>
+      <mesh position-y={0.33} rotation-x={Math.PI / 2}><torusGeometry args={[1.06, 0.05, 8, 48]} /><meshBasicMaterial color="#ffd166" toneMapped={false} /></mesh>
+      <group ref={testa} position-y={0.38} onClick={onClick && ((e) => { e.stopPropagation(); onClick() })}>
+        <mesh castShadow><cylinderGeometry args={[0.92, 0.94, 0.3, 40]} /><meshStandardMaterial color="#7a0a20" roughness={0.3} /></mesh>
+        <mesh position-y={0.14} scale={[1, 0.34, 1]} castShadow><sphereGeometry args={[0.92, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial ref={m} color="#c4122f" emissive="#ff1f45" roughness={0.22} /></mesh>
+      </group>
+    </group>
   )
 }
 
@@ -272,7 +317,7 @@ function nextPlan(s: IntesaState) {
 
 function DoubleBtn({ left, onClick }: { left: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex-1 rounded-2xl border border-neon-gold/70 px-3 py-3 font-display text-neon-gold">
+    <button onClick={onClick} className="flex-1 rounded-2xl border-2 border-neon-gold/70 bg-night-950/85 px-3 py-2.5 font-display text-neon-gold">
       Raddoppio ({left})
     </button>
   )
@@ -322,7 +367,7 @@ function Clues({ s, now, bot, names }: { s: IntesaState; now: number; bot: boole
     <div className="flex min-h-9 w-full max-w-md flex-wrap justify-center gap-1.5">
       <AnimatePresence>
         {list.map((c, i) => (
-          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border px-3 py-1 text-sm', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
+          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-night-950/90 px-3 py-1 text-sm font-semibold', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
             {c.w}
           </motion.span>
         ))}
@@ -405,7 +450,7 @@ function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: 
       {myClue && !counting && <p className="text-xs text-muted">Tocca a te: {Math.ceil(turnLeft / 1000)} secondi</p>}
       {!booked && !man.spareggio && (bot ? guesser : !guesser && role === 'suggeritore') && (
         <div className="flex w-full gap-2">
-          <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border border-neon-blue/60 py-3 font-display text-neon-cyan disabled:opacity-40">
+          <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-neon-blue/60 bg-night-950/85 py-2.5 font-display text-neon-cyan disabled:opacity-40">
             Passo ({s.passes})
           </button>
           {canDouble && <DoubleBtn left={s.doubles[man.team]} onClick={() => push({ t: 'raddoppio' })} />}

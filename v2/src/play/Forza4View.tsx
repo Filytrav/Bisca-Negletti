@@ -1,21 +1,25 @@
 import clsx from 'clsx'
-import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useState } from 'react'
+import { useFrame } from '@react-three/fiber'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
 import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
-import { speedFactor } from '../core/settings'
+import { speedFactor, useSettings } from '../core/settings'
 import { ArrowUpFromLine, Bomb, BrickWall, Lock, Sparkles } from 'lucide-react'
 import { CENTER, centerClosed, COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
+import { Ancora } from '../tre/ancore'
+import { useTappeto } from '../tre/bisca'
+import { Partita, TastiNascosti, usePalco } from '../tre/palco'
+import { Disco } from '../tre/pezzi'
+import { formaTonda } from '../tre/risorse'
+import type { V3 } from '../tre/scena'
 import { PowerBar, type PowerDef } from './PowerBar'
-import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames, TopBar } from './common'
+import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useMatch } from './useMatch'
 
-const IMG = [`${import.meta.env.BASE_URL}pieces/pedina-ciano.webp`, `${import.meta.env.BASE_URL}pieces/pedina-magenta.webp`]
 const COLOR = ['#3ff0ff', '#ff2bd6']
-const W = 100 / COLS
-const H = 100 / ROWS
 
 export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<Forza4State, Forza4Move>(cfg, remoteMoves)
@@ -54,7 +58,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       t.push(window.setTimeout(() => {
         sfx(winner === viewer || cfg.mode === 'local' ? 'sette' : 'bust')
         clutch('QUATERNA!', winner === viewer ? 'gold' : 'pink')
-        burst(0.5, 0.45, 70)
+        if (winner === viewer || cfg.mode === 'local') burst(0.5, 0.45, 70)
         vibrate([40, 40, 80])
         cheer(cfg.seats[winner])
         cheer(cfg.seats[1 - winner], 'bad')
@@ -115,155 +119,91 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
   const under = s.last?.power === 'under'
   const discs = s.board.flatMap((v, i) => (v ? [{ i, v, r: Math.floor(i / COLS), c: i % COLS }] : []))
   const left = [0, 1].map((p) => 21 - discs.filter((d) => d.v === p + 1).length)
-  const top = viewer === 0 ? 1 : 0
-  const bottom = 1 - top
-  const ghost = hover !== null && legal.includes(hover) ? { c: hover, r: power === 'under' ? ROWS - 1 : dropRow(s.board, hover) } : null
+  const avversario = 1 - viewer
+  const puntata = hover !== null && canPlay && (power === 'block' ? !s.board[hover] : legal.includes(hover)) ? hover : null
+  const ghost = puntata !== null && power !== 'block' ? { c: puntata, r: power === 'under' ? ROWS - 1 : dropRow(s.board, puntata) } : null
+
+  /* ---------------- tavolo in 3D ---------------- */
+  const barraH = s.powers ? 150 : 56
+  const palco = usePalco(2, viewer, {
+    mano: barraH, gradi: [17, 17], largo: [12.4, 6.4], alto: [8.6, 6.4],
+    posti: (alto, w, d) => ({ [avversario]: alto ? { at: [0, GH - 0.55, -d / 2 - 0.4], yaw: 0, s: 1.35, place: 'top' } : { at: [-w * 0.44, 0.2, -d / 2 - 0.6], yaw: 0.35, s: 1.75, place: 'topLeft' } }),
+    punti: (alto) => alto ? [[4, 0, 0.6], [-4, 0, 0.6], [4, GH + 0.5, 0], [-4, GH + 0.5, 0], [0, GH + 3.4, -2.6], [0, -0.6, 3]] : [[6.4, 0, 2.6], [-6.4, 0, 2.6], [0, GH + 1.35, 0], [6.4, 4.6, -3]],
+  })
+  const cella = (r: number, c: number): V3 => [c - (COLS - 1) / 2, GH - 0.72 - r, 0]
+  const suggerimento = canPlay ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : power === 'wall' ? 'Dove metti il muro?' : power === 'under' ? 'Quale colonna sale?' : place) : null
+  const tipi = ['ciano', 'magenta'] as const
 
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="forza4">
-        <ScoreChip label="Ciano" value={left[0]} />
-        <ScoreChip label="Magenta" value={left[1]} color="pink" />
-      </TopBar>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow seat={cfg.seats[top]} active={m.current === top && !m.over} color={top} offline={offline?.includes(top)} hint={canPlay && m.current === top ? place : undefined} />
-
-        <div className={clsx('relative max-w-[900px]', s.powers ? 'w-[min(94vw,calc((100dvh-22rem)*7/6))]' : 'w-[min(94vw,calc((100dvh-15rem)*7/6))]')}>
-          {/* freccia sulla colonna scelta */}
-          <div className="relative mb-1 h-8">
-            {canPlay && (
-              <motion.div
-                className="absolute top-0 flex justify-center"
-                style={{ width: `${W}%` }}
-                animate={{ left: `${(ghost?.c ?? 3) * W}%`, opacity: ghost ? 1 : 0.35 }}
-                transition={{ type: 'spring', stiffness: 500, damping: 30 }}
-              >
-                <motion.img src={IMG[m.current]} alt="" className="h-8 w-8 object-contain" animate={{ y: [0, -4, 0] }} transition={{ repeat: Infinity, duration: 0.9 }} />
-              </motion.div>
-            )}
-          </div>
-
-          <div className="relative aspect-[7/6] w-full">
-            {/* fondo della griglia */}
-            <div className="f4-back absolute inset-0 rounded-2xl" />
-            {/* gettoni */}
-            <div className="absolute inset-[2%] overflow-hidden">
-              <AnimatePresence>
-                {discs.map((d) => {
-                  const fresh = s.last && !under && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
-                  // dal basso: sale tutta la colonna, compreso il gettone nuovo
-                  const fell = s.last?.fell?.includes(d.i) || (under && s.last!.col === d.c && s.last!.row === d.r)
-                  const win = s.line?.includes(d.i)
-                  const winAt = s.line ? [...s.line].sort((a, b) => a - b).indexOf(d.i) : -1
-                  return (
-                    <motion.div
-                      key={`${cfg.seed}-${d.i}-${fell ? s.moveCount : 0}`}
-                      className="absolute"
-                      style={{ left: `${d.c * W}%`, top: `${d.r * H}%`, width: `${W}%`, height: `${H}%` }}
-                      initial={fresh ? { y: `${-(d.r + 1) * 100}%` } : fell ? { y: under ? '100%' : '-100%' } : false}
-                      animate={fresh ? { y: [`${-(d.r + 1) * 100}%`, '0%', '-16%', '0%', '-5%', '0%'], } : { y: 0 }}
-                      transition={fresh ? { duration: (0.32 + d.r * 0.05) * 1.9 * f, times: [0, 0.52, 0.68, 0.82, 0.91, 1], ease: ['easeIn', 'easeOut', 'easeIn', 'easeOut', 'easeIn'] } : { type: 'spring', stiffness: 260, damping: 15, mass: 0.8, duration: 0.5 * f }}
-                      exit={{ y: '700%', opacity: 0, transition: { duration: 0.5, delay: (ROWS - d.r) * 0.03 } }}
-                    >
-                      {d.v === JOLLY ? <JollyDisc /> : d.v === WALL ? <WallDisc /> : <img src={IMG[d.v - 1]} alt="" draggable={false} className="absolute inset-[5%] h-[90%] w-[90%] object-contain drop-shadow-[0_2px_2px_rgb(0_0_0/0.6)]" />}
-                      {power === 'bomb' && d.v === 2 - me && canPlay && (
-                        <button aria-label="Fai saltare questo gettone" onClick={() => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) }} className="absolute inset-[4%] z-20 animate-pulse rounded-full border-4 border-neon-gold bg-neon-gold/20" />
-                      )}
-                      {win && (
-                        <motion.span
-                          className="absolute inset-[2%] rounded-full border-4 border-neon-gold"
-                          style={{ boxShadow: '0 0 18px #ffd166, inset 0 0 12px #ffd166' }}
-                          initial={{ scale: 0.5, opacity: 0 }}
-                          animate={{ scale: [1, 1.12, 1], opacity: 1 }}
-                          // la quaterna si accende un gettone alla volta, in fila
-                          transition={{ delay: (0.45 + Math.max(0, winAt) * 0.2) * f, scale: { repeat: Infinity, duration: 1, delay: (0.45 + Math.max(0, winAt) * 0.2) * f } }}
-                        />
-                      )}
-                    </motion.div>
-                  )
-                })}
-              </AnimatePresence>
-              {s.last?.bombed !== undefined && (
-                <motion.div key={`b${s.moveCount}`} className="pointer-events-none absolute z-10 flex items-center justify-center" style={{ left: `${s.last.col * W}%`, top: `${s.last.row * H}%`, width: `${W}%`, height: `${H}%` }}>
-                  <motion.span className="absolute h-[220%] w-[220%] rounded-full" style={{ background: 'radial-gradient(circle, #fff6c2, #ffd166 25%, #ff9a3b 45%, #ff3b3b 62%, transparent 72%)' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.2, 1.5], opacity: [0, 1, 0] }} transition={{ duration: 0.7 }} />
-                </motion.div>
-              )}
-              {s.blocked && (
-                <div className="pointer-events-none absolute top-0 z-10 flex h-full items-start justify-center pt-1" style={{ left: `${s.blocked.col * W}%`, width: `${W}%`, background: 'repeating-linear-gradient(45deg, rgb(255 59 59 / 0.18) 0 10px, transparent 10px 20px)' }}>
-                  <span className="rounded-full bg-red-500/90 p-1 text-white shadow-[0_0_10px_#ff3b3b]">
-                    <Lock size={14} />
-                  </span>
-                </div>
-              )}
-              {/* la quaterna: una scia neon dorata che attraversa i quattro gettoni */}
-              {s.line && (
-                <svg viewBox="0 0 700 600" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 z-10 h-full w-full overflow-visible">
-                  {(() => {
-                    const a = s.line[0]
-                    const b = s.line[s.line.length - 1]
-                    const p = (i: number) => [((i % COLS) + 0.5) * 100, (Math.floor(i / COLS) + 0.5) * 100]
-                    const [x1, y1] = p(a)
-                    const [x2, y2] = p(b)
-                    return (
-                      <>
-                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#ffd166" strokeWidth="26" strokeLinecap="round" opacity={0.35} style={{ filter: 'blur(6px)' }} initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.75 * f, ease: "linear" }} />
-                        <motion.line x1={x1} y1={y1} x2={x2} y2={y2} stroke="#fff6d5" strokeWidth="9" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ delay: 0.5 * f, duration: 0.75 * f, ease: "linear" }} style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} />
-                      </>
-                    )
-                  })()}
-                </svg>
-              )}
-              {ghost && ghost.r >= 0 && (
-                <div className="pointer-events-none absolute opacity-30" style={{ left: `${ghost.c * W}%`, top: `${ghost.r * H}%`, width: `${W}%`, height: `${H}%` }}>
-                  <img src={IMG[m.current]} alt="" className="absolute inset-[5%] h-[90%] w-[90%] object-contain" />
-                </div>
-              )}
-            </div>
-            {/* cornice con i buchi, sopra i gettoni */}
-            <svg viewBox="0 0 700 600" className="pointer-events-none absolute inset-0 h-full w-full" preserveAspectRatio="none">
-              <defs>
-                <mask id="f4holes">
-                  <rect width="700" height="600" fill="#fff" />
-                  {Array.from({ length: COLS * ROWS }, (_, i) => (
-                    <circle key={i} cx={14 + ((i % COLS) + 0.5) * (672 / COLS)} cy={12 + (Math.floor(i / COLS) + 0.5) * (576 / ROWS)} r="38" fill="#000" />
-                  ))}
-                </mask>
-                <linearGradient id="f4grad" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0" className="f4-g1" />
-                  <stop offset="1" className="f4-g2" />
-                </linearGradient>
-              </defs>
-              <rect width="700" height="600" rx="28" fill="url(#f4grad)" mask="url(#f4holes)" />
-              {Array.from({ length: COLS * ROWS }, (_, i) => (
-                <circle key={i} cx={14 + ((i % COLS) + 0.5) * (672 / COLS)} cy={12 + (Math.floor(i / COLS) + 0.5) * (576 / ROWS)} r="39" fill="none" className="f4-ring" strokeWidth="3" />
-              ))}
-            </svg>
-            <div className="f4-frame pointer-events-none absolute -inset-1 rounded-[1.2rem]" />
-            {/* primo gettone: la colonna centrale è chiusa */}
-            {closed && canPlay && (
-              <div className="pointer-events-none absolute inset-y-0 z-10 flex items-center justify-center rounded-xl bg-night-950/70" style={{ left: `${CENTER * W}%`, width: `${W}%` }}>
-                <Lock size={20} className="text-neon-gold" />
-              </div>
-            )}
-            {/* colonne cliccabili */}
-            <div className="absolute inset-0 flex">
-              {Array.from({ length: COLS }, (_, c) => (
-                <button
-                  key={c}
-                  aria-label={`Colonna ${c + 1}`}
-                  disabled={power === 'bomb' || (power === 'block' ? !!s.board[c] : !legal.includes(c))}
-                  onPointerEnter={(e) => e.pointerType === 'mouse' && setHover(c)}
-                  onPointerLeave={(e) => e.pointerType === 'mouse' && setHover(null)}
-                  onClick={() => play(c)}
-                  className={clsx('h-full flex-1 transition', power === 'bomb' && 'pointer-events-none', canPlay && legal.includes(c) && 'hover:bg-white/5', power === 'block' && !s.board[c] && 'hover:bg-red-500/15', (power === 'jolly' || power === 'wall' || power === 'under') && legal.includes(c) && 'hover:bg-neon-gold/15')}
-                />
-              ))}
-            </div>
-            <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
-          </div>
-        </div>
-
+    <Partita
+      game="forza4"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={m.current}
+      over={m.over}
+      offline={offline}
+      vincitori={m.over && m.result ? m.result.winners : null}
+      mosse={m.history}
+      mano={barraH}
+      info={(p) => <Colore p={p} />}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={<Colore p={viewer} />} />}
+      barra={
+        <>
+          <ScoreChip label="Ciano" value={left[0]} />
+          <ScoreChip label="Magenta" value={left[1]} color="pink" />
+        </>
+      }
+      scena={
+        <group rotation-x={-0.06}>
+          <Griglia />
+          {discs.map((d) => {
+            const fresh = s.last && !under && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
+            const fell = s.last?.fell?.includes(d.i) || (under && s.last!.col === d.c && s.last!.row === d.r)
+            const winAt = s.line ? [...s.line].sort((a, b) => a - b).indexOf(d.i) : -1
+            const bersaglio = power === 'bomb' && d.v === 2 - me && canPlay
+            return (
+              <Cade key={`${cfg.seed}-${d.i}-${d.v}-${fell ? s.moveCount : 0}`} at={cella(d.r, d.c)} da={fresh ? GH + 0.6 : fell ? cella(d.r, d.c)[1] + (under ? -1 : 1) : null} su={!!under} vince={winAt} onClick={bersaglio ? () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } : undefined}>
+                <Disco tipo={d.v === JOLLY ? 'jolly' : d.v === WALL ? 'muro' : tipi[d.v - 1]} r={0.45} h={0.24} luce={winAt >= 0 || bersaglio ? '#ffd166' : null} spento={!!s.line && winAt < 0} />
+              </Cade>
+            )
+          })}
+          {/* gettone pronto sopra la colonna e ombra di dove cadrà */}
+          {canPlay && power !== 'bomb' && power !== 'block' && (
+            <Pronto x={(puntata ?? 3) - 3} vivo={puntata !== null}>
+              <Disco tipo={power === 'jolly' ? 'jolly' : power === 'wall' ? 'muro' : tipi[m.current]} r={0.45} h={0.24} />
+            </Pronto>
+          )}
+          {ghost && ghost.r >= 0 && (
+            <mesh position={[cella(ghost.r, ghost.c)[0], cella(ghost.r, ghost.c)[1], 0.05]}>
+              <ringGeometry args={[0.3, 0.42, 32]} />
+              <meshBasicMaterial color={COLOR[m.current]} transparent opacity={0.8} toneMapped={false} />
+            </mesh>
+          )}
+          {/* colonna bloccata, o centro chiuso al primo gettone */}
+          {[...(s.blocked ? [{ c: s.blocked.col, k: '#ff3b3b' }] : []), ...(closed && canPlay ? [{ c: CENTER, k: '#ffd166' }] : [])].map((x) => (
+            <mesh key={x.c + x.k} position={[x.c - 3, GH / 2, 0.24]}>
+              <planeGeometry args={[0.98, GH - 0.5]} />
+              <meshBasicMaterial color={x.k} transparent opacity={0.24} depthWrite={false} />
+            </mesh>
+          ))}
+          {/* la quaterna: un tubo dorato che attraversa i quattro gettoni */}
+          {s.line && <Quaterna a={cella(Math.floor(s.line[0] / COLS), s.line[0] % COLS)} b={cella(Math.floor(s.line[s.line.length - 1] / COLS), s.line[s.line.length - 1] % COLS)} />}
+          {/* colonne da toccare */}
+          {power !== 'bomb' && Array.from({ length: COLS }, (_, c) => (
+            <mesh key={c} position={[c - 3, GH / 2 + 0.3, 0.3]} onPointerMove={(e) => { if (e.pointerType === 'mouse') setHover(c); document.body.style.cursor = canPlay ? 'pointer' : '' }} onPointerOut={() => { setHover((h) => (h === c ? null : h)); document.body.style.cursor = '' }} onPointerDown={() => setHover(c)} onClick={() => play(c)}>
+              <planeGeometry args={[1, GH + 1.2]} />
+              <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+            </mesh>
+          ))}
+        </group>
+      }
+    >
+      <TastiNascosti mosse={power === 'bomb' ? discs.filter((d) => d.v === 2 - me && canPlay).map((d) => ({ id: d.i, testo: 'Fai saltare questo gettone', fai: () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } })) : Array.from({ length: COLS }, (_, c) => c).filter((c) => canPlay && (power === 'block' ? !s.board[c] : legal.includes(c))).map((c) => ({ id: c, testo: `Colonna ${c + 1}`, fai: () => play(c) }))} />
+      {(s.blocked || (closed && canPlay)) && <Ancora at={[(s.blocked?.col ?? CENTER) - 3, GH - 0.2, 0.4]} className="pointer-events-none"><span className="block rounded-full p-1.5 text-night-950" style={{ background: s.blocked ? '#ff6b6b' : '#ffd166' }}><Lock size={16} /></span></Ancora>}
+      <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
+        {(suggerimento || !m.over) && <p className={clsx('consiglio', suggerimento ? 'text-neon-cyan' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         {s.powers && (
           <PowerBar
             powers={POWERS}
@@ -276,38 +216,119 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             className="max-w-[560px]"
           />
         )}
-        <SeatRow seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom} offline={offline?.includes(bottom)} hint={canPlay && m.current === bottom ? (power === 'bomb' ? 'Tocca un gettone avversario' : power === 'block' ? 'Quale colonna blocchi?' : power === 'jolly' ? 'Dove cade il jolly?' : power === 'wall' ? 'Dove metti il muro?' : power === 'under' ? 'Quale colonna sale?' : place) : undefined} />
       </div>
-
       <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }
 
-/** gettone jolly: metà ciano e metà magenta, con la stella */
-function JollyDisc() {
+const Colore = ({ p }: { p: number }) => <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[p] }} />{p ? 'magenta' : 'ciano'}</span>
+
+/** altezza della griglia */
+const GH = 6.44
+/** griglia in piedi sul tavolo, coi buchi veri: i gettoni ci cadono dentro */
+const CORPO = (() => {
+  const s = formaTonda(COLS + 0.5, GH, 0.35)
+  for (let i = 0; i < COLS * ROWS; i++) {
+    const h = new THREE.Path()
+    h.absarc((i % COLS) - 3, GH / 2 - 0.72 - Math.floor(i / COLS), 0.41, 0, Math.PI * 2, true)
+    s.holes.push(h)
+  }
+  const g = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2, curveSegments: 20 })
+  return g
+})()
+const FILO = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(formaTonda(COLS + 0.62, GH + 0.12, 0.4).getSpacedPoints(80).slice(0, -1).map((p) => new THREE.Vector3(p.x, p.y, 0)), true), 160, 0.045, 6, true)
+function Griglia() {
+  const tp = useTappeto()
+  const bar = useSettings((x) => x.theme) === 'bar'
+  const c = bar ? '#8a4f22' : '#3a35c8'
   return (
-    <div className="absolute inset-[7%] flex items-center justify-center rounded-full border-2 border-neon-gold" style={{ background: 'conic-gradient(#3ff0ff 0 50%, #ff2bd6 50% 100%)', boxShadow: '0 0 12px #ffd166, inset 0 0 10px rgb(0 0 0 / 0.5)' }}>
-      <Sparkles className="h-1/2 w-1/2 text-white drop-shadow-[0_0_6px_#ffd166]" />
-    </div>
+    <group position={[0, GH / 2, 0]}>
+      {[0.13, -0.26].map((z) => (
+        <mesh key={z} geometry={CORPO} position-z={z} castShadow>
+          <meshStandardMaterial color={c} roughness={0.35} metalness={0.2} emissive={c} emissiveIntensity={0.18} />
+        </mesh>
+      ))}
+      <mesh geometry={FILO} position-z={0}>
+        <meshBasicMaterial color={tp.filo} toneMapped={false} />
+      </mesh>
+      {[-1, 1].map((l) => (
+        <mesh key={l} position={[l * 3.86, -GH / 2 + 0.9, 0]} castShadow>
+          <boxGeometry args={[0.3, 1.8, 2.1]} />
+          <meshStandardMaterial color={c} roughness={0.4} metalness={0.2} />
+        </mesh>
+      ))}
+    </group>
   )
 }
-
-/** gettone muro: grigio, non vale per nessuno */
-function WallDisc() {
+/** gettone che cade nella colonna e rimbalza */
+function Cade({ at, da, su, vince, children, onClick }: { at: V3; da: number | null; su: boolean; vince: number; children: React.ReactNode; onClick?: () => void }) {
+  const g = useRef<THREE.Group>(null)
+  const v = useRef({ y: da ?? at[1], v: 0, fermo: da === null, t: 0 })
+  useFrame(({ clock }, dt) => {
+    const o = g.current
+    if (!o) return
+    const c = v.current
+    if (!c.fermo) {
+      const d = Math.min(dt, 0.04) / speedFactor()
+      if (su) {
+        c.y += (at[1] - c.y) * Math.min(1, d * 9)
+        if (Math.abs(at[1] - c.y) < 0.01) c.fermo = true
+      } else {
+        c.v -= 34 * d
+        c.y += c.v * d
+        if (c.y <= at[1]) {
+          c.y = at[1]
+          c.v = -c.v * 0.32
+          if (c.v < 1.1) c.fermo = true
+        }
+      }
+    } else c.y = at[1]
+    o.position.set(at[0], c.y, 0)
+    if (vince >= 0) {
+      c.t += dt
+      const k = Math.max(0, c.t - (0.45 + vince * 0.2) * speedFactor())
+      o.position.z = k > 0 ? Math.min(0.22, k) : 0
+      o.scale.setScalar(k > 0 ? 1 + Math.sin(clock.elapsedTime * 6 - vince) * 0.05 : 1)
+    }
+  })
   return (
-    <div className="absolute inset-[7%] flex items-center justify-center rounded-full border-2 border-slate-300" style={{ background: 'radial-gradient(circle at 35% 30%, #9aa3b8, #4a5268 70%)', boxShadow: 'inset 0 0 10px rgb(0 0 0 / 0.5)' }}>
-      <BrickWall className="h-1/2 w-1/2 text-white" />
-    </div>
+    <group ref={g} position={[at[0], da ?? at[1], 0]} onClick={onClick && ((e) => { e.stopPropagation(); onClick() })}>
+      <group rotation-x={Math.PI / 2} position-z={-0.12}>{children}</group>
+    </group>
   )
 }
-
-function SeatRow({ seat, active, color, hint, offline }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: number; hint?: string; offline?: boolean }) {
+function Pronto({ x, vivo, children }: { x: number; vivo: boolean; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null)
+  useFrame(({ clock }, dt) => {
+    if (!g.current) return
+    g.current.position.x += (x - g.current.position.x) * (1 - Math.exp(-dt * 16))
+    g.current.position.y = GH + 0.62 + Math.sin(clock.elapsedTime * 4) * 0.07
+    g.current.rotation.y = vivo ? 0 : Math.sin(clock.elapsedTime * 1.6) * 0.6
+  })
+  return <group ref={g} position={[x, GH + 0.62, 0]}><group rotation-x={Math.PI / 2} position-z={-0.12}>{children}</group></group>
+}
+function Quaterna({ a, b }: { a: V3; b: V3 }) {
+  const m = useRef<THREE.Mesh>(null)
+  const t = useRef(0)
+  const [A, d, q] = useMemo(() => {
+    const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b)
+    const d = B.clone().sub(A)
+    return [A, d, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.clone().normalize())] as const
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [a.join(), b.join()])
+  useFrame((_, dt) => {
+    if (!m.current) return
+    t.current += dt / speedFactor()
+    const k = Math.max(0.001, Math.min(1, (t.current - 0.5) / 0.75))
+    m.current.scale.y = k
+    m.current.position.copy(A).addScaledVector(d, k / 2)
+    m.current.position.z = 0.5
+  })
   return (
-    <div className="flex w-full max-w-[900px] items-center gap-3">
-      <PlayerTag seat={seat} active={active} align="left" offline={offline} />
-      <img src={IMG[color]} alt="" className="h-6 w-6 object-contain" style={{ filter: `drop-shadow(0 0 6px ${COLOR[color]})` }} />
-      {hint && <span className="ml-auto min-w-0 text-balance text-right font-display text-sm leading-tight max-[359px]:text-xs text-neon-cyan glow-blue">{hint}</span>}
-    </div>
+    <mesh ref={m} quaternion={q}>
+      <capsuleGeometry args={[0.07, d.length(), 4, 10]} />
+      <meshBasicMaterial color="#ffe39a" toneMapped={false} />
+    </mesh>
   )
 }

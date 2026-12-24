@@ -231,7 +231,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             )}
           </AnimatePresence>
       {!myTurn && s.phase !== 'play' && s.phase !== 'over' && !deal.intro && (
-        <Comandi mano={mano.alta}><p className="consiglio text-muted">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p></Comandi>
+        <Comandi mano={mano.alta + (palco.alto ? 46 : 0)}><p className="consiglio text-muted">{s.phase === 'auction' ? `Asta: tocca a ${cfg.seats[m.current].name}…` : `${cfg.seats[m.current].name} sceglie il seme…`}</p></Comandi>
       )}
       <TurnBanner show={myTurn && s.phase === 'play' && s.table.length === 0 && s.tricks === 0} />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />

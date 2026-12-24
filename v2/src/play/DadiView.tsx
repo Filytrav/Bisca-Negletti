@@ -6,16 +6,19 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
+import { Ancora } from '../tre/ancore'
+import { Bicchiere, Dado } from '../tre/dadi3d'
+import { Partita, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
-import { Cup, Die, Die3D, SEAT_COLORS } from '../ui/Dice'
-import { cheer, seatSpots, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, isMe } from './common'
+import { Die, SEAT_COLORS } from '../ui/Dice'
+import { cheer, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
 import { PowerBar } from './PowerBar'
 import { GateButton, useRoundGate } from './roundGate'
-import { useUiScale } from '../ui/uiScale'
 
 export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<DadiState, DadiMove>(cfg as MatchConfig, remoteMoves)
@@ -27,8 +30,6 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   lastViewer.current = viewer
   const handoff = useHandoff(cfg.mode, cfg.mode === 'local' && m.isHumanHere(m.current) && !m.over ? m.current : null)
   const f = speedFactor()
-  // su PC dadi e bicchieri un po' più grandi del resto
-  const big = useUiScale() > 1.1 ? 1.35 : 1
 
   // si scoprono i bicchieri: la sfida resta a schermo qualche secondo
   const calls = s.round + (s.over && s.last ? 1 : 0)
@@ -177,129 +178,121 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
-  const others = Array.from({ length: n - 1 }, (_, k) => (viewer + 1 + k) % n)
   const diceOf = (p: number) => (shown ? shown.dice[p] : s.dice[p])
   const lastBidOf = (p: number) => [...s.bids].reverse().find((b) => b.by === p)
   const hideMine = handoff.needCover || (!!cfg.spectator && !shown)
   const bid = shown ? shown.bid : s.bid
   const meOut = s.count[viewer] === 0 && !shown
 
+
+  /* ---------------- tavolo in 3D ---------------- */
+  const barra = meOut ? 64 : s.powers ? 212 : 118
+  const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54] })
+  /** dove stanno bicchiere e dadi di un posto */
+  const zona = (p: number): V3 => {
+    if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]
+    const o = palco.posto(p)
+    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.05 : 1.75)), 0, o.at[2] + (palco.alto ? 2.05 : 1)]
+    return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
+  }
+  const colore = (p: number) => SEAT_COLORS[p % SEAT_COLORS.length]
+  const giusto = (d: number) => !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
+  const sd = palco.alto ? (n > 4 ? 0.62 : 0.72) : 0.88
+  const oggetti = cfg.seats.map((_, p) => {
+    const z = zona(p)
+    const dice = diceOf(p)
+    const fuori = s.count[p] === 0 && !(shown && shown.dice[p].length)
+    if (fuori) return null
+    const scuote = (rolling || reroller === p) && !shown
+    if (p === viewer && !hideMine) {
+      const sm = palco.alto ? 1.35 : 1.45
+      return dice.map((d, i) => (
+        <Dado key={`${p}-${i}`} v={d} at={[(i - (dice.length - 1) / 2) * 0.86 * sm * (palco.alto && dice.length > 5 ? 0.82 : 1), 0, z[2]]} s={sm} tiro={`${s.round}-${rolling}-${reroller === p}`} da={[-2.5, 2.4, z[2] - 1]} ritardo={rolling ? 350 + i * 70 : i * 60} seme={s.round * 7 + i * 13} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={!!shown && !giusto(d)} />
+      ))
+    }
+    return (
+      <group key={p}>
+        <Bicchiere at={z} colore={colore(p)} s={palco.alto ? (n > 4 ? 0.85 : 1) : 1.25} alzato={!!shown} scuote={scuote} />
+        {shown && dice.map((d, i) => {
+          const col = Math.min(3, dice.length)
+          const r = Math.floor(i / 3)
+          return <Dado key={i} v={d} at={[z[0] + ((i % 3) - (Math.min(col, dice.length - r * 3) - 1) / 2) * 0.72 * sd, 0, z[2] + r * 0.74 * sd]} s={sd} seme={i * 11 + p} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={!giusto(d)} />
+        })}
+        {/* dadi visti con l'Occhiata */}
+        {!shown && isMe(viewer, viewer) && !handoff.needCover && (s.peeks ?? []).filter((x) => x.by === viewer && x.p === p).map((x, i) => <Dado key={`v${x.i}`} v={s.dice[p][x.i]} at={[z[0] - Math.sign(z[0] || 1) * (1.15 + i * 0.6), 0, z[2] + 0.2]} s={sd} luce="#ffd166" tiro={x.i} />)}
+      </group>
+    )
+  })
+  // la puntata: tanti dadi quanti ne dichiara, in fila al centro
+  const nb = bid?.q ?? 0
+  const perFila = palco.alto ? 5 : 8
+  const righe = Math.ceil(nb / perFila)
+  const sb = nb > 16 ? 0.75 : nb > 8 ? 0.95 : 1.15
+  const zb = palco.alto ? 0.3 : 0.15
+  const puntati = bid && Array.from({ length: Math.min(nb, 40) }, (_, i) => {
+    const r = Math.floor(i / perFila)
+    const inR = Math.min(perFila, nb - r * perFila)
+    const ok = shown && i < shown.count
+    return <Dado key={i} v={bid.v} at={[((i % perFila) - (inR - 1) / 2) * 0.8 * sb, 0, zb + (r - (righe - 1) / 2) * 0.8 * sb]} s={sb} seme={i * 3 + bid.v} tiro={`${bid.q}-${bid.v}-${bid.by}`} da={[zona(bid.by)[0], 1.2, zona(bid.by)[2]]} ritardo={i * 30} colore={colore(bid.by)} luce={shown ? (ok ? '#ffd166' : null) : null} spento={!!shown && !ok} />
+  })
+
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="dadi">
-        <ScoreChip label="Dadi in gioco" value={total} />
-        <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Tuoi'} value={s.count[viewer] + (s.extra?.[viewer] && !shown ? 1 : 0)} color="pink" />
-      </TopBar>
-
-      <div className="neon-table felt relative m-2 flex-1 overflow-hidden rounded-[2rem] sm:m-4">
-        {/* avversari */}
-        <div className="absolute inset-x-0 top-2 bottom-0">
-          {others.map((p, k) => {
-            const spot = seatSpots(others.length)[k]
-            const color = SEAT_COLORS[p % SEAT_COLORS.length]
-            const out = s.count[p] === 0 && !(shown && shown.dice[p].length)
-            const lb = !shown ? lastBidOf(p) : null
-            const dice = diceOf(p)
-            return (
-              <div key={p} style={{ left: `${spot.x}%`, top: `${spot.y}%` }} className={clsx('absolute w-[5.6rem] -translate-x-1/2 flex min-w-[4.5rem] flex-col items-center', others.length > 1 ? '[&_p]:max-w-[5.4rem]' : 'whitespace-nowrap', out && 'opacity-35 grayscale')}>
-                {shown && shown.caller === p && <Shout key={calls} className="top-5 left-1/2 -translate-x-1/2" />}
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over && !busy} offline={offline?.includes(p)} info={out ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} ${s.count[p] === 1 && !s.extra?.[p] ? 'dado' : 'dadi'}${s.powers ? ` ⚡${s.energy![p]}` : ''}`} />
-                <div className="relative mt-1 flex h-14 items-start justify-center">
-                  {!out && <Cup color={color} n={s.dice[p].length || s.count[p]} lifted={!!shown} shaking={(rolling || reroller === p) && !shown} size={(n > 4 ? 46 : 54) * big} />}
-                  {!shown && s.chute?.[p] && (
-                    <span className="absolute -left-5 top-0 rounded-full border border-neon-gold bg-night-950/90 p-1 text-neon-gold" title="Paracadute aperto"><Umbrella size={13} /></span>
-                  )}
-                  {/* dadi visti con l'Occhiata */}
-                  {!shown && isMe(viewer, viewer) && !handoff.needCover && (
-                    <span className="absolute -left-7 top-6 z-10 flex flex-col gap-0.5">
-                      {(s.peeks ?? []).filter((x) => x.by === viewer && x.p === p).map((x) => (
-                        <motion.span key={x.i} initial={{ scale: 0 }} animate={{ scale: 1 }}><Die v={s.dice[p][x.i]} size={20 * big} color="#ffd166" hit /></motion.span>
-                      ))}
-                    </span>
-                  )}
-                  {lb && (
-                    <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="absolute -right-6 top-0 flex items-center gap-0.5 rounded-full border bg-night-950/90 px-1.5 py-0.5 font-display text-xs" style={{ borderColor: color }}>
-                      {lb.q}×<Die v={lb.v} size={14 * big} color={color} />
-                    </motion.span>
-                  )}
-                </div>
-                {shown && dice.length > 0 && (
-                  <motion.div className="-mt-7 flex max-w-[6.5rem] flex-wrap justify-center gap-0.5" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }}>
-                    {dice.map((d, k) => {
-                      const ok = d === shown.bid.v || (d === 1 && !shown.noJoker)
-                      return <Die key={k} v={d} size={(n > 4 ? 18 : 22) * big} color={color} hit={ok} dim={!ok} />
-                    })}
-                  </motion.div>
-                )}
-              </div>
-            )
-          })}
-        </div>
-
-        {/* puntata al centro */}
-        <div className="absolute inset-x-0 top-[50%] flex -translate-y-1/2 flex-col items-center gap-2 px-4">
-          {bid ? (
-            <>
-              <p className="rounded-full bg-night-950/80 px-3 py-0.5 text-center text-xs font-semibold text-text">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : `Puntata di ${names[bid.by]}`}</p>
-              <motion.div
-                key={`${bid.q}-${bid.v}-${bid.by}`}
-                className="flex items-center gap-3 rounded-3xl border-2 bg-night-950/80 px-5 py-2"
-                style={{ borderColor: SEAT_COLORS[bid.by % SEAT_COLORS.length], boxShadow: `0 0 24px ${SEAT_COLORS[bid.by % SEAT_COLORS.length]}66` }}
-                initial={{ scale: 0.6, rotate: -6 }}
-                animate={{ scale: 1, rotate: 0 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 14 }}
-              >
-                <span className="font-display text-5xl text-text">{bid.q}</span>
-                <span className="font-display text-3xl text-muted">×</span>
-                <Die v={bid.v} size={52 * big} />
-              </motion.div>
-              {shown && (
-                <motion.p className="rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
-                  {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
-                </motion.p>
-              )}
-              {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
-              {!shown && (s.noJoker ? <p className="rounded-full border border-neon-gold bg-night-950/90 px-3 py-0.5 text-xs text-neon-gold">In questo giro gli 1 non sono jolly</p> : <p className="rounded-full bg-night-950/75 px-3 py-0.5 text-xs text-text/75">Gli 1 valgono come jolly</p>)}
-            </>
-          ) : (
-            !busy && (
-              <p className="rounded-2xl bg-night-950/70 px-4 py-2 text-center text-sm">
-                {myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}
-                {s.noJoker && <span className="block text-xs text-neon-gold">In questo giro gli 1 non sono jolly</span>}
-              </p>
-            )
-          )}
-          <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
-        </div>
-
-        {/* i miei dadi */}
-        <div className="absolute inset-x-0 bottom-3 flex flex-col items-center gap-1">
-          {shown && shown.caller === viewer && <Shout key={calls} className="-top-12 left-1/2 -translate-x-1/2" />}
-          {meOut ? (
-            <p className="rounded-full bg-night-950/70 px-4 py-1 text-sm text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi lo spettacolo'}</p>
-          ) : hideMine ? (
-            <Cup color={SEAT_COLORS[viewer % SEAT_COLORS.length]} n={s.count[viewer]} size={54} />
-          ) : (
-            <div className="flex gap-2">
-              <AnimatePresence mode="popLayout">
-                {diceOf(viewer).map((d, i) => {
-                  const ok = shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
-                  return (
-                    <motion.div key={`${s.round}-${reroller === viewer ? 'r' : ''}${i}`} exit={{ y: 60, opacity: 0, rotate: 90 }}>
-                      <Die3D v={d} size={44 * big} color={SEAT_COLORS[viewer % SEAT_COLORS.length]} hit={!!ok} dim={!!shown && !ok} roll={rolling || reroller === viewer} delay={0.55 + i * 0.08} seed={(s.round * 7 + i * 13 + cfg.seed) >>> 0} />
-                    </motion.div>
-                  )
-                })}
-              </AnimatePresence>
-            </div>
-          )}
-          {!meOut && !hideMine && !cfg.spectator && <p className="rounded-lg bg-night-950/75 px-2 py-0.5 text-[11px] text-text/75">{s.chute?.[viewer] ? <span className="text-neon-gold">Paracadute aperto: in questo giro non perdi dadi</span> : 'I tuoi dadi · li vedi solo tu'}</p>}
-        </div>
-        <TurnBanner show={myTurn} low />
-      </div>
-
-      {/* comandi */}
-      <div className={clsx('flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]', s.powers && !meOut ? 'min-h-[13.5rem] justify-start pt-1' : 'min-h-[6.5rem] justify-center')}>
+    <Partita
+      game="dadi"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={busy ? -1 : m.current}
+      over={m.over}
+      offline={[...(offline ?? []), ...cfg.seats.flatMap((_, p) => (s.count[p] === 0 && !(shown && shown.dice[p].length) ? [p] : []))]}
+      vincitori={m.over && m.result ? m.result.winners : null}
+      mosse={m.history}
+      mano={barra}
+      info={(p) => <>{s.count[p] === 0 && !(shown && shown.dice[p].length) ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} ${s.count[p] === 1 && !s.extra?.[p] ? 'dado' : 'dadi'}`}{s.powers && ` ⚡${s.energy![p]}`}{!shown && s.chute?.[p] && <Umbrella size={12} className="ml-1 inline text-neon-gold" />}</>}
+      extra={(p) => {
+        const lb = !shown ? lastBidOf(p) : null
+        return (
+          <>
+            {shown && shown.caller === p && <Shout key={calls} className="bottom-full left-1/2 -translate-x-1/2" />}
+            {lb && (
+              <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="chip absolute -right-4 -top-5 !gap-0.5 !px-1.5 !py-0 font-display !text-xs" style={{ borderColor: colore(p) }}>
+                {lb.q}×<Die v={lb.v} size={14} color={colore(p)} />
+              </motion.span>
+            )}
+          </>
+        )
+      }}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !busy} align="left" info={s.chute?.[viewer] ? 'paracadute aperto' : s.powers ? `⚡${s.energy![viewer]}` : myTurn ? 'tocca a te' : undefined} />}
+      barra={
+        <>
+          <ScoreChip label="In gioco" value={total} />
+          <ScoreChip label={cfg.spectator ? cfg.seats[viewer].name : 'Tuoi'} value={s.count[viewer] + (s.extra?.[viewer] && !shown ? 1 : 0)} color="pink" />
+        </>
+      }
+      scena={<>{oggetti}{puntati}</>}
+    >
+      <Ancora at={[0, 0.1, zb - 0.55 * righe * sb - 0.75]} className="pointer-events-none z-20">
+        {bid ? (
+          <motion.span key={`${bid.q}-${bid.v}-${bid.by}`} className="consiglio flex items-center gap-2 whitespace-nowrap" style={{ borderColor: colore(bid.by) }} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
+            <span className="text-xs text-muted">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : names[bid.by]}</span>
+            <b className="font-display text-2xl leading-none">{bid.q} ×</b><Die v={bid.v} size={26} />
+          </motion.span>
+        ) : !busy && <span className="consiglio block text-center">{myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}</span>}
+      </Ancora>
+      <Ancora at={[0, 0.1, zb + 0.45 * righe * sb + 0.6]} className="z-20">
+        <span className="flex flex-col items-center gap-2">
+          {shown ? (
+            <motion.p className="max-w-[88vw] rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+              {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
+            </motion.p>
+          ) : <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
+          {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
+        </span>
+      </Ancora>
+      <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
+      <TurnBanner show={myTurn && !s.bid} low />
+      {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
         {s.powers && !meOut && (
           <PowerBar
             powers={[
@@ -317,10 +310,10 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             className="max-w-[520px]"
           />
         )}
-        {myTurn ? (
+        {meOut ? <p className="consiglio text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi lo spettacolo'}</p> : myTurn ? (
           <>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 rounded-2xl border border-neon-blue/50 bg-night-900/70 p-1">
+              <div className="flex items-center gap-1 rounded-2xl border border-neon-blue/50 bg-night-900 p-1">
                 <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Minus size={16} /></button>
                 <span className="w-8 text-center font-display text-2xl tabular">{q}</span>
                 <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Plus size={16} /></button>
@@ -335,19 +328,18 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               </div>
             </div>
             <div className="flex gap-3">
-              <Button disabled={!valid} onClick={() => m.submit({ t: 'bid', q, v })}>Rilancia</Button>
+              <Button data-mossa disabled={!valid} onClick={() => m.submit({ t: 'bid', q, v })}>Rilancia</Button>
               {s.bid && (
-                <Button variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
+                <Button data-mossa variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
               )}
             </div>
           </>
         ) : (
-          !m.over && !busy && <p className="text-sm text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>
+          !m.over && !busy && <p className="consiglio text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>
         )}
       </div>
-
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }

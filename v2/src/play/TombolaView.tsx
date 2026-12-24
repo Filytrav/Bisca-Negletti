@@ -4,41 +4,24 @@ import { Grid3x3, Pause, Play } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { CARD_COST, MAX_CARDS, nextPrize, PRIZE_NAME, PRIZES, type Cartella, type TMove, type TombolaState } from '../games/tombola/engine'
+import { CARD_COST, MAX_CARDS, nextPrize, PRIZE_NAME, PRIZES, type TMove, type TombolaState } from '../games/tombola/engine'
 import { SMORFIA } from '../games/tombola/smorfia'
 import { Button } from '../ui/Button'
-import { DON_FICHES, DonFichesFace } from '../ui/DonFiches'
+import { DON_FICHES } from '../ui/DonFiches'
 import { Modal } from '../ui/Modal'
-import { EndModal, HandoffCover, ScoreChip, TopBar, TurnBanner, useHandoff, cheer, isMe } from './common'
+import { EndModal, HandoffCover, ScoreChip, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
+import { Ancora } from '../tre/ancore'
+import { Personaggio } from '../tre/giocatori'
+import { Partita, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
+import { CartellaTre, Gabbia, Pallina, TabelloneTre } from '../tre/tombola'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
 
 /** secondi tra un numero e l'altro */
 const DRAW_MS = 4000
-
-function CartellaView({ card, drawn, last, win }: { card: Cartella; drawn: Set<number>; last?: number; win?: boolean }) {
-  return (
-    <div className={clsx('grid grid-cols-9 gap-[3px] rounded-xl border-2 bg-[#f6ecd8] p-1.5 shadow-[0_6px_16px_rgb(0_0_0/0.45)]', win ? 'border-neon-gold shadow-[0_0_18px_#ffd166]' : 'border-[#b8862f]')}>
-      {card.map((x, i) => {
-        const hit = !!x && drawn.has(x)
-        return (
-          <div key={i} className={clsx('relative flex aspect-[5/4] items-center justify-center rounded-[4px] font-display text-[13px] leading-none sm:text-base', x ? 'bg-white text-[#2a1a10]' : 'bg-[#c9302c]/85')}>
-            {x || ''}
-            {hit && (
-              <motion.span
-                className="absolute inset-[8%] rounded-full border-[3px] border-[#c9302c] bg-[#ffd166]/45"
-                initial={x === last ? { scale: 2.2, opacity: 0 } : false}
-                animate={{ scale: 1, opacity: 1 }}
-                transition={{ type: 'spring', stiffness: 420, damping: 16 }}
-              />
-            )}
-          </div>
-        )
-      })}
-    </div>
-  )
-}
+const DON = { name: DON_FICHES, kind: 'bot' as const, avatar: 'don-fiches' }
 
 export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, series, nextLabel }: GameViewProps) {
   const m = useMatch<TombolaState, TMove>(cfg as MatchConfig, remoteMoves)
@@ -110,101 +93,102 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
   const target = nextPrize(s)
   const winnersOf = (idx: number) => s.won[idx]?.winners ?? []
 
+  /* ---------------- tavolo in 3D ---------------- */
+  const n = cfg.seats.length
+  const barraH = 112
+  const posti = (alto: boolean, w: number, d: number) => {
+    const altri = cfg.seats.map((_, i) => (viewer + 1 + i) % n).filter((p) => p !== viewer)
+    const meta = Math.ceil(altri.length / 2)
+    const passo = Math.min(alto ? 2.1 : 3, (w - 1) / (altri.length + 1))
+    return Object.fromEntries(altri.map((p, i) => {
+      const k = i < meta ? i - meta : i - meta + 1
+      return [p, { at: [k * passo, -0.42, -d / 2 - 0.95] as V3, yaw: -k * 0.05, s: alto ? 0.8 : 1.15, place: 'top' as const }]
+    }))
+  }
+  const palco = usePalco(n, viewer, { mano: barraH, gradi: [50, 58], largo: [17.4, 10], alto: [9.8, 15], posti, punti: (alto, w, d) => (alto ? [[w / 2, 0, d / 2], [-w / 2, 0, d / 2], [0, 2.4, -d / 2 - 1]] : [[w / 2 - 0.4, 0, d / 2], [-w / 2 + 0.4, 0, d / 2], [0, 2.9, -d / 2 - 1]]) })
+  const { alto } = palco
+  const TAB = alto ? { at: [-1.55, 0, -4.35] as V3, w: 5.5 } : { at: [-5, 0, -2.35] as V3, w: 5.5 }
+  const GABBIA: V3 = alto ? [3.2, 0, -5.6] : [5, 0, -2.6]
+  const PALLA: V3 = alto ? [3.1, 0, -2.75] : [0.6, 0, -1.7]
+  const k = Math.max(1, mine.length)
+  const largaC = alto ? 9 : k === 1 ? 8.6 : k === 2 ? 7.6 : 5.35
+  const altaC = largaC * (330 / 930)
+  const postoC = (i: number): V3 => (alto ? [0, 0, 3.35 + (i - (k - 1) / 2) * (altaC - 0.72)] : [(i - (k - 1) / 2) * (largaC + 0.25), 0, 2.85])
+  const scalaC = alto ? 0.76 : 1
+
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="tombola">
-        <ScoreChip label="Piatto" value={s.pot} />
-        <ScoreChip label="Usciti" value={`${s.drawn.length}/90`} color="pink" />
-      </TopBar>
+    <Partita
+      game="tombola"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={s.phase === 'buy' ? m.current : -1}
+      over={m.over}
+      vincitori={m.over && m.result ? m.result.winners : null}
+      mano={barraH}
+      info={(p) => (s.cards[p].length ? `${s.cards[p].length} ${s.cards[p].length === 1 ? 'cartella' : 'cartelle'}` : 'sceglie…')}
+      me={<span className="hidden" />}
+      barra={
+        <>
+          <ScoreChip label="Piatto" value={s.pot} />
+          <ScoreChip label="Usciti" value={`${s.drawn.length}/90`} color="pink" />
+        </>
+      }
+      scena={
+        <>
+          <Personaggio seat={DON} at={[0, -0.42, -palco.d / 2 - 0.95]} yaw={0} s={alto ? 0.95 : 1.35} active={!!last && !m.over} />
+          <TabelloneTre at={TAB.at} w={TAB.w} drawn={s.drawn} />
+          <Gabbia at={GABBIA} s={alto ? 0.82 : 1.1} gira={s.phase === 'draw' && !paused && !m.over} restano={90 - s.drawn.length} />
+          {last && <Pallina key={last} n={last} da={[GABBIA[0], 1, GABBIA[2] + 0.6]} a={PALLA} r={alto ? 1 : 1.15} />}
+          {mine.map((c, i) => <CartellaTre key={`${viewer}-${i}`} at={postoC(i)} w={largaC} s={scalaC} card={c} drawn={drawn} last={last} win={s.won.some((w) => w.winners.some(([p, j]) => p === viewer && j === i))} attesa={i * 140} />)}
+        </>
+      }
+    >
+      <Ancora at={[PALLA[0], 0.1, PALLA[2] + (alto ? 1.25 : 1.35)]} className="pointer-events-none z-20">
+        <AnimatePresence mode="wait">
+          <motion.p key={last ?? s.phase} className="consiglio max-w-[8.5rem] !px-2 !py-1 !text-xs text-text sm:max-w-[16rem] sm:!text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
+            {s.phase === 'buy' ? `${DON_FICHES}: comprate le cartelle!` : last ? `«${SMORFIA[last]}»` : 'Si mescola il sacchetto…'}
+          </motion.p>
+        </AnimatePresence>
+      </Ancora>
 
-      <div className="flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-3 pb-3 pt-1">
-        {/* Don Fiches e il numero appena uscito */}
-        <div className="flex w-full max-w-md shrink-0 items-center gap-3 rounded-3xl border border-neon-gold/40 bg-night-950/60 p-3">
-          <DonFichesFace size={56} talking={!!last} key={last ?? 0} />
-          <div className="min-w-0 flex-1">
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">{DON_FICHES}</p>
-            <AnimatePresence mode="wait">
-              <motion.p key={last ?? s.phase} className="truncate text-sm text-text" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }}>
-                {s.phase === 'buy' ? 'Comprate le cartelle, poi si comincia!' : last ? `«${SMORFIA[last]}»` : 'Si mescola il sacchetto…'}
-              </motion.p>
-            </AnimatePresence>
-            <p className="text-[11px] text-muted">{m.over ? 'Tombolata finita' : s.phase === 'draw' ? `Si gioca per: ${target ? PRIZE_NAME[target] : '—'}` : ''}</p>
-          </div>
-          <AnimatePresence mode="popLayout">
-            {last && (
-              <motion.span
-                key={last}
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-4 border-[#c9302c] bg-[#f6ecd8] font-display text-3xl text-[#2a1a10] shadow-[0_0_18px_#ffd166]"
-                initial={{ y: -60, scale: 0.3, rotate: -200, opacity: 0 }}
-                animate={{ y: 0, scale: 1, rotate: 0, opacity: 1 }}
-                exit={{ x: 40, opacity: 0, scale: 0.5 }}
-                transition={{ type: 'spring', stiffness: 300, damping: 15 }}
-              >
-                {last}
-              </motion.span>
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {s.phase === 'buy' ? (
+          <>
+            <p className="consiglio">{myTurn ? `Quante cartelle compri? ${CARD_COST} fiches l’una, vanno nel piatto.` : `${cfg.seats[s.turn]?.name ?? '…'} sceglie le cartelle…`}</p>
+            {myTurn && (
+              <div className="flex flex-wrap justify-center gap-2">
+                {Array.from({ length: MAX_CARDS }, (_, i) => i + 1).map((x) => (
+                  <Button key={x} size="sm" data-mossa={x} onClick={() => m.submit({ t: 'buy', n: x })}>
+                    {x} {x === 1 ? 'cartella' : 'cartelle'}
+                  </Button>
+                ))}
+              </div>
             )}
-          </AnimatePresence>
-        </div>
-
-        {/* premi */}
-        <div className="flex w-full max-w-md shrink-0 flex-wrap justify-center gap-1.5">
-          {PRIZES.map((p, i) => {
-            const w = winnersOf(i)
-            const done = w.length > 0
-            return (
-              <span key={p} className={clsx('rounded-full border px-2.5 py-1 text-[11px] font-semibold', done ? 'border-neon-gold bg-neon-gold/20 text-neon-gold' : p === target ? 'border-neon-cyan text-neon-cyan' : 'border-white/15 text-muted')}>
-                {PRIZE_NAME[p]}
-                {done ? ` · ${[...new Set(w.map(([pl]) => names[pl]))].join(', ')} +${s.won[i].amount}` : ''}
-              </span>
-            )
-          })}
-        </div>
-
-        {/* le mie cartelle */}
-        {mine.length > 0 && (
-          <div className="my-auto flex w-full max-w-md shrink-0 flex-col gap-3 lg:max-w-xl">
-            {mine.map((c, i) => (
-              <CartellaView key={i} card={c} drawn={drawn} last={last} win={s.won.some((w) => w.winners.some(([p, k]) => p === viewer && k === i))} />
-            ))}
-          </div>
-        )}
-
-        {s.phase === 'buy' && (
-          <div className="flex shrink-0 flex-col items-center gap-2 pt-4">
-            {myTurn ? (
-              <>
-                <p className="text-sm text-muted">Quante cartelle compri? {CARD_COST} fiches l’una, vanno nel piatto.</p>
-                <div className="flex flex-wrap justify-center gap-2">
-                  {Array.from({ length: MAX_CARDS }, (_, i) => i + 1).map((k) => (
-                    <Button key={k} onClick={() => m.submit({ t: 'buy', n: k })}>
-                      {k} {k === 1 ? 'cartella' : 'cartelle'}
-                    </Button>
-                  ))}
-                </div>
-              </>
-            ) : (
-              <p className="text-sm text-muted">{cfg.seats[s.turn]?.name ?? '…'} sceglie le cartelle…</p>
+          </>
+        ) : (
+          <>
+            <div className="flex w-full max-w-2xl flex-wrap justify-center gap-1">
+              {PRIZES.map((p, i) => {
+                const w = winnersOf(i)
+                const done = w.length > 0
+                return (
+                  <span key={p} className={clsx('rounded-full border bg-night-950/85 px-2.5 py-1 text-[11px] font-semibold', done ? 'border-neon-gold text-neon-gold' : p === target ? 'border-neon-cyan text-neon-cyan shadow-[0_0_10px_#3ff0ff88]' : 'border-white/15 text-muted')}>
+                    {PRIZE_NAME[p]}
+                    {done ? ` · ${[...new Set(w.map(([pl]) => names[pl]))].join(', ')} +${s.won[i].amount}` : ''}
+                  </span>
+                )
+              })}
+            </div>
+            {!m.over && (
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" icon={<Grid3x3 size={16} />} onClick={() => setBoard(true)}>Tabellone</Button>
+                {host && <Button size="sm" variant="outline" icon={paused ? <Play size={16} /> : <Pause size={16} />} onClick={() => setPaused((x) => !x)}>{paused ? 'Riprendi' : 'Pausa'}</Button>}
+              </div>
             )}
-            <p className="text-[11px] text-muted">
-              Al tavolo: {cfg.seats.map((_, i) => `${names[i]}${s.cards[i].length ? ` (${s.cards[i].length})` : ''}`).join(', ')}
-            </p>
-          </div>
+          </>
         )}
-        <TurnBanner show={myTurn} text="Scegli le cartelle!" low />
       </div>
-
-      {s.phase === 'draw' && !m.over && (
-        <div className="relative z-10 flex items-center justify-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <Button variant="outline" icon={<Grid3x3 size={16} />} onClick={() => setBoard(true)}>
-            Tabellone
-          </Button>
-          {host && (
-            <Button variant="outline" icon={paused ? <Play size={16} /> : <Pause size={16} />} onClick={() => setPaused((x) => !x)}>
-              {paused ? 'Riprendi' : 'Pausa'}
-            </Button>
-          )}
-        </div>
-      )}
 
       <Modal open={board} onClose={() => setBoard(false)} title="Tabellone">
         <div className="grid grid-cols-10 gap-1">
@@ -219,6 +203,6 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
 
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over} delay={2500} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }

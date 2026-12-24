@@ -1,15 +1,24 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
+import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { burst, sfx, vibrate } from '../core/fx'
-import { speedFactor } from '../core/settings'
+import * as THREE from 'three'
+import { sfx, vibrate } from '../core/fx'
+import { speedFactor, useSettings } from '../core/settings'
 import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, retreatTo, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
-import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TopBar, useHandoff } from './common'
+import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { replayClock, serverNow } from '../online/clock'
 import { useFacts, useMatch } from './useMatch'
+import { shake } from './shake'
+import { Ancora } from '../tre/ancore'
+import { useTappeto } from '../tre/bisca'
+import { onda, scintille } from '../tre/effetti'
+import { Partita, TastiNascosti, usePalco } from '../tre/palco'
+import { Disco } from '../tre/pezzi'
+import type { V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
 
@@ -46,66 +55,10 @@ function usePieces(s: DamaState) {
   return pieces
 }
 
-/** percorso ad arco: tra una casa e l'altra la pedina si alza (più in alto se mangia) */
-function arcFrames(path: (readonly [number, number])[], capture: boolean) {
-  const left: string[] = []
-  const top: string[] = []
-  const scale: number[] = []
-  const lift = capture ? 1.4 : 1.18
-  path.forEach(([r, c], i) => {
-    if (i > 0) {
-      const [pr, pc] = path[i - 1]
-      left.push(`${((pc + c) / 2) * 12.5}%`)
-      top.push(`${((pr + r) / 2) * 12.5 - (capture ? 6 : 3)}%`)
-      scale.push(lift)
-    }
-    left.push(`${c * 12.5}%`)
-    top.push(`${r * 12.5}%`)
-    scale.push(1)
-  })
-  return { left, top, scale }
-}
-
-/** scintille dove viene mangiato un pezzo */
-function Sparks({ left, top, color }: { left: string; top: string; color: string }) {
-  return (
-    <div className="pointer-events-none absolute z-30" style={{ left, top, width: '12.5%', height: '12.5%' }}>
-      {Array.from({ length: 10 }, (_, i) => {
-        const a = (i / 10) * Math.PI * 2
-        return (
-          <motion.span
-            key={i}
-            className="absolute left-1/2 top-1/2 h-1.5 w-1.5 rounded-full"
-            style={{ background: i % 3 ? color : '#ffd166', boxShadow: `0 0 8px ${color}` }}
-            initial={{ x: 0, y: 0, opacity: 1, scale: 1.2 }}
-            animate={{ x: Math.cos(a) * 34, y: Math.sin(a) * 34, opacity: 0, scale: 0.3 }}
-            transition={{ duration: 0.6, ease: 'easeOut' }}
-          />
-        )
-      })}
-      <motion.span className="absolute inset-[15%] rounded-full" style={{ border: `3px solid ${color}` }} initial={{ scale: 0.4, opacity: 1 }} animate={{ scale: 1.6, opacity: 0 }} transition={{ duration: 0.5 }} />
-      {/* (E) la pedina mangiata va in pezzi: schegge luminose che volano, girano e cadono */}
-      {Array.from({ length: 7 }, (_, i) => {
-        const a = (i / 7) * Math.PI * 2 + 0.4
-        return (
-          <motion.span
-            key={`s${i}`}
-            className="absolute left-1/2 top-1/2"
-            style={{ width: 0, height: 0, borderLeft: '5px solid transparent', borderRight: '5px solid transparent', borderBottom: `11px solid ${i % 2 ? color : '#e5f6ff'}`, filter: `drop-shadow(0 0 4px ${color})` }}
-            initial={{ x: 0, y: 0, rotate: 0, opacity: 1 }}
-            animate={{ x: Math.cos(a) * 46, y: [0, Math.sin(a) * 40 - 12, Math.sin(a) * 40 + 26], rotate: 360 + i * 70, opacity: [1, 1, 0] }}
-            transition={{ duration: 0.85, ease: 'easeOut' }}
-          />
-        )
-      })}
-    </div>
-  )
-}
-
 /** la corona cade dall'alto sulla pedina appena promossa */
-function CrownDrop({ left, top }: { left: string; top: string }) {
+function CrownDrop() {
   return (
-    <div className="pointer-events-none absolute z-30 flex items-center justify-center" style={{ left, top, width: '12.5%', height: '12.5%' }}>
+    <div className="relative flex h-14 w-14 items-center justify-center">
       <motion.div initial={{ y: -120, opacity: 0, rotate: -25, scale: 1.6 }} animate={{ y: [-120, -14, -22, -14], opacity: [0, 1, 1, 0], rotate: 0, scale: 1 }} transition={{ duration: 1.2, times: [0, 0.45, 0.6, 1] }}>
         <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: '#ffd166', fill: '#ffd16688', filter: 'drop-shadow(0 0 8px #ffd166)' }} />
       </motion.div>
@@ -259,8 +212,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   }
 
   // effetti
+  const casaRef = useRef<(sq: number) => V3>(() => [0, 0, 0])
   const [stamp, setStamp] = useState<string | null>(null)
-  const [sparks, setSparks] = useState<{ key: number; sq: number; color: string }[]>([])
   const [crownDrop, setCrownDrop] = useState<{ key: number; sq: number } | null>(null)
   useEffect(() => {
     if (!s.lastMove || !s.moveCount) return
@@ -274,9 +227,10 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     mv.captures.forEach((sq, i) =>
       timers.push(
         window.setTimeout(() => {
-          const key = Math.random()
-          setSparks((x) => [...x, { key, sq, color: moverWhite ? '#ff2bd6' : '#3ff0ff' }])
-          timers.push(window.setTimeout(() => setSparks((x) => x.filter((y) => y.key !== key)), 700))
+          const p = casaRef.current(sq)
+          scintille([p[0], p[1] + 0.3, p[2]], moverWhite ? '#ff2bd6' : '#3ff0ff', 16, 1)
+          onda([p[0], p[1] + 0.05, p[2]], '#ffd166', 1.3)
+          shake(0.16)
         }, (i + 0.5) * 300 * f),
       ),
     )
@@ -286,7 +240,6 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     if (mv.captures.length === 2) {
       timers.push(window.setTimeout(() => {
         setStamp(`COMBO ×${mv.captures.length}`)
-        burst(0.5, 0.5, 50)
         vibrate([30, 30, 60])
       }, mv.path.length * 300 * f))
     }
@@ -351,121 +304,107 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result, flag])
 
-  const view = (sq: number) => (flip ? 63 - sq : sq)
-  const pct = (sq: number) => {
-    const [r, c] = rc(view(sq))
-    return { left: `${c * 12.5}%`, top: `${r * 12.5}%` }
-  }
-  const top = flip ? 0 : 1
-  const bottom = 1 - top
-
   const lastPath = s.lastMove?.path ?? []
   const powerHint = power === 'armor' ? 'Tocca il pezzo da corazzare' : power === 'swap' ? (swapA === null ? 'Tocca il primo pezzo' : 'Tocca il secondo (diverso)') : power === 'freeze' ? 'Tocca il pezzo da gelare' : power === 'retreat' ? (swapA === null ? 'Tocca la pedina' : 'Tocca la casa dietro') : canPlay && s.frozen?.owner === m.current ? 'Un tuo pezzo è gelato' : s.double?.stage === 'second' && s.double.by === m.current ? 'Doppio passo: muovi ancora!' : null
-  const f = speedFactor()
+
+  /* ---------------- tavolo in 3D ---------------- */
+  const barraH = s.powers ? 150 : 56
+  const palco = usePalco(2, viewer, { mano: barraH, gradi: [46, 56], largo: [13, 9.6], alto: [9.2, 10.2], punti: (alto, w) => (alto ? [[w / 2 + 0.1, 0, 5.2], [-w / 2 - 0.1, 0, 5.2], [0, 3.2, -6.2]] : [[5.4, 0, 5.3], [-5.4, 0, 5.3], [0, 3.4, -5.8]]) })
+  const casa = (sq: number): V3 => {
+    const [r, c] = rc(flip ? 63 - sq : sq)
+    return [c - 3.5, ALT, r - 3.5]
+  }
+  casaRef.current = casa
+  const case_ = Array.from({ length: 64 }, (_, sq) => sq)
+  const arrivi = new Set(targets.map((x) => x.path[x.path.length - 1]))
+  const attivo = (p: Piece) => (movable.has(p.sq) && !power) || (canPlay && (power === 'armor' || power === 'swap' ? p.v * mySign > 0 : power === 'freeze' ? p.v * mySign < 0 : power === 'retreat' && retreatTo(s, p.sq).length > 0))
+  const suggerimento = canPlay ? (powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te: scegli una pedina')) : null
+  const info = (p: number) => (
+    <span className="flex items-center justify-center gap-1.5">
+      <i className="h-2.5 w-2.5 rounded-full" style={{ background: p ? '#ff2bd6' : '#3ff0ff' }} />
+      {p ? 'magenta' : 'ciano'}{captured[p] > 0 && <b className="text-text">+{captured[p]}</b>}
+      {clockMs > 0 && <Clock ms={left[p]} total={clockMs} active={m.current === p && !m.over} color={p ? 'pink' : 'cyan'} />}
+    </span>
+  )
 
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="dama">
-        <ScoreChip label="Ciano" value={white} />
-        <ScoreChip label="Magenta" value={black} color="pink" />
-      </TopBar>
-
-      <div className="flex flex-1 flex-col items-center justify-center gap-3 p-3">
-        <SeatRow clock={clockMs ? { ms: left[top], total: clockMs } : undefined} seat={cfg.seats[top]} active={m.current === top && !m.over} color={top === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === top ? powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(top)} captured={captured[top]} />
-
-        <div className={clsx('relative aspect-square max-w-[900px]', s.powers ? 'w-[min(94vw,calc(100dvh-20rem))]' : 'w-[min(94vw,calc(100dvh-13rem))]')}>
-          {/* cornice */}
-          <div className="absolute -inset-2 rounded-2xl border-2 border-neon-purple shadow-[0_0_30px_rgb(155_48_255/0.45)]" />
-          <div className="relative h-full w-full overflow-hidden rounded-xl">
-            {Array.from({ length: 64 }, (_, i) => {
-              const sq = flip ? 63 - i : i
-              const dark = isDark(sq)
-              const isTarget = targets.some((x) => x.path[x.path.length - 1] === sq)
-              const inPath = lastPath.includes(sq)
-              return (
-                <button
-                  key={i}
-                  aria-label={`Casa ${i}`}
-                  onClick={() => clickSquare(sq)}
-                  className={clsx('absolute', dark ? 'board-dark' : 'board-light')}
-                  style={{ ...pct(sq), width: '12.5%', height: '12.5%' }}
-                >
-                  {dark && <span className="absolute inset-0 border border-neon-blue/15" />}
-                  {inPath && dark && <span className="absolute inset-0 bg-neon-purple/20" />}
-                  {isTarget && (
-                    <motion.span
-                      className="absolute inset-[30%] rounded-full bg-neon-cyan/70 shadow-[0_0_14px_#3ff0ff]"
-                      animate={{ scale: [0.8, 1.1, 0.8] }}
-                      transition={{ repeat: Infinity, duration: 1.1 }}
-                    />
-                  )}
-                </button>
-              )
-            })}
-
-            <AnimatePresence>
-              {pieces.map((p) => {
-                const moved = s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
-                const frames = moved ? arcFrames(lastPath.map((q) => rc(view(q))), s.lastMove!.captures.length > 0) : null
-                const selectable = movable.has(p.sq)
-                return (
-                  <motion.div
-                    key={p.id}
-                    className="pointer-events-none absolute p-[1.2%]"
-                    style={{ width: '12.5%', height: '12.5%' }}
-                    initial={false}
-                    animate={
-                      frames
-                        ? { left: frames.left, top: frames.top, scale: frames.scale, zIndex: 20 }
-                        : { ...pct(p.sq), scale: 1, zIndex: 1 }
-                    }
-                    transition={{ duration: frames ? (lastPath.length - 1) * 0.3 * f : 0.25, ease: 'easeInOut' }}
-                    exit={{ scale: 0, opacity: 0, rotate: 90, transition: { delay: (lastPath.length - 1) * 0.3 * f * 0.6, duration: 0.3 } }}
-                  >
-                    <PieceView v={p.v} selected={sel === p.sq || swapA === p.sq} hint={(selectable && mustCapture && !power) || (canPlay && (power === 'armor' || power === 'swap' ? p.v * mySign > 0 : power === 'freeze' ? p.v * mySign < 0 : power === 'retreat' && retreatTo(s, p.sq).length > 0))} />
-                    {s.frozen?.sq === p.sq && (
-                      <motion.span className="absolute inset-[4%] flex items-center justify-center rounded-full border-[3px] border-[#bff9ff] bg-[#bff9ff]/40" style={{ boxShadow: '0 0 12px #bff9ff' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                        <Snowflake className="h-1/2 w-1/2 text-white drop-shadow-[0_0_4px_#0a1e3c]" />
-                      </motion.span>
-                    )}
-                    {armored.has(p.sq) && (
-                      <motion.span className="absolute inset-[4%] flex items-start justify-end rounded-full border-[3px] border-neon-gold" style={{ boxShadow: '0 0 12px #ffd166, inset 0 0 10px #ffd16688' }} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-                        <span className="-mr-1 -mt-1 flex items-center rounded-full bg-neon-gold px-1 text-[10px] font-bold text-night-950">
-                          <Shield size={10} /> {armored.get(p.sq)!.left}
-                        </span>
-                      </motion.span>
-                    )}
-                  </motion.div>
-                )
-              })}
-            </AnimatePresence>
-          </div>
-          <AnimatePresence>
-            {sparks.map((sp) => (
-              <Sparks key={sp.key} {...pct(sp.sq)} color={sp.color} />
-            ))}
-            {crownDrop && <CrownDrop key={crownDrop.key} {...pct(crownDrop.sq)} />}
-            {/* (G) presa multipla: resta per un attimo la scia luminosa del percorso */}
-            {s.lastMove && s.lastMove.captures.length >= 2 && (
-              <motion.svg key={`trail-${s.moveCount}`} className="pointer-events-none absolute inset-0 z-20 h-full w-full" viewBox="0 0 8 8" initial={{ opacity: 1 }} animate={{ opacity: 0 }} transition={{ delay: (lastPath.length - 1) * 0.3 * speedFactor() + 0.6, duration: 0.8 }}>
-                <motion.polyline
-                  points={lastPath.map((q) => { const [r, c] = rc(view(q)); return `${c + 0.5},${r + 0.5}` }).join(' ')}
-                  fill="none"
-                  stroke={s.board[lastPath[lastPath.length - 1]] > 0 ? '#3ff0ff' : '#ff2bd6'}
-                  strokeWidth={0.12}
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  style={{ filter: 'drop-shadow(0 0 0.15px #fff)' }}
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: (lastPath.length - 1) * 0.3 * speedFactor(), ease: 'easeInOut' }}
-                />
-              </motion.svg>
-            )}
-          </AnimatePresence>
-          <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
-        </div>
-
+    <Partita
+      game="dama"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={m.current}
+      over={m.over}
+      offline={offline}
+      vincitori={m.over && result ? result.winners : null}
+      mosse={m.history}
+      mano={barraH}
+      info={info}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={info(viewer)} />}
+      barra={
+        <>
+          <ScoreChip label="Ciano" value={white} />
+          <ScoreChip label="Magenta" value={black} color="pink" />
+        </>
+      }
+      scena={
+        <>
+          <Damiera />
+          {case_.filter((sq) => isDark(sq)).map((sq) => {
+            const p = casa(sq)
+            const meta = arrivi.has(sq)
+            return (
+              <group key={sq} position={p}>
+                {(meta || lastPath.includes(sq)) && (
+                  <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
+                    <planeGeometry args={[0.98, 0.98]} />
+                    <meshBasicMaterial color={meta ? '#3ff0ff' : '#9b30ff'} transparent opacity={meta ? 0.3 : 0.28} depthWrite={false} />
+                  </mesh>
+                )}
+                {meta && <Meta />}
+                <mesh rotation-x={-Math.PI / 2} position-y={0.02} onClick={() => clickSquare(sq)}>
+                  <planeGeometry args={[1, 1]} />
+                  <meshBasicMaterial transparent opacity={0} depthWrite={false} />
+                </mesh>
+              </group>
+            )
+          })}
+          {pieces.map((p) => {
+            const mossa = !!s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
+            return (
+              <Pedina key={p.id} percorso={mossa ? lastPath.map(casa) : [casa(p.sq)]} k={`${s.moveCount}`} mangia={!!s.lastMove?.captures.length} scelta={sel === p.sq || swapA === p.sq} viva={attivo(p) && (mustCapture || !!power)} onClick={() => clickSquare(p.sq)}>
+                <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? '#ffd166' : attivo(p) && canPlay ? (p.v > 0 ? '#3ff0ff' : '#ff4fc0') : null} />
+                {Math.abs(p.v) === 2 && <group position-y={0.2}><Disco tipo={p.v > 0 ? 'dama-ciano' : 'dama-magenta'} r={0.43} h={0.2} /></group>}
+                {s.frozen?.sq === p.sq && (
+                  <mesh position-y={0.25}>
+                    <icosahedronGeometry args={[0.52, 0]} />
+                    <meshStandardMaterial color="#bff9ff" transparent opacity={0.42} roughness={0.1} metalness={0.1} emissive="#7fe9ff" emissiveIntensity={0.35} />
+                  </mesh>
+                )}
+                {armored.has(p.sq) && (
+                  <mesh position-y={0.12} rotation-x={Math.PI / 2}>
+                    <torusGeometry args={[0.47, 0.06, 8, 32]} />
+                    <meshBasicMaterial color="#ffd166" toneMapped={false} />
+                  </mesh>
+                )}
+              </Pedina>
+            )
+          })}
+          {/* pedine mangiate, impilate ai lati */}
+          {[0, 1].flatMap((p) => Array.from({ length: Math.min(12, captured[p]) }, (_, i) => (
+            <group key={`${p}-${i}`} position={[(p === viewer ? 1 : -1) * (palco.alto ? 3.2 - Math.floor(i / 4) * 0.7 : 5.2), (palco.alto ? 0 : 0) + (i % (palco.alto ? 4 : 6)) * 0.21, (p === viewer ? 1 : -1) * (palco.alto ? 4.62 : 3.2 - Math.floor(i / 6) * 1)]} scale={palco.alto ? 0.66 : 0.95}>
+              <Disco tipo={p === 0 ? 'magenta' : 'ciano'} r={0.42} h={0.2} />
+            </group>
+          )))}
+        </>
+      }
+    >
+      <TastiNascosti mosse={!canPlay ? [] : [...pieces.filter(attivo).map((p) => ({ id: `p${p.sq}`, testo: `Pedina ${p.sq}`, fai: () => clickSquare(p.sq) })), ...[...arrivi].map((sq) => ({ id: `c${sq}`, testo: `Muovi alla casa ${sq}`, fai: () => clickSquare(sq) }))]} />
+      {(s.armor ?? []).map((x) => <Ancora key={x.sq} at={[casa(x.sq)[0] + 0.35, 0.6, casa(x.sq)[2] - 0.3]} className="pointer-events-none"><span className="flex items-center rounded-full bg-neon-gold px-1.5 text-[11px] font-bold text-night-950"><Shield size={11} /> {x.left}</span></Ancora>)}
+      {crownDrop && <Ancora key={crownDrop.key} at={casa(crownDrop.sq)} className="pointer-events-none z-30"><CrownDrop /></Ancora>}
+      <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
+        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-neon-cyan' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         {s.powers && (
           <PowerBar
             powers={[
@@ -489,64 +428,105 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
             className="max-w-[560px]"
           />
         )}
-        <SeatRow clock={clockMs ? { ms: left[bottom], total: clockMs } : undefined} seat={cfg.seats[bottom]} active={m.current === bottom && !m.over} color={bottom === 0 ? 'cyan' : 'pink'} hint={canPlay && m.current === bottom ? powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te') : undefined} offline={offline?.includes(bottom)} captured={captured[bottom]} />
       </div>
-
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over} delay={1200} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }
 
-function SeatRow({ seat, active, color, hint, offline, clock, captured = 0 }: { seat: GameViewProps['cfg']['seats'][number]; active: boolean; color: 'cyan' | 'pink'; hint?: string; offline?: boolean; clock?: { ms: number; total: number }; captured?: number }) {
+/** altezza del piano della damiera */
+const ALT = 0.24
+const CASE = (() => {
+  const chiare: number[] = [], scure: number[] = []
+  for (let i = 0; i < 64; i++) (isDark(i) ? scure : chiare).push(i)
+  return { chiare, scure }
+})()
+function Damiera() {
+  const theme = useSettings((x) => x.theme)
+  const tp = useTappeto()
+  const legno = theme === 'bar'
+  const metti = (l: number[]) => (im: THREE.InstancedMesh | null) => {
+    if (!im) return
+    const o = new THREE.Object3D()
+    l.forEach((sq, i) => {
+      const [r, c] = rc(sq)
+      o.position.set(c - 3.5, ALT / 2, r - 3.5)
+      o.updateMatrix()
+      im.setMatrixAt(i, o.matrix)
+    })
+    im.instanceMatrix.needsUpdate = true
+  }
   return (
-    <div className="flex w-full max-w-[900px] items-center gap-3">
-      <PlayerTag seat={seat} active={active} align="left" offline={offline} />
-      <span className={clsx('h-4 w-4 shrink-0 rounded-full', color === 'cyan' ? 'bg-neon-cyan shadow-[0_0_10px_#3ff0ff]' : 'bg-neon-pink shadow-[0_0_10px_#ff2bd6]')} />
-      <CapturedTray n={captured} color={color === 'cyan' ? 'pink' : 'cyan'} />
-      {hint && <span className="ml-auto min-w-0 text-balance text-right font-display text-sm leading-tight max-[359px]:text-xs text-neon-cyan glow-blue">{hint}</span>}
-      {clock && !hint && <span className="ml-auto" />}
-      {clock && <Clock {...clock} active={active} color={color} />}
-    </div>
+    <group>
+      <mesh position-y={0.08} castShadow receiveShadow>
+        <boxGeometry args={[8.7, 0.28, 8.7]} />
+        <meshStandardMaterial color={tp.bordo} roughness={0.4} metalness={0.2} />
+      </mesh>
+      {[[0, 4.2, 8.44, 0.06], [0, -4.2, 8.44, 0.06], [4.2, 0, 0.06, 8.44], [-4.2, 0, 0.06, 8.44]].map(([x, z, w, d], i) => (
+        <mesh key={i} position={[x, 0.24, z]}>
+          <boxGeometry args={[w, 0.05, d]} />
+          <meshBasicMaterial color={tp.filo} toneMapped={false} />
+        </mesh>
+      ))}
+      <instancedMesh ref={metti(CASE.chiare)} args={[undefined, undefined, 32]} receiveShadow>
+        <boxGeometry args={[0.985, ALT, 0.985]} />
+        <meshStandardMaterial color={legno ? '#e0b987' : theme === 'light' ? '#f3efff' : '#a59be0'} roughness={0.5} />
+      </instancedMesh>
+      <instancedMesh ref={metti(CASE.scure)} args={[undefined, undefined, 32]} receiveShadow>
+        <boxGeometry args={[0.985, ALT, 0.985]} />
+        <meshStandardMaterial color={legno ? '#5b3218' : theme === 'light' ? '#6a5fb0' : '#241c5a'} roughness={0.45} />
+      </instancedMesh>
+    </group>
   )
 }
-
-/** Vassoio delle pedine mangiate all'avversario: le pedine si impilano e ognuna nuova arriva con un rimbalzo e un «+1». */
-function CapturedTray({ n, color }: { n: number; color: 'cyan' | 'pink' }) {
-  const prev = useRef(n)
-  const [plus, setPlus] = useState(0)
-  useEffect(() => {
-    if (n > prev.current) setPlus((p) => p + 1)
-    prev.current = n
-  }, [n])
-  if (!n) return null
-  const src = color === 'cyan' ? PIECE_IMG.cyan : PIECE_IMG.pink
+/** segno dove può arrivare la pedina scelta */
+function Meta() {
+  const g = useRef<THREE.Mesh>(null)
+  useFrame(({ clock }) => g.current?.scale.setScalar(0.9 + Math.sin(clock.elapsedTime * 5) * 0.14))
   return (
-    <div className="relative flex items-center" aria-label={`${n} pedine mangiate`}>
-      <div className="flex items-center">
-        {Array.from({ length: Math.min(n, 8) }, (_, i) => (
-          <motion.img
-            key={i}
-            src={src}
-            alt=""
-            draggable={false}
-            className="h-5 w-5 rounded-full sm:h-6 sm:w-6"
-            style={{ marginLeft: i ? -10 : 0, zIndex: i }}
-            initial={{ scale: 0, y: -24, rotate: -40 }}
-            animate={{ scale: 1, y: 0, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 420, damping: 14 }}
-          />
-        ))}
-      </div>
-      <span className={clsx('ml-1.5 font-display text-sm tabular sm:text-base', color === 'cyan' ? 'text-neon-cyan' : 'text-neon-pink')}>×{n}</span>
-      <AnimatePresence>
-        {plus > 0 && (
-          <motion.span key={plus} className="pointer-events-none absolute -top-4 right-0 font-display text-xs text-neon-gold" initial={{ opacity: 1, y: 0 }} animate={{ opacity: 0, y: -14 }} exit={{ opacity: 0 }} transition={{ duration: 0.9 }}>
-            +1
-          </motion.span>
-        )}
-      </AnimatePresence>
-    </div>
+    <mesh ref={g} rotation-x={-Math.PI / 2} position-y={0.03}>
+      <circleGeometry args={[0.2, 24]} />
+      <meshBasicMaterial color="#8ff6ff" toneMapped={false} />
+    </mesh>
+  )
+}
+/** pedina che salta da una casa all'altra lungo il percorso */
+function Pedina({ percorso, k, mangia, scelta, viva, onClick, children }: { percorso: V3[]; k: string; mangia: boolean; scelta: boolean; viva: boolean; onClick: () => void; children: React.ReactNode }) {
+  const g = useRef<THREE.Group>(null)
+  const v = useRef({ t: 1, k, seme: Math.random() * 6 })
+  const via = useRef(percorso)
+  if (v.current.k !== k) {
+    v.current.k = k
+    v.current.t = percorso.length > 1 ? 0 : 1
+  }
+  via.current = percorso
+  useFrame(({ clock }, dt) => {
+    const o = g.current
+    if (!o) return
+    const p = via.current
+    const fine = p[p.length - 1]
+    const c = v.current
+    const a = 1 - Math.exp(-dt * 13)
+    if (c.t < 1 && p.length > 1) {
+      const passi = p.length - 1
+      c.t = Math.min(1, c.t + dt / (passi * 0.3 * speedFactor()))
+      const u = c.t * passi
+      const i = Math.min(passi - 1, Math.floor(u))
+      const e = u - i
+      const m = e * e * (3 - 2 * e)
+      o.position.set(p[i][0] + (p[i + 1][0] - p[i][0]) * m, p[i][1] + Math.sin(Math.PI * e) * (mangia ? 1.3 : 0.55), p[i][2] + (p[i + 1][2] - p[i][2]) * m)
+      return
+    }
+    const su = scelta ? 0.4 + Math.sin(clock.elapsedTime * 5) * 0.05 : viva ? 0.07 + Math.sin(clock.elapsedTime * 5 + c.seme) * 0.07 : 0
+    o.position.x += (fine[0] - o.position.x) * a
+    o.position.z += (fine[2] - o.position.z) * a
+    o.position.y += (fine[1] + su - o.position.y) * a
+  })
+  return (
+    <group ref={g} position={percorso[0]} onClick={(e) => { e.stopPropagation(); onClick() }}>
+      {children}
+    </group>
   )
 }
 
@@ -556,72 +536,10 @@ function Clock({ ms, total, active, color }: { ms: number; total: number; active
   const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   const low = s <= 30
   const c = low ? '#ff2b5e' : color === 'cyan' ? '#3ff0ff' : '#ff2bd6'
-  const R = 15
-  const C = 2 * Math.PI * R
   return (
-    <motion.div
-      className={clsx('flex items-center gap-2 rounded-full border bg-night-900/70 py-1 pl-1 pr-3', !active && 'opacity-50', glowIf(active))}
-      style={{ borderColor: c }}
-      animate={active && low ? { scale: [1, 1.06, 1] } : { scale: 1 }}
-      transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}
-    >
-      <svg width="36" height="36" viewBox="0 0 36 36" className="-rotate-90">
-        <circle cx="18" cy="18" r={R} fill="none" stroke="currentColor" strokeOpacity="0.15" strokeWidth="3" />
-        <circle cx="18" cy="18" r={R} fill="none" stroke={c} strokeWidth="3" strokeLinecap="round" strokeDasharray={C} strokeDashoffset={C * (1 - ms / total)} style={{ transition: 'stroke-dashoffset 0.2s linear' }} />
-      </svg>
-      <span className="tabular font-tech text-sm" style={{ color: c }}>{text}</span>
-    </motion.div>
-  )
-}
-
-const glowIf = (active: boolean) => (active ? 'shadow-[0_0_12px_currentColor]' : '')
-
-const PIECE_IMG = {
-  cyan: `${import.meta.env.BASE_URL}pieces/pedina-ciano.webp`,
-  pink: `${import.meta.env.BASE_URL}pieces/pedina-magenta.webp`,
-  cyanKing: `${import.meta.env.BASE_URL}pieces/dama-ciano.webp`,
-  pinkKing: `${import.meta.env.BASE_URL}pieces/dama-magenta.webp`,
-}
-
-function PieceView({ v, selected, hint }: { v: number; selected: boolean; hint: boolean }) {
-  const cyan = v > 0
-  const c = cyan ? '#3ff0ff' : '#ff2bd6'
-  const [imgOk, setImgOk] = useState(true)
-  return (
-    <motion.div
-      className="relative flex h-full w-full items-center justify-center rounded-full"
-      style={{
-        background: imgOk ? undefined : `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
-        border: imgOk ? undefined : `3px solid ${c}`,
-        boxShadow: imgOk ? (selected ? `0 0 22px ${c}` : undefined) : `0 0 ${selected ? 22 : 10}px ${c}, inset 0 0 12px ${c}88`,
-      }}
-      animate={selected ? { scale: 1.12, y: -4 } : hint ? { scale: [1, 1.06, 1] } : { scale: 1, y: 0 }}
-      transition={hint && !selected ? { repeat: Infinity, duration: 1 } : { type: 'spring', stiffness: 400, damping: 18 }}
-    >
-      {imgOk ? (
-        <img
-          src={Math.abs(v) === 2 ? (cyan ? PIECE_IMG.cyanKing : PIECE_IMG.pinkKing) : cyan ? PIECE_IMG.cyan : PIECE_IMG.pink}
-          alt=""
-          draggable={false}
-          onError={() => setImgOk(false)}
-          className="absolute inset-[4%] h-[92%] w-[92%] object-contain drop-shadow-[0_3px_3px_rgb(0_0_0/0.6)]"
-        />
-      ) : (
-        <div className="absolute inset-[22%] rounded-full border" style={{ borderColor: `${c}88` }} />
-      )}
-      <AnimatePresence>
-        {Math.abs(v) === 2 && !imgOk && (
-          <motion.div
-            className="absolute -top-[30%] z-10"
-            initial={{ y: -40, opacity: 0, rotate: -40 }}
-            animate={{ y: 0, opacity: 1, rotate: 0 }}
-            transition={{ type: 'spring', stiffness: 300, damping: 12 }}
-          >
-            <Crown className="h-6 w-6 sm:h-8 sm:w-8" style={{ color: '#ffd166', fill: '#ffd16655', filter: 'drop-shadow(0 0 5px #ffd166) drop-shadow(0 2px 2px #000)' }} />
-          </motion.div>
-        )}
-      </AnimatePresence>
-      {Math.abs(v) === 2 && !imgOk && <span className="pointer-events-none absolute -inset-[3px] rounded-full border-2 border-neon-gold shadow-[0_0_10px_#ffd166]" />}
-    </motion.div>
+    <motion.span className={clsx('tabular inline-flex items-center gap-1 rounded-full border-2 px-1.5 font-tech text-[12px]', !active && 'opacity-60')} style={{ borderColor: c, color: c }} animate={active && low ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}>
+      <i className="h-1.5 w-7 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full" style={{ width: `${(ms / total) * 100}%`, background: c }} /></i>
+      {text}
+    </motion.span>
   )
 }

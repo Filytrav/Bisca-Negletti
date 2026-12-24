@@ -27,7 +27,7 @@ export interface Palco {
   s: number
 }
 
-export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place }>) } = {}): Palco {
+export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
   const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? [12.4, 7.4])
@@ -40,7 +40,9 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
     if (!senza) punti.push([0, n > 2 && alto ? 2.7 : 3.35, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
+    if (o.punti) punti.splice(0, punti.length, ...o.punti(alto, w, d))
     return inquadra(punti, gradi, sw, sh, { su: suM, giu: alto ? mano + 6 : mano * 0.74, lati: alto ? 2 : 14 })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, n, gradi, sw, sh, mano, senza, suM])
   const palco = useMemo<Palco>(() => {
     const miei = typeof o.posti === 'function' ? o.posti(alto, w, d) : o.posti
@@ -158,3 +160,12 @@ export function Comandi({ mano = 0, children, className }: { mano?: number; chil
 /** ordine della pila: le ultime sopra */
 export const pila = (i: number) => 0.008 + i * 0.016
 export const Q = THREE.Quaternion
+
+/** tasti invisibili per tastiera e lettori di schermo, uno per ogni mossa possibile sugli oggetti 3D */
+export function TastiNascosti({ mosse }: { mosse: { id: string | number; testo: string; fai: () => void }[] }) {
+  return (
+    <div className="sr-only">
+      {mosse.map((x) => <button key={x.id} data-mossa={x.id} onClick={x.fai}>{x.testo}</button>)}
+    </div>
+  )
+}

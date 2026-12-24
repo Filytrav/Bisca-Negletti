@@ -1,24 +1,20 @@
 import clsx from 'clsx'
-import { motion } from 'motion/react'
 import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
 import { speedFactor } from '../core/settings'
 import { covered, isLocked, MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, type MemoryState } from '../games/memory/engine'
-import { CardView } from '../ui/CardView'
+import { Ancora } from '../tre/ancore'
+import { Carte, type CartaSpec } from '../tre/carte'
+import { scintille } from '../tre/effetti'
+import { Partita, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
 import { SEAT_COLORS } from '../ui/Dice'
-import { cheer, EndModal, PlayerTag, Stamp, TopBar, TurnBanner, isMe } from './common'
+import { cheer, EndModal, PlayerTag, Stamp, TurnBanner, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { PowerBar } from './PowerBar'
 import { useFacts, useMatch } from './useMatch'
-
-/** colonne della griglia: più larga sul PC, più stretta sul telefono */
-function columns(total: number, wide: boolean) {
-  if (total <= 16) return 4
-  if (total <= 24) return wide ? 6 : 4
-  return 6
-}
 
 export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<MemoryState, MemoryMove>(cfg, remoteMoves)
@@ -27,26 +23,6 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const viewer = cfg.mode === 'local' ? m.current : (cfg.mySeat ?? 0)
   const f = speedFactor()
   const total = s.cards.length
-
-  // misura dello spazio per far stare tutte le carte senza scorrere
-  const boxRef = useRef<HTMLDivElement>(null)
-  const [box, setBox] = useState({ w: 360, h: 500 })
-  useLayoutEffect(() => {
-    const el = boxRef.current
-    if (!el) return
-    const ro = new ResizeObserver(() => setBox({ w: el.clientWidth, h: el.clientHeight }))
-    ro.observe(el)
-    return () => ro.disconnect()
-  }, [])
-  const gap = box.w > 640 ? 10 : 6
-  const fit = (c: number) => {
-    const rows = Math.ceil(total / c)
-    return Math.floor(Math.min((box.w - gap * (c - 1)) / c, ((box.h - gap * (rows - 1)) / rows) / 1.6))
-  }
-  const usual = columns(total, box.w > 640)
-  // telefoni bassi (coi poteri c'è meno spazio): se le carte non ci stanno si usano più colonne
-  const cols = fit(usual) >= 40 ? usual : [usual, 4, 6, 8, 9].filter((c) => total % c === 0).reduce((a, c) => (fit(c) > fit(a) ? c : a))
-  const cardW = Math.max(30, fit(cols))
 
   // coppia sbagliata: resta scoperta un attimo prima di ricoprirsi
   const [peek, setPeek] = useState<number[]>([])
@@ -149,74 +125,73 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     m.submit(i)
   }
 
+  /* ---------------- tavolo in 3D ---------------- */
+  const n = cfg.seats.length
+  const barra = s.powers ? 152 : 52
+  const palco = usePalco(n, viewer, { mano: barra, gradi: [54, 62], largo: [13.4, 8.2], alto: [6.8, 9.8] })
+  // la griglia che dà le carte più grandi, sempre con le file piene
+  const LW = palco.w - 0.5, LD = palco.d - 0.7
+  const cols = [3, 4, 5, 6, 8, 9, 10, 12].filter((c) => total % c === 0).map((c) => ({ c, s: Math.min((LW / c) * 0.9, (LD / (total / c) / 1.6) * 0.92, 1.7) })).reduce((x, y) => (y.s > x.s * 1.01 ? y : x), { c: 4, s: 0 })
+  const rows = total / cols.c
+  const px = Math.min(LW / cols.c, cols.s * 1.22), pz = Math.min(LD / rows, cols.s * 1.6 + 0.24)
+  const posto = (i: number): V3 => [((i % cols.c) - (cols.c - 1) / 2) * px, 0.01, (Math.floor(i / cols.c) - (rows - 1) / 2) * pz]
+  // le coppie prese scintillano
+  useEffect(() => {
+    const L = s.last
+    if (!L?.match || s.open !== null) return
+    const t = window.setTimeout(() => [L.a, L.b].forEach((i) => scintille(posto(i), SEAT_COLORS[L.by % SEAT_COLORS.length], 12, 0.9)), 300 * f)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.moveCount])
+  const segnate = new Set([...moved, ...(spy ? [spy.i] : []), ...(pick?.t === 'swap' && pick.a !== null ? [pick.a] : [])])
+  const carte: CartaSpec[] = s.cards.map((card, i) => {
+    const owner = s.taken[i]
+    const su = owner !== null || i === s.open || i === s.open2 || peek.includes(i) || (!!spy?.mine && spy.i === i)
+    const p = posto(i)
+    return {
+      id: `${cfg.seed}-${i}`,
+      faccia: su ? card : undefined,
+      su,
+      p: [p[0], su && owner === null ? 0.25 : p[1], p[2]],
+      rot: ((i * 7) % 5) - 2,
+      s: cols.s * (owner !== null ? 0.9 : 1),
+      da: [0, 3, -palco.d / 2 - 2],
+      attesa: s.moveCount === 0 ? i * 22 : 0,
+      spenta: owner !== null && !(s.last?.match && (s.last.a === i || s.last.b === i)),
+      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? '#ff4fc0' : owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : i === s.open || i === s.open2 ? '#3ff0ff' : null,
+      onTap: canPlay && covered(s, i) ? () => flip(i) : undefined,
+      etichetta: `Carta ${i + 1}`,
+    }
+  })
+  const punti = (p: number) => <b className="ml-1.5 font-display text-base tabular" style={{ color: SEAT_COLORS[p % SEAT_COLORS.length] }}>{s.scores[p]}</b>
+
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="memory">
-        <span className="rounded-full border border-neon-blue/50 px-3 py-1 text-xs text-muted">
-          Coppie rimaste <b className="tabular text-text">{pairs - s.scores.reduce((a, b) => a + b, 0)}</b>
-        </span>
-      </TopBar>
-
-      {/* giocatori con le coppie prese */}
-      <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2 px-3 pt-2">
-        {cfg.seats.map((seat, p) => (
-          <div key={p} className="flex items-center gap-2">
-            <PlayerTag seat={seat} active={m.current === p && !m.over} align="left" offline={offline?.includes(p)} />
-            <motion.span key={s.scores[p]} initial={{ scale: 1.6 }} animate={{ scale: 1 }} className="tabular rounded-full px-2 py-0.5 font-display text-lg" style={{ color: SEAT_COLORS[p % SEAT_COLORS.length], border: `1px solid ${SEAT_COLORS[p % SEAT_COLORS.length]}88` }}>
-              {s.scores[p]}
-            </motion.span>
-            {s.powers && <span className="font-tech text-[10px] text-neon-gold">⚡{s.energy![p]}</span>}
-          </div>
-        ))}
-      </div>
-
-      <div className="relative mx-auto min-h-0 w-full max-w-[1100px] flex-1">
-        {/* lo spazio si misura su un riquadro fisso, così la griglia non lo allarga */}
-        <div ref={boxRef} className="absolute inset-3" />
-        <div className="absolute inset-0 flex items-center justify-center">
-        <div className="grid" style={{ gridTemplateColumns: `repeat(${cols}, ${cardW}px)`, gap }}>
-          {s.cards.map((card, i) => {
-            const owner = s.taken[i]
-            const up = owner !== null || i === s.open || i === s.open2 || peek.includes(i) || (!!spy?.mine && spy.i === i)
-            const fresh = s.last?.match && (s.last.a === i || s.last.b === i)
-            const color = owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : null
-            return (
-              <motion.button
-                key={`${cfg.seed}-${i}`}
-                onClick={() => flip(i)}
-                disabled={!canPlay || !covered(s, i)}
-                aria-label={up ? `Carta ${i + 1} scoperta` : `Carta ${i + 1}`}
-                className={clsx('relative rounded-[10%/6.25%]', canPlay && covered(s, i) && 'cursor-pointer')}
-                initial={{ opacity: 0, y: -30, rotate: -8 }}
-                animate={{
-                  opacity: owner !== null ? 0.5 : 1,
-                  y: 0,
-                  rotate: 0,
-                  scale: fresh ? [1, 1.15, 0.92] : owner !== null ? 0.92 : 1,
-                }}
-                transition={{ delay: s.moveCount === 0 ? i * 0.025 : 0, duration: fresh ? 0.6 : 0.3 }}
-                whileHover={canPlay && covered(s, i) ? { y: -4 } : undefined}
-                whileTap={canPlay && owner === null ? { scale: 0.94 } : undefined}
-              >
-                <CardView card={card} faceUp={up} width={cardW} alive />
-                {s.lock?.i === i && owner === null && (
-                  <span className={clsx('pointer-events-none absolute inset-0 flex items-center justify-center rounded-[10%/6.25%]', isLocked(s, i) ? 'bg-night-950/60' : '')} style={{ boxShadow: '0 0 0 2px #ffd166' }}>
-                    <span className="rounded-full bg-neon-gold p-1 text-night-950 shadow-[0_0_10px_#ffd166]"><Lock size={Math.max(12, Math.round(cardW * 0.28))} /></span>
-                  </span>
-                )}
-                {color && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: `0 0 0 2px ${color}, 0 0 12px ${color}` }} />}
-                {(spy?.i === i || moved.includes(i) || (pick?.t === 'swap' && pick.a === i)) && <span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%]" style={{ boxShadow: '0 0 0 3px #ffd166, 0 0 16px #ffd166' }} />}
-                {peek.includes(i) && <motion.span className="pointer-events-none absolute inset-0 rounded-[10%/6.25%] border-2 border-neon-pink" initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0.6], x: [0, -4, 4, -2, 0] }} transition={{ delay: 0.45 * f, duration: 0.4 }} />}
-              </motion.button>
-            )
-          })}
-        </div>
-        </div>
-        <Stamp text={stamp?.text ?? ''} show={!!stamp} color={stamp?.color ?? 'gold'} />
-      </div>
-
-      {s.powers && (
-        <div className="flex justify-center px-3 pt-1">
+    <Partita
+      game="memory"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={m.current}
+      over={m.over}
+      offline={offline}
+      vincitori={m.over && m.result ? m.result.winners : null}
+      mosse={m.history}
+      mano={barra}
+      info={(p) => <>coppie{punti(p)}{s.powers && <span className="ml-1 text-neon-gold">⚡{s.energy![p]}</span>}</>}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={<>coppie{punti(viewer)}</>} />}
+      barra={<span className="chip"><span className="text-muted">Rimaste</span> <b className="tabular">{pairs - s.scores.reduce((a, b) => a + b, 0)}</b></span>}
+    >
+      <Carte carte={carte} />
+      {s.lock && s.taken[s.lock.i] === null && (
+        <Ancora at={posto(s.lock.i)} className="pointer-events-none"><span className={clsx('block rounded-full bg-neon-gold p-1.5 text-night-950', !isLocked(s, s.lock.i) && 'opacity-60')}><Lock size={16} /></span></Ancora>
+      )}
+      <Stamp text={stamp?.text ?? ''} show={!!stamp} color={stamp?.color ?? 'gold'} />
+      <TurnBanner show={m.canAct && !m.over && s.moveCount < 2} />
+      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
+        {pick && <p className="consiglio text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
+        {!pick && m.canAct && typeof s.open2 === 'number' && <p className="consiglio text-neon-gold">Gira la terza carta!</p>}
+        {!pick && !m.over && !s.powers && <p className="consiglio text-muted">{m.canAct ? 'Tocca a te: gira due carte' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {s.powers && (
           <PowerBar
             powers={[
               { id: 'peek' as const, name: 'Lampo', text: 'guardi una carta', icon: <Eye size={18} />, cost: MEMORY_COST.peek },
@@ -235,17 +210,9 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
             }}
             className="max-w-[520px]"
           />
-        </div>
-      )}
-
-      <div className="flex min-h-12 items-center justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <TurnBanner show={m.canAct && !m.over} />
-        {pick && <p className="text-sm text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
-        {!pick && m.canAct && typeof s.open2 === 'number' && <p className="text-sm text-neon-gold">Gira la terza carta!</p>}
-        {!m.canAct && !m.over && <p className="text-sm text-muted">Tocca a {cfg.seats[m.current].name}…</p>}
+        )}
       </div>
-
       <EndModal open={m.over} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} delay={900} />
-    </div>
+    </Partita>
   )
 }

@@ -221,7 +221,7 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   const c = colorFor(seat.name)
   return (
-    <Ancora at={[at[0], 0.1, at[2] + 1.15]} className="z-20">
+    <Ancora at={[at[0], Math.max(0.1, at[1] + 0.9), at[2] + 1.15]} className="z-20">
       <div data-player-tag data-seat={index >= 0 ? index : posto} data-uid={seat.uid} data-active={active ? 'true' : undefined} className="targa-wrap relative">
         <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
         <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>

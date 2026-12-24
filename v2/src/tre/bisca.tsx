@@ -37,8 +37,11 @@ export function Bisca({ q }: { q: Qualita }) {
   const modo = useSala((s) => s.modo)
   const lampada = useRef<THREE.SpotLight>(null)
   const sala = useRef<THREE.AmbientLight>(null)
-  useFrame((_, dt) => {
+  useFrame(({ camera, scene }, dt) => {
     const k = 1 - Math.exp(-dt * 3)
+    // la nebbia parte dopo il tavolo, anche quando la camera sta lontana (telefoni in verticale)
+    const f = scene.fog as THREE.Fog | null
+    if (f) { f.near = Math.max(16, camera.position.length() * 1.05); f.far = f.near + 36 }
     const l = lampada.current
     if (l) l.intensity += ((modo === 'pagina' ? 90 : modo === 'giochi' ? 120 : 560) * t.forza - l.intensity) * k
     if (sala.current) sala.current.intensity += ((modo === 'pagina' ? 0.35 : modo === 'tavolo' ? 1.25 : 0.9) * t.forza - sala.current.intensity) * k
