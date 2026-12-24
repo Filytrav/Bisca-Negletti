@@ -54,7 +54,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
   const cardH = cardWidth * 1.6
 
   return (
-    <figure className="neon-table relative overflow-hidden rounded-2xl" style={{ height: height + 64 }}>
+    <figure className="neon-table relative overflow-hidden rounded-2xl">
       <div className="relative" style={{ height }}>
         {board && <Board {...board} />}
         <AnimatePresence>
