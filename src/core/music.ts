@@ -36,6 +36,10 @@ export const SCENE_OF: Record<string, Scene> = {
   memory: 'mente',
 }
 
+/** nei tornei e nelle serate online il brano è uno solo per tutta la stanza; altrimenti (undefined) lo decide il gioco */
+export const roomScene = (r: { status: string; tour?: { natale?: boolean }; playlist?: object }): Scene | undefined =>
+  r.tour?.natale ? 'natale' : (r.tour || r.playlist) && r.status !== 'lobby' ? 'torneo' : undefined
+
 /** ogni file ha un pezzetto di giro in più prima e dopo: girando qui dentro la giunzione non si sente mai */
 const LOOP_FROM = 0.12
 const FADE = 0.45
@@ -101,7 +105,8 @@ async function sync() {
 /** Cambia brano (sfuma il vecchio e parte il nuovo). */
 export function setMusicScene(next: Scene | undefined) {
   scene = next ?? 'bisca'
-  if (on) void sync()
+  // verso il menu si aspetta un attimo: tra due pagine con lo stesso brano la musica non si interrompe
+  if (on) setTimeout(() => void sync(), next === 'menu' ? 900 : 0)
 }
 
 /** Collega la musica alle impostazioni. Parte al primo tocco (i browser non permettono l'autoplay). */

@@ -18,6 +18,7 @@ import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { eventCup, TrophyCup } from '../ui/TrophyCup'
 import { PrizeBox } from '../ui/PrizeBox'
+import { setMusicScene } from '../core/music'
 import { isXmas } from '../core/natale'
 import { Seg } from './GameSetup'
 import { ScalettaEditor } from './Tournament'
@@ -371,6 +372,14 @@ export function EventPage() {
     }
   }, [id])
 
+  // la Coppa di Natale ha la musica di Natale
+  const xmas = !!e?.prize.natale
+  useEffect(() => {
+    if (!xmas) return
+    setMusicScene('natale')
+    return () => setMusicScene('menu')
+  }, [xmas])
+
   // all'ora di inizio il primo che guarda chiude le iscrizioni e crea il tabellone
   const due = !!e && e.status === 'open' && now >= e.startAt
   useEffect(() => {
@@ -411,7 +420,7 @@ export function EventPage() {
       const { createRoom } = await import('../online/rooms')
       const R = Math.log2(e.size!)
       const tourName = `${e.name} · ${roundName(mine.round, R)}`
-      const code = await createRoom(e.seq[0].game, 2, nickname, e.seq[0].opts, avatar, { tour: { name: tourName, event: { id: e.id, match: mine.key }, seq: e.seq, idx: 0, phase: 'board', results: {} } })
+      const code = await createRoom(e.seq[0].game, 2, nickname, e.seq[0].opts, avatar, { tour: { name: tourName, event: { id: e.id, match: mine.key }, ...(e.prize.natale ? { natale: true } : {}), seq: e.seq, idx: 0, phase: 'board', results: {} } })
       const m = await import('../online/events')
       const used = await m.claimMatchRoom(e.id, mine.key, code)
       navigate(`/stanza/${used}`)

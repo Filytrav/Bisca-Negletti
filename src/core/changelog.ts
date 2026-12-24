@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 128,
+    date: '24/12/2026',
+    items: [
+      'La Coppa di Natale ha la musica di Natale: nella pagina dell’evento, sul tabellone e durante le partite',
+      'Finito un torneo o una serata online, in Home torna sempre la musica del menu',
+    ],
+  },
+  {
     v: 127,
     date: '24/12/2026',
     items: [

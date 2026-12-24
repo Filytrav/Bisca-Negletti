@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import suoni from '../assets/audio/suoni.json'
 import { findZero } from './fx'
 import { loudness } from './audio'
+import { roomScene } from './music'
 
 describe('suoni', () => {
   it('nel nastro nessun suono si accavalla col successivo', () => {
@@ -23,5 +24,11 @@ describe('suoni', () => {
   it('a zero il volume è muto', () => {
     expect(loudness(0, 1)).toBe(0)
     expect(loudness(1, 1)).toBe(1)
+  })
+  it('la Coppa di Natale ha la sua musica, gli altri tornei quella del torneo', () => {
+    expect(roomScene({ status: 'lobby', tour: { natale: true } })).toBe('natale')
+    expect(roomScene({ status: 'playing', tour: {} })).toBe('torneo')
+    expect(roomScene({ status: 'playing', playlist: {} })).toBe('torneo')
+    expect(roomScene({ status: 'playing' })).toBeUndefined()
   })
 })

@@ -81,13 +81,11 @@ export function GameView(props: GameViewProps) {
     const first = toss && toss.seed === props.cfg.seed ? { first: toss.first } : null
     return first || picks ? { ...props.cfg, opts: { ...props.cfg.opts, ...first, ...(picks ? { picks } : {}) } } : props.cfg
   }, [props.cfg, toss, picks])
-  // musica del gioco (nel torneo quella del torneo), poi si torna a quella del menu
+  // musica del gioco, poi si torna a quella del menu. Nei tornei e nelle serate ci pensa la pagina che li ospita
   useEffect(() => {
-    const tour = props.nextLabel !== undefined
-    setMusicScene(tour ? 'torneo' : SCENE_OF[props.cfg.game])
-    return () => {
-      if (!tour) setMusicScene('menu')
-    }
+    if (props.nextLabel !== undefined) return
+    setMusicScene(SCENE_OF[props.cfg.game])
+    return () => setMusicScene('menu')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [props.cfg.game])
   useEffect(() => {
