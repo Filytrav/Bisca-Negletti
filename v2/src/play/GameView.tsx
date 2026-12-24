@@ -178,7 +178,7 @@ function PowersIntro({ game, picks }: { game: GameId; picks?: string[] }) {
       {open && (
         <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-night-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div className="power-panel w-full max-w-md rounded-3xl p-5" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
+            <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
             <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
             <p className="mt-2 text-sm text-muted">
               Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.

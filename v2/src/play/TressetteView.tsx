@@ -186,7 +186,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         <>
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
+          <span className="hidden font-tech text-xs text-muted sm:inline">A {s.target}</span>
         </>
       }
     >
@@ -205,11 +205,11 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       <AnimatePresence>
         {pescate.length > 0 && (
           <motion.div key={s.tricksPlayed} className="chip pointer-events-none absolute left-2 top-16 z-20 !rounded-2xl sm:left-5" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
-            <span className="text-[11px] text-muted">Pescate</span>
+            <span className="text-xs text-muted">Pescate</span>
             {pescate.map((d) => (
               <span key={d.card} className="flex flex-col items-center">
                 <CardView card={d.card} width={34} />
-                <span className="mt-0.5 max-w-[3.5rem] truncate text-[10px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
+                <span className="mt-0.5 max-w-[3.5rem] truncate text-xs text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
               </span>
             ))}
           </motion.div>

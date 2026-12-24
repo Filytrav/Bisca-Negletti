@@ -41,6 +41,15 @@ export default function Rules() {
           </button>
         ))}
       </div>
+      <RegoleDi game={game} />
+    </Screen>
+  )
+}
+
+/** le regole di un gioco, senza la pagina attorno: si aprono anche dal menu di pausa */
+export function RegoleDi({ game }: { game: GameId }) {
+  return (
+    <>
       {game === 'briscola' && <BriscolaRules />}
       {game === 'scopa' && <ScopaRules />}
       {game === 'tressette' && <TressetteRules />}
@@ -57,7 +66,7 @@ export default function Rules() {
       {game === 'memory' && <MemoryRules />}
       {game === 'intesa' && <IntesaRules />}
       {POWER_GAMES.includes(game) && <PowerRules game={game} />}
-    </Screen>
+    </>
   )
 }
 
@@ -106,7 +115,7 @@ function List({ items }: { items: React.ReactNode[] }) {
 
 function TwoCol({ text, demo }: { text: React.ReactNode; demo: React.ReactNode }) {
   return (
-    <div className="grid items-start gap-5 md:grid-cols-2">
+    <div className="griglia-regole grid items-start gap-5 md:grid-cols-2">
       <div>{text}</div>
       <div>{demo}</div>
     </div>

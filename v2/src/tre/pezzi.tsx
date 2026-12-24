@@ -1,4 +1,3 @@
-import { useMemo } from 'react'
 import * as THREE from 'three'
 import { useTex } from './risorse'
 import { useQualita } from './scena'
@@ -25,11 +24,20 @@ const zigrino = (() => {
 export type TipoDisco = 'ciano' | 'magenta' | 'dama-ciano' | 'dama-magenta' | 'jolly' | 'muro'
 const LATO: Record<TipoDisco, string> = { ciano: '#24507e', magenta: '#4b2a6e', 'dama-ciano': '#24507e', 'dama-magenta': '#4b2a6e', jolly: '#c9952a', muro: '#5b647c' }
 
+/** le misure sono poche: una forma sola per misura, condivisa da tutte le pedine e da tutte le partite */
+const forme = new Map<string, { c: THREE.BufferGeometry; t: THREE.BufferGeometry }>()
+function forma(r: number, h: number) {
+  const k = `${r}|${h}`
+  let g = forme.get(k)
+  if (!g) forme.set(k, (g = { c: new THREE.CylinderGeometry(r * 0.99, r, h, 36), t: new THREE.CircleGeometry(r * 0.995, 36) }))
+  return g
+}
+
 /** disco appoggiato di piatto: il centro della base è l'origine */
 export function Disco({ tipo, r = 0.42, h = 0.2, luce, spento }: { tipo: TipoDisco; r?: number; h?: number; luce?: string | null; spento?: boolean }) {
   const q = useQualita()
   const img = useTex(tipo === 'jolly' || tipo === 'muro' ? null : `pieces/${tipo.startsWith('dama') ? tipo : `pedina-${tipo}`}.webp`)
-  const geo = useMemo(() => ({ c: new THREE.CylinderGeometry(r * 0.99, r, h, 36), t: new THREE.CircleGeometry(r * 0.995, 36) }), [r, h])
+  const geo = forma(r, h)
   const e = spento ? 0.05 : luce ? 0.75 : 0.42
   const faccia = (su: boolean) => (
     <mesh geometry={geo.t} position-y={su ? h + 0.002 : -0.002} rotation-x={su ? -Math.PI / 2 : Math.PI / 2}>

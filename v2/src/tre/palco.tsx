@@ -6,8 +6,9 @@ import { PlayerTag, TopBar } from '../play/common'
 import { placeOf, type Place } from '../play/Seats'
 import type { Seat } from '../play/useMatch'
 import { Tavolo, useSala } from './bisca'
+import { Ancora } from './ancore'
 import { gesto, Personaggio, Targa, type PostoVero } from './giocatori'
-import { Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
+import { basso, Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
 
 /**
  * Il palco di una partita: misura il tavolo sullo schermo, mette a sedere gli avversari, sistema la camera.
@@ -30,7 +31,8 @@ export interface Palco {
 export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
-  const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? [12.4, 7.4])
+  const corto = basso(sw, sh)
+  const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
   const mano = o.mano ?? 0
   const gradi = alto ? (o.gradi?.[1] ?? 50) : (o.gradi?.[0] ?? 40)
   const senza = !!o.senzaPersone
@@ -38,10 +40,10 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const vista = useMemo(() => {
     const X = w / 2 + 0.45, Z = d / 2 + 0.45
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
-    if (!senza) punti.push([0, n > 2 && alto ? 2.7 : 3.35, -Z - 0.5])
+    if (!senza) punti.push([0, n > 2 && alto ? 2.7 : corto ? 2.7 : 3.35, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
     if (o.punti) punti.splice(0, punti.length, ...o.punti(alto, w, d))
-    return inquadra(punti, gradi, sw, sh, { su: suM, giu: alto ? mano + 6 : mano * 0.74, lati: alto ? 2 : 14 })
+    return inquadra(punti, gradi, sw, sh, { su: corto ? Math.min(suM, 48) : suM, giu: alto ? mano + 6 : mano * (corto && !o.largo ? 0.55 : 0.74), lati: alto ? 2 : 14 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, n, gradi, sw, sh, mano, senza, suM])
   const palco = useMemo<Palco>(() => {
@@ -140,7 +142,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
         return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} />
       })}
       <TopBar game={game}>{barra}</TopBar>
-      <div className="pointer-events-none absolute inset-x-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano : mano * 0.4) }}>
+      <div className="pointer-events-none absolute left-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : mano * 0.4) }}>
         {me ?? <PlayerTag seat={seats[viewer]} active={current === viewer && !over} align="left" info={current === viewer && !over ? 'tocca a te' : undefined} />}
       </div>
       {children}
@@ -162,10 +164,12 @@ export const pila = (i: number) => 0.008 + i * 0.016
 export const Q = THREE.Quaternion
 
 /** tasti invisibili per tastiera e lettori di schermo, uno per ogni mossa possibile sugli oggetti 3D */
-export function TastiNascosti({ mosse }: { mosse: { id: string | number; testo: string; fai: () => void }[] }) {
+export function TastiNascosti({ mosse }: { mosse: { id: string | number; testo: string; /** dove sta sul tavolo: serve per girarci con le frecce o il controller */ at?: V3; fai: () => void }[] }) {
   return (
-    <div className="sr-only">
-      {mosse.map((x) => <button key={x.id} data-mossa={x.id} onClick={x.fai}>{x.testo}</button>)}
-    </div>
+    <>
+      {mosse.map((x) => x.at
+        ? <Ancora key={x.id} at={x.at} dentro={false} className="punto-tasto"><button data-punto data-mossa={x.id} aria-label={x.testo} onClick={x.fai} /></Ancora>
+        : <button key={x.id} className="sr-only" data-mossa={x.id} onClick={x.fai}>{x.testo}</button>)}
+    </>
   )
 }

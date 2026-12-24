@@ -22,7 +22,7 @@ import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { EveningMoments } from './EveningMoments'
-import { Seg } from './GameSetup'
+import { Seg } from '../ui/Controlli'
 
 const POWER_CHIP = 'flex items-center gap-2 rounded-xl border border-neon-gold/60 bg-neon-gold/10 py-1 pl-1 pr-3 text-xs font-semibold text-neon-gold transition hover:border-neon-gold'
 const MAX = 10

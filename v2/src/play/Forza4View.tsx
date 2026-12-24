@@ -199,7 +199,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
         </group>
       }
     >
-      <TastiNascosti mosse={power === 'bomb' ? discs.filter((d) => d.v === 2 - me && canPlay).map((d) => ({ id: d.i, testo: 'Fai saltare questo gettone', fai: () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } })) : Array.from({ length: COLS }, (_, c) => c).filter((c) => canPlay && (power === 'block' ? !s.board[c] : legal.includes(c))).map((c) => ({ id: c, testo: `Colonna ${c + 1}`, fai: () => play(c) }))} />
+      <TastiNascosti mosse={power === 'bomb' ? discs.filter((d) => d.v === 2 - me && canPlay).map((d) => ({ id: d.i, testo: 'Fai saltare questo gettone', at: cella(d.r, d.c), fai: () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } })) : Array.from({ length: COLS }, (_, c) => c).filter((c) => canPlay && (power === 'block' ? !s.board[c] : legal.includes(c))).map((c) => ({ id: c, testo: `Colonna ${c + 1}`, at: [c - 3, GH + 0.3, 0.3] as V3, fai: () => play(c) }))} />
       {(s.blocked || (closed && canPlay)) && <Ancora at={[(s.blocked?.col ?? CENTER) - 3, GH - 0.2, 0.4]} className="pointer-events-none"><span className="block rounded-full p-1.5 text-night-950" style={{ background: s.blocked ? '#ff6b6b' : '#ffd166' }}><Lock size={16} /></span></Ancora>}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">

@@ -273,7 +273,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     >
       <Ancora at={[0, 0.1, zb - 0.55 * righe * sb - 0.75]} className="pointer-events-none z-20">
         {bid ? (
-          <motion.span key={`${bid.q}-${bid.v}-${bid.by}`} className="consiglio flex items-center gap-2 whitespace-nowrap" style={{ borderColor: colore(bid.by) }} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
+          <motion.span key={`${bid.q}-${bid.v}-${bid.by}`} className="consiglio flex flex-wrap items-center justify-center gap-x-2 text-center sm:whitespace-nowrap max-[420px]:max-w-[7.8rem]" style={{ borderColor: colore(bid.by) }} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
             <span className="text-xs text-muted">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : names[bid.by]}</span>
             <b className="font-display text-2xl leading-none">{bid.q} ×</b><Die v={bid.v} size={26} />
           </motion.span>
@@ -281,17 +281,18 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       </Ancora>
       <Ancora at={[0, 0.1, zb + 0.45 * righe * sb + 0.6]} className="z-20">
         <span className="flex flex-col items-center gap-2">
-          {shown ? (
-            <motion.p className="max-w-[88vw] rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
-              {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
-            </motion.p>
-          ) : <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
+          {!shown && <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
         </span>
       </Ancora>
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <TurnBanner show={myTurn && !s.bid} low />
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
+        {shown && (
+            <motion.p className="max-w-[88vw] rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+              {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
+            </motion.p>
+        )}
         {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         {s.powers && !meOut && (
           <PowerBar
@@ -314,9 +315,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           <>
             <div className="flex items-center gap-2">
               <div className="flex items-center gap-1 rounded-2xl border border-neon-blue/50 bg-night-900 p-1">
-                <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Minus size={16} /></button>
+                <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-3 text-neon-cyan active:scale-90"><Minus size={16} /></button>
                 <span className="w-8 text-center font-display text-2xl tabular">{q}</span>
-                <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-2 text-neon-cyan active:scale-90"><Plus size={16} /></button>
+                <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-3 text-neon-cyan active:scale-90"><Plus size={16} /></button>
               </div>
               <span className="text-muted">×</span>
               <div className="flex gap-1">

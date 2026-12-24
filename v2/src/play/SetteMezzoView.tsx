@@ -209,7 +209,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       <Comandi mano={mano.alta - 12}>
         {myCards.length > 0 && (!cfg.spectator || shown) && <ScorePill value={shown ? shown.totals[viewer] : myScore} bust={statusOf(viewer) === 'bust'} delta={shown?.delta[viewer]} big />}
       </Comandi>
-      <div className="absolute inset-x-0 bottom-0 z-30 flex min-h-[62px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
+      <div className="absolute inset-x-0 bottom-0 z-30 fila-tasti flex min-h-[62px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
         {myTurn && betting &&
           moves.map((mv) => (
             <Button key={mv.t === 'bet' ? mv.a : 0} data-mossa icon={<Coins size={16} />} onClick={() => m.submit(mv)}>

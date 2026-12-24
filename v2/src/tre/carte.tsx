@@ -3,9 +3,11 @@ import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
+import { create } from 'zustand'
+import { Ancora } from './ancore'
 import { onda } from './effetti'
 import { fedele, useTex, type Fedele } from './risorse'
-import { InScena, useQualita, useVista, type V3 } from './scena'
+import { basso, InScena, useQualita, useVista, type V3 } from './scena'
 
 /**
  * Le carte in 3D. Ogni gioco dice solo dove deve stare ogni carta (CartaSpec): il volo, il giro,
@@ -58,6 +60,10 @@ function cella(f: string): { fr: boolean; i: number } {
   return { fr: false, i: SEMI_IT.indexOf(f[0]) * 10 + Number(f.slice(1)) - 1 }
 }
 const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
+
+/** carta scelta con le frecce o col controller: si alza come sotto il dito */
+const useFuoco = create<{ id: string | null }>(() => ({ id: null }))
+const FERMO = { x: 0, y: 0 }
 
 /* ---- forma: foglio con angoli tondi, abbastanza fitto da potersi piegare ---- */
 const NX = 8
@@ -121,29 +127,27 @@ const ALONE = new THREE.PlaneGeometry(1.75, 2.45)
 /** la piega sta nello shader: la carta si curva mentre vola e quando la prendi in mano */
 interface Uni {
   piega: { value: number }
-  tempo: { value: number }
-  olo: { value: number }
-  vista: { value: number }
+  /** riflesso che passa una volta sola quando si scopre una carta importante (0-1) */
+  lampo: { value: number }
 }
 function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u)
     sh.vertexShader = 'uniform float piega;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);')
     sh.fragmentShader =
-      'uniform float tempo;\nuniform float olo;\nuniform float vista;\nvarying vec2 vCarta;\n' +
+      'uniform float lampo;\nvarying vec2 vCarta;\n' +
       sh.fragmentShader.replace(
         '#include <emissivemap_fragment>',
         `#include <emissivemap_fragment>
-        if (olo > 0.0) {
-          float b = fract((vCarta.x + vCarta.y * 0.55) * 0.42 - tempo * 0.17 + vista);
-          float f = smoothstep(0.40, 0.5, b) * smoothstep(0.62, 0.5, b);
-          vec3 arc = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + b * 2.2 + vCarta.y * 0.4));
-          totalEmissiveRadiance += arc * f * olo;
+        if (lampo > 0.0 && lampo < 1.0) {
+          float b = (vCarta.x + 0.5 + (vCarta.y + 0.8) * 0.4) / 1.64;
+          float f = smoothstep(0.16, 0.0, abs(b - (lampo * 1.5 - 0.25)));
+          totalEmissiveRadiance += vec3(1.0, 0.93, 0.74) * f * 0.3;
         }`,
       )
     if (f) fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (f ? 'carta-v3' : 'carta-costa')
+  m.customProgramCacheKey = () => (f ? 'carta-v4' : 'carta-costa')
 }
 
 const useFogli = () => {
@@ -173,6 +177,9 @@ export function distesa(gradi: number, su: boolean, q = new THREE.Quaternion()) 
   return q
 }
 
+/** quanto bisogna tirare su una carta per giocarla, in pixel */
+const SOGLIA = 56
+
 const tQ = new THREE.Quaternion()
 const tP = new THREE.Vector3()
 const tE = new THREE.Euler()
@@ -187,8 +194,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const q = useQualita()
   const spec = useRef(c)
   spec.current = c
+  const lampo = useRef(9)
+  const dito = useRef<{ x: number; y: number; dx: number; dy: number; mosso: boolean } | null>(null)
   const sopra = useRef<{ x: number; y: number } | null>(null)
-  const u = useMemo<Uni>(() => ({ piega: { value: 0 }, tempo: { value: 0 }, olo: { value: 0 }, vista: { value: 0 } }), [])
+  const u = useMemo<Uni>(() => ({ piega: { value: 0 }, lampo: { value: 0 } }), [])
   // la faccia si ricorda: una carta che torna coperta mostra ancora il disegno mentre si gira
   const facciaRef = useRef(c.faccia)
   if (c.faccia) facciaRef.current = c.faccia
@@ -203,8 +212,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     piegabile(f, u, luci)
     // i retri sono quasi tutti scuri: un filo più accesi, così si staccano dal panno
     const luciRetro: Fedele = { ombra: luci.ombra, forza: { value: 1.25 } }
-    piegabile(b, { ...u, olo: { value: 0 } }, luciRetro)
-    piegabile(k, { ...u, olo: { value: 0 } })
+    piegabile(b, { ...u, lampo: { value: 0 } }, luciRetro)
+    piegabile(k, { ...u, lampo: { value: 0 } })
     return { f, b, k, luci, luciRetro }
   }, [u])
   useLayoutEffect(() => () => [mats.f, mats.b, mats.k].forEach((m) => m.dispose()), [mats])
@@ -232,8 +241,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     mats.luci.ombra.value = c.mano ? 0.96 : 0.55
     mats.luci.forza.value = c.spenta ? 0.34 : 1
     mats.luciRetro.forza.value = c.spenta ? 0.4 : 1.25
-    u.olo.value = !lite && speciale(faccia) && c.su && !c.spenta ? 0.2 : 0
-  }, [c.spenta, c.mano, c.su, faccia, lite, mats, u])
+  }, [c.spenta, c.mano, mats])
+  useLayoutEffect(() => {
+    lampo.current = !lite && c.su && speciale(faccia) ? 0 : 9
+  }, [c.su, faccia, lite])
 
   const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9 })
   const chiave = `${c.p.map((x) => x.toFixed(2))}|${c.rot ?? 0}|${c.su}|${c.s ?? 1}|${c.mescola ?? ''}|${c.q ? c.q.toArray().map((x) => x.toFixed(2)) : ''}`
@@ -303,12 +314,22 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       u.piega.value *= 1 - a
     }
     // sotto il dito: si alza, si inclina, riflette
-    const h = sopra.current
+    const h = sopra.current ?? (useFuoco.getState().id === k.id ? FERMO : null)
     const a = 1 - Math.exp(-dt * 14)
     const su = k.mano ? (h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
     const t = st.clock.elapsedTime
     const onde = k.mano && !lite ? Math.sin(t * 1.5 + v.seme) * 0.014 : 0
-    b.position.y += (su * (k.mano ? 1 : 0) + onde - b.position.y) * a
+    // carta della mano trascinata: segue il dito
+    const tr = dito.current
+    if (tr?.mosso) {
+      const vi = useVista.getState()
+      const larga = (o.scale.x * vi.h) / (12 * Math.tan((vi.fov * Math.PI) / 360))
+      b.position.x += (tr.dx / larga - b.position.x) * 0.5
+      b.position.y += (-tr.dy / larga - b.position.y) * 0.5
+    } else {
+      b.position.x -= b.position.x * a
+      b.position.y += (su * (k.mano ? 1 : 0) + onde - b.position.y) * a
+    }
     b.position.z += ((h ? (k.mano ? 0.22 : su) : 0) - b.position.z) * a
     tE.set(h && !lite ? -h.y * 0.42 : 0, h && !lite ? h.x * 0.6 : 0, k.mano && !lite ? Math.sin(t * 1.1 + v.seme) * 0.012 : 0)
     b.rotation.x += (tE.x - b.rotation.x) * a
@@ -316,9 +337,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     b.rotation.z += (tE.z - b.rotation.z) * a
     const sc = b.scale.x + ((h && k.onTap ? (k.mano ? 1.08 : 1.05) : 1) - b.scale.x) * a
     b.scale.setScalar(sc)
-    if (u.olo.value) {
-      u.tempo.value = t + v.seme
-      u.vista.value = b.rotation.y * 0.8 + o.position.x * 0.05
+    // il riflesso aspetta che la carta sia arrivata
+    if (lampo.current < 1.2 && !v.dur) {
+      lampo.current += dt / 0.8
+      u.lampo.value = Math.max(0, lampo.current - 0.2)
     }
     if (luce.current) {
       luce.current.visible = !!k.luce
@@ -331,6 +353,35 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     sopra.current = { x: e.uv.x - 0.5, y: e.uv.y - 0.5 }
     if (c.onTap) document.body.style.cursor = 'pointer'
   }
+  // si può anche giocare come con le carte vere: la si prende e la si butta verso il tavolo
+  const prendi = (e: ThreeEvent<PointerEvent>) => {
+    if (!c.mano || !c.onTap || e.button > 0) return
+    e.stopPropagation()
+    const id = e.pointerId
+    dito.current = { x: e.clientX, y: e.clientY, dx: 0, dy: 0, mosso: false }
+    const segui = (m: PointerEvent) => {
+      const d = dito.current
+      if (!d || m.pointerId !== id) return
+      d.dx = m.clientX - d.x
+      d.dy = m.clientY - d.y
+      if (Math.hypot(d.dx, d.dy) > 12) d.mosso = true
+    }
+    const lascia = (m: PointerEvent) => {
+      if (m.pointerId !== id) return
+      window.removeEventListener('pointermove', segui)
+      window.removeEventListener('pointerup', lascia)
+      window.removeEventListener('pointercancel', lascia)
+      const d = dito.current
+      if (!d?.mosso) return void (dito.current = null)
+      // il clic che arriva subito dopo non deve giocarla una seconda volta
+      setTimeout(() => (dito.current = null), 0)
+      via()
+      if (m.type === 'pointerup' && d.dy < -SOGLIA) spec.current.onTap?.()
+    }
+    window.addEventListener('pointermove', segui)
+    window.addEventListener('pointerup', lascia)
+    window.addEventListener('pointercancel', lascia)
+  }
   const via = () => {
     sopra.current = null
     document.body.style.cursor = ''
@@ -342,12 +393,14 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
         {/* più grande della carta: sul telefono il dito prende meglio */}
         <group
           {...(tocca && {
+            onPointerDown: prendi,
             onPointerMove: muovi,
             onPointerOut: via,
             onPointerUp: (e: ThreeEvent<PointerEvent>) => e.pointerType !== 'mouse' && via(),
             onClick: (e: ThreeEvent<MouseEvent>) => {
               if (!c.onTap) return
               e.stopPropagation()
+              if (dito.current?.mosso) return
               via()
               c.onTap()
             },
@@ -414,13 +467,18 @@ export function Carte({ carte }: { carte: CartaSpec[] }) {
       <InScena>
         <Tutte carte={carte} />
       </InScena>
-      <div className="sr-only" data-carte>
-        {carte.filter((c) => c.onTap).map((c) => (
-          <button key={c.id} data-carta={c.id} onClick={c.onTap}>
-            {c.etichetta ?? (c.su ? nomeCarta(c.faccia) : 'Carta coperta')}
-          </button>
-        ))}
-      </div>
+      {carte.filter((c) => c.onTap).map((c) => (
+        <Ancora key={c.id} at={c.p} dentro={false} className="punto-tasto">
+          <button
+            data-punto
+            data-carta={c.id}
+            aria-label={c.etichetta ?? (c.su ? nomeCarta(c.faccia) : 'Carta coperta')}
+            onClick={c.onTap}
+            onFocus={(e) => useFuoco.setState({ id: e.currentTarget.matches(':focus-visible') ? c.id : null })}
+            onBlur={() => useFuoco.setState({ id: null })}
+          />
+        </Ancora>
+      ))}
     </>
   )
 }
@@ -444,19 +502,22 @@ export function useMano(n: number, { maxW = 120, sopra = 0, piega = 1 }: { maxW?
     const px = (2 * D * Math.tan((v.fov * Math.PI) / 360)) / v.h
     const larga = Math.min(v.w - 20, v.h * 1.25)
     // larghezza delle carte: grandi se sono poche, sovrapposte se sono tante
-    const W = Math.min(maxW, v.h * 0.155, n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW)
+    const giro90 = basso(v.w, v.h)
+    // di traverso i tasti stanno a destra della mano, non sotto
+    const sotto = giro90 ? 0 : sopra
+    const W = Math.min(maxW, v.h * (giro90 ? 0.195 : 0.155), n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW)
     const passo = n > 1 ? Math.min(W * 0.93, (larga - W * (n > 6 ? 1.45 : 1.1)) / (n - 1)) : 0
     const mid = (n - 1) / 2
     const giro = (n > 7 ? 2 : n > 4 ? 3 : 5) * piega
     const posto = (i: number, su = 0): { p: V3; q: THREE.Quaternion; s: number } => {
       const k = i - mid
       const x = k * passo
-      const y = -v.h / 2 + sopra + W * 0.8 + 10 - Math.abs(k) ** 1.7 * W * 0.028 * piega + su
+      const y = -v.h / 2 + sotto + W * 0.8 + 10 - Math.abs(k) ** 1.7 * W * 0.028 * piega + su
       const l = new THREE.Vector3(x * px, y * px, -D + i * 0.022).applyMatrix4(cam.matrixWorld)
       const q = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, (-k * giro * Math.PI) / 180)))
       return { p: [l.x, l.y, l.z], q, s: W * px }
     }
-    return { posto, W, alta: W * 1.6 + sopra + 14 }
+    return { posto, W, alta: W * 1.6 + sotto + 14 }
   }, [v.pos, v.look, v.fov, v.w, v.h, n, maxW, sopra, piega])
 }
 

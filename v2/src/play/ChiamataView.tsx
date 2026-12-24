@@ -202,7 +202,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           {/* asta e scelta del seme */}
           <AnimatePresence>
             {myTurn && s.phase === 'auction' && (
-              <motion.div className="neon-panel absolute inset-x-3 top-[34%] z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl !border-neon-gold/70 p-4" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+              <motion.div className="neon-panel scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 !border-neon-gold/70 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
                 <p className="font-display text-lg text-neon-gold">{s.call ? `Si è arrivati al ${RANK_NAMES[s.call]}` : 'Apri l’asta'}</p>
                 <p className="text-center text-xs text-muted">Chiama un valore più basso per prenderti l’asta, oppure passa</p>
                 <div className="flex flex-wrap justify-center gap-2">
@@ -216,14 +216,14 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
               </motion.div>
             )}
             {myTurn && s.phase === 'suit' && (
-              <motion.div className="neon-panel neon-panel-pink absolute inset-x-3 top-[34%] z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl p-4" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+              <motion.div className="neon-panel neon-panel-pink scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
                 <p className="font-display text-lg text-neon-pink">Hai vinto l’asta!</p>
                 <p className="text-center text-xs text-muted">Scegli il seme: sarà briscola, e chi ha il {RANK_NAMES[s.call!]} di quel seme è il tuo compagno segreto</p>
                 <div className="flex gap-2">
                   {SUITS.map((x) => (
                     <button data-mossa key={x} onClick={() => m.submit({ t: 'suit', suit: x })} className="flex flex-col items-center gap-1 rounded-xl p-1 hover:bg-white/5">
                       <CardView card={`${x}${s.call}` as CardId} width={64} highlight={s.hands[viewer].includes(`${x}${s.call}` as CardId) ? 'gold' : null} />
-                      <span className="text-[11px]" style={{ color: SUIT_COLOR[x] }}>{SUIT_NAMES[x]}</span>
+                      <span className="text-xs" style={{ color: SUIT_COLOR[x] }}>{SUIT_NAMES[x]}</span>
                     </button>
                   ))}
                 </div>

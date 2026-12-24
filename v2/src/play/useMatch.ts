@@ -1,3 +1,4 @@
+import { usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -188,7 +189,10 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   /** pausa tra una smazzata e l'altra: nessuno muove (nemmeno i bot) finché non si va avanti */
   const [paused, setPaused] = useState(false)
   /** spiegazione aperta sopra il tavolo (es. prima partita coi poteri): il gioco aspetta */
-  const held = useIntroHold((h) => h.held)
+  const intro = useIntroHold((h) => h.held)
+  // menu di pausa: si ferma solo se nessun altro sta aspettando da un altro dispositivo
+  const inPausa = usePausa((p) => p.aperta) && (cfg.mode === 'bot' || cfg.mode === 'local')
+  const held = intro || inPausa
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)

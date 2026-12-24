@@ -14,7 +14,8 @@ export default defineConfig({
   base: './',
   resolve: { alias: { '#emoji': fileURLToPath(new URL('./src/emoji', import.meta.url)) } },
   define: { __APP_VERSION__: APP_VERSION },
-  build: { chunkSizeWarningLimit: 1500 },
+  // motore 3D e online in file a parte: si scaricano insieme al gioco e, quando esce un aggiornamento, non si riscaricano
+  build: { chunkSizeWarningLimit: 1500, rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'motore', test: /node_modules[\\/](three|@react-three|react-dom|react|scheduler)[\\/]/ }, { name: 'online', test: /node_modules[\\/]@?firebase[\\/]/ }] } } } },
   plugins: [
     // runtime JSX nostro: disegna le emoji uguali su tutti i telefoni (src/emoji)
     react({ jsxImportSource: '#emoji' }),

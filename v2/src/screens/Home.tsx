@@ -251,10 +251,11 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   useEffect(() => {
     const k = (e: KeyboardEvent) => {
       const t = tasti.current
+      // con un tasto già scelto le frecce girano fra i tasti (core/comandi)
+      if (e.defaultPrevented || (e.key.startsWith('Arrow') && document.activeElement?.matches(':focus-visible'))) return
       if (e.key === 'ArrowRight') t.vaiA(t.i + 1)
       else if (e.key === 'ArrowLeft') t.vaiA(t.i - 1)
       else if (e.key === 'Enter' && document.activeElement === document.body) t.gioca()
-      else if (e.key === 'Escape') vai('titolo')
     }
     window.addEventListener('keydown', k)
     return () => window.removeEventListener('keydown', k)
@@ -282,7 +283,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
         <Giostra giochi={lista.map((x) => x.id)} poteri={conPoteri} su={alto ? 4.15 : 4.35} s={alto ? 1 : 1.02} apri={apri} />
       </InScena>
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
-        <button onClick={() => vai('titolo')} aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
+        <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
         <div className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
           {FILTRI.map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => { sfx('tap'); setF(x.id) }} className={clsx('filtro', f === x.id && (x.id === 'poteri' ? 'filtro-oro' : 'filtro-on'))}>
@@ -347,7 +348,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
             <span className="tasto-lato !border-transparent !bg-transparent !shadow-none"><Users size={18} /> {g.players}</span>
           )}
         </div>
-        <div ref={striscia} className="relative flex w-full max-w-3xl gap-1.5 overflow-x-auto px-1 py-1.5" style={{ scrollbarWidth: 'none', justifyContent: 'safe center' }}>
+        <div ref={striscia} data-giostra className="relative flex w-full max-w-3xl gap-1.5 overflow-x-auto px-1 py-1.5" style={{ scrollbarWidth: 'none', justifyContent: 'safe center' }}>
           {lista.map((x, k) => (
             <button key={x.id} onClick={() => vaiA(k)} aria-label={GAME_NAMES[x.id].classic} aria-current={k === i} className={clsx('mini-copertina', k === i && 'mini-on')}>
               <img src={coverUrl(x.id)} alt="" loading="lazy" draggable={false} />
@@ -368,7 +369,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
   return (
     <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
       <header className="flex items-center gap-3">
-        <button onClick={() => vai('titolo')} aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
+        <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
         <h2 className="font-display text-2xl neon-text sm:text-4xl">Con la crew</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>

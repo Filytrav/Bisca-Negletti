@@ -230,8 +230,8 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
       <div data-player-tag data-seat={index >= 0 ? index : posto} data-uid={seat.uid} data-active={active ? 'true' : undefined} className="targa-wrap relative">
         <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
         <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>
-          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.6rem] text-[11px]' : 'max-w-[8rem] text-[13px]')}>{seat.name}{offline && ' (via)'}</p>
-          {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.4rem] text-[10px]' : 'max-w-[9rem] text-[11px]')}>{info}</p>}
+          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.9rem] text-xs' : 'max-w-[8rem] text-sm')}>{seat.name}{offline && ' (via)'}</p>
+          {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.6rem] text-xs' : 'max-w-[9rem] text-xs')}>{info}</p>}
           <AnimatePresence>
             {active && seat.kind !== 'human' && (
               <motion.span className="absolute -right-3 -top-3 flex gap-0.5 rounded-full border border-white/30 bg-night-950 px-1.5 py-1" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} aria-hidden>

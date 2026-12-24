@@ -7,7 +7,7 @@ import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { FRENCH_SUITS, type FrenchFigure, type FrenchSuit } from '../ui/FrenchCard'
 import { carte, cheer, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, useHandoff, isMe } from './common'
@@ -157,6 +157,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
   /* ---------------- tavolo in 3D ---------------- */
   const mano = useMano(Math.max(3, s.hands[viewer].length), { maxW: 124, sopra: 64 })
+  const corto = useVista((v) => basso(v.w, v.h))
   const palco = usePalco(n, viewer, { mano: mano.alta })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator || handoff.needCover })
   // durante la sfida la pila resta com'era prima della nuova distribuzione
@@ -210,9 +211,9 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       }
     >
       <Carte carte={T.tutte} />
-      <Ancora at={[carta[0], 0.1, carta[2] + G * 0.98]} className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>
+      {(!s.lastPlay || shown) && <Ancora at={[carta[0], 0.1, carta[2] + G * 0.98]} className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>}
       {/* cosa è successo */}
-      <Ancora at={[palco.alto ? 0 : centro[0], 0.1, centro[2] + G * (palco.alto ? 1.75 : 1.2)]} className="z-30">
+      <Ancora at={corto ? [palco.w * 0.27, 0.1, 0.4] : [palco.alto ? 0 : centro[0], 0.1, centro[2] + G * (palco.alto ? 1.75 : 1.2)]} className="z-30">
         <div className="flex flex-col items-center gap-2">
           {shown ? (
             <motion.p className="whitespace-nowrap rounded-full bg-neon-gold px-4 py-1 text-center font-display text-sm text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
@@ -232,15 +233,15 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: mano.alta }}><Shout key={calls} className="bottom-0" /></div>}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex min-h-[62px] flex-wrap items-center justify-center gap-3 px-2 pb-2">
+      <div className="absolute inset-x-0 bottom-0 z-30 fila-tasti flex min-h-[62px] items-center justify-center gap-2 px-2 pb-2">
         {meOut && <p className="consiglio text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi le bugie degli altri'}</p>}
         {myTurn && canPlay && (
-          <Button data-mossa disabled={!sel.length} onClick={() => m.submit({ t: 'play', cards: sel.slice().sort((a, b) => a - b) })}>
-            {sel.length ? `Gioca ${sel.length}: “${claim(sel.length, s.table)}”` : `Scegli da 1 a 3 carte`}
+          <Button data-mossa className="max-[400px]:!px-3 max-[400px]:!text-sm" disabled={!sel.length} onClick={() => m.submit({ t: 'play', cards: sel.slice().sort((a, b) => a - b) })}>
+            {sel.length ? `Gioca ${sel.length}: “${claim(sel.length, s.table)}”` : 'Scegli 1, 2 o 3 carte'}
           </Button>
         )}
         {myTurn && canCall && (
-          <Button data-mossa variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
+          <Button data-mossa className="max-[400px]:!px-3 max-[400px]:!text-sm" variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
         )}
         {!meOut && !myTurn && !m.over && !busy && <p className="consiglio text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
       </div>

@@ -1,3 +1,4 @@
+import { usePausa } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
@@ -111,6 +112,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       const now = performance.now()
       const dt = now - last
       last = now
+      if (usePausa.getState().aperta) return
       setLeft((l) => {
         const p = currentRef.current
         const next = l.slice()
@@ -399,8 +401,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         </>
       }
     >
-      <TastiNascosti mosse={!canPlay ? [] : [...pieces.filter(attivo).map((p) => ({ id: `p${p.sq}`, testo: `Pedina ${p.sq}`, fai: () => clickSquare(p.sq) })), ...[...arrivi].map((sq) => ({ id: `c${sq}`, testo: `Muovi alla casa ${sq}`, fai: () => clickSquare(sq) }))]} />
-      {(s.armor ?? []).map((x) => <Ancora key={x.sq} at={[casa(x.sq)[0] + 0.35, 0.6, casa(x.sq)[2] - 0.3]} className="pointer-events-none"><span className="flex items-center rounded-full bg-neon-gold px-1.5 text-[11px] font-bold text-night-950"><Shield size={11} /> {x.left}</span></Ancora>)}
+      <TastiNascosti mosse={!canPlay ? [] : [...pieces.filter(attivo).map((p) => ({ id: `p${p.sq}`, testo: `Pedina ${p.sq}`, at: casa(p.sq), fai: () => clickSquare(p.sq) })), ...[...arrivi].map((sq) => ({ id: `c${sq}`, testo: `Muovi alla casa ${sq}`, at: casa(sq), fai: () => clickSquare(sq) }))]} />
+      {(s.armor ?? []).map((x) => <Ancora key={x.sq} at={[casa(x.sq)[0] + 0.35, 0.6, casa(x.sq)[2] - 0.3]} className="pointer-events-none"><span className="flex items-center rounded-full bg-neon-gold px-1.5 text-xs font-bold text-night-950"><Shield size={11} /> {x.left}</span></Ancora>)}
       {crownDrop && <Ancora key={crownDrop.key} at={casa(crownDrop.sq)} className="pointer-events-none z-30"><CrownDrop /></Ancora>}
       <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">

@@ -2,6 +2,7 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
 import { Link, Route, Routes, useLocation } from 'react-router-dom'
@@ -47,6 +48,7 @@ export default function App() {
   const segnala = useSettings((s) => s.report)
   // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
   const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
+  useEffect(() => avviaComandi(), [])
   useEffect(() => {
     if (table) document.documentElement.dataset.table = table
     else delete document.documentElement.dataset.table

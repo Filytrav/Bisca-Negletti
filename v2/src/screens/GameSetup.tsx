@@ -1,3 +1,4 @@
+import { Seg } from '../ui/Controlli'
 import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
@@ -295,18 +296,6 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
     <div>
       <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">{label}</p>
       {children}
-    </div>
-  )
-}
-
-export function Seg<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
-  return (
-    <div className="inline-flex max-w-full flex-wrap rounded-xl border border-neon-blue/40 bg-night-950/60 p-1">
-      {options.map(([v, label]) => (
-        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition max-[359px]:px-2', value === v ? 'neon-btn' : 'text-muted hover:text-text')}>
-          {label}
-        </button>
-      ))}
     </div>
   )
 }

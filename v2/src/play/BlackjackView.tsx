@@ -31,7 +31,7 @@ function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideS
   return (
     <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-lg' : 'text-xs', bust ? 'bg-neon-pink/20 text-neon-pink' : bj ? 'bg-neon-gold/25 text-neon-gold' : 'bg-night-950/75 text-neon-cyan')}>
       {hideSecond ? `${t.total} + ?` : bj ? 'BJ' : t.soft && t.total < 21 ? `${t.total - 10}/${t.total}` : t.total}
-      {outcome && <span className={clsx('font-tech text-[10px] uppercase', outcome === 'win' || outcome === 'blackjack' ? 'text-neon-gold' : outcome === 'push' ? 'text-text' : 'text-neon-pink')}>{OUTCOME_TEXT[outcome]}</span>}
+      {outcome && <span className={clsx('font-tech text-xs uppercase', outcome === 'win' || outcome === 'blackjack' ? 'text-neon-gold' : outcome === 'push' ? 'text-text' : 'text-neon-pink')}>{OUTCOME_TEXT[outcome]}</span>}
     </span>
   )
 }
@@ -338,7 +338,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
           {!myHands.length && s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator && <p className="consiglio">Hai finito le fiches: guardi la mano.</p>}
         </div>
       </Comandi>
-      <div className="absolute inset-x-0 bottom-0 z-30 flex min-h-[66px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
+      <div className="absolute inset-x-0 bottom-0 z-30 fila-tasti flex min-h-[66px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
         {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}
         {myTurn && s.phase === 'play' && !dealing && (
           <>

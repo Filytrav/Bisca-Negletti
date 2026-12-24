@@ -230,7 +230,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           {s.variant !== 'classica' && <span className="chip chip-oro max-sm:hidden">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-tech text-[11px] text-muted sm:inline">a {s.target}</span>
+          <span className="hidden font-tech text-xs text-muted sm:inline">a {s.target}</span>
         </>
       }
     >

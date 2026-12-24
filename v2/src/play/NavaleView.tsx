@@ -393,7 +393,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         </>
       }
     >
-      <TastiNascosti mosse={!myTurn || !gioco ? [] : power === 'shield' ? (myShips ?? []).flatMap((cells, k) => (sunkOfMine.has(k) ? [] : [{ id: `s${k}`, testo: `Scudo su ${SHIP_NAMES[cells.length]}`, fai: () => { m.submit({ t: 'shield', ship: k }); setPower(null) } }])) : Array.from({ length: N * N }, (_, i) => i).filter(puo).map((i) => ({ id: i, testo: `${moving ? 'Casella' : 'Spara in'} ${nomeCasa(i)}`, fai: () => fire(i) }))} />
+      <TastiNascosti mosse={!myTurn || !gioco ? [] : power === 'shield' ? (myShips ?? []).flatMap((cells, k) => (sunkOfMine.has(k) ? [] : [{ id: `s${k}`, testo: `Scudo su ${SHIP_NAMES[cells.length]}`, at: mondo(vMia, cells[Math.floor(cells.length / 2)], 0.1), fai: () => { m.submit({ t: 'shield', ship: k }); setPower(null) } }])) : Array.from({ length: N * N }, (_, i) => i).filter(puo).map((i) => ({ id: i, testo: `${moving ? 'Casella' : 'Spara in'} ${nomeCasa(i)}`, at: mondo(moving ? vMia : vSua, i, 0.1), fai: () => fire(i) }))} />
       {gioco && !moving && radar.map((r) => (
         <Ancora key={`${r.k}${r.live}`} at={mondo(vSua, r.cell, 0.4)} className="pointer-events-none">
           {r.live

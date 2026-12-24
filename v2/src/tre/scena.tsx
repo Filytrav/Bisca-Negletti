@@ -1,11 +1,11 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Component, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { create } from 'zustand'
 import { useSettings } from '../core/settings'
 import { useShakeStore } from '../play/shake'
 import { aggiornaAncore } from './ancore'
-import { Bisca } from './bisca'
+import { Bisca, useSala } from './bisca'
 import { Scintille } from './effetti'
 
 /**
@@ -37,7 +37,7 @@ export function useQualita(): Qualita {
 function Cronometro() {
   const t = useRef({ n: 0, da: 0, lenti: 0 })
   useFrame(() => {
-    if (document.hidden) return void (t.current.da = 0)
+    if (document.hidden || useSala.getState().modo === 'pagina') return void (t.current.da = 0)
     const ora = performance.now()
     const c = t.current
     if (!c.da || ora - c.da > 4000) return void ((c.da = ora), (c.n = 0))
@@ -104,6 +104,8 @@ export interface Vista {
   fov: number
 }
 export const FOV = 34
+/** telefono tenuto di traverso: poca altezza, tanto spazio ai lati */
+export const basso = (w: number, h: number) => h < 480 && w > h
 /** dove sta andando la camera (senza tremori): la mano del giocatore si aggancia qui */
 export const useVista = create<Vista & { aspect: number; w: number; h: number; zoom: number }>(() => ({ pos: [0, 4.2, 15], look: [0, 3.4, 0], fov: FOV, aspect: 1.6, w: 1280, h: 800, zoom: 0 }))
 /** avvicinamento breve nei momenti decisivi (0 = niente) */
@@ -208,9 +210,32 @@ function Regia() {
   return null
 }
 
+/**
+ * Il ritmo dei fotogrammi. Sugli schermi a 120 o 144 Hz se ne disegna uno su due: l'occhio non lo nota e la batteria sì.
+ * Dietro alle pagine di testo la bisca è scura e quasi ferma: ne bastano pochi.
+ */
+function Ritmo() {
+  const advance = useThree((s) => s.advance)
+  useEffect(() => {
+    let id = 0, prima = performance.now(), t = 0
+    const passo = (ora: number) => {
+      id = requestAnimationFrame(passo)
+      const dt = ora - prima
+      if (dt < (useSala.getState().modo === 'pagina' ? 38 : 10.5)) return
+      prima = ora
+      t += Math.min(dt, 250) / 1000
+      advance(t)
+    }
+    id = requestAnimationFrame(passo)
+    return () => cancelAnimationFrame(id)
+  }, [advance])
+  return null
+}
+
 const Contenuto = memo(function Contenuto({ q }: { q: Qualita }) {
   return (
     <>
+      <Ritmo />
       <Regia />
       <Cronometro />
       <Bisca q={q} />
@@ -231,15 +256,31 @@ const webgl = () => {
 export function Scena() {
   const q = useQualita()
   const [ok] = useState(webgl)
+  // il telefono può togliere la grafica a un gioco rimasto dietro: di solito torna da sola, se no si rifà la tela
+  const [tela, setTela] = useState(0)
+  const [persa, setPersa] = useState(false)
+  useEffect(() => {
+    if (!persa) return
+    const t = setTimeout(() => {
+      setTela((n) => n + 1)
+      setPersa(false)
+    }, 3000)
+    return () => clearTimeout(t)
+  }, [persa])
   if (!ok) return <p className="fixed inset-x-0 top-0 z-[100] bg-night-950 p-2 text-center text-sm text-neon-gold">Questo dispositivo non ha la grafica 3D (WebGL 2): il tavolo non si può disegnare.</p>
   return (
-    <div className="scena-3d" aria-hidden>
+    <div className={`scena-3d${persa ? ' scena-persa' : ''}`} aria-hidden>
+      {persa && <p className="consiglio absolute left-1/2 top-1/2 z-10 -translate-x-1/2">Riaccendo le luci…</p>}
       <Canvas
+        key={tela}
+        frameloop="never"
         shadows={q === 'alta'}
         dpr={q === 'alta' ? [1, 2] : [1, 1.5]}
         camera={{ fov: FOV, near: 0.5, far: 90, position: [0, 6, 20] }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
         onCreated={(s) => {
+          s.gl.domElement.addEventListener('webglcontextlost', () => document.hidden || setPersa(true))
+          s.gl.domElement.addEventListener('webglcontextrestored', () => setPersa(false))
           ;(window as unknown as { __tre?: unknown }).__tre = s
         }}
       >

@@ -41,7 +41,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
       {(title || back) && (
         <header className="mb-3 flex items-center gap-3">
           {back && (
-            <Link to={back} aria-label="Indietro" className="tondo" onClick={() => sfx('tap')}>
+            <Link to={back} data-indietro aria-label="Indietro" className="tondo" onClick={() => sfx('tap')}>
               <ArrowLeft size={20} />
             </Link>
           )}

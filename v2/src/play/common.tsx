@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, LogOut, Music, RotateCcw, Shield, Smartphone, Star, Trophy, VolumeX } from 'lucide-react'
+import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -19,13 +19,14 @@ import { Roll } from '../ui/Roll'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
+import { MenuPausa } from './MenuPausa'
+import { usePausa } from './pausa'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
 import { RematchBar, RematchReady } from './Rematch'
 import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { Modal } from '../ui/Modal'
 import type { Seat } from './useMatch'
 import { usePlayTime } from './playTime'
 import { create } from 'zustand'
@@ -133,7 +134,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
       </div>
       <div className="rounded-lg bg-night-950/75 px-1.5 py-0.5 leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
-        {info && <p className="text-[11px] text-text/75">{info}</p>}
+        {info && <p className="text-xs text-text/75">{info}</p>}
       </div>
     </div>
   )
@@ -151,40 +152,68 @@ export function leaveText(pathname: string, game: GameId) {
 
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
-  const [confirm, setConfirm] = useState(false)
+  const aperta = usePausa((p) => p.aperta)
   const { guest, watchers = 0 } = useTourCtx()
   const { pathname } = useLocation()
+  const online = pathname.startsWith('/stanza/')
+  const apri = () => {
+    sfx('tap')
+    usePausa.setState({ aperta: true })
+  }
+  const chiudi = () => usePausa.setState({ aperta: false })
+  useEffect(() => {
+    const k = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !document.querySelector('[role=dialog]')) apri()
+    }
+    window.addEventListener('keydown', k)
+    return () => {
+      window.removeEventListener('keydown', k)
+      chiudi()
+    }
+  }, [])
+  // tasto Indietro di Android e del browser: apre (o chiude) la pausa invece di buttarti fuori dal tavolo
+  useEffect(() => {
+    if (pathname !== '/partita' && !online) return
+    const segna = () => {
+      try {
+        history.pushState(history.state, '')
+      } catch {
+        /* riquadri protetti: resta il comportamento normale */
+      }
+    }
+    segna()
+    const indietro = () => {
+      segna()
+      usePausa.setState((p) => ({ aperta: !p.aperta }))
+    }
+    window.addEventListener('popstate', indietro)
+    return () => window.removeEventListener('popstate', indietro)
+  }, [pathname, online])
   return (
-    <div className="relative z-20 flex items-center gap-3 px-3 pt-[max(0.6rem,env(safe-area-inset-top))]">
-      <button onClick={() => (guest ? navigate('/') : setConfirm(true))} aria-label="Esci dalla partita" className="rounded-full border border-neon-pink/50 bg-night-900/70 p-2 text-neon-pink hover:shadow-[var(--shadow-neon-pink)]">
-        <LogOut size={18} />
+    <div className="barra-alta relative z-20 flex items-center gap-2.5 px-2 pt-[max(0.45rem,env(safe-area-inset-top))]">
+      <button onClick={apri} data-pausa aria-label="Pausa: regole, impostazioni, esci" className="tondo tondo-partita">
+        <Pause size={19} fill="currentColor" strokeWidth={0} />
       </button>
       {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
       <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight neon-text sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
         {watchers > 0 && (
-          <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-neon-cyan/50 px-1.5 py-1 font-tech text-[11px] text-neon-cyan">
+          <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-neon-cyan/50 px-1.5 py-1 font-tech text-xs text-neon-cyan">
             <Eye size={13} /> {watchers}
           </span>
         )}
         {/* qui, nelle partite online, compare il pulsante di chat e reazioni */}
         <span data-chat-slot className="empty:hidden" />
-        <MusicButton />
       </div>
-      <Modal
-        open={confirm}
-        onClose={() => setConfirm(false)}
-        title="Abbandoni il tavolo?"
-        footer={
-          <>
-            <Button variant="ghost" onClick={() => setConfirm(false)}>Resta</Button>
-            <Button variant="danger" onClick={() => navigate('/')}>Esci</Button>
-          </>
-        }
-      >
-        {leaveText(pathname, game)}
-      </Modal>
+      <MenuPausa
+        open={aperta}
+        onClose={chiudi}
+        game={game}
+        nota={online ? 'Online il gioco va avanti anche mentre leggi.' : game === 'intesa' ? 'Attenzione: a Intesa il tempo continua a scorrere.' : undefined}
+        uscita={guest ? undefined : leaveText(pathname, game)}
+        onEsci={() => navigate('/')}
+      />
     </div>
   )
 }
@@ -215,7 +244,7 @@ export function ScoreChip({ label, value, color = 'blue' }: { label: string; val
   }, [num])
   const glow = color === 'blue' ? '#3ff0ff' : '#ff2bd6'
   return (
-    <div className={clsx('relative flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-[11px] sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+    <div className={clsx('relative flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
       <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
       <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{num === null ? value : <Roll value={num} />}</span>
       {up > 0 && <motion.span key={up} aria-hidden className="pointer-events-none absolute -inset-px rounded-full" style={{ boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${glow}` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.1 }} />}
@@ -315,11 +344,11 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
   const iWon = result.winners.includes(viewerTeam)
   return (
     <motion.div className="mt-4 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 300, damping: 16 }}>
-      <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Punti torneo</p>
+      <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Punti torneo</p>
       <p className="font-display text-2xl">
         <span className={pts ? 'text-neon-cyan' : 'text-muted'}>+{pts}</span>
       </p>
-      <p className="flex items-center justify-center gap-1 text-[11px] text-muted">
+      <p className="flex items-center justify-center gap-1 text-xs text-muted">
         <Zap size={11} className="text-neon-gold" />
         {bonus ? (iWon ? 'Bonus preso: ' : 'Bonus a chi ha vinto: ') : 'Bonus: '}
         {BONUS_TEXT[game]}
@@ -559,7 +588,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
-                <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>
+                <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>
                 <p className="font-display text-2xl">
                   <span className="text-neon-cyan">{series.wins[info.viewerTeam]}</span> – <span className="text-neon-pink">{series.wins[1 - info.viewerTeam]}</span>
                 </p>
@@ -626,9 +655,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
                       {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch neon-table felt h-10 w-14 rounded-lg" />}
                       <div className="min-w-0 flex-1">
-                        <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">Sbloccato!</p>
+                        <p className="font-tech text-xs uppercase tracking-widest text-neon-pink">Sbloccato!</p>
                         <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
-                        <p className="text-[11px] text-muted">Sfida: {c.text}</p>
+                        <p className="text-xs text-muted">Sfida: {c.text}</p>
                       </div>
                       <UseCosmetic c={c} className="shrink-0" />
                     </motion.div>
@@ -657,10 +686,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       transition={{ delay: late + 0.6 + i * 0.35, duration: 0.8 }}
                     />
                     <div>
-                      {a.tier === 'platino' && <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
+                      {a.tier === 'platino' && <p className="font-tech text-xs uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
                       <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-neon-gold')}>{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
-                      <p className="mt-0.5 text-[10px] text-neon-cyan">Tocca per vederla</p>
+                      <p className="mt-0.5 text-xs text-neon-cyan">Tocca per vederla</p>
                     </div>
                   </motion.button>
                 ))}
@@ -694,7 +723,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 <RematchReady online={online} />
                 {online.tally.some((t) => t.wins > 0) && (
                   <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2">
-                    <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Vittorie in questa stanza</p>
+                    <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Vittorie in questa stanza</p>
                     <div className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
                       {online.tally.map((t, i) => (
                         <span key={i} className={t.me ? 'text-neon-cyan' : 'text-text'}>
@@ -933,16 +962,6 @@ export function DealIn({ dealing, i, from, children, className, style }: { deali
 }
 
 /** Accende/spegne la musica senza uscire dalla partita. */
-function MusicButton() {
-  const on = useSettings((s) => s.musicOn)
-  const set = useSettings((s) => s.set)
-  return (
-    <button onClick={() => set({ musicOn: !on })} aria-label={on ? 'Spegni la musica' : 'Accendi la musica'} className="rounded-full border border-neon-blue/40 bg-night-900/70 p-2 text-neon-cyan">
-      {on ? <Music size={16} /> : <VolumeX size={16} />}
-    </button>
-  )
-}
-
 /** posizioni degli avversari (centro in %, dall'alto) per i giochi fino a 6: i laterali scendono sui fianchi */
 export function seatSpots(k: number): { x: number; y: number }[] {
   const L: Record<number, [number, number][]> = {

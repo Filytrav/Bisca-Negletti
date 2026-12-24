@@ -9,6 +9,11 @@ interface Agg {
   dentro: boolean
   w: number
   h: number
+  /** targhette dei giocatori: se si toccano si spostano di lato */
+  larga: boolean
+  dietro: boolean
+  x: number
+  y: number
 }
 const tutte = new Set<Agg>()
 const v = new THREE.Vector3()
@@ -17,6 +22,7 @@ const ro = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver((es
 })
 
 export function aggiornaAncore(cam: THREE.Camera, w: number, h: number) {
+  targhe.length = 0
   for (const a of tutte) {
     v.copy(a.at).project(cam)
     let x = ((v.x + 1) / 2) * w
@@ -25,9 +31,35 @@ export function aggiornaAncore(cam: THREE.Camera, w: number, h: number) {
       x = Math.max(a.w / 2 + 4, Math.min(w - a.w / 2 - 4, x))
       y = Math.max(a.h / 2 + 52, Math.min(h - a.h / 2 - 4, y))
     }
-    a.el.style.transform = `translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0) translate(-50%,-50%)`
-    a.el.style.visibility = v.z < 1 ? 'visible' : 'hidden'
+    a.dietro = v.z >= 1
+    a.x = x
+    a.y = y
+    if (a.larga) targhe.push(a)
+    else metti(a)
   }
+  scosta(targhe, w)
+  targhe.forEach(metti)
+}
+
+const targhe: Agg[] = []
+/** due targhette una sull'altra non si leggono: si allargano quanto basta, restando nello schermo */
+function scosta(t: Agg[], w: number) {
+  t.sort((a, b) => a.x - b.x)
+  for (let giro = 0; giro < 3; giro++)
+    for (let i = 0; i < t.length; i++)
+      for (let j = i + 1; j < t.length; j++) {
+        const a = t[i], b = t[j]
+        const manca = (a.w + b.w) / 2 + 4 - (b.x - a.x)
+        if (manca <= 0 || Math.abs(a.y - b.y) > (a.h + b.h) / 2) continue
+        a.x = Math.max(a.w / 2 + 4, a.x - manca / 2)
+        b.x = Math.min(w - b.w / 2 - 4, Math.max(b.x + manca / 2, a.x + (a.w + b.w) / 2 + 4))
+        a.x = Math.min(a.x, b.x - (a.w + b.w) / 2 - 4)
+      }
+}
+
+function metti(a: Agg) {
+  a.el.style.transform = `translate3d(${a.x.toFixed(1)}px,${a.y.toFixed(1)}px,0) translate(-50%,-50%)`
+  a.el.style.visibility = a.dietro ? 'hidden' : 'visible'
 }
 
 export function Ancora({ at, children, className, dentro = true, style }: { at: readonly [number, number, number]; children: React.ReactNode; className?: string; /** resta sempre dentro lo schermo */ dentro?: boolean; style?: React.CSSProperties }) {
@@ -35,7 +67,7 @@ export function Ancora({ at, children, className, dentro = true, style }: { at: 
   const agg = useRef<Agg | null>(null)
   useLayoutEffect(() => {
     const el = ref.current!
-    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, w: el.offsetWidth, h: el.offsetHeight }
+    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, w: el.offsetWidth, h: el.offsetHeight, larga: !!el.querySelector('[data-player-tag]'), dietro: false, x: 0, y: 0 }
     agg.current = a
     tutte.add(a)
     ro?.observe(el)

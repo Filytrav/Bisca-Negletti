@@ -8,6 +8,7 @@ html .neon-room, html[data-theme] .neon-room { background: none; height: 100dvh;
 html .neon-room::before, html .neon-room::after { display: none; }
 .scena-3d { position: fixed; inset: 0; z-index: 0; touch-action: none; }
 .scena-3d canvas { display: block; }
+.scena-persa canvas { opacity: 0; }
 /* dietro alle pagine la bisca resta, più scura */
 .velo { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .45s; background: radial-gradient(ellipse at 50% 20%, rgb(7 6 26 / .3), rgb(7 6 26 / .72)); }
 .velo.on { opacity: 1; }
@@ -50,7 +51,7 @@ html[data-theme="light"] .targa { background: #fff; }
 .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; background: #191433; border: 2px solid #4a3d8c; color: var(--color-text); box-shadow: 0 3px 0 rgb(0 0 0 / .35); }
 .chip-oro { border-color: #ffd166; color: #ffd166; }
 html[data-theme="light"] .chip { background: #fff; }
-.mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 11px var(--font-tech); background: #191433e6; border: 1.5px solid; color: #e8ecff; }
+.mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 .75rem var(--font-tech); background: #191433e6; border: 1.5px solid; color: #e8ecff; }
 .mazzetto-blu { color: #6fe3ff; } .mazzetto-rosa { color: #ff8ad4; } .mazzetto-oro { color: #ffd166; }
 .conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 0 20px currentColor; white-space: nowrap; }
 .consiglio { color: #e8ecff; border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
@@ -131,3 +132,23 @@ html[data-theme="light"] .posto { background: rgb(255 255 255 / .6); } html[data
 html[data-theme="light"] .chip-oro { color: #7a5200; border-color: #d9a441; }
 /* menu da telefono: la scena sfuma nel buio dietro ai tasti, così titolo e scritte si leggono */
 @media (max-width: 1023px) { .menu-basso::before { content: ''; position: absolute; z-index: -1; inset: -3.5rem -1rem -4rem; background: linear-gradient(transparent, rgb(10 8 32 / .82) 5.5rem, rgb(10 8 32 / .6) 60%, rgb(10 8 32 / .85)); pointer-events: none; } }
+
+/* ---- partita: barra in alto, pausa, tasti da tastiera e controller ---- */
+.barra-alta::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; pointer-events: none; background: linear-gradient(180deg, rgb(7 6 26 / .86) 45%, transparent); }
+html[data-theme="light"] .barra-alta::before { background: linear-gradient(180deg, rgb(244 242 248 / .9) 45%, transparent); }
+.tondo-partita { width: 2.75rem; height: 2.75rem; }
+.voce-pausa { color: #e9e5ff; background: #221b4a; border: 2px solid #5b4aa8; box-shadow: 0 4px 0 #120d2c; transition: translate .08s, box-shadow .08s; }
+.voce-pausa:active { translate: 0 3px; box-shadow: 0 1px 0 #120d2c; }
+html[data-theme="light"] .voce-pausa { background: #fff; color: #3b2a86; border-color: #b9aee0; box-shadow: 0 4px 0 #b9aee0; }
+/* i tasti agganciati agli oggetti 3D: invisibili, compaiono solo con le frecce o il controller */
+.punto-tasto, .punto-tasto button { pointer-events: none; }
+.punto-tasto button { display: block; width: 2.6rem; height: 2.6rem; border-radius: 999px; outline: none; }
+.punto-tasto button:focus-visible { box-shadow: 0 0 0 3px #fff, 0 0 0 6px #ff2bd6, 0 0 22px 6px rgb(255 43 214 / .7); }
+/* telefono di traverso: i tasti vanno a destra della mano invece che sotto */
+@media (max-height: 479px) and (orientation: landscape) {
+  .fila-tasti { left: auto; right: .5rem; max-width: 34vw; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; text-align: center; }
+  .scelta-asta { left: 50%; right: auto; width: min(92vw, 40rem); max-width: none; translate: -50% 0; gap: .35rem; padding: .5rem; }
+  .scelta-asta p:nth-of-type(2) { display: none; }
+}
+/* il regolamento dentro la finestra di pausa: una colonna sola */
+[role=dialog] .griglia-regole { grid-template-columns: minmax(0, 1fr); }

@@ -11,7 +11,7 @@ import { current, diTurno, GIUDIZIO_MS, INDIZIO_MS, indizioValido, intesa, RISPO
 import { serverNow } from '../online/clock'
 import { Ancora } from '../tre/ancore'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { EndModal, PlayerTag, ScoreChip, Stamp } from './common'
 import type { GameViewProps } from './GameView'
 
@@ -154,13 +154,14 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     }))
   }
   const barraH = s.phase === 'pronti' ? 230 : typed ? 150 : 170
+  const corto = useVista((v) => basso(v.w, v.h))
   const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [38, 46], largo: [13, 7], alto: [7.6, 8.4] })
   const ruolo = (i: number) => {
     const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
     return <span className={clsx('font-tech uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
   }
   const intero = s.phase === 'gioco' || s.phase === 'prenotato' ? Math.max(0, Math.min(1, left / Math.max(1, massimo.current))) : 1
-  const bottone: V3 = [0, 0, palco.d * (palco.alto ? 0.24 : 0.27)]
+  const bottone: V3 = corto ? [palco.w * 0.37, 0, palco.d * 0.2] : [0, 0, palco.d * (palco.alto ? 0.3 : 0.27)]
   return (
     <Partita
       game="intesa"
@@ -187,7 +188,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     >
       {s.phase !== 'pronti' && s.phase !== 'fine' && (
         <>
-          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.17 : 0.18)]} className="z-20">
+          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.1 : 0.18)]} className="z-20">
             <div className="flex w-[min(90vw,34rem)] flex-col items-center gap-1.5 text-center">
               <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 sm:min-h-16">
                 <AnimatePresence mode="wait">
@@ -213,7 +214,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
         {s.phase === 'pronti' && next ? (
           <motion.div key={`p-${s.manches.length}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="neon-panel w-full max-w-md rounded-3xl p-4 text-center">
-            <p className="font-tech text-[11px] uppercase tracking-widest text-muted">{next.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + 1, total)} di ${total}`}{!s.coop ? ` · Squadra ${next.team + 1}` : ''}</p>
+            <p className="font-tech text-xs uppercase tracking-widest text-muted">{next.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + 1, total)} di ${total}`}{!s.coop ? ` · Squadra ${next.team + 1}` : ''}</p>
             <p className="font-display text-xl">Indovina {names[next.guesser]}</p>
             <p className="mt-1 text-sm text-muted">
               {viewer === null
