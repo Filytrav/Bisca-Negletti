@@ -125,7 +125,7 @@ interface Uni {
   olo: { value: number }
   vista: { value: number }
 }
-function piegabile(m: THREE.MeshStandardMaterial, u: Uni) {
+function piegabile(m: THREE.MeshLambertMaterial, u: Uni) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u)
     sh.vertexShader = 'uniform float piega;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);')
@@ -194,10 +194,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const faccia = facciaRef.current
   const dorso = c.dorso ?? setting
   const mats = useMemo(() => {
-    const base = { roughness: 0.42, metalness: 0.02, transparent: false }
-    const f = new THREE.MeshStandardMaterial({ ...base, color: '#fff' })
-    const b = new THREE.MeshStandardMaterial({ ...base, color: '#fff' })
-    const k = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.8 })
+    // materiale opaco: con quello lucido la carta, girandosi in volo, rifletteva la lampada e diventava bianca
+    const f = new THREE.MeshLambertMaterial({ color: '#fff' })
+    const b = new THREE.MeshLambertMaterial({ color: '#fff' })
+    const k = new THREE.MeshLambertMaterial({ color: '#efe9dc' })
     piegabile(f, u)
     piegabile(b, { ...u, olo: { value: 0 } })
     piegabile(k, { ...u, olo: { value: 0 } })

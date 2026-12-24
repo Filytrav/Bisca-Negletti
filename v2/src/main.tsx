@@ -66,7 +66,9 @@ startUpdateWatch()
 
 // PWA: installabile e utilizzabile anche offline contro i bot
 if ('serviceWorker' in navigator && import.meta.env.PROD && !inDiscord && location.protocol.startsWith('http')) {
-  window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}))
+  window.addEventListener('load', () => {
+    try { navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}) } catch { /* riquadro protetto: niente pagina senza rete */ }
+  })
 }
 
 // schermata di caricamento: resta almeno un attimo, poi sfuma
