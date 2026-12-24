@@ -191,10 +191,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   }, [prese])
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator, dando: deal.dealing })
   let segno: V3 | null = null
+  const fitto = palco.alto && n > 2
   if (deal.intro) T.mescola(fullDeck())
   else {
-    const al: V3 = [palco.mazzo[0], 0, palco.mazzo[2] + (palco.alto ? 0.9 : 0.4)]
-    T.mazzo(s.deck, al)
+    const al: V3 = [palco.mazzo[0], 0, palco.mazzo[2] + (fitto ? 1.25 : palco.alto ? 0.9 : 0.4)]
+    T.mazzo(s.deck, al, fitto ? palco.s * 0.82 : palco.s)
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, [...hand(p)].sort((x, y) => Number(peeked.has(x)) - Number(peeked.has(y))), (c) => ({ vista: peeked.has(c) }))
     T.mia(sortHand(hand(viewer)), mano, (c) => {
       const sel = selected === c || magnet?.give === c
@@ -203,7 +204,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]
     const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 1.2, palco.alto ? 1.6 : 1.7, 0.2, 4)
-    const zc = palco.alto ? -palco.d * 0.1 : 0
+    // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
+    const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.1 : 0
     tav.forEach((c, i) => {
       const [x, z] = gr.at(i)
       const presa = pend?.take.includes(c)
@@ -242,7 +244,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     >
       <Carte carte={T.tutte} />
       {segno && <Ancora at={segno} className="pointer-events-none"><motion.span className="block rounded-full bg-neon-gold p-1.5 text-night-950" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={16} /></motion.span></Ancora>}
-      {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (palco.alto ? -0.35 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
+      {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (fitto ? 0.3 : palco.alto ? -0.35 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {!deal.intro && [0, 1].map((t) => {
         const mie = t === myTeam
         const [x, , z] = palco.prese(mie)

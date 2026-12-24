@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { useFrame } from '@react-three/fiber'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { FRAMES, frameUrl } from '../core/art'
 import { HAT } from '../core/natale'
@@ -60,6 +60,18 @@ const nuoviUni = (): Uni => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { v
 /** i personaggi con le braccia stanno più su: gli avambracci si appoggiano al bordo del tavolo */
 const SU_VIVO = 0.2
 const ALTO_VIVO = 3.25
+/**
+ * Cappelli e accessori sui personaggi vivi, in parti della figura: larghezza, spostamento a destra,
+ * altezza del centro sopra gli occhi, giro. Gli `suOcchi` seguono lo sguardo di tre quarti, gli altri la testa.
+ */
+const CALZA: Record<string, { w: number; x: number; y: number; r: number; suOcchi?: boolean }> = {
+  [HAT]: { w: 0.37, x: 0.04, y: 0.225, r: 4 },
+  cilindro26: { w: 0.35, x: 0, y: 0.235, r: -4 },
+  strega27: { w: 0.45, x: 0.005, y: 0.235, r: 3 },
+  orecchie27: { w: 0.28, x: 0.012, y: 0.19, r: 0 },
+  occhiali27: { w: 0.25, x: 0, y: 0.008, r: 0, suOcchi: true },
+  maschera27: { w: 0.28, x: 0, y: 0.014, r: 0, suOcchi: true },
+}
 const COLLO = { busto: '0.35, 0.8', vivo: '0.36, 0.62' }
 /** mani = la maschera delle mani: con quella si ridisegnano solo le dita, davanti alle carte */
 function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo, mani?: { value: THREE.Texture | null }, viso?: [number, number, number, number]) {
@@ -233,7 +245,8 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   useEffect(() => () => matMani?.dispose(), [matMani])
   uMaschera.value = maschera
   useEffect(() => () => mat.dispose(), [mat])
-  useEffect(() => {
+  // prima che si disegni: se no per un fotogramma si vede un cartello bianco
+  useLayoutEffect(() => {
     if (!tex) return
     mat.map = tex
     mat.needsUpdate = true
@@ -286,7 +299,9 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   const viso = vivo ? vivo.viso[lato ? 1 : 0] : visoDi(b.id)
   // un accessorio sugli occhi sta più indietro di un cappello in cima alla testa, quando ci si sporge
   const altoHat = acc && acc.place.top > 0 ? 0.6 : 0.85
-  const collo = [(viso[0] - 0.5) * (vivo ? ALTO_VIVO : 3.1), (viso[1] - viso[3]) * (vivo ? ALTO_VIVO : 3.1)]
+  /** a destra del tavolo la figura di tre quarti è specchiata */
+  const verso = vivo && lato && at[0] > 0 ? -1 : 1
+  const collo = [(viso[0] - 0.5) * verso * (vivo ? ALTO_VIVO : 3.1), (viso[1] - viso[3]) * (vivo ? ALTO_VIVO : 3.1)]
   // online: una persona scrive o manda una reazione
   useEffect(() => ascoltaParole((uid) => {
     if (uid !== seat.uid) return
@@ -367,7 +382,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       const e = c.passo * c.passo * (3 - 2 * c.passo)
       f.z = f.x >= GIOCA || f.y >= GIOCA ? THREE.MathUtils.smoothstep(e, 0.4, 0.6) : c.passo
       f.w = lato && at[0] > 0 ? 1 : 0
-      const da = maniDi(f.x), a = maniDi(f.y)
+      const da = maniDi(f.x, vivo), a = maniDi(f.y, vivo)
       const vaga = lite ? 0 : 1
       const mx = mo.manoX.verso(onda3(t * 1.3, c.fase * 3) * 0.008 * vaga, dt), my = mo.manoY.verso((onda3(t * 1.6, c.fase * 5) * 0.007 + (p.tira > 0 ? 0.01 : 0)) * vaga, dt)
       for (const i of [0, 1]) {
@@ -389,7 +404,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       // dove sono le dita, per le carte che tiene
       if (g.current) {
         const sp = f.w > 0.5 ? -1 : 1
-        const g0 = ditaDi(f.x), g1 = ditaDi(f.y)
+        const g0 = ditaDi(f.x, vivo), g1 = ditaDi(f.y, vivo)
         const gu = g0[0] + (g1[0] - g0[0]) * e + mx * 0.8, gv = g0[1] + (g1[1] - g0[1]) * e + my * 0.8
         g.current.updateWorldMatrix(true, false)
         h.m.copy(g.current.matrixWorld)
@@ -400,7 +415,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
         if (p.tira > 0.05) h.alzata = p.alzata
         h.alza = Math.max(0, mo.tira.verso(p.tira, dt))
         h.posa = Math.max(0, mo.posa.verso(n >= ESULTA ? 1 : 0, dt))
-        const mano = maniDi(lato ? 6 : GIOCA)[0]
+        const mano = maniDi(lato ? 6 : GIOCA, vivo)[0]
         h.palma.set((mano[0] - 0.5 + (lato ? 0.05 : 0.02)) * sp * ALTO_VIVO, (mano[1] - (lato ? 0.05 : 0.03)) * ALTO_VIVO, lato ? 0.5 : 0.34).applyMatrix4(h.m)
       }
     }
@@ -425,7 +440,9 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
     if (testa.current) {
       // cappelli e accessori: stesso collo, stessa inclinazione, stesso giro della testa
       const r = Math.sin(u.t.value * 1.7), T = u.testa.value
-      testa.current.position.set(collo[0] + u.piega.value * 0.5 + u.busto.value * 0.7 + T.x * 0.07, collo[1] + r * 0.03 - Math.abs(u.piega.value) * 0.12 + T.y * 0.14 + T.w * 0.04 - u.schiaccia.value * 2.4, u.sporge.value * altoHat * altoHat * 1.1 + 0.2)
+      // i gesti sono sempre di fronte: la testa torna al centro
+      const fronte = vivo && lato && u.figure.value.y >= GIOCA ? c.passo : 0
+      testa.current.position.set(collo[0] * (1 - fronte) + u.piega.value * 0.5 + u.busto.value * 0.7 + T.x * 0.07, collo[1] + r * 0.03 - Math.abs(u.piega.value) * 0.12 + T.y * 0.14 + T.w * 0.04 - u.schiaccia.value * 2.4, u.sporge.value * altoHat * altoHat * 1.1 + 0.2)
       testa.current.rotation.z = T.z
     }
     if (anello.current) anello.current.rotation.z = -t * 1.4
@@ -444,6 +461,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   /** dal disegno rotondo dell'avatar (0-1) al piano del busto */
   const px = (v: number) => (x0 + v * k - 0.5) * L
   const py = (v: number) => (1 - (y0 + v * k)) * L
+  const calza = vivo && b.hat ? CALZA[b.hat] : null
   const hat = b.hat === HAT ? { w: 0.82, x: 0.16, y: -0.27, r: 9 } : acc ? { w: acc.place.size, x: acc.place.left, y: acc.place.top, r: acc.place.rotate ?? 0 } : null
   const hr = cappello ? (cappello.image as { width: number; height: number }) : null
   return (
@@ -478,8 +496,13 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
         )}
         {hat && cappello && hr && (
           <group ref={testa}>
-            <mesh position={[px(hat.x + hat.w / 2) + (viso[0] - 0.52) * L - collo[0], py(hat.y + (hat.w * hr.height) / hr.width / 2) + (viso[1] - 0.57) * L - collo[1], 0.02]} rotation-z={(-hat.r * Math.PI) / 180}>
-              <planeGeometry args={[hat.w * k * L, (hat.w * k * L * hr.height) / hr.width]} />
+            <mesh
+              position={vivo && calza
+                ? [calza.x * L + (calza.suOcchi && lato ? 0.025 * verso * L : 0), (vivo.occhi[lato ? 1 : 0][2] + calza.y) * L - collo[1], 0.02]
+                : [px(hat.x + hat.w / 2) + (viso[0] - 0.52) * L - collo[0], py(hat.y + (hat.w * hr.height) / hr.width / 2) + (viso[1] - 0.57) * L - collo[1], 0.02]}
+              rotation-z={(-(calza ?? hat).r * Math.PI) / 180}
+            >
+              <planeGeometry args={calza ? [calza.w * L, (calza.w * L * hr.height) / hr.width] : [hat.w * k * L, (hat.w * k * L * hr.height) / hr.width]} />
               {/* sempre davanti ai capelli, anche quando la testa si sporge */}
               <meshBasicMaterial map={cappello} transparent depthWrite={false} polygonOffset polygonOffsetUnits={-20000} color={assente ? '#555' : '#fff'} />
             </mesh>

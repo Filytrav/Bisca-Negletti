@@ -18,13 +18,17 @@ from scipy import ndimage as nd
 LATO = 768  # finestra attorno alla figura, in punti del foglio originale
 BASE = 740  # riga della finestra su cui poggiano i gomiti
 FUORI = 512
+INTERI = ('don-fiches', 'prof-glitch', 'a5')  # camicia o camice del grigio dello sfondo: si bucano solo gli spazi grandi e quelli fra testa e cuffie
+MARRONI = {'zia-cautela': (((0.433, 0.611), (0.561, 0.611)), ((0.519, 0.624), (0.626, 0.624)))}  # iridi azzurre da riportare marroni
+SCURI = ('a8',)  # pelle scura: la maschera delle mani usa altre soglie
+CHIARI = ('nonna-ping', 'a5')  # capelli dello stesso grigio dello sfondo
 
 
 def foglio(f):
     return np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
 
 
-def ritaglia(img, rotellina=False):
+def ritaglia(img, rotellina=False, chiari=False, interi=False):
     """toglie lo sfondo grigio: fuori dal contorno nero sparisce, i bagliori restano mezzi trasparenti"""
     h, w, _ = img.shape
     bordo = np.concatenate([img[:6].reshape(-1, 3), img[-6:].reshape(-1, 3), img[:, :6].reshape(-1, 3), img[:, -6:].reshape(-1, 3)])
@@ -46,8 +50,8 @@ def ritaglia(img, rotellina=False):
     ys, xs = np.array(nd.center_of_mass(piatto, et, ids)).T
     viso = (np.abs(xs - w / 2 + 70) < 175) & (ys > 235) & (ys < 460)  # dentro al viso la barba e' grigia: non si tocca
     if not rotellina:  # capelli grigi o bianchi: sulla testa niente buchi, anche se il colore e' quello dello sfondo
-        viso = (np.abs(xs - w / 2) < 170) & (ys < 460)
-    buchi = ids[(area > 18) & (dev < 0.03) & (med < 0.04) & ~(viso & ((area < (400 if rotellina else 1500)) | ((ys < 200) & (not rotellina))))]
+        viso = (np.abs(xs - w / 2) < (170 if chiari else 0)) & (ys < 460)
+    buchi = ids[((area > (2500 if interi else 18)) | ((area > 60) & (np.abs(xs - w / 2) < 150) & (ys < 280))) & (dev < 0.036) & (med < 0.06) & ~(viso & ((area < (400 if rotellina else 1500)) | ((ys < 200) & (not rotellina))))]
     esterno |= nd.binary_dilation(np.isin(et, buchi), iterations=3) & (d < 0.3)
     # il corpo e' quello chiuso dal contorno scuro (la rotellina lo interrompe: prima si ricuce), il resto e' bagliore
     scuro = (img.max(2) < 0.32) & ~esterno
@@ -77,9 +81,26 @@ def ritaglia(img, rotellina=False):
     return np.dstack([np.clip(rgb, 0, 1), a]), solido, np.dstack([img, np.ones((h, w))]).astype(np.float32)
 
 
-def celle(img, colonne, righe=2):
+def celle(img, colonne, righe=2, largo=896):
+    """una finestra larga uguale attorno a ogni figura: nei gesti le braccia escono dal loro terzo di foglio"""
     h, w, _ = img.shape
-    return [img[r * h // righe:(r + 1) * h // righe, c * w // 3:(c + 1) * w // 3] for r in range(righe) for c in colonne]
+    sf = np.median(img[:6].reshape(-1, 3), 0)
+    pieno = np.abs(img - sf).max(2) > 0.16
+    conta = pieno[h // 2 - 50:h // 2 + 50].sum(1)
+    mezzo = h // 2 - 50 + int(np.median(np.nonzero(conta == conta.min())[0]))  # riga vuota fra le due file
+    fuori = []
+    for y0, y1 in ((0, mezzo), (mezzo, h)):
+        x = np.nonzero(pieno[y0:y1].sum(0) > 3)[0]
+        salti = np.nonzero(np.diff(x) > 40)[0]
+        pezzi = [(p, q) for p, q in zip([x[0], *x[salti + 1]], [*x[salti], x[-1]]) if q - p > 200]
+        assert len(pezzi) == len(colonne), pezzi
+        for p, q in pezzi:
+            m = (p + q) // 2 - largo // 2
+            c = np.broadcast_to(sf, (y1 - y0, largo, 3)).copy()
+            a, b = max(0, m), min(w, m + largo)
+            c[:, a - m:b - m] = img[y0:y1, a:b]
+            fuori.append(c)
+    return fuori
 
 
 def finestra(rgba, cx, base):
@@ -180,6 +201,17 @@ def sbava(f):
     return g
 
 
+def marroni(caselle, occhi):
+    yy, xx = np.mgrid[:LATO, :LATO] / LATO
+    for i, f in enumerate(caselle[:14]):
+        qui = sum(np.clip((0.034 - np.hypot(xx - u, (1 - yy - v) * 1.3)) / 0.006, 0, 1) for u, v in occhi[1 if 6 <= i < 12 else 0])
+        r, g, b = f[..., 0].copy(), f[..., 1].copy(), f[..., 2].copy()
+        m = qui * np.clip((b - r - 0.02) / 0.05, 0, 1)
+        f[..., 0] += (b * 0.72 - r) * m
+        f[..., 1] += ((r + g) * 0.37 - g) * m
+        f[..., 2] += (r * 0.6 - b) * m
+
+
 def salva(caselle, dove):
     piccole = []
     for f in caselle:
@@ -199,7 +231,11 @@ def salva(caselle, dove):
     im.resize((1024, 1024), Image.LANCZOS).save(f'{dove}-basso.webp', quality=86, method=6, exact=True)
 
 
-def mani(dove):
+# dove sono le mani (u, v): di fronte, di tre quarti, gioca, pugno (gli stessi di recita.ts)
+MANI = [((0.405, 0.153), (0.595, 0.153)), ((0.574, 0.168), (0.73, 0.19)), ((0.25, 0.165), (0.6, 0.115)), ((0.344, 0.106), (0.58, 0.12))]
+
+
+def mani(dove, scura=False):
     """maschera delle mani (la pelle in basso, col suo contorno): il gioco le ridisegna davanti alle carte"""
     a = np.asarray(Image.open(f'{dove}.webp').convert('RGBA')).astype(np.float32) / 255
     L = a.shape[0] // 4
@@ -207,13 +243,19 @@ def mani(dove):
     for i in range(14):
         c = a[i // 4 * L:(i // 4 + 1) * L, i % 4 * L:(i % 4 + 1) * L]
         r, g, b = c[..., 0], c[..., 1], c[..., 2]
-        pelle = (c[..., 3] > 0.6) & (r > 0.45) & (b / np.maximum(r, 0.01) > 0.36) & (r > g * 1.12) & (g > b * 1.02)
+        pelle = (c[..., 3] > 0.6) & (r > (0.3 if scura else 0.45)) & (b / np.maximum(r, 0.01) > (0.3 if scura else 0.36)) & (r > g * 1.12) & (r < g * (2.5 if scura else 1.8)) & (g > b * 1.02)
         pelle[:int(L * 0.7)] = False
         pelle = nd.binary_opening(pelle, iterations=2)
         nomi, n = nd.label(nd.binary_closing(pelle, iterations=5))
         if n:
             quanto = nd.sum(np.ones_like(nomi), nomi, range(1, n + 1))
-            pelle = np.isin(nomi, [k + 1 for k in range(n) if quanto[k] > L * L * 0.002])
+            # solo le macchie dove le mani ci sono davvero: niente foulard, risvolti e riflessi
+            yy, xx = np.mgrid[:L, :L] / L
+            vicino = np.zeros((L, L), bool)
+            for u, v in MANI[min(max(i - 5, 0), 1) if i < 12 else i - 10]:
+                vicino |= np.hypot(xx - u, 1 - yy - v) < 0.055
+            tocca = nd.sum(vicino, nomi, range(1, n + 1))
+            pelle = np.isin(nomi, [k + 1 for k in range(n) if quanto[k] > L * L * 0.002 and tocca[k] > 30])
         m = nd.gaussian_filter(nd.binary_dilation(nd.binary_fill_holes(pelle), iterations=3).astype(np.float32), 0.8)
         fuori[i // 4 * L:(i // 4 + 1) * L, i % 4 * L:(i % 4 + 1) * L] = m
     im = Image.fromarray((fuori * 255 + 0.5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
@@ -226,12 +268,14 @@ if __name__ == '__main__':
     FACCE = [((470, 700, 90, 680), (310, 384, 150, 92)), ((470, 700, 90, 640), (315, 400, 150, 100))]
     pezzi = [c for quale, col in (('fronte', (0, 1, 2)), ('tre-quarti', (0, 1, 2)), ('gesti', (0, 2))) for c in celle(foglio(f'{da}/{nome}-{quale}.jpg'), col)]
     with Pool(4) as p:
-        tutte = p.map(una, [(c, nome == 'zio-lag') for c in pezzi], chunksize=1)
+        tutte = p.map(una, [(c, nome == 'zio-lag', nome in CHIARI, nome in INTERI) for c in pezzi], chunksize=1)
         visi = p.map(faccia, [(tutte[g * 6 + i], tutte[g * 6][0], *FACCE[g]) for g in (0, 1) for i in range(1, 6)], chunksize=1)
         gesti = p.map(sulla_testa, [(tutte[i][0], tutte[0][0], i > 13) for i in range(12, 16)], chunksize=1)
     for _, e in visi + gesti:
         print(e)
     fuori = [tutte[0][0], *[v for v, _ in visi[:5]], tutte[6][0], *[v for v, _ in visi[5:]], *[v for v, _ in gesti]]
+    if nome in MARRONI:
+        marroni(fuori, MARRONI[nome])
     os.makedirs('public/v2/personaggi', exist_ok=True)
     salva(fuori, f'public/v2/personaggi/{ident}')
-    mani(f'public/v2/personaggi/{ident}')
+    mani(f'public/v2/personaggi/{ident}', nome in SCURI)

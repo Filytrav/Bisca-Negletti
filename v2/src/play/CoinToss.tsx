@@ -6,13 +6,15 @@ import { speedFactor } from '../core/settings'
 import { Avatar } from '../ui/Avatar'
 import { Tavolo } from '../tre/bisca'
 import { Personaggio } from '../tre/giocatori'
-import { Moneta } from '../tre/moneta'
-import { Inquadra, InScena, type Vista } from '../tre/scena'
+import { CADE, FERMA, Moneta, POSTO_MONETA } from '../tre/moneta'
+import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
 import { Button } from '../ui/Button'
 import type { MatchConfig } from './useMatch'
 
 type Face = 'testa' | 'croce'
-const VISTA: Vista = { pos: [0, 8.6, 13.5], look: [0, 1.7, 0], fov: 34 }
+/** si guarda il tavolo con chi hai davanti; quando la moneta cade la camera ci va sopra per leggerla */
+const vistaTavolo = (alto: boolean): Vista => (alto ? { pos: [0, 6.4, 11.6], look: [0, 1.5, -0.4], fov: 34 } : { pos: [0, 5.2, 9.2], look: [0, 1.35, -0.6], fov: 34 })
+const vistaMoneta = (alto: boolean): Vista => ({ pos: [0, alto ? 4.6 : 3.5, POSTO_MONETA[2] + (alto ? 2.2 : 1.75)], look: [0, 0, POSTO_MONETA[2] + 0.05], fov: 34 })
 
 /** faccia della moneta decisa dal seme (uguale su tutti i telefoni): testa = inizia il giocatore 1 */
 export const tossFace = (seed: number): Face => (createRng(seed ^ 0xc017)() < 0.5 ? 'testa' : 'croce')
@@ -30,20 +32,24 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
   const me = cfg.mode === 'online' ? (cfg.mySeat ?? 0) : cfg.seats.findIndex((s) => s.kind !== 'bot')
   const [call, setCall] = useState<Face | null>(null)
   const [face] = useState<Face>(() => (choose ? (Math.random() < 0.5 ? 'testa' : 'croce') : tossFace(cfg.seed)))
+  const [caduta, setCaduta] = useState(false)
   const [landed, setLanded] = useState(false)
+  const alto = useVista((v) => v.aspect < 1)
   const flipping = !choose || call !== null
   const first = choose ? (face === call ? me : 1 - me) : face === 'testa' ? 0 : 1
 
   useEffect(() => {
     if (!flipping) return
     sfx('coin')
-    const t1 = setTimeout(() => {
-      setLanded(true)
+    const t0 = setTimeout(() => {
+      setCaduta(true)
       sfx('coinLand')
       vibrate(40)
-    }, 1700 * f)
-    const t2 = setTimeout(() => onDone(first), 3300 * f)
+    }, CADE * 1000 * f)
+    const t1 = setTimeout(() => setLanded(true), FERMA * 1000 * f)
+    const t2 = setTimeout(() => onDone(first), 3600 * f)
     return () => {
+      clearTimeout(t0)
       clearTimeout(t1)
       clearTimeout(t2)
     }
@@ -55,7 +61,7 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
 
   return (
     <motion.div className="moneta-in-aria fixed inset-0 z-50 flex flex-col items-center justify-between gap-4 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-14" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <Inquadra vista={VISTA} />
+      <Inquadra vista={caduta ? vistaMoneta(alto) : vistaTavolo(alto)} />
       <InScena>
         <Tavolo w={9} d={5.6} />
         <Personaggio seat={cfg.seats[me === 1 ? 0 : 1]} at={[0, -0.42, -3.75]} yaw={0} s={1.35} active={landed && first !== me} />

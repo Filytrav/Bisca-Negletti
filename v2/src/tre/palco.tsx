@@ -53,12 +53,14 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       const place = placeOf(p, viewer, n)
       const s = alto ? (n > 4 ? 0.86 : n > 2 ? 1 : 1.35) : n > 4 ? 1.15 : 1.35
       const z = -d / 2 - 0.95
+      // in piedi e in quattro, chi sta ai lati si siede più indietro: non copre le carte in tavola
+      const zl = -d * (n <= 4 ? 0.31 : 0.2)
       const L: Record<Place | 'bottom', [number, number, number]> = {
         top: [0, z, 0],
         topLeft: [-w * (alto ? 0.27 : 0.23), z, 0.1],
         topRight: [w * (alto ? 0.27 : 0.23), z, -0.1],
-        left: alto ? [-w / 2 + 0.05, -d * 0.2, 0.5] : [-w / 2 - 1, -d * 0.1, 0.62],
-        right: alto ? [w / 2 - 0.05, -d * 0.2, -0.5] : [w / 2 + 1, -d * 0.1, -0.62],
+        left: alto ? [-w / 2 + 0.05, zl, 0.5] : [-w / 2 - 1, -d * 0.1, 0.62],
+        right: alto ? [w / 2 - 0.05, zl, -0.5] : [w / 2 + 1, -d * 0.1, -0.62],
         bottom: [0, d / 2 + 0.9, 0],
       }
       const [x, zz, yaw] = L[place]

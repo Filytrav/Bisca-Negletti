@@ -70,8 +70,11 @@ export function BotTalk() {
     const rect = document.querySelector(`[data-player-tag][data-seat="${talk.seat}"]`)?.getBoundingClientRect()
     if (!rect?.width) return
     // sopra la targhetta ci sono la faccia e le carte del personaggio: il fumetto esce sotto
-    const below = rect.bottom + 60 < window.innerHeight
-    setBubble({ key: talk.key, text: talk.text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 6 : rect.top - 40, below })
+    const x = rect.left + rect.width / 2, W = window.innerWidth
+    // telefono in piedi, in quattro: ai lati sotto la targhetta ci sono le carte in tavola, si parla sopra la testa
+    const testa = W < window.innerHeight && Math.abs(x - W / 2) > W * 0.2 && document.querySelectorAll('[data-player-tag]').length <= 4 && rect.top > 190
+    const below = !testa && rect.bottom + 60 < window.innerHeight
+    setBubble({ key: talk.key, text: talk.text, x, y: testa ? rect.top - 128 : below ? rect.bottom + 6 : rect.top - 40, below })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)

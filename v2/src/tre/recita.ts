@@ -15,6 +15,8 @@ export interface Vivo {
   occhi: [[number, number, number, number], [number, number, number, number]]
   /** il foglio di fronte ha gia' iridi e pupille: si spostano, senza ridisegnarle */
   pupille?: boolean
+  /** di tre quarti, se le mani non sono al solito posto: mani e punto dove stringono le carte */
+  lato?: { mani: [P2, P2]; dita: [number, number, number] }
 }
 export const VIVI: Record<string, Vivo> = {
   'bot-facile': {
@@ -25,6 +27,95 @@ export const VIVI: Record<string, Vivo> = {
   'bot-medio': {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.43, 0.566, 0.583, 0.027], [0.508, 0.628, 0.6, 0.023]],
+    pupille: true,
+  },
+  'bot-bugiardo': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
+    occhi: [[0.447, 0.556, 0.613, 0.024], [0.52, 0.613, 0.6455, 0.022]],
+    pupille: true,
+  },
+  'don-fiches': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.545, 0.61, 0.17, 0.22]],
+    occhi: [[0.451, 0.549, 0.634, 0.022], [0.5105, 0.599, 0.6295, 0.021]],
+    pupille: true,
+  },
+  'bot-prudente': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
+    occhi: [[0.433, 0.561, 0.611, 0.024], [0.519, 0.626, 0.624, 0.022]],
+    pupille: true,
+  },
+  'bot-spericolato': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.56, 0.61, 0.17, 0.22]],
+    occhi: [[0.44, 0.558, 0.582, 0.027], [0.5265, 0.63, 0.607, 0.024]],
+    pupille: true,
+  },
+  'bot-difficile': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.45, 0.555, 0.6145, 0.022], [0.506, 0.601, 0.642, 0.02]],
+    pupille: true,
+  },
+  a1: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.445, 0.56, 0.609, 0.026], [0.509, 0.615, 0.6105, 0.024]],
+    pupille: true,
+    // il suo foglio di tre quarti tiene le mani più al centro
+    lato: { mani: [[0.455, 0.155], [0.645, 0.155]], dita: [0.565, 0.195, -0.05] },
+  },
+  a2: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.444, 0.563, 0.6275, 0.027], [0.505, 0.613, 0.6075, 0.026]],
+    pupille: true,
+  },
+  a4: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.443, 0.563, 0.613, 0.024], [0.5105, 0.612, 0.632, 0.024]],
+    pupille: true,
+  },
+  a6: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    // la benda sta ferma: il secondo occhio è fuori dal viso
+    occhi: [[0.4505, 0.85, 0.6095, 0.02], [0.503, 0.85, 0.6345, 0.019]],
+    pupille: true,
+  },
+  a5: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4395, 0.5625, 0.6275, 0.027], [0.5095, 0.6135, 0.6415, 0.026]],
+    pupille: true,
+  },
+  a7: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.443, 0.564, 0.6255, 0.025], [0.532, 0.6305, 0.636, 0.023]],
+    pupille: true,
+  },
+  a8: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4475, 0.5585, 0.5935, 0.024], [0.523, 0.6235, 0.6135, 0.022]],
+    pupille: true,
+  },
+  a9: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
+    occhi: [[0.441, 0.562, 0.629, 0.025], [0.523, 0.6195, 0.637, 0.023]],
+    pupille: true,
+  },
+  a10: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4395, 0.5605, 0.63, 0.026], [0.5155, 0.629, 0.625, 0.024]],
+    pupille: true,
+  },
+  a11: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4395, 0.563, 0.6115, 0.026], [0.5005, 0.611, 0.624, 0.025]],
+    pupille: true,
+  },
+  a12: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    // occhiali a specchio: niente pupille da muovere
+    occhi: [[0.44, 0.56, 0.625, 0.001], [0.505, 0.6, 0.655, 0.001]],
+    pupille: true,
+  },
+  a3: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4425, 0.559, 0.6, 0.024], [0.52, 0.621, 0.625, 0.022]],
     pupille: true,
   },
 }
@@ -45,9 +136,9 @@ export const GIOCA = 12, PUGNO = 13, ESULTA = 14, DISPERATO = 15
 const UNITE: [P2, P2] = [[0.405, 0.153], [0.595, 0.153]]
 const DI_LATO: [P2, P2] = [[0.574, 0.168], [0.73, 0.19]]
 const GESTI: [P2, P2][] = [[[0.25, 0.165], [0.6, 0.115]], [[0.344, 0.106], [0.58, 0.12]], [[0.1, 0.8], [0.91, 0.8]], [[0.36, 0.72], [0.64, 0.72]]]
-export const maniDi = (f: number) => (f >= GIOCA ? GESTI[f - GIOCA] : f >= LATO ? DI_LATO : UNITE)
+export const maniDi = (f: number, v?: Vivo) => (f >= GIOCA ? GESTI[f - GIOCA] : f >= LATO ? (v?.lato?.mani ?? DI_LATO) : UNITE)
 /** dove le dita stringono le carte (u, v, giro del ventaglio) */
-export const ditaDi = (f: number): [number, number, number] => (f >= GIOCA ? (f >= ESULTA ? [0.5, 0.183, 0] : [0.6, 0.155, -0.1]) : f >= LATO ? [0.652, 0.215, -0.12] : [0.5, 0.183, 0])
+export const ditaDi = (f: number, v?: Vivo): [number, number, number] => (f >= GIOCA ? (f >= ESULTA ? [0.5, 0.183, 0] : [0.6, 0.155, -0.1]) : f >= LATO ? (v?.lato?.dita ?? [0.652, 0.215, -0.12]) : [0.5, 0.183, 0])
 
 /** molla: arriva dove deve andare con un po' di slancio, mai di colpo e mai a velocità costante */
 export class Molla {
