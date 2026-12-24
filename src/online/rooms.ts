@@ -72,6 +72,8 @@ export interface RoomTour {
   prize?: { color: import('../core/stats').TrophyColor; emblem: string; emblemBg?: string }
   /** torneo nato da un evento: dove scrivere il risultato */
   event?: { id: string; match: string }
+  /** partita della Coppa di Natale: ha la sua musica */
+  natale?: boolean
   seq: TourMatch[]
   idx: number
   /** board = tabellone tra una partita e l'altra */

@@ -7,6 +7,7 @@ import { useLocation, useParams } from 'react-router-dom'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
+import { roomScene, setMusicScene } from '../core/music'
 import { useSettings } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { clearLastRoom, saveLastRoom } from '../online/lastRoom'
@@ -60,6 +61,12 @@ export default function Room() {
   const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
   const [uid, setUid] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
+  const scene = room ? roomScene(room) : undefined
+  useEffect(() => {
+    if (!scene) return
+    setMusicScene(scene)
+    return () => setMusicScene('menu')
+  }, [scene])
 
   useEffect(() => {
     if (!firebaseEnabled) return
