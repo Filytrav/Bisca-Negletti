@@ -1,0 +1,24 @@
+{
+  "name": "bisca-dei-negletti",
+  "productName": "La Bisca dei Negletti",
+  "version": "2.0.0",
+  "description": "La Bisca dei Negletti, app per computer",
+  "author": "La Bisca dei Negletti",
+  "main": "main.cjs",
+  "private": true,
+  "scripts": {
+    "gioco": "cd .. && npx vite build --outDir desktop/gioco --emptyOutDir",
+    "prova": "electron .",
+    "windows": "npm run gioco && electron-builder --win --x64 --publish never"
+  },
+  "devDependencies": { "electron": "^39.0.0", "electron-builder": "^26.0.0" },
+  "build": {
+    "appId": "app.negletti.bisca",
+    "asar": true,
+    "files": ["main.cjs", "gioco/**/*", "icona.png"],
+    "electronLanguages": ["it", "en-US"],
+    "directories": { "output": "uscita" },
+    "win": { "target": ["portable"], "icon": "icona.png", "signExecutable": false },
+    "portable": { "artifactName": "La-Bisca-dei-Negletti-2.0.exe" }
+  }
+}

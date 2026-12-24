@@ -145,7 +145,10 @@ export function inquadra(punti: V3[], gradi: number, w: number, h: number, m: { 
     const k = Math.max(x / X, (y1 - y0) / (Y1 - Y0))
     d *= 1 + (k - 1) * 0.7
     const mezza = Math.tan((FOV * Math.PI) / 360) * d
-    look.z -= (((y0 + y1) / 2 - (Y0 + Y1) / 2) * mezza) / Math.sin(a) * 0.8
+    // si sposta lungo il "su" della camera: con angoli bassi muoversi solo sul piano faceva scappare l'inquadratura
+    const su = ((y0 + y1) / 2 - (Y0 + Y1) / 2) * mezza * 0.8
+    look.y += Math.cos(a) * su
+    look.z -= Math.sin(a) * su
   }
   return { pos: [look.x + dir.x * d, look.y + dir.y * d, look.z + dir.z * d], look: [look.x, look.y, look.z], fov: FOV }
 }

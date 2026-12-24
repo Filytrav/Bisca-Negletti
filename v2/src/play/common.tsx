@@ -505,16 +505,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
       {shown && (
         <motion.div key="fine" className="fixed inset-0 z-50 flex items-center justify-center p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div
-            className={clsx('absolute inset-0 backdrop-blur-sm', outcome === 'lose' ? 'bg-black/80 grayscale' : 'bg-black/65')}
+            className={clsx('fine-velo absolute inset-0', outcome === 'lose' ? 'is-persa' : outcome === 'win' && 'is-vinta')}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="neon-panel neon-panel-pink relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center"
+            className="neon-panel neon-panel-pink relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
           >
+            {/* da PC due colonne: a sinistra com'è andata, a destra punti e premi */}
+            <div className="md:grid md:grid-cols-2 md:items-center md:gap-7">
+            <div className="min-w-0">
             <div className="relative mx-auto mb-3 flex items-center justify-center">
               {/* vittoria: raggi di luce che girano dietro e corona che cade */}
               {outcome === 'win' && !lite && (
@@ -564,6 +567,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </motion.div>
             )}
 
+            </div>
+            <div className="min-w-0">
             <div className="mt-5 grid grid-cols-2 gap-3">
               {info.teamNames.map((n, i) => {
                 const top = info.result.winners.includes(i)
@@ -679,25 +684,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 )}
               </div>
             )}
-            {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
-            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 bg-night-900 px-6 py-4">
-              {!(online && !rematchLabel && !tour.active) && <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>}
-              {tour.active ? (
-                onRematch ? (
-                  <Button onClick={onRematch}>
-                    <span className="flex items-center gap-2">
-                      {tour.kind === 'lista' ? (tour.last ? 'Fine serata' : 'Prossimo gioco') : tour.last ? 'Classifica finale' : 'Vai al tabellone'}
-                      {tour.last ? <Trophy size={18} /> : <ArrowRight size={18} />}
-                    </span>
-                  </Button>
-                ) : (
-                  <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'L’host fa partire il prossimo gioco…' : 'L’host apre il tabellone…'}</p>
-                )
-              ) : online && !rematchLabel ? (
-                <RematchBar online={online} />
-              ) : (
-                onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>
-              )}
+            </div>
             </div>
             {online && !rematchLabel && (
               <div className="mt-4">
@@ -719,6 +706,26 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 )}
               </div>
             )}
+            {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
+            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 fine-barra px-6 py-4">
+              {!(online && !rematchLabel && !tour.active) && <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>}
+              {tour.active ? (
+                onRematch ? (
+                  <Button onClick={onRematch}>
+                    <span className="flex items-center gap-2">
+                      {tour.kind === 'lista' ? (tour.last ? 'Fine serata' : 'Prossimo gioco') : tour.last ? 'Classifica finale' : 'Vai al tabellone'}
+                      {tour.last ? <Trophy size={18} /> : <ArrowRight size={18} />}
+                    </span>
+                  </Button>
+                ) : (
+                  <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'L’host fa partire il prossimo gioco…' : 'L’host apre il tabellone…'}</p>
+                )
+              ) : online && !rematchLabel ? (
+                <RematchBar online={online} />
+              ) : (
+                onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>
+              )}
+            </div>
           </motion.div>
         </motion.div>
       )}

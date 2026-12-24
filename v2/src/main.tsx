@@ -11,6 +11,7 @@ import { initSounds } from './core/fx'
 import { initMusic } from './core/music'
 import './index.css'
 import './v2.css'
+import { avviaDiscord, inDiscord } from './discord/attivita'
 import { startUpdateWatch } from './core/appVersion'
 
 // Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
@@ -45,13 +46,17 @@ window.addEventListener('unhandledrejection', (e) => report(e.reason))
 
 
 // HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
-    <HashRouter>
-      <App />
-    </HashRouter>
-  </StrictMode>,
-)
+const parti = () =>
+  createRoot(document.getElementById('root')!).render(
+    <StrictMode>
+      <HashRouter>
+        <App />
+      </HashRouter>
+    </StrictMode>,
+  )
+// dentro Discord prima si aspetta il suo via (al massimo 6 secondi), altrove si parte subito
+if (inDiscord) Promise.race([avviaDiscord().catch(() => {}), new Promise((r) => setTimeout(r, 6000))]).then(parti)
+else parti()
 
 initSounds()
 initMusic()
@@ -60,7 +65,7 @@ initMusic()
 startUpdateWatch()
 
 // PWA: installabile e utilizzabile anche offline contro i bot
-if ('serviceWorker' in navigator && import.meta.env.PROD) {
+if ('serviceWorker' in navigator && import.meta.env.PROD && !inDiscord && location.protocol.startsWith('http')) {
   window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}))
 }
 

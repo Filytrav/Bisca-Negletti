@@ -250,9 +250,9 @@ function ScorePill({ value, partial, bust, delta, big }: { value: number; partia
         {partial ? (value ? `? + ${fmt(value)}` : '?') : fmt(value)}
       </span>
       {delta !== undefined && delta !== 0 && (
-        <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} className={clsx('font-display', big ? 'text-xl' : 'text-sm', delta > 0 ? 'text-neon-gold' : 'text-neon-pink')}>
+        <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} className={clsx('rounded-full bg-night-950/80 px-2 font-display', big ? 'text-xl' : 'text-sm', delta > 0 ? 'text-neon-gold' : 'text-neon-pink')}>
           {delta > 0 ? '+' : ''}
-          {delta}
+          {delta} <Coins size={big ? 14 : 10} className="inline" />
         </motion.span>
       )}
     </div>

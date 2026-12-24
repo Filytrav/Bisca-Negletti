@@ -188,7 +188,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
       {s.phase !== 'pronti' && s.phase !== 'fine' && (
         <>
           <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.17 : 0.18)]} className="z-20">
-            <div className="flex w-[min(90vw,30rem)] flex-col items-center gap-1.5 text-center">
+            <div className="flex w-[min(90vw,34rem)] flex-col items-center gap-1.5 text-center">
               <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 sm:min-h-16">
                 <AnimatePresence mode="wait">
                   <motion.p key={counting ? 'pronti' : showWord ? s.word : 'nascosta'} className={clsx('break-words font-display uppercase', showWord ? 'text-3xl text-white sm:text-4xl' : 'text-xl text-muted sm:text-3xl')} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: -90, opacity: 0 }} transition={{ duration: 0.18 }}>
@@ -241,7 +241,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
             ) : s.phase === 'prenotato' ? (
               <Judge role={role} guesser={names[man!.guesser]} left={GIUDIZIO_MS - (now - (s.bookedAt ?? now))} onJudge={(ok) => push({ t: 'esito', ok })} />
             ) : (
-              <div className="flex w-full max-w-md flex-col items-center gap-2">
+              <div className="flex w-full max-w-md flex-col items-center gap-2 [@media(max-height:480px)]:max-w-[48vw]">
                 {(role === 'suggeritore' || role === 'tavolo') && (
                   <div className="flex w-full gap-2">
                     {!man?.spareggio && (
@@ -364,10 +364,10 @@ function Riepilogo({ s, names }: { s: IntesaState; names: string[] }) {
 function Clues({ s, now, bot, names }: { s: IntesaState; now: number; bot: boolean; names: string[] }) {
   const list = bot ? botClues(s, now).map((w, i) => ({ by: 1 + (i % 2), w })) : s.clues
   return (
-    <div className="flex min-h-9 w-full max-w-md flex-wrap justify-center gap-1.5">
+    <div className="flex min-h-9 w-full flex-wrap justify-center gap-1.5">
       <AnimatePresence>
         {list.map((c, i) => (
-          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-night-950/90 px-3 py-1 text-sm font-semibold', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
+          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-night-950/90 font-semibold', list.length > 5 ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
             {c.w}
           </motion.span>
         ))}
@@ -414,7 +414,7 @@ function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: 
   }
   const turnLeft = Math.max(0, INDIZIO_MS - (now - Math.max(s.clueFrom, s.runFrom)))
   return (
-    <div className="flex w-full max-w-md flex-col items-center gap-2">
+    <div className="flex w-full max-w-md flex-col items-center gap-2 [@media(max-height:480px)]:max-w-[48vw]">
       {booked && <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-neon-gold" style={{ width: `${(Math.max(0, RISPOSTA_MS - (now - (s.bookedAt ?? now))) / RISPOSTA_MS) * 100}%` }} /></div>}
       {(guesser || myClue) && !counting ? (
         <form

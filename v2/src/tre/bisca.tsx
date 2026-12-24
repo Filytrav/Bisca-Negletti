@@ -351,11 +351,11 @@ function Lucine({ q }: { q: Qualita }) {
 }
 
 /* ---------------- Il tavolo ---------------- */
-const TAPPETI: Record<string, { largo: string; alto?: string; bordo: string; filo: string }> = {
+const TAPPETI: Record<string, { largo: string; alto?: string; bordo: string; filo: string; /** abbassa i tappeti troppo chiari sotto la lampada */ tinta?: string }> = {
   soft: { largo: 'neon-wide', alto: 'neon', bordo: '#2a1a44', filo: '#8f5bff' },
   neon: { largo: 'neon-wide', alto: 'neon', bordo: '#24104a', filo: '#ff2bd6' },
   bar: { largo: 'bar-wide', alto: 'bar', bordo: '#5a3018', filo: '#ffb347' },
-  light: { largo: 'light-wide', alto: 'light', bordo: '#b98a62', filo: '#7b9bff' },
+  light: { largo: 'light-wide', alto: 'light', bordo: '#a5764e', filo: '#7b9bff', tinta: '#a9a3b8' },
   velluto: { largo: 'velluto', bordo: '#4a1420', filo: '#e0b03c' },
   pixel: { largo: 'pixel', bordo: '#101c30', filo: '#4dff88' },
   spazio: { largo: 'spazio', bordo: '#23273a', filo: '#7ff0ff' },
@@ -397,7 +397,7 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
   return (
     <group rotation-x={-Math.PI / 2}>
       <mesh geometry={piano} rotation-z={gira ? Math.PI / 2 : 0} receiveShadow>
-        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#141a3c'} roughness={0.95} /> : <meshStandardMaterial key="t" map={tex} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={0.22} roughness={0.92} />}
+        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#141a3c'} roughness={0.95} /> : <meshStandardMaterial key="t" map={tex} color={tp.tinta ?? '#ffffff'} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={tp.tinta ? 0.04 : 0.22} roughness={0.92} />}
       </mesh>
       <mesh geometry={bordo} position-z={-0.38} castShadow receiveShadow>
         <meshStandardMaterial color={tp.bordo} roughness={0.38} metalness={0.18} />

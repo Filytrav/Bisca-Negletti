@@ -16,6 +16,7 @@ import { PlayerProfileModal } from './ProfileStats'
 import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
 import { keepPowers, markCounted, rematchState, swapGames, wasCounted } from '../online/rematch'
+import { inDiscord, invitaDiscord } from '../discord/attivita'
 import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setNoWatch, setRoomPublic, watchersOf, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
@@ -274,6 +275,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       const free = room.seats.filter((x) => !x).length
       return `${who.length ? `\nAl tavolo: ${who.join(', ')}.` : ''}${free ? ` ${free === 1 ? 'Manca 1 posto' : `Mancano ${free} posti`}.` : ''}`
     })()}`
+    if (inDiscord && (await invitaDiscord(text, room.code).catch(() => false))) return
     if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)

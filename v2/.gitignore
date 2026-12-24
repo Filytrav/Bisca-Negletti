@@ -26,3 +26,7 @@ dist-ssr
 # segreti locali
 .env.local
 .env*.local
+
+# app per computer (si ricostruisce)
+desktop/gioco
+desktop/uscita

@@ -107,3 +107,16 @@ html[data-theme="light"] .barra-sotto { background: #fff; border-color: #b9aee0;
 /* mentre vola la moneta le scritte della partita si tolgono di mezzo */
 .moneta-in-aria { background: radial-gradient(ellipse at 50% 55%, transparent 40%, rgb(7 6 26 / .7)); }
 body:has(.moneta-in-aria) .hud { opacity: 0; }
+
+/* fine partita: la bisca resta visibile dietro, con la luce giusta */
+.fine-velo { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(8 5 22 / 0.35), rgb(5 3 14 / 0.86)); }
+.fine-velo.is-vinta { background: radial-gradient(ellipse 75% 65% at 50% 40%, rgb(255 190 80 / 0.22), rgb(20 6 30 / 0.85)); }
+.fine-velo.is-persa { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(10 14 30 / 0.55), rgb(3 4 12 / 0.92)); }
+.fine-barra { background: linear-gradient(#1b1546, #140f36); border-top: 2px solid rgb(255 255 255 / 0.08); }
+
+/* tema chiaro: sopra la scena 3D (scura) i titoli restano chiari */
+html[data-theme="light"] .hud .neon-text { color: #fff; text-shadow: 0 2px 0 #7a3fd0, 0 0 10px rgb(20 10 60 / .8); }
+html[data-theme="light"] .hud .border-neon-gold { color: #7a5200; }
+
+/* telefono di traverso: targhe piccole, così si vedono le facce */
+@media (max-height: 430px) { .targa { zoom: 0.78; } }

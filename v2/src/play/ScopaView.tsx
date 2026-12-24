@@ -236,7 +236,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     >
       <Carte carte={T.tutte} />
       {segno && <Ancora at={segno} className="pointer-events-none"><motion.span className="block rounded-full bg-neon-gold p-1.5 text-night-950" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={16} /></motion.span></Ancora>}
-      {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (palco.alto ? 1.9 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
+      {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (palco.alto ? -0.35 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {!deal.intro && [0, 1].map((t) => {
         const mie = t === myTeam
         const [x, , z] = palco.prese(mie)
