@@ -480,7 +480,8 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
           <group ref={testa}>
             <mesh position={[px(hat.x + hat.w / 2) + (viso[0] - 0.52) * L - collo[0], py(hat.y + (hat.w * hr.height) / hr.width / 2) + (viso[1] - 0.57) * L - collo[1], 0.02]} rotation-z={(-hat.r * Math.PI) / 180}>
               <planeGeometry args={[hat.w * k * L, (hat.w * k * L * hr.height) / hr.width]} />
-              <meshBasicMaterial map={cappello} transparent depthWrite={false} color={assente ? '#555' : '#fff'} />
+              {/* sempre davanti ai capelli, anche quando la testa si sporge */}
+              <meshBasicMaterial map={cappello} transparent depthWrite={false} polygonOffset polygonOffsetUnits={-20000} color={assente ? '#555' : '#fff'} />
             </mesh>
           </group>
         )}
