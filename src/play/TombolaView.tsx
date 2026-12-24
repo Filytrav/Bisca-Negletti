@@ -66,7 +66,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
   const prizesSeen = useRef(0)
   useEffect(() => {
     if (!last) return
-    sfx(s.cards[viewer]?.some((c) => c.includes(last)) ? 'take' : 'deal')
+    sfx(s.cards[viewer]?.some((c) => c.includes(last)) ? 'right' : 'ball')
     const fresh = s.won.slice(prizesSeen.current)
     prizesSeen.current = s.won.length
     for (const w of fresh) {

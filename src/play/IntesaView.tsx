@@ -81,7 +81,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     seenWords.current = words
     const last = s.manches.flatMap((m) => m.parole).at(-1)
     if (!last) return
-    const map = { giusta: ['GIUSTA!', 'gold', 'win'], sbagliata: ['SBAGLIATA', 'pink', 'miss'], passo: ['PASSO', 'blue', 'whoosh'], irregolare: ['IRREGOLARE!', 'pink', 'liar'] } as const
+    const map = { giusta: ['GIUSTA!', 'gold', 'right'], sbagliata: ['SBAGLIATA', 'pink', 'miss'], passo: ['PASSO', 'blue', 'whoosh'], irregolare: ['IRREGOLARE!', 'pink', 'buzzer'] } as const
     const [text, color, sound] = map[last.esito]
     setStamp({ text: last.doppia ? `${text} ×2` : text, color })
     sfx(sound)

@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 126,
+    date: '24/12/2026',
+    items: [
+      'Suoni tutti nuovi: carte, fiches, monete e colpi sono registrazioni vere, e quelli che si ripetono non sono mai due volte uguali',
+      'Ogni cosa ha il suo suono: il sonar e il siluro in Navale, la pallina della Tombola, la fiammata di chi è in serie, la bustina che si strappa, il pomodoro che arriva in faccia',
+      'Vittoria, scopa, medaglie e platino hanno una piccola fanfara suonata con strumenti veri: mandolino, fisarmonica, ottoni',
+      'Sei musiche nuove: valzer da osteria per le carte, swing per il casinò, passo felpato per i bugiardi, e altre per menu, giochi di testa e tornei. Si accendono dalle Impostazioni',
+    ],
+  },
+  {
     v: 125,
     date: '24/12/2026',
     items: [

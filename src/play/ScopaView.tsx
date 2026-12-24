@@ -67,7 +67,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'magnet' || lp.t === 'redraw' ? 'whoosh' : 'unlock')
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'magnet' || lp.t === 'redraw' ? 'whoosh' : 'power')
     setStamp({ peek: 'SBIRCIA!', magnet: 'CALAMITA!', gold: 'ORO PRONTO!', redraw: 'SCARTO!', lock: 'LUCCHETTO!' }[lp.t])
     const t = setTimeout(() => setStamp(null), 1100)
     return () => clearTimeout(t)

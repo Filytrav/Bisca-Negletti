@@ -45,14 +45,14 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       setStamp({ text: 'BOMBA!', color: 'gold' })
       t.push(window.setTimeout(() => setStamp(null), 1100 * f))
     } else if (s.last.power) {
-      sfx(s.last.power === 'jolly' ? 'unlock' : s.last.power === 'wall' ? 'stamp' : 'whoosh')
+      sfx(s.last.power === 'jolly' ? 'power' : s.last.power === 'wall' ? 'wall' : 'whoosh')
       setStamp({ text: s.last.power === 'jolly' ? 'JOLLY!' : s.last.power === 'wall' ? 'MURO!' : 'DAL BASSO!', color: 'gold' })
       t.push(window.setTimeout(() => setStamp(null), 1100 * f))
     } else sfx('drop')
     if (s.line) {
       const winner = s.winner!
       t.push(window.setTimeout(() => {
-        sfx('win')
+        sfx(winner === viewer || cfg.mode === 'local' ? 'sette' : 'bust')
         clutch('QUATERNA!', winner === viewer ? 'gold' : 'pink')
         burst(0.5, 0.45, 70)
         vibrate([40, 40, 80])
@@ -69,7 +69,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
   const blockedKey = s.blocked ? `${s.blocked.col}-${s.blocked.for}` : ''
   useEffect(() => {
     if (!s.blocked) return
-    sfx('stamp')
+    sfx('wall')
     setStamp({ text: 'COLONNA BLOCCATA', color: 'blue' })
     const t = setTimeout(() => setStamp(null), 1100 * f)
     return () => clearTimeout(t)

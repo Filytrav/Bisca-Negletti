@@ -72,7 +72,7 @@ export function FlyingThrow({ t }: { t: Throw }) {
     if (!path) return
     sfx('whoosh')
     const h = setTimeout(() => {
-      sfx(t.kind === 'pomodoro' ? 'splash' : t.kind === 'rosa' ? 'match' : 'stamp')
+      sfx(t.kind === 'pomodoro' ? 'splat' : t.kind === 'rosa' ? 'rose' : 'slap')
       vibrate(t.kind === 'rosa' ? 15 : 40)
       const seat = useEndSeats.getState().seats[t.seat]
       cheer(seat, t.kind === 'rosa' ? 'good' : 'bad')

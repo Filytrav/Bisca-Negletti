@@ -367,7 +367,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       const a = horiz ? cells[0] - back : cells[0] - back * N
       if (a < 0 || (horiz && Math.floor(a / N) !== Math.floor(cells[0] / N))) break
       const cand = shipAt(cells, a, horiz)
-      if (fits(k, cand)) { setShip(k, cand!); sfx('card'); return }
+      if (fits(k, cand)) { setShip(k, cand!); sfx('shipPlace'); return }
     }
     setShake((x) => x + 1)
     vibrate(30)
@@ -382,7 +382,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       if (sel !== null) {
         const cells = draft[sel].slice().sort((a, b) => a - b)
         const cand = shipAt(cells, cell, isHoriz(cells))
-        if (fits(sel, cand)) { setShip(sel, cand!); sfx('card') } else { setShake((x) => x + 1); vibrate(30) }
+        if (fits(sel, cand)) { setShip(sel, cand!); sfx('shipPlace') } else { setShake((x) => x + 1); vibrate(30) }
       }
       return
     }
@@ -412,7 +412,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     } else if (drag.preview && fits(drag.k, drag.preview)) {
       setShip(drag.k, drag.preview)
       setSel(drag.k)
-      sfx('card')
+      sfx('shipPlace')
     } else {
       setShake((x) => x + 1)
       vibrate(30)
@@ -457,12 +457,12 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     const hitMs = impactOf(shot.cell) * 1000 * f
     const t: number[] = []
     if (s.last.blocked) {
-      sfx('stamp')
+      sfx('wall')
       setStamp({ text: 'SCUDO!', color: 'blue' })
       t.push(window.setTimeout(() => setStamp(null), 1300 * f))
       if (!s.last.shots?.length) return () => t.forEach(clearTimeout)
     }
-    sfx(s.last.power === 'torpedo' ? 'whoosh' : 'missile')
+    sfx(s.last.power === 'torpedo' ? 'torpedo' : 'missile')
     t.push(window.setTimeout(() => {
       if (shot.hit) {
         sfx(shot.sunk !== null ? 'sink' : 'boom')
@@ -496,11 +496,11 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const prevShield = useRef(shieldKey)
   useEffect(() => {
     if (scansKey > prevScans.current) {
-      sfx('reveal')
+      sfx('sonar')
       setStamp({ text: 'RADAR', color: 'blue' })
       setTimeout(() => setStamp(null), 1100 * f)
     } else if (shieldKey !== prevShield.current && (s.shield?.[0] !== null || s.shield?.[1] !== null) && !s.last?.blocked) {
-      sfx('unlock')
+      sfx('power')
       setStamp({ text: 'SCUDO ATTIVO', color: 'blue' })
       setTimeout(() => setStamp(null), 1100 * f)
     }
@@ -534,7 +534,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     const ship = s.ships[viewer]!.findIndex((sh) => sh.includes(cell))
     if (ship >= 0 && ship !== mv?.ship) {
       if (!untouched(s, viewer, ship)) return vibrate(30)
-      sfx('card')
+      sfx('shipPlace')
       return setMv({ ship, cells: null })
     }
     if (!mv) return
@@ -543,7 +543,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
     if (!here.length) return vibrate(30)
     const same = mv.cells?.includes(cell) ? isHoriz(mv.cells) : null
     const dir = same === null ? isHoriz(mv.cells ?? s.ships[viewer]![mv.ship]) : !same
-    sfx('card')
+    sfx('shipPlace')
     setMv({ ...mv, cells: here.filter((c) => isHoriz(c) === dir).sort((a, b) => a.indexOf(cell) - b.indexOf(cell))[0] ?? (same === null ? here[0] : mv.cells) })
   }
   const moving = power === 'move' && myTurn

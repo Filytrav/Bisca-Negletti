@@ -269,7 +269,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
   useEffect(() => {
     if (!show) return
     const t = setTimeout(() => {
-      sfx('stamp')
+      sfx('stamp', 0.4)
       shake(SHAKE.medio)
     }, 140)
     return () => clearTimeout(t)

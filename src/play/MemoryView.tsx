@@ -102,7 +102,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     const lp = s.lastPower
     if (!lp) return
     const mine = isMe(lp.by, viewer) || cfg.mode === 'local'
-    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' ? 'whoosh' : 'unlock')
+    sfx(lp.t === 'peek' ? 'reveal' : lp.t === 'swap' ? 'whoosh' : 'power')
     setStamp(lp.t === 'peek' && mine ? null : { text: { peek: 'LAMPO!', swap: 'MESCOLA!', bis: 'BIS PRONTO!', lock: 'LUCCHETTO!', third: 'TERZA CARTA!' }[lp.t], color: 'gold' })
     if (lp.t === 'peek') setSpy({ i: lp.cells[0], mine })
     if (lp.t === 'swap' && mine) setMoved(lp.cells)

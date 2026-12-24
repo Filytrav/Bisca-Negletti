@@ -308,7 +308,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   useEffect(() => {
     const lp = s.lastPower
     if (!lp) return
-    sfx(lp.t === 'swap' || lp.t === 'retreat' ? 'whoosh' : 'unlock')
+    sfx(lp.t === 'swap' || lp.t === 'retreat' ? 'whoosh' : 'power')
     setStamp({ armor: 'CORAZZA!', swap: 'SCAMBIO!', double: 'DOPPIO PASSO!', freeze: 'GELO!', retreat: 'RITIRATA!' }[lp.t])
     const t = setTimeout(() => setStamp(null), 1100 * speedFactor())
     return () => clearTimeout(t)
