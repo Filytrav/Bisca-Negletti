@@ -2,8 +2,6 @@
 import json
 import sys
 
-import json
-
 from base import *
 W=lambda n,*a,**k: rec('wyzowl/'+n+'.flac',*a,**k)
 def bolle(d,n,f0,f1,seme,quando=None,sale=.6):
@@ -26,6 +24,13 @@ V['splash-c']=('Tuffo profondo: colpo ovattato e bolle che risalgono',presenza(m
 V['splash-d']=('Schizzo secco: rapido e brillante, non copre il resto',mix((W('impact-light-firm',.9),0,-6),(spruzzo(.4,900,9000,[(0,0),(.012,1),(.1,.4),(.4,0)],8),0,-4),(bolle(.4,110,1100,5500,9,presto),.01,-2)))
 V['splash-e']=('Onda: l’acqua si apre e torna indietro',mix((tuffo(.3,120,60),0,-6),(spruzzo(1.6,300,4200,[(0,0),(.08,.8),(.35,.25),(.8,.75),(1.6,0)],10),0,-3),(bolle(1.4,200,500,3000,11,lambda g:.1+.9*g.random()),.05,-3)))
 V['splash-f']=('Da cartone animato: “blup blup”',mix(*[(norm(scivolo(curva(.13,[(0,190+60*i),(.13,520+130*i)]),curva(.13,[(0,0),(.02,1),(.09,.8),(.13,0)]))),.15*i,-1-3*i) for i in range(3)],(bolle(.3,10,600,1600,12,presto),.0,-10)))
-for k,(t,x) in V.items():
-    x=livella(sfuma(stanza(x,.08,.6),.001,.15),-17); mp3(x,f'{sys.argv[1]}/{k}.mp3',128); sf.write(f'{sys.argv[1]}/{k}.wav',x,SR)
-json.dump({k:[t,0] for k,(t,_) in V.items()},open(f'{sys.argv[1]}/acqua.json','w'),ensure_ascii=False)
+
+
+def finita(k):
+    return sfuma(stanza(V[k][1],.08,.6),.001,.15)
+
+
+if __name__ == '__main__':
+    for k,(t,x) in V.items():
+        x=livella(finita(k),-17); mp3(x,f'{sys.argv[1]}/{k}.mp3',128); sf.write(f'{sys.argv[1]}/{k}.wav',x,SR)
+    json.dump({k:[t,0] for k,(t,_) in V.items()},open(f'{sys.argv[1]}/acqua.json','w'),ensure_ascii=False)

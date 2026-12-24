@@ -1,7 +1,9 @@
 """
 Altre versioni delle musiche, tra cui scegliere. Uso: python3 strumenti/audio/versioni.py cartella [nomi]
 Ogni brano è fatto di strati (basso, accordi, melodia, batteria) che entrano ed escono ogni 4 battute.
+Con --gioco rifà solo quelle scelte (SCELTE) e le mette in src/assets/audio.
 """
+import json
 import sys
 from concurrent.futures import ProcessPoolExecutor
 
@@ -381,16 +383,26 @@ def _():
     return s.piatto(8, 25, 50)
 
 
+# le versioni che si sentono nel gioco, scelte da Filippo il 24/12/2026 (quella dei bugiardi è in musica.py)
+SCELTE = {'menu': 'menu-b', 'bisca': 'bisca-a', 'casino': 'casino-b', 'mente': 'mente-b', 'torneo': 'torneo-a'}
+GIOCO = os.path.join(QUI, '../../src/assets/audio')
+
+
 def fai(a):
-    nome, dove = a
+    nome, file, dove = a
     x, giro = B[nome][1]().suona()
-    chiudi(nome, x, giro, dove)
-    return nome, round(giro, 5)
+    chiudi(file, x, giro, dove)
+    return file, round(giro, 5)
 
 
 if __name__ == '__main__':
-    import json
-    os.makedirs(sys.argv[1], exist_ok=True)
+    gioco = sys.argv[1] == '--gioco'
+    lavori = [(v, k, GIOCO) for k, v in SCELTE.items()] if gioco else [(n, n, sys.argv[1]) for n in sys.argv[2:] or B]
+    os.makedirs(lavori[0][2], exist_ok=True)
     with ProcessPoolExecutor(4) as ex:
-        giri = dict(ex.map(fai, [(n, sys.argv[1]) for n in sys.argv[2:] or B]))
-    json.dump({k: [B[k][0], v] for k, v in giri.items()}, open(os.path.join(sys.argv[1], 'versioni.json'), 'w'), ensure_ascii=False, indent=1)
+        giri = dict(ex.map(fai, lavori))
+    if gioco:
+        p = os.path.join(GIOCO, 'musiche.json')
+        json.dump({**json.load(open(p)), **giri}, open(p, 'w'), indent=2)
+    else:
+        json.dump({k: [B[k][0], v] for k, v in giri.items()}, open(os.path.join(sys.argv[1], 'versioni.json'), 'w'), ensure_ascii=False, indent=1)

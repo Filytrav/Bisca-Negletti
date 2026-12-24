@@ -9,7 +9,7 @@ import { audio, loadAudio } from './audio'
 import { useSettings } from './settings'
 
 /**
- * Musica di sottofondo: un brano per ogni "scena", suonato con strumenti veri (strumenti/audio/musica.py).
+ * Musica di sottofondo: un brano per ogni "scena", suonato con strumenti veri (strumenti/audio).
  * Si scarica solo il brano che serve, e solo se la musica è accesa. Quando si cambia scena uno sfuma nell'altro.
  */
 

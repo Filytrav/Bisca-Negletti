@@ -7,6 +7,7 @@ import json
 import os
 import sys
 
+from acqua import finita
 from base import *
 
 W, P = 'wyzowl/', 'pokerth/'
@@ -179,14 +180,8 @@ def scafo(d=1.5):
 metti('sink', -13, stanza(presenza(mix((esplosione(1.4, 31, 3800), 0, -3), (w('cinematic-slam-big', 1.1), 0, -7), (scafo(), 0.45, -12), (detriti(1.2, 6, 10), 0.1, -2), (norm(filtro(rumore(1.6, 8), 'bandpass', [250, 1600]) * curva(1.6, [(0, 0), (.6, 1), (1.6, 0)])), 0.6, -15), (bolle(1.5, 3, 20), 1.0, -5)), .3), 0.12, 1.1))
 
 
-def acqua(d, seme):
-    n = rumore(d, seme)
-    su = filtro(n, 'bandpass', [700, 5200]) * curva(d, [(0, 0), (0.03, 1), (0.14, .55), (0.4, .16), (d, 0)])
-    giu = filtro(n[::-1], 'bandpass', [1500, 7500]) * curva(d, [(0, 0), (0.2, .1), (0.38, .4), (d, 0)])
-    return norm(su + 0.8 * giu)
-
-
-metti('splash', -17, *[mix((w('props-splash', 0.75 + 0.08 * i), 0, -2), (w('impact-medium-soft', 0.9), 0, -7), (acqua(0.95, 40 + i), 0.02, -7), (bolle(0.6, i, 5), 0.35, -8)) for i in range(2)])
+# il “plop” scelto da Filippo tra le sei versioni di acqua.py
+metti('splash', -17, finita('splash-b'))
 
 
 def radar():

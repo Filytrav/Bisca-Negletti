@@ -3,8 +3,8 @@
 I suoni del gioco si costruiscono da qui, il gioco usa solo il risultato in `src/assets/audio`.
 
 - `effetti.py`: i 60 effetti. Le carte, le fiches e i colpi sono registrazioni vere (`fonti/`), le melodie sono suonate con strumenti campionati.
-- `musica.py`: le 6 musiche, scritte nota per nota.
-- `versioni.py` e `acqua.py`: altre versioni tra cui scegliere (non sono nel gioco finché non vengono scelte).
+- `musica.py`: la musica dei bugiardi e le prime proposte delle altre.
+- `versioni.py` e `acqua.py`: le versioni tra cui Filippo ha scelto; quelle nel gioco sono elencate in `SCELTE` (`versioni.py --gioco` le rifà).
 - `base.py`: attrezzi comuni.
 
 Per rifarli: `apt install fluidsynth fluid-soundfont-gm ffmpeg`, `pip install numpy scipy soundfile mido pyloudnorm`, poi

@@ -1,5 +1,6 @@
 """
 Le musiche del gioco, scritte nota per nota e suonate con strumenti veri. Uso: python3 strumenti/audio/musica.py [nomi]
+Nel gioco è rimasta solo "bugie": le altre sono le prime proposte, sostituite da quelle di versioni.py.
 Ogni brano gira all'infinito senza stacco: si suona tre volte di fila e si tiene quella di mezzo, con un pezzetto
 in più prima e dopo, così il punto di giunzione è uguale su tutti i telefoni.
 """
@@ -293,5 +294,5 @@ if __name__ == '__main__':
     p = os.path.join(QUI, '../../src/assets/audio/musiche.json')
     giri = json.load(open(p)) if os.path.exists(p) else {}
     with ThreadPoolExecutor(4) as ex:
-        giri.update(ex.map(fai, sys.argv[1:] or BRANI))
+        giri.update(ex.map(fai, sys.argv[1:] or ['bugie']))
     json.dump(giri, open(p, 'w'), indent=2)
