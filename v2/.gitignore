@@ -31,3 +31,4 @@ dist-ssr
 desktop/gioco
 desktop/uscita
 dist-prova
+__pycache__/
