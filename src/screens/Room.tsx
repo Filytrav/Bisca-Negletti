@@ -256,11 +256,16 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       unpublishRoom(room.code).catch(() => {})
     }
   }, [isHost, room.public, room.code])
+  const people = (r: RoomT) => r.seats.filter((s) => s?.kind === 'human').length
   const prevCount = useRef(room.seats.filter(Boolean).length)
+  const prevPeople = useRef(people(room))
   useEffect(() => {
     const c = room.seats.filter(Boolean).length
     if (c > prevCount.current) sfx('deal')
+    else if (people(room) < prevPeople.current) sfx('leave')
     prevCount.current = c
+    prevPeople.current = people(room)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seats])
 
   const share = async () => {
@@ -695,6 +700,19 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   // io sono qui per forza: non mi segno mai come disconnesso (né mi faccio sostituire da un bot)
   const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && s.uid !== uid && !room.presence[s.uid] ? [i] : []))
   const since = useRef<Record<number, number>>({})
+  // chi se ne va durante la partita: si aspetta qualche secondo, magari è solo la rete che salta
+  const gone = offline.join()
+  const told = useRef(new Set(offline))
+  useEffect(() => {
+    const now = new Set(gone ? gone.split(',').map(Number) : [])
+    told.current.forEach((i) => now.has(i) || told.current.delete(i))
+    if ([...now].every((i) => told.current.has(i))) return
+    const t = setTimeout(() => {
+      told.current = now
+      sfx('leave')
+    }, 4000)
+    return () => clearTimeout(t)
+  }, [gone])
   // l'intervallo legge sempre la stanza più recente (le mosse la cambiano di continuo)
   const live = useRef({ room, offline })
   live.current = { room, offline }

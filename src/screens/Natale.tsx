@@ -3,7 +3,7 @@ import { Check, Gift, Lock, Play } from 'lucide-react'
 import { motion } from 'motion/react'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { sfx } from '../core/fx'
+import { sfx, xmasBall } from '../core/fx'
 import { setMusicScene } from '../core/music'
 import { giftWaiting, isXmas, XMAS_CHALLENGES, XMAS_REWARDS, xmasCount, xmasDaysLeft, xmasDone } from '../core/natale'
 import { useGift } from '../core/nataleUi'
@@ -35,6 +35,7 @@ export default function Natale() {
     return () => setMusicScene('menu')
   }, [])
   const pick = (id: string) => {
+    xmasBall(XMAS_CHALLENGES.findIndex((c) => c.id === id))
     setSel(id)
     list.current?.querySelector(`[data-c="${id}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' })
   }
