@@ -78,6 +78,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const histLen = m.history.length
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' | 'blue' } | null>(null)
   useEffect(() => {
+    setStamp(null) // la scritta di prima non deve restare se la mossa dopo arriva in fretta
     if (!histLen) return
     const last = m.history[histLen - 1]
     if (last.move.t === 'card') sfx('deal')
