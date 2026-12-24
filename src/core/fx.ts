@@ -13,9 +13,9 @@ export type Sfx = keyof typeof suoni
 const MAP = suoni as unknown as Record<Sfx, [file: number, takes: [at: number, dur: number][]]>
 
 /** suoni con una melodia: vanno suonati sempre intonati, gli altri cambiano un pochino ogni volta */
-const TUNED = new Set<Sfx>(['take', 'steal', 'myTurn', 'miss', 'buzzer', 'right', 'match', 'unlock', 'reveal', 'power', 'packOpen', 'rose', 'dubito', 'handLose', 'bust', 'sonar', 'coin', 'coinLand', 'scopa', 'sette', 'king', 'clutch', 'medal', 'win', 'lose', 'natale', 'platinum', 'note', 'tick', 'tickUrgent', 'heart'])
+const TUNED = new Set<Sfx>(['take', 'steal', 'myTurn', 'miss', 'buzzer', 'right', 'match', 'unlock', 'reveal', 'power', 'packOpen', 'rose', 'dubito', 'handLose', 'bust', 'sonar', 'coin', 'coinLand', 'scopa', 'sette', 'king', 'clutch', 'medal', 'win', 'lose', 'natale', 'draw', 'leave', 'platinum', 'note', 'tick', 'tickUrgent', 'heart', 'xmasBall'])
 /** la musica si abbassa per lasciarli sentire (secondi) */
-const DUCK: Partial<Record<Sfx, number>> = { win: 2.9, lose: 2.8, natale: 2.4, platinum: 5, medal: 1.7, scopa: 1.5, sette: 1.4, king: 1.4, clutch: 1.4, dubito: 1.1, right: 0.7 }
+const DUCK: Partial<Record<Sfx, number>> = { win: 2.9, lose: 2.8, natale: 2.4, draw: 2.6, platinum: 5, medal: 1.7, scopa: 1.5, sette: 1.4, king: 1.4, clutch: 1.4, dubito: 1.1, right: 0.7 }
 
 interface Tape {
   buf: AudioBuffer
@@ -97,6 +97,10 @@ export const sfx = (name: Sfx, vol = 1) => play(name, 1, vol)
 /** nota della conta dei punti: sale su una scala allegra di cinque note (p da 0 a 1) */
 const SCALE = [-5, -3, 0, 2, 4, 7, 9, 12, 14]
 export const countNote = (p: number) => play('note', 2 ** (SCALE[Math.max(0, Math.min(8, Math.round(p * 8)))] / 12))
+
+/** palline dell'albero di Natale: ognuna ha la sua nota (i da 0 a 11), quella registrata è la sesta */
+const BALLS = [-12, -10, -7, -5, -3, 0, 2, 5, 7, 9, 12, 14]
+export const xmasBall = (i: number) => play('xmasBall', 2 ** (BALLS[i % BALLS.length] / 12))
 
 /** colpo di una carta pesante: w da 0 a 1 */
 export const thump = (w: number) => play('thump', 1.2 - 0.35 * w, 0.35 + 0.65 * w)

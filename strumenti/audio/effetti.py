@@ -7,6 +7,7 @@ import json
 import os
 import sys
 
+import mancanti
 import natale
 import sconfitta
 import vittoria
@@ -239,6 +240,10 @@ metti('medal', -16, mix((frase([dict(p=9, note=[(0, .4, 79, 92), (.25, .4, 83, 9
 metti('win', -13, vittoria.western(), g=FESTA)
 metti('lose', -16, sconfitta.western(), g=FESTA)
 metti('natale', -16, natale.passo_felpato(), g=FESTA)
+metti('draw', -16, mancanti.western(), g=FESTA)
+# una nota sola: il gioco la accorda in modo diverso per ogni pallina dell'albero
+metti('xmasBall', -20, mancanti.vetro(79))
+metti('leave', -19, mancanti.fischio())
 # Platino: fanfara vera, col rullo di timpani
 metti('platinum', -12, mix((frase([
     dict(p=56, pan=54, note=[(0, .3, 67, 100), (.333, .3, 67, 96), (.667, .3, 67, 100), (1, .9, 72, 110), (2, .3, 71, 104), (2.333, .3, 72, 104), (2.667, .3, 74, 108), (3, 1, 76, 114), (4, .5, 77, 110), (4.5, .5, 74, 108), (5, 3.4, 79, 120)]),

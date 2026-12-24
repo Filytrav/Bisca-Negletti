@@ -469,6 +469,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
       victoryConfetti()
       vibrate([60, 40, 120])
     } else if (outcome === 'lose') sfx('lose')
+    else if (info && info.result.teamScores.length > 1) sfx('draw')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wanted, shown, info])
 

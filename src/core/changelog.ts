@@ -1,6 +1,15 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 129,
+    date: '24/12/2026',
+    items: [
+      'Il pareggio ha il suo suono: due fischi western che si rispondono, e non vince nessuno',
+      'Le palline dell’albero di Natale suonano quando le tocchi, ognuna con la sua nota',
+      'Un fischio avvisa quando qualcuno lascia la stanza o la partita',
+    ],
+  },
+  {
     v: 128,
     date: '24/12/2026',
     items: [
