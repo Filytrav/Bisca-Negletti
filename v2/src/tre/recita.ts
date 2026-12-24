@@ -13,12 +13,19 @@ export interface Vivo {
   viso: [[number, number, number, number], [number, number, number, number]]
   /** occhi: u del sinistro, u del destro, v, mezza larghezza */
   occhi: [[number, number, number, number], [number, number, number, number]]
+  /** il foglio di fronte ha gia' iridi e pupille: si spostano, senza ridisegnarle */
+  pupille?: boolean
 }
 export const VIVI: Record<string, Vivo> = {
   'bot-facile': {
     rotella: [[0.499, 0.834], [0.524, 0.834]],
     viso: [[0.499, 0.62, 0.17, 0.22], [0.52, 0.62, 0.17, 0.22]],
     occhi: [[0.446, 0.553, 0.609, 0.026], [0.509, 0.6, 0.624, 0.02]],
+  },
+  'bot-medio': {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.43, 0.566, 0.583, 0.027], [0.508, 0.628, 0.6, 0.023]],
+    pupille: true,
   },
 }
 

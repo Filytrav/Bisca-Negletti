@@ -129,8 +129,8 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
             // sopracciglia
             vec2 so = verso > 0.0 ? uOcchi.zw : uOcchi.wz;
             q.y -= 0.013 * (so.x * gobba((q - vec2(o.x - 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026) + so.y * gobba((q - vec2(o.y + 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026));
-            // di tre quarti le iridi sono gia' disegnate: basta spostarle
-            if (lato && (abs(i - 6.0) < 0.5 || abs(i - 8.0) < 0.5)) {
+            // le iridi gia' disegnate (di tre quarti sempre, di fronte se il foglio ha le pupille): basta spostarle
+            if ((lato && (abs(i - 6.0) < 0.5 || abs(i - 8.0) < 0.5))${vivo.pupille ? ' || (!lato && (i < 0.5 || (i > 1.5 && i < 4.5) || abs(i - 12.0) < 0.5 || abs(i - 13.0) < 0.5))' : ''}) {
               vec2 d = (q - vec2(q.x < (o.x + o.y) * 0.5 ? o.x : o.y, o.z)) / vec2(o.w, o.w * 0.5);
               q -= vec2(uOcchi.x * verso * 0.4, uOcchi.y * 0.12) * o.w * smoothstep(1.0, 0.25, dot(d, d));
             }
@@ -158,7 +158,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
           vec2 q = vec2(mix(vMapUv.x, 1.0 - vMapUv.x, uFigure.w), vMapUv.y);
           vec2 qa = mossa(uFigure.x, q, uMani[0], uMani[1]), qb = mossa(uFigure.y, q, uMani[2], uMani[3]);
           vec4 fa = figura(uFigure.x, qa), fb = figura(uFigure.y, qb);
-          ${mani ? '' : 'fa.rgb = occhiVivi(uFigure.x, qa, fa.rgb); fb.rgb = occhiVivi(uFigure.y, qb, fb.rgb);'}
+          ${mani || vivo.pupille ? '' : 'fa.rgb = occhiVivi(uFigure.x, qa, fa.rgb); fb.rgb = occhiVivi(uFigure.y, qb, fb.rgb);'}
           ${mani ? 'fa.a *= texture2D(uMaschera, cella(uFigure.x, qa)).g; fb.a *= texture2D(uMaschera, cella(uFigure.y, qb)).g;' : ''}
           float fk = mix(fa.a, fb.a, uFigure.z);
           vec4 fig = vec4(mix(fa.rgb * fa.a, fb.rgb * fb.a, uFigure.z) / max(fk, 0.001), fk);
@@ -185,7 +185,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? 'mani-v1' : vivo ? 'vivo-v4' : 'burattino-v5')
+  m.customProgramCacheKey = () => (mani ? (vivo?.pupille ? 'mani-p-v1' : 'mani-v1') : vivo ? (vivo.pupille ? 'vivo-p-v1' : 'vivo-v4') : 'burattino-v5')
 }
 
 export interface PostoVero {

@@ -24,13 +24,19 @@ def foglio(f):
     return np.asarray(Image.open(f).convert('RGB')).astype(np.float32) / 255
 
 
-def ritaglia(img):
+def ritaglia(img, rotellina=False):
     """toglie lo sfondo grigio: fuori dal contorno nero sparisce, i bagliori restano mezzi trasparenti"""
     h, w, _ = img.shape
     bordo = np.concatenate([img[:6].reshape(-1, 3), img[-6:].reshape(-1, 3), img[:, :6].reshape(-1, 3), img[:, -6:].reshape(-1, 3)])
     sf = np.median(bordo, 0)
     d = np.abs(img - sf).max(2)
     piatto = nd.uniform_filter(d, 5) < 0.05
+    if not rotellina:  # lo sfondo non passa dalle fessure del contorno: capelli chiari salvi
+        largo = nd.binary_erosion(piatto, iterations=4, border_value=1)
+        lab, _ = nd.label(largo)
+        bordi = np.unique(np.concatenate([lab[0], lab[-1], lab[:, 0], lab[:, -1]]))
+        sfondo = nd.binary_dilation(np.isin(lab, bordi[bordi > 0]), iterations=6) & piatto
+        piatto &= sfondo | ~nd.binary_dilation(sfondo, iterations=2)
     et, n = nd.label(piatto)
     fuori = np.unique(np.concatenate([et[0], et[-1], et[:, 0], et[:, -1]]))
     esterno = np.isin(et, fuori[fuori > 0])
@@ -39,18 +45,28 @@ def ritaglia(img):
     area, dev, med = nd.sum(piatto, et, ids), nd.standard_deviation(d, et, ids), nd.mean(d, et, ids)
     ys, xs = np.array(nd.center_of_mass(piatto, et, ids)).T
     viso = (np.abs(xs - w / 2 + 70) < 175) & (ys > 235) & (ys < 460)  # dentro al viso la barba e' grigia: non si tocca
-    buchi = ids[(area > 18) & (dev < 0.03) & (med < 0.04) & ~(viso & (area < 400))]
+    if not rotellina:  # capelli grigi o bianchi: sulla testa niente buchi, anche se il colore e' quello dello sfondo
+        viso = (np.abs(xs - w / 2) < 170) & (ys < 460)
+    buchi = ids[(area > 18) & (dev < 0.03) & (med < 0.04) & ~(viso & ((area < (400 if rotellina else 1500)) | ((ys < 200) & (not rotellina))))]
     esterno |= nd.binary_dilation(np.isin(et, buchi), iterations=3) & (d < 0.3)
     # il corpo e' quello chiuso dal contorno scuro (la rotellina lo interrompe: prima si ricuce), il resto e' bagliore
     scuro = (img.max(2) < 0.32) & ~esterno
+    # chi alza le braccia finisce in basso senza contorno: si chiude con una riga
+    pieni = (~esterno).sum(1) > 60
+    fondo = int(np.nonzero(pieni)[0].max()) - 3
+    dentro = np.nonzero(~esterno[fondo])[0]
+    scuro[fondo - 2:fondo + 1, dentro.min():dentro.max() + 1] = True
     cima = np.argmax(nd.uniform_filter1d(scuro.sum(1).astype(float), 3) > 60)
     disco = np.hypot(*np.mgrid[-11:12, -11:12]) <= 11
     solido = nd.binary_fill_holes(nd.binary_closing(np.pad(scuro, 12), disco)[12:-12, 12:-12])
-    solido[:cima, w // 2 - 210:w // 2 + 70] = False  # sopra al cappello, in mezzo, c'e' solo la rotellina
+    if rotellina:
+        solido[:cima, w // 2 - 210:w // 2 + 70] = False  # sopra al cappello di Zio Lag, in mezzo, c'e' solo la rotellina
+    if not rotellina:  # senza bagliori tutto quello che non e' sfondo e' figura
+        solido |= ~esterno
     et, n = nd.label(solido)
     if n:
         solido = et == 1 + np.argmax(nd.sum(solido, et, range(1, n + 1)))
-    solido &= ~nd.binary_dilation(esterno, iterations=2)
+    solido &= ~nd.binary_dilation(esterno, iterations=2 if rotellina else 5)
     # colore -> trasparenza: quanto basta per spiegare la differenza dallo sfondo
     su = (img - sf) / (1 - sf)
     giu = (sf - img) / sf
@@ -99,8 +115,8 @@ def ovale(cy, cx, ry, rx, sfuma=10):
     return np.clip((1 - d) * min(rx, ry) / sfuma, 0, 1)[..., None]
 
 
-def una(c):
-    rgba, solido, crudo = ritaglia(c)
+def una(x):
+    rgba, solido, crudo = ritaglia(*x)
     ys, xs = np.nonzero(solido)
     cx, base = (xs.min() + xs.max()) / 2, np.percentile(ys, 99.8)
     return finestra(rgba, cx, base), finestra(crudo, cx, base)
@@ -117,12 +133,40 @@ def faccia(x):
     return g, (e, dy, dx)
 
 
-def sul_cappello(x):
-    f, e = allinea(x[0], x[1], (140, 215, 280, 490), 40)
-    # chi alza le braccia resta col busto a mezz'aria: si allunga la felpa fino in fondo
+def sposta(f, s, dy, dx, ordine=1):
+    """ingrandisce di s attorno al centro della testa e sposta di (dy, dx)"""
+    c = np.array([300.0, LATO / 2])
+    g = [nd.affine_transform(z, [1 / s, 1 / s], c - (c + (dy, dx)) / s, order=ordine) for z in (np.moveaxis(f, -1, 0) if f.ndim == 3 else [f])]
+    return np.stack(g, -1) if f.ndim == 3 else g[0]
+
+
+def sulla_testa(x):
+    """i gesti si allineano sulla testa, che a volte esce un po' piu' grande o piu' piccola"""
+    f, rif, braccia_su = x
+    a, g = nd.zoom(grigio(rif), 0.25, order=1), nd.zoom(grigio(f), 0.25, order=1)
+    zona = slice(8, 84), slice(66, 126)
+
+    def errore(s, dy, dx):
+        return np.abs(sposta(f_g, s, dy, dx)[45:340:3, 262:506:3] - r_g[45:340:3, 262:506:3]).mean()
+    f_g, r_g = grigio(f), grigio(rif)
+    grossi = []
+    for s in np.arange(0.92, 1.15, 0.02):
+        z = nd.affine_transform(g, [1 / s, 1 / s], np.array([75, 96]) * (1 - 1 / s), order=1)
+        grossi += [(np.abs(np.roll(z, (dy, dx), (0, 1))[zona] - a[zona]).mean(), s, dy * 4, dx * 4) for dy in range(-30, 31) for dx in range(-12, 13)]
+    _, s, dy, dx = min(grossi)
+    for passo_s, passo in ((0.01, 2), (0.005, 1), (0.0025, 0.5)):
+        _, s, dy, dx = min((errore(s + i * passo_s, dy + j * passo, dx + k * passo), s + i * passo_s, dy + j * passo, dx + k * passo) for i in (-1, 0, 1) for j in (-1, 0, 1) for k in (-1, 0, 1))
+    if braccia_su:  # i pugni devono restare dentro alla casella
+        xs = np.nonzero((f[..., 3] > 0.5).any(0))[0]
+        lato = max(LATO / 2 - xs.min(), xs.max() - LATO / 2)
+        s1 = min(s, (LATO / 2 - 8 - abs(dx)) / lato)
+        dy, s = min((errore(s1, dy + k, dx), dy + k, s1) for k in range(-12, 13))[1:]
+    e = round(float(errore(s, dy, dx)), 4), round(float(s), 3), dy, dx
+    f = np.clip(sposta(f, s, dy, dx), 0, 1)
+    # chi alza le braccia resta col busto a mezz'aria: si allunga la maglia fino in fondo
     # alla cella (il gioco ripete l'ultima riga piu' sotto, dietro il tavolo)
     y = int(np.nonzero((f[..., 3] > 0.9).sum(1) > 60)[0].max())
-    if y < BASE - 8:
+    if braccia_su and y < BASE - 8:
         f[y - 12:] = f[y - 12]
     return f, e
 
@@ -182,10 +226,9 @@ if __name__ == '__main__':
     FACCE = [((470, 700, 90, 680), (310, 384, 150, 92)), ((470, 700, 90, 640), (315, 400, 150, 100))]
     pezzi = [c for quale, col in (('fronte', (0, 1, 2)), ('tre-quarti', (0, 1, 2)), ('gesti', (0, 2))) for c in celle(foglio(f'{da}/{nome}-{quale}.jpg'), col)]
     with Pool(4) as p:
-        tutte = p.map(una, pezzi, chunksize=1)
+        tutte = p.map(una, [(c, nome == 'zio-lag') for c in pezzi], chunksize=1)
         visi = p.map(faccia, [(tutte[g * 6 + i], tutte[g * 6][0], *FACCE[g]) for g in (0, 1) for i in range(1, 6)], chunksize=1)
-        # i gesti si allineano sul cappello, che e' sempre uguale
-        gesti = p.map(sul_cappello, [(tutte[i][0], tutte[0][0]) for i in range(12, 16)], chunksize=1)
+        gesti = p.map(sulla_testa, [(tutte[i][0], tutte[0][0], i > 13) for i in range(12, 16)], chunksize=1)
     for _, e in visi + gesti:
         print(e)
     fuori = [tutte[0][0], *[v for v, _ in visi[:5]], tutte[6][0], *[v for v, _ in visi[5:]], *[v for v, _ in gesti]]
