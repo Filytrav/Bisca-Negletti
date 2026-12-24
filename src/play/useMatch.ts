@@ -196,6 +196,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const enqueuedRef = useRef(cfg.mode === 'online' ? resumed.hist.length : 0)
   const appliedRef = useRef(resumed.hist.length)
   const thinkingRef = useRef(false)
+  /** a che punto della partita il bot ha già mandato la sua mossa: sui telefoni lenti poteva mandarla due volte */
+  const botSentRef = useRef(-1)
   const timers = useRef<number[]>([])
 
   const later = (fn: () => void, ms: number) => {
@@ -218,6 +220,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     enqueuedRef.current = 0
     appliedRef.current = 0
     thinkingRef.current = false
+    botSentRef.current = -1
   }, [cfg.seed, create])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -250,12 +253,17 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     const before = state
     const f = speedFactor()
     const apply = () => {
+      // calcolata qui e non dentro setState: una mossa che non vale si scarta, senza rompere il tavolo
+      let next: S
       try {
-        setState((s) => engine.apply(s, move))
+        next = engine.apply(before, move)
       } catch (e) {
         console.error(e)
+        botSentRef.current = -1
+        setTick((t) => t + 1)
         return
       }
+      setState(next)
       appliedRef.current++
       setHistory((h) => [...h, { player, move }])
       talkAfterMove(cfg, player, move, appliedRef.current)
@@ -290,7 +298,10 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
         const code = cfg.roomCode
         import('../online/rooms')
           .then(({ pushMove }) => pushMove(code, index, move))
-          .catch(() => setWaitingEcho(false))
+          .catch(() => {
+            botSentRef.current = -1
+            setWaitingEcho(false)
+          })
       } else setQueue((q) => [...q, move])
     },
     [cfg.mode, cfg.roomCode],
@@ -298,7 +309,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   // turno dei bot (online li muove solo l'host)
   useEffect(() => {
-    if (over || busy || thinkingRef.current) return
+    if (over || busy || thinkingRef.current || botSentRef.current === appliedRef.current) return
     const seat = cfg.seats[current]
     if (seat?.kind !== 'bot') return
     if (cfg.mode === 'online' && !cfg.isHost) return
@@ -309,8 +320,10 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       const think = (650 + Math.random() * 700) * speedFactor()
       later(() => {
         thinkingRef.current = false
-        if (appliedRef.current === key) enqueue(move)
-        else setTick((t) => t + 1)
+        if (appliedRef.current === key) {
+          botSentRef.current = key
+          enqueue(move)
+        } else setTick((t) => t + 1)
       }, Math.max(0, think - (performance.now() - started)))
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -321,9 +334,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   const canAct = !over && !busy && isHumanHere(current)
 
+  // un tasto che sta svanendo si può ancora toccare: vale solo il permesso di adesso, e una mossa sola per volta
+  const puoi = useRef(canAct)
+  puoi.current = canAct
   const submit = useCallback(
     (move: M) => {
-      if (!canAct) return false
+      if (!canAct || !puoi.current) return false
+      puoi.current = false
       enqueue(move)
       return true
     },

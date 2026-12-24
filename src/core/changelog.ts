@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 130,
+    date: '24/12/2026',
+    items: [
+      'Toccare due volte un tasto che sta sparendo non blocca più la partita',
+      'Sui telefoni lenti un bot non manda più due volte la stessa mossa',
+      'La scritta SBALLATO sparisce sempre, anche se chi gioca dopo è velocissimo',
+      'Regolamento più preciso per Blackjack, Sette e mezzo, Rubamazzo e Chiamata',
+    ],
+  },
+  {
     v: 129,
     date: '24/12/2026',
     items: [
