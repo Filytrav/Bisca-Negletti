@@ -59,6 +59,7 @@ export function Bisca({ q }: { q: Qualita }) {
       <Insegna t={t} />
       <Neon t={t} />
       <Bancone t={t} q={q} />
+      <Banco t={t} />
       <Lampadario t={t} />
       {isXmas() && <Lucine q={q} />}
     </>
@@ -273,12 +274,70 @@ function Bancone({ t, q }: { t: Tinte; q: Qualita }) {
             <meshStandardMaterial color="#26243c" metalness={0.7} roughness={0.35} />
           </mesh>
           {[-1, 1].map((s) => (
-            <mesh key={s} position={[s * 2.7, 0.75, 0.6]}>
-              <cylinderGeometry args={[0.7, 0.55, 1.5, 14]} />
-              <meshStandardMaterial color={i % 2 ? '#283a78' : '#6a1f58'} roughness={0.6} />
-            </mesh>
+            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={i % 2 ? '#2b3f8c' : '#7d2467'} filo={i % 2 ? t.b : t.a} />
           ))}
         </group>
+      ))}
+    </group>
+  )
+}
+
+/** sgabello da bar: cuscino bombato, filo acceso, gamba e base di metallo */
+const CUSCINO = new THREE.LatheGeometry([[0, 0.42], [0.45, 0.4], [0.72, 0.3], [0.8, 0.14], [0.76, 0], [0, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 24)
+const GAMBA = new THREE.LatheGeometry([[0.62, 0], [0.6, 0.08], [0.14, 0.2], [0.09, 0.5], [0.09, 1.7], [0.3, 1.78]].map(([x, y]) => new THREE.Vector2(x, y)), 18)
+function Sgabello({ p, colore, filo }: { p: [number, number, number]; colore: string; filo: string }) {
+  return (
+    <group position={p}>
+      <mesh geometry={GAMBA}>
+        <meshStandardMaterial color="#8d8aa8" metalness={0.75} roughness={0.32} />
+      </mesh>
+      <mesh geometry={CUSCINO} position-y={1.78}>
+        <meshStandardMaterial color={colore} roughness={0.5} />
+      </mesh>
+      <mesh position-y={1.84} rotation-x={Math.PI / 2}>
+        <torusGeometry args={[0.8, 0.035, 6, 30]} />
+        <meshBasicMaterial color={filo} toneMapped={false} />
+      </mesh>
+    </group>
+  )
+}
+
+/** banco del bar davanti al muro: in partita è lo sfondo dietro agli avversari */
+function Banco({ t }: { t: Tinte }) {
+  const luci = useRef<THREE.InstancedMesh>(null)
+  const N = 27
+  useLayoutEffect(() => {
+    const o = new THREE.Object3D()
+    const a = new THREE.Color(t.a), b = new THREE.Color(t.b), c = new THREE.Color()
+    for (let i = 0; i < N; i++) {
+      o.position.set(-19.5 + i * 1.5, 0, 0)
+      o.updateMatrix()
+      luci.current!.setMatrixAt(i, o.matrix)
+      luci.current!.setColorAt(i, c.copy(a).lerp(b, i / (N - 1)).multiplyScalar(i % 3 ? 0.35 : 0.95))
+    }
+    luci.current!.instanceMatrix.needsUpdate = true
+    luci.current!.instanceColor!.needsUpdate = true
+  }, [t])
+  return (
+    <group position={[0, PAVIMENTO, MURO_Z + 4]}>
+      <mesh position-y={1.35}>
+        <boxGeometry args={[41, 2.7, 1.5]} />
+        <meshStandardMaterial color={t.muro} roughness={0.6} />
+      </mesh>
+      <mesh position-y={2.8}>
+        <boxGeometry args={[42, 0.2, 2.1]} />
+        <meshStandardMaterial color={t.legno} roughness={0.3} metalness={0.2} />
+      </mesh>
+      <mesh position={[0, 2.62, 1.02]}>
+        <boxGeometry args={[42, 0.07, 0.07]} />
+        <meshBasicMaterial color={t.c} toneMapped={false} />
+      </mesh>
+      <instancedMesh ref={luci} args={[undefined, undefined, N]} position={[0, 1.35, 0.78]} frustumCulled={false}>
+        <boxGeometry args={[0.07, 2, 0.05]} />
+        <meshBasicMaterial toneMapped={false} />
+      </instancedMesh>
+      {[-10.5, -7.2, -3.9, 3.9, 7.2, 10.5].map((x, i) => (
+        <Sgabello key={x} p={[x, 0, 2.2]} colore={i % 2 ? '#2b3f8c' : '#7d2467'} filo={x < 0 ? t.a : t.b} />
       ))}
     </group>
   )
@@ -375,6 +434,19 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
   const img = alto && tp.alto ? tp.alto : tp.largo
   const tex = useTex(`art/tables/${img}.webp`)
   const gira = alto && !tp.alto
+  const moquette = usePittura(w > d ? 1024 : 704, w > d ? 704 : 1024, (g, W, H) => {
+    // riquadri e rombi, come le moquette dei casinò: resta in ombra, dà un pavimento alla scena
+    g.clearRect(0, 0, W, H)
+    g.fillStyle = '#6a6a6a'
+    g.beginPath(); g.roundRect(6, 6, W - 12, H - 12, 90); g.fill()
+    g.save(); g.clip()
+    g.strokeStyle = 'rgba(255,255,255,.30)'; g.lineWidth = 3
+    for (let i = -H; i < W + H; i += 74) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + H, H); g.moveTo(i, 0); g.lineTo(i - H, H); g.stroke() }
+    g.fillStyle = 'rgba(255,255,255,.55)'
+    for (let y = 37; y < H; y += 74) for (let x = 37; x < W; x += 74) { g.beginPath(); g.moveTo(x, y - 9); g.lineTo(x + 9, y); g.lineTo(x, y + 9); g.lineTo(x - 9, y); g.fill() }
+    g.restore()
+    for (const [m, l, c] of [[20, 14, '#fff'], [48, 4, '#cfcfcf']] as const) { g.strokeStyle = c; g.lineWidth = l; g.beginPath(); g.roundRect(m, m, W - 2 * m, H - 2 * m, 90 - m / 2); g.stroke() }
+  }, [w > d])
   const piano = useMemo(() => {
     const [a, b] = gira ? [d, w] : [w, d]
     const g = new THREE.ShapeGeometry(formaTonda(a, b, 0.7), 12)
@@ -411,6 +483,11 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
       <mesh position-z={-2.4} rotation-x={Math.PI / 2}>
         <cylinderGeometry args={[Math.min(w, d) * 0.16, Math.min(w, d) * 0.24, 2.6, 20]} />
         <meshStandardMaterial color={tp.bordo} roughness={0.6} />
+      </mesh>
+      {/* tappeto rotondeggiante sotto al tavolo */}
+      <mesh position-z={PAVIMENTO + 0.03}>
+        <planeGeometry args={[w * 1.75, d * 1.75]} />
+        <meshStandardMaterial map={moquette} color={tp.bordo} emissiveMap={moquette} emissive={tp.filo} emissiveIntensity={0.16} transparent roughness={1} />
       </mesh>
       {/* bagliore del filo sul pavimento */}
       <mesh position-z={PAVIMENTO + 0.04}>

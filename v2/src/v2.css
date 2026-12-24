@@ -50,14 +50,14 @@ html[data-theme="light"] .targa { background: #fff; }
 .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; background: #191433; border: 2px solid #4a3d8c; color: var(--color-text); box-shadow: 0 3px 0 rgb(0 0 0 / .35); }
 .chip-oro { border-color: #ffd166; color: #ffd166; }
 html[data-theme="light"] .chip { background: #fff; }
-.mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 11px var(--font-tech); background: #191433e6; border: 1.5px solid; }
+.mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 11px var(--font-tech); background: #191433e6; border: 1.5px solid; color: #e8ecff; }
 .mazzetto-blu { color: #6fe3ff; } .mazzetto-rosa { color: #ff8ad4; } .mazzetto-oro { color: #ffd166; }
 .conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 0 20px currentColor; white-space: nowrap; }
-.consiglio { border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
+.consiglio { color: #e8ecff; border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .velo { transition: none; } }
 /* insegna con la parola (Intesa) */
-.insegna-parola { border-radius: 1.1rem; background: linear-gradient(#1b1440f2, #0e0a26f2); border: 3px solid #ffd166; box-shadow: 0 0 0 5px #3a1c5c, 0 0 26px #ffb02088, inset 0 0 22px #ffd16633; }
+.insegna-parola { color: #e8ecff; border-radius: 1.1rem; background: linear-gradient(#1b1440f2, #0e0a26f2); border: 3px solid #ffd166; box-shadow: 0 0 0 5px #3a1c5c, 0 0 26px #ffb02088, inset 0 0 22px #ffd16633; }
 
 @layer components {
 /* ---------- menu principale ---------- */
@@ -124,4 +124,8 @@ html[data-theme="light"] .hud .border-neon-gold { color: #7a5200; }
 /* stanza: i posti sono sedie intorno al tavolo, non caselle di un modulo */
 .posto { min-height: 11.5rem; border: 2px dashed rgb(120 100 220 / .45); background: rgb(12 8 34 / .5); }
 .posto-preso { border: 2px solid #5a45b0; border-bottom-width: 6px; background: radial-gradient(ellipse 80% 60% at 50% 35%, rgb(255 60 200 / .2), transparent 70%), linear-gradient(180deg, #2b2060, #17103a); box-shadow: 0 12px 24px rgb(0 0 0 / .4); }
+/* cartellini che restano scuri anche col tema chiaro: dentro, i colori dei testi tornano quelli accesi */
+html[data-theme="light"] :is(.consiglio, .mazzetto, .insegna-parola) { --color-text: #e8ecff; --color-muted: #b3aee0; --color-neon-gold: #ffd166; --color-neon-cyan: #3ff0ff; --color-neon-pink: #ff5fc4; }
+html[data-theme="light"] .fine-barra { background: linear-gradient(#fff, #ece7f7); border-color: #b9aee0; }
 html[data-theme="light"] .posto { background: rgb(255 255 255 / .6); } html[data-theme="light"] .posto-preso { background: #fff; border-color: #b9aee0; }
+html[data-theme="light"] .chip-oro { color: #7a5200; border-color: #d9a441; }
