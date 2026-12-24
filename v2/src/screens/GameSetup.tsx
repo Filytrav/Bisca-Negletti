@@ -5,6 +5,7 @@ import { BookOpen, Bot, Globe, Keyboard, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { GAME_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
@@ -108,27 +109,32 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const intesa = game === 'intesa'
   const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = intesa ? [
     { id: 'local', icon: <Smartphone size={22} />, title: 'Sul tavolo', text: 'Un telefono solo in mezzo: lo passate a chi suggerisce.' },
-    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
-    { id: 'scritta', icon: <Keyboard size={22} />, title: 'Scritta', text: 'Online senza chiamata: indizi e risposte si scrivono.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
+    { id: 'scritta', icon: <Keyboard size={22} />, title: 'Scritta', text: 'Online senza chiamata: indizi e risposte si scrivono.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
     { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: 'Da solo: due bot ti suggeriscono, tu scrivi. 60 secondi.' },
   ] : [
     { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
-    { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
     { id: 'local', icon: <Smartphone size={22} />, title: 'Passa il telefono', text: 'Sullo stesso dispositivo.' },
   ]
 
   return (
-    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back="/">
-      <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-2">
-        <p className="text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
-        <Link to={`/regole/${game}`} className="flex items-center gap-1.5 rounded-full border border-neon-blue/50 px-3 py-1.5 text-sm text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
-          <BookOpen size={16} /> Regole
-        </Link>
+    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back={powers ? "/?giochi=poteri" : "/?giochi"}>
+      <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
+      <div className="flex items-center gap-3 lg:sticky lg:top-4 lg:flex-col lg:items-stretch">
+        <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[#ff5fcb] object-cover shadow-[0_0_26px_rgb(255_63_180/0.45)] sm:w-40 lg:w-full lg:rounded-3xl" />
+        <div className="min-w-0 flex-1 lg:text-center">
+          <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
+          <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>
+          <Link to={`/regole/${game}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full border-2 border-[#5b4aa8] bg-[#221b4a] px-3 py-1.5 text-sm font-semibold text-[#e9e5ff]">
+            <BookOpen size={16} /> Regole
+          </Link>
+        </div>
       </div>
-
+      <div className="min-w-0">
       {powers && <PowersSetup game={game} local={mode === 'local'} />}
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-3">
         {modes.map((m, i) => (
           <motion.button
             key={m.id}
@@ -138,19 +144,18 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
             disabled={!!m.disabled}
             onClick={() => setMode(m.id)}
             aria-pressed={mode === m.id}
-            className={clsx(
-              'neon-panel rounded-3xl p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-45',
-              mode === m.id && 'neon-panel-pink shadow-[0_0_28px_rgb(255_43_214/0.45)]',
-            )}
+            className="modo"
           >
-            <span className={clsx('mb-3 flex h-11 w-11 items-center justify-center rounded-xl', mode === m.id ? 'neon-btn' : 'border border-neon-blue/50 text-neon-cyan')}>{m.icon}</span>
-            <h2 className="font-display text-lg">{m.title}</h2>
-            <p className="mt-1 text-sm text-muted">{m.disabled ?? m.text}</p>
+            <span className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', mode === m.id ? 'neon-btn' : 'bg-black/30 text-neon-cyan')}>{m.icon}</span>
+            <span className="min-w-0">
+              <span className="block font-display text-base leading-tight">{m.title}</span>
+              <span className="mt-0.5 block text-xs leading-snug text-muted">{m.disabled ?? m.text}</span>
+            </span>
           </motion.button>
         ))}
       </div>
 
-      <Panel className="mt-6">
+      <Panel className="mt-4">
         <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
           {game === 'blackjack' && (
             <>
@@ -273,6 +278,8 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         </div>
         {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
       </Panel>
+      </div>
+      </div>
       <StickySpacer />
       <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>

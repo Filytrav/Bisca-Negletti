@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { ArrowLeft } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
+import { sfx } from '../core/fx'
 import { useSala } from '../tre/bisca'
 import { Inquadra } from '../tre/scena'
 
@@ -38,9 +39,9 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
     >
       <Inquadra vista={PAGINA} />
       {(title || back) && (
-        <header className="mb-6 flex items-center gap-3">
+        <header className="mb-3 flex items-center gap-3">
           {back && (
-            <Link to={back} aria-label="Indietro" className="rounded-full border border-neon-blue/50 bg-night-900/60 p-2 text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
+            <Link to={back} aria-label="Indietro" className="tondo" onClick={() => sfx('tap')}>
               <ArrowLeft size={20} />
             </Link>
           )}
@@ -48,7 +49,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
           <div className="ml-auto flex gap-2">{actions}</div>
         </header>
       )}
-      {children}
+      {title ? <div className="foglio flex flex-1 flex-col">{children}</div> : children}
     </motion.main>
   )
 }
@@ -63,7 +64,7 @@ export function Panel({ children, className = '', pink, id }: { children: React.
  */
 export function StickyBar({ summary, children }: { summary?: React.ReactNode; children: React.ReactNode }) {
   return (
-    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neon-blue/30 bg-night-950/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+    <div className="barra-sotto fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3">
       <div className="mx-auto flex max-w-5xl items-center gap-3">
         <div className="min-w-0 flex-1 text-xs leading-snug text-muted">{summary}</div>
         <div className="shrink-0">{children}</div>

@@ -148,7 +148,7 @@ function Pozza({ x, z, c, s, o }: { x: number; z: number; c: string; s: number; 
 
 /** insegna: il nostro logo acceso sul muro, con lo sfarfallio dei neon veri */
 function Insegna({ t }: { t: Tinte }) {
-  const logo = useTex('brand/negletti-512.png')
+  const logo = useTex('v2/insegna.webp')
   const m = useRef<THREE.MeshBasicMaterial>(null)
   const al = useRef<THREE.MeshBasicMaterial>(null)
   useFrame(({ clock }) => {

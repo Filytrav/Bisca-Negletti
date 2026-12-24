@@ -1,3 +1,4 @@
+import { useMisura } from '../tre/scena'
 import { sfx } from '../core/fx'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
@@ -29,6 +30,7 @@ export default function SettingsScreen() {
   const decks = useDecks()
   const deck = decks.find((d) => d.id === s.deckId) ?? decks[0]
 
+  const misura = useMisura((x) => x.q)
   return (
     <Screen title="Impostazioni" back="/">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -44,6 +46,9 @@ export default function SettingsScreen() {
           </div>
           <p className="mb-2 text-sm text-muted">Velocità animazioni</p>
           <Seg<AnimSpeed> value={s.animSpeed} options={[['lenta', 'Lenta'], ['normale', 'Normale'], ['veloce', 'Veloce']]} onChange={(animSpeed) => s.set({ animSpeed })} />
+          <p className="mb-2 mt-5 text-sm text-muted">Grafica 3D</p>
+          <Seg value={s.qualita} options={[['auto', 'Automatica'], ['alta', 'Alta'], ['bassa', 'Bassa']]} onChange={(qualita) => s.set({ qualita })} />
+          <p className="mt-1.5 text-xs text-muted">{s.qualita === 'auto' ? `Sceglie da sola: su questo dispositivo ora è ${misura}.` : s.qualita === 'alta' ? 'Ombre, bagliori e immagine più nitida.' : 'Più fluida sui telefoni lenti.'}</p>
           <div className="mt-5 space-y-3">
             <Toggle label="Effetti sonori" checked={s.soundOn} onChange={(soundOn) => s.set({ soundOn })} />
             {s.soundOn && <Volume label="Volume effetti" value={s.sfxVolume} onChange={(sfxVolume) => s.set({ sfxVolume })} onEnd={() => sfx('chips')} />}
