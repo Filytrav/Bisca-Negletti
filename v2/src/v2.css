@@ -1,0 +1,58 @@
+/* =====================================================================
+   Versione 2: sopra alla scena 3D. Le pagine sono "oggetti" della bisca:
+   pannelli spessi, tasti che si schiacciano, scritte grandi.
+   ===================================================================== */
+body { background: #07061a; overflow: hidden; }
+#root { height: 100dvh; }
+html .neon-room, html[data-theme] .neon-room { background: none; height: 100dvh; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgb(255 255 255 / .25) transparent; }
+html .neon-room::before, html .neon-room::after { display: none; }
+.scena-3d { position: fixed; inset: 0; z-index: 0; touch-action: none; }
+.scena-3d canvas { display: block; }
+/* dietro alle pagine la bisca resta, più scura */
+.velo { position: fixed; inset: 0; z-index: 1; pointer-events: none; opacity: 0; transition: opacity .45s; background: radial-gradient(ellipse at 50% 30%, rgb(7 6 26 / .5), rgb(7 6 26 / .86)); }
+.velo.on { opacity: 1; }
+
+/* la partita: il tocco passa alla scena, tranne su tasti e riquadri */
+.hud { pointer-events: none; }
+button, a, input, select, textarea, label, [data-tocco], .neon-panel, .power-panel, .fixed.inset-0.z-50 { pointer-events: auto; }
+
+/* pannelli */
+html .neon-panel, html[data-theme] .neon-panel {
+  background: linear-gradient(180deg, #2b2358, #1b1640);
+  border: 3px solid #4a3d8c; border-bottom-width: 7px;
+  box-shadow: 0 14px 0 -6px rgb(0 0 0 / .35), 0 22px 40px rgb(0 0 0 / .45), inset 0 2px 0 rgb(255 255 255 / .1);
+}
+html .neon-panel-pink, html[data-theme] .neon-panel-pink { border-color: #a5387f; }
+html[data-theme="bar"] .neon-panel { background: linear-gradient(180deg, #4b3022, #2e1c13); border-color: #8a5a34; }
+html[data-theme="bar"] .neon-panel-pink { border-color: #b0563c; }
+html[data-theme="light"] .neon-panel { background: linear-gradient(180deg, #fff, #efeaf9); border-color: #b9aee0; box-shadow: 0 16px 30px rgb(30 20 80 / .3); }
+html[data-theme="light"] .neon-panel-pink { border-color: #e0a0cc; }
+
+/* tasti: hanno uno spessore e scendono quando li premi */
+html .neon-btn, html[data-theme] .neon-btn {
+  background: linear-gradient(180deg, #ff5fcb, #e0249f); color: #fff; text-shadow: 0 2px 0 rgb(90 0 60 / .55);
+  box-shadow: 0 5px 0 #8b0f61, 0 10px 18px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .4); transition: box-shadow .08s, translate .08s, filter .15s;
+}
+html .neon-btn:active:not(:disabled) { translate: 0 4px; box-shadow: 0 1px 0 #8b0f61, 0 3px 8px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .3); }
+html[data-theme="bar"] .neon-btn { background: linear-gradient(180deg, #ffc765, #e08a1e); color: #2a1408; text-shadow: none; box-shadow: 0 5px 0 #8a4d0b, 0 10px 18px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .5); }
+
+/* titoli: pieni, con lo spessore delle insegne */
+html .neon-text, html[data-theme] .neon-text { background: none; color: #fff6e6; -webkit-text-fill-color: currentColor; filter: none; text-shadow: 0 2px 0 #e0249f, 0 4px 0 #5b1c86, 0 0 26px rgb(255 79 192 / .55); letter-spacing: .01em; }
+html[data-theme="bar"] .neon-text { text-shadow: 0 2px 0 #c46a16, 0 4px 0 #5a2a0c, 0 0 24px rgb(255 170 70 / .4); }
+html[data-theme="light"] .neon-text { color: #3b2a86; text-shadow: 0 2px 0 #fff, 0 3px 0 #d9b8f0; }
+
+/* targhette dei giocatori */
+.targa { position: relative; display: flex; flex-direction: column; align-items: center; padding: .22rem .7rem .28rem; border-radius: .7rem; background: #191433; border: 2px solid color-mix(in srgb, var(--tc) 60%, #191433); border-bottom-width: 4px; box-shadow: 0 5px 12px rgb(0 0 0 / .5); transition: scale .2s, border-color .2s; }
+.targa-on { border-color: var(--tc); scale: 1.1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--tc) 35%, transparent), 0 6px 14px rgb(0 0 0 / .5); }
+html[data-theme="light"] .targa { background: #fff; }
+.pensa { animation: pensa .7s ease-in-out infinite; }
+@keyframes pensa { 50% { transform: translateY(-3px); } }
+.chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; background: #191433; border: 2px solid #4a3d8c; color: var(--color-text); box-shadow: 0 3px 0 rgb(0 0 0 / .35); }
+.chip-oro { border-color: #ffd166; color: #ffd166; }
+html[data-theme="light"] .chip { background: #fff; }
+.mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 11px var(--font-tech); background: #191433e6; border: 1.5px solid; }
+.mazzetto-blu { color: #6fe3ff; } .mazzetto-rosa { color: #ff8ad4; } .mazzetto-oro { color: #ffd166; }
+.conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 0 20px currentColor; white-space: nowrap; }
+.consiglio { border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) { .velo { transition: none; } }

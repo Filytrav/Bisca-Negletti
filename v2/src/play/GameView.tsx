@@ -1,0 +1,201 @@
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
+import { loadSaved, saveSeries } from '../core/savedGame'
+import { lazyWithReload as lazy } from '../core/lazy'
+import type { GameId, GameResult } from '../core/engine'
+import { localPicks } from '../core/picks'
+import { powerEvery, POWER_CHARGE, POWER_INFO } from '../core/powers'
+import { useEndSeats, type SeriesInfo } from './common'
+import { TableSnow } from './TableSnow'
+import { useIntroHold, type MatchConfig } from './useMatch'
+import { useInGameScale } from '../ui/uiScale'
+import { AnimatePresence, motion } from 'motion/react'
+import { VsIntro } from './VsIntro'
+import { ClutchLayer } from './Clutch'
+import { BotTalk } from './BotTalk'
+import { CoinToss } from './CoinToss'
+import { VoliDiPunti } from '../tre/punti'
+import { setTimed } from './playTime'
+import { SCENE_OF, setMusicScene } from '../core/music'
+
+export interface GameViewProps {
+  cfg: MatchConfig
+  remoteMoves?: string[]
+  /** online: ora del server di ogni mossa e dell'inizio (orologio della Dama) */
+  remoteTimes?: (number | undefined)[]
+  startedAt?: number
+  onRematch?: () => void
+  /** variazione ELO a fine partita online */
+  elo?: { delta: number; elo: number } | null
+  onOver?: (result: GameResult, viewerTeam: number) => void
+  /** posti dei giocatori disconnessi */
+  offline?: number[]
+  /** serie al meglio di N, gestita da GameView */
+  series?: SeriesInfo | null
+  /** testo del pulsante a fine partita al posto di "Rivincita" (es. nel torneo) */
+  nextLabel?: string
+}
+
+const LOADERS = {
+  briscola: () => import('./BriscolaView'),
+  scopa: () => import('./ScopaView'),
+  tressette: () => import('./TressetteView'),
+  settemezzo: () => import('./SetteMezzoView'),
+  blackjack: () => import('./BlackjackView'),
+  tombola: () => import('./TombolaView'),
+  dama: () => import('./DamaView'),
+  forza4: () => import('./Forza4View'),
+  rubamazzo: () => import('./RubamazzoView'),
+  chiamata: () => import('./ChiamataView'),
+  navale: () => import('./NavaleView'),
+  memory: () => import('./MemoryView'),
+  dadi: () => import('./DadiView'),
+  bugie: () => import('./BugieView'),
+  intesa: () => import('./IntesaView'),
+}
+const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, lazy(l)])) as Record<keyof typeof LOADERS, ReturnType<typeof lazy>>
+
+export function GameView(props: GameViewProps) {
+  useInGameScale()
+  const View = VIEWS[props.cfg.game]
+  useEffect(() => {
+    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game, seed: props.cfg.seed })
+  }, [props.cfg.seats, props.cfg.game, props.cfg.seed])
+  // durata: una partita ripresa (o ritrovata online dopo un ricarico) non si misura, si saprebbe solo l'ultimo pezzo
+  const [partial] = useState(() => (props.cfg.resume?.length || props.remoteMoves?.length ? props.cfg.seed : null))
+  useEffect(() => setTimed(props.cfg.seed !== partial), [props.cfg.seed, partial])
+  // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
+  const resuming = !!props.cfg.resume || props.cfg.mode === 'replay' || !!props.cfg.guest
+  const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
+  // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
+  const [tossing, setTossing] = useState(canToss)
+  const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
+  // poteri scelti prima della partita: online arrivano dalla stanza, qui si leggono all'inizio di ogni partita
+  const { game: gid, seed, seats, mode, opts } = props.cfg
+  const picks = useMemo(
+    () => (opts?.poteri && !opts.picks && !props.cfg.resume && (mode === 'bot' || mode === 'local') ? localPicks(gid, seed, seats) : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [gid, seed],
+  )
+  const viewCfg = useMemo(() => {
+    const first = toss && toss.seed === props.cfg.seed ? { first: toss.first } : null
+    return first || picks ? { ...props.cfg, opts: { ...props.cfg.opts, ...first, ...(picks ? { picks } : {}) } } : props.cfg
+  }, [props.cfg, toss, picks])
+  // musica del gioco, poi si torna a quella del menu. Nei tornei e nelle serate ci pensa la pagina che li ospita
+  useEffect(() => {
+    if (props.nextLabel !== undefined) return
+    setMusicScene(SCENE_OF[props.cfg.game])
+    return () => setMusicScene('menu')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.cfg.game])
+  useEffect(() => {
+    LOADERS[props.cfg.game]().catch(() => {})
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+  const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
+  const target = Math.ceil(bestOf / 2)
+  const saved = resuming && !props.cfg.guest ? loadSaved() : null
+  const [wins, setWins] = useState(saved?.series?.wins ?? [0, 0])
+  const [game, setGame] = useState(saved?.series?.game ?? 1)
+  // la serie si salva insieme alla partita
+  useEffect(() => {
+    if (props.cfg.saveable && bestOf > 1) saveSeries(props.cfg.seed, { wins, game })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wins, game])
+  const counted = useRef<number | null>(null)
+  const done = Math.max(...wins) >= target
+
+  // nuova partita: se la serie era finita se ne inizia un'altra
+  const prevSeed = useRef(props.cfg.seed)
+  useEffect(() => {
+    if (prevSeed.current === props.cfg.seed) return
+    prevSeed.current = props.cfg.seed
+    if (done) {
+      setWins([0, 0])
+      setGame(1)
+    } else setGame((g) => g + 1)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.cfg.seed])
+
+  const onOver = (result: GameResult, viewerTeam: number) => {
+    props.onOver?.(result, viewerTeam)
+    if (bestOf <= 1 || counted.current === props.cfg.seed) return
+    counted.current = props.cfg.seed
+    if (result.winners.length === 1) setWins((w) => w.map((v, i) => (i === result.winners[0] ? v + 1 : v)))
+  }
+
+  if (vs) return <AnimatePresence><VsIntro cfg={props.cfg} onDone={() => setVs(false)} /></AnimatePresence>
+  if (tossing)
+    return (
+      <CoinToss
+        cfg={props.cfg}
+        onDone={(first) => {
+          setToss({ seed: props.cfg.seed, first })
+          setTossing(false)
+        }}
+      />
+    )
+  return (
+    <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
+      <VoliDiPunti />
+      <>
+        <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
+      </>
+      <TableSnow />
+      <ClutchLayer />
+      <BotTalk />
+      {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
+    </Suspense>
+  )
+}
+
+const SEEN_KEY = 'bisca-negletti:poteri-visti'
+/** La prima partita coi poteri di un gioco: spiegazione veloce di energia e poteri (una volta per gioco). */
+function PowersIntro({ game, picks }: { game: GameId; picks?: string[] }) {
+  const [open, setOpen] = useState(() => {
+    try {
+      return !(JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]).includes(game)
+    } catch {
+      return false
+    }
+  })
+  // finché la spiegazione è aperta la partita è ferma (anche i bot)
+  useEffect(() => {
+    useIntroHold.setState({ held: open })
+    return () => useIntroHold.setState({ held: false })
+  }, [open])
+  const close = () => {
+    setOpen(false)
+    try {
+      const seen = JSON.parse(localStorage.getItem(SEEN_KEY) ?? '[]') as string[]
+      localStorage.setItem(SEEN_KEY, JSON.stringify([...new Set([...seen, game])]))
+    } catch {
+      /* ignora */
+    }
+  }
+  return (
+    <AnimatePresence>
+      {open && (
+        <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-night-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+          <motion.div className="power-panel w-full max-w-md rounded-3xl p-5" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
+            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
+            <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
+            <p className="mt-2 text-sm text-muted">
+              Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
+            </p>
+            <ul className="mt-3 space-y-1.5">
+              {(POWER_INFO[game] ?? []).filter((p) => !picks || picks.includes(p.id)).map((p) => (
+                <li key={p.id} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
+                  <b className="text-neon-cyan">{p.name} ⚡{p.cost}</b> <span className="text-muted">{p.text}</span>
+                </li>
+              ))}
+            </ul>
+            <button onClick={close} className="neon-btn mt-4 w-full rounded-2xl py-3 font-display text-lg">
+              Ho capito, si gioca!
+            </button>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}

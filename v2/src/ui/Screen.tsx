@@ -1,0 +1,74 @@
+import clsx from 'clsx'
+import { motion } from 'motion/react'
+import { ArrowLeft } from 'lucide-react'
+import { useEffect } from 'react'
+import { Link } from 'react-router-dom'
+import { useSala } from '../tre/bisca'
+import { Inquadra } from '../tre/scena'
+
+interface ScreenProps {
+  title?: string
+  back?: string
+  children: React.ReactNode
+  actions?: React.ReactNode
+  wide?: boolean
+  /** larghezza massima su misura (la Home da PC) */
+  maxWidth?: string
+}
+
+const PAGINA = { pos: [-3, 5, 8] as [number, number, number], look: [2.5, 4.6, -16] as [number, number, number], fov: 38 }
+
+/** Contenitore comune delle schermate: transizione d'ingresso + intestazione. */
+export function Screen({ title, back, children, actions, wide, maxWidth }: ScreenProps) {
+  useEffect(() => {
+    useSala.setState({ modo: 'pagina' })
+    return () => useSala.setState({ modo: 'menu' })
+  }, [])
+  return (
+    <motion.main
+      className={clsx(
+        'relative z-10 mx-auto flex min-h-dvh w-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]',
+        maxWidth ? 'pb-4' : wide ? 'max-w-6xl pb-10' : 'max-w-5xl pb-10',
+      )}
+      style={maxWidth ? { maxWidth } : undefined}
+      initial={{ opacity: 0, y: 14 }}
+      animate={{ opacity: 1, y: 0 }}
+      exit={{ opacity: 0, y: -10 }}
+      transition={{ duration: 0.3, ease: 'easeOut' }}
+    >
+      <Inquadra vista={PAGINA} />
+      {(title || back) && (
+        <header className="mb-6 flex items-center gap-3">
+          {back && (
+            <Link to={back} aria-label="Indietro" className="rounded-full border border-neon-blue/50 bg-night-900/60 p-2 text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
+              <ArrowLeft size={20} />
+            </Link>
+          )}
+          {title && <h1 className="font-display text-2xl neon-text sm:text-3xl">{title}</h1>}
+          <div className="ml-auto flex gap-2">{actions}</div>
+        </header>
+      )}
+      {children}
+    </motion.main>
+  )
+}
+
+export function Panel({ children, className = '', pink, id }: { children: React.ReactNode; className?: string; pink?: boolean; id?: string }) {
+  return <div id={id} className={clsx('neon-panel rounded-3xl p-5', pink && 'neon-panel-pink', className)}>{children}</div>
+}
+
+/**
+ * Barra fissa in basso con un riepilogo e il tasto per partire: così il tasto è sempre a portata di dito,
+ * anche nelle pagine lunghe (torneo, evento, serata). La pagina sotto lascia lo spazio con StickySpacer.
+ */
+export function StickyBar({ summary, children }: { summary?: React.ReactNode; children: React.ReactNode }) {
+  return (
+    <div className="fixed inset-x-0 bottom-0 z-40 border-t border-neon-blue/30 bg-night-950/90 px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-3 backdrop-blur-md">
+      <div className="mx-auto flex max-w-5xl items-center gap-3">
+        <div className="min-w-0 flex-1 text-xs leading-snug text-muted">{summary}</div>
+        <div className="shrink-0">{children}</div>
+      </div>
+    </div>
+  )
+}
+export const StickySpacer = () => <div aria-hidden className="h-24 shrink-0" />

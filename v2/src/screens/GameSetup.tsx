@@ -1,0 +1,323 @@
+import { loadDecks } from '../core/decks'
+import clsx from 'clsx'
+import { staleOrMessage } from '../core/lazy'
+import { BookOpen, Bot, Globe, Keyboard, Smartphone } from 'lucide-react'
+import { motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { GAME_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
+import { MoodPicker } from '../play/MoodPicker'
+import { randomSeed } from '../core/rng'
+import { useSettings } from '../core/settings'
+import { firebaseEnabled } from '../online/config'
+import type { MatchConfig, Seat } from '../play/useMatch'
+import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
+import { powerEvery, POWER_CHARGE, POWER_GAMES } from '../core/powers'
+import { PicksCard, PowerPicker, useMyPicks } from '../play/PowerPicker'
+import { Button } from '../ui/Button'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
+
+type Mode = 'bot' | 'online' | 'local' | 'scritta'
+
+export default function GameSetup({ powers = false }: { powers?: boolean }) {
+  const { gameId } = useParams()
+  const navigate = useNavigate()
+  const nickname = useSettings((s) => s.nickname) || 'Ospite'
+  const myAvatar = useMyAvatar()
+  const [mode, setMode] = useState<Mode>(gameId === 'intesa' ? 'local' : 'bot')
+  // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
+  useEffect(() => {
+    const base = import.meta.env.BASE_URL
+    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
+    if (gameId === 'dama' || gameId === 'forza4') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
+    const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa')
+      loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
+    return () => void imgs.length
+  }, [gameId])
+  const [players, setPlayers] = useState<1 | 2 | 3 | 4 | 5 | 6>(gameId === 'intesa' ? 4 : gameId === 'blackjack' ? 1 : 2)
+  const [mani, setMani] = useState(10)
+  const [giri, setGiri] = useState(3)
+  const [pairs, setPairs] = useState(12)
+  const [tTarget, setTTarget] = useState(21)
+  const [level, setLevel] = useState<BotLevel>('medio')
+  const [mood, setMood] = useState<MoodChoice | undefined>()
+  const [target, setTarget] = useState(11)
+  const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
+  const [bestOf, setBestOf] = useState(1)
+  const [clock, setClock] = useState(0)
+  const [diff, setDiff] = useState('tutte')
+  const [segnali, setSegnali] = useState(false)
+  const [raddoppio, setRaddoppio] = useState(true)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
+  const game = gameId as GameId
+  const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa', 'tombola'].includes(game)
+  const multi = game === 'dadi' || game === 'bugie' || game === 'intesa' || game === 'tombola'
+  const n = powers ? 2 : game === 'blackjack' ? players : game === 'chiamata' ? 5 : game === 'rubamazzo' || game === 'memory' ? Math.min(players, 4) : multi ? players : !cards ? 2 : game === 'settemezzo' ? Math.min(players, 4) : players === 3 ? 2 : Math.min(players, 4)
+  const effVariant = variant === 'scopone' && n !== 4 ? 'classica' : variant
+  const baseOpts =
+    game === 'scopa'
+      ? { target, variant: effVariant }
+      : game === 'tressette'
+        ? { target: tTarget }
+        : game === 'settemezzo'
+          ? { giri }
+          : game === 'blackjack'
+            ? { mani }
+          : game === 'memory'
+            ? { pairs }
+          : game === 'intesa'
+            ? mode === 'bot'
+              ? { bot: true, manche: 1, raddoppio: false }
+              : { diff, raddoppio, ...(mode === 'scritta' ? { scritta: true } : {}) }
+          : { bestOf, ...(game === 'briscola' && n === 4 ? { segnali: segnali ? 1 : 0 } : {}), ...(game === 'dama' && clock ? { clock } : {}) }
+  const opts = powers ? { ...baseOpts, poteri: true } : baseOpts
+
+  const start = async () => {
+    setError(null)
+    if (mode === 'online' || mode === 'scritta') {
+      setBusy(true)
+      try {
+        const { createRoom } = await import('../online/rooms')
+        const code = await createRoom(game, n, nickname, opts, myAvatar)
+        navigate(`/stanza/${code}`)
+      } catch (e) {
+        setError(staleOrMessage(e))
+      } finally {
+        setBusy(false)
+      }
+      return
+    }
+    const seats: Seat[] =
+      game === 'intesa' && mode === 'bot'
+        ? [{ name: nickname, kind: 'human', avatar: myAvatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot' as const, level: 'medio' as const, avatar: 'bot-medio' }))]
+        : mode === 'bot'
+        ? Array.from({ length: n }, (_, i) =>
+            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: moodName(BOTS[level].name, mood, n > 2 ? i : undefined), kind: 'bot', level, avatar: moodAvatar(level, mood), ...(mood ? { mood } : {}) },
+          )
+        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
+    const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
+    navigate('/partita', { state: cfg })
+  }
+
+  const intesa = game === 'intesa'
+  const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = intesa ? [
+    { id: 'local', icon: <Smartphone size={22} />, title: 'Sul tavolo', text: 'Un telefono solo in mezzo: lo passate a chi suggerisce.' },
+    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'scritta', icon: <Keyboard size={22} />, title: 'Scritta', text: 'Online senza chiamata: indizi e risposte si scrivono.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: 'Da solo: due bot ti suggeriscono, tu scrivi. 60 secondi.' },
+  ] : [
+    { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
+    { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Serve configurare Firebase (vedi README)' },
+    { id: 'local', icon: <Smartphone size={22} />, title: 'Passa il telefono', text: 'Sullo stesso dispositivo.' },
+  ]
+
+  return (
+    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back="/">
+      <div className="-mt-4 mb-6 flex flex-wrap items-center justify-between gap-2">
+        <p className="text-muted">{GAME_NAMES[game].classic} · {GAME_NAMES[game].tagline}</p>
+        <Link to={`/regole/${game}`} className="flex items-center gap-1.5 rounded-full border border-neon-blue/50 px-3 py-1.5 text-sm text-neon-cyan hover:shadow-[var(--shadow-neon-blue)]">
+          <BookOpen size={16} /> Regole
+        </Link>
+      </div>
+
+      {powers && <PowersSetup game={game} local={mode === 'local'} />}
+
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+        {modes.map((m, i) => (
+          <motion.button
+            key={m.id}
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ delay: 0.06 * i }}
+            disabled={!!m.disabled}
+            onClick={() => setMode(m.id)}
+            aria-pressed={mode === m.id}
+            className={clsx(
+              'neon-panel rounded-3xl p-5 text-left transition disabled:cursor-not-allowed disabled:opacity-45',
+              mode === m.id && 'neon-panel-pink shadow-[0_0_28px_rgb(255_43_214/0.45)]',
+            )}
+          >
+            <span className={clsx('mb-3 flex h-11 w-11 items-center justify-center rounded-xl', mode === m.id ? 'neon-btn' : 'border border-neon-blue/50 text-neon-cyan')}>{m.icon}</span>
+            <h2 className="font-display text-lg">{m.title}</h2>
+            <p className="mt-1 text-sm text-muted">{m.disabled ?? m.text}</p>
+          </motion.button>
+        ))}
+      </div>
+
+      <Panel className="mt-6">
+        <div className="flex flex-wrap items-center gap-x-8 gap-y-5">
+          {game === 'blackjack' && (
+            <>
+              <Field label="Giocatori">
+                <Seg options={[[1, 'Da solo'], [2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 1 | 2 | 3 | 4 | 5 | 6)} />
+              </Field>
+              <Field label="Mani">
+                <Seg options={[[5, '5'], [10, '10'], [15, '15']]} value={mani} onChange={(v) => setMani(v as number)} />
+              </Field>
+              <p className="basis-full text-sm text-muted">Tutti contro il banco, che gioca da solo. Si parte con 100 fiches: {n === 1 ? 'vinci se finisci con più fiches di quante ne avevi.' : 'vince chi ne ha di più alla fine.'}</p>
+            </>
+          )}
+          {cards && game !== 'settemezzo' && game !== 'blackjack' && !powers && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [4, '4 a coppie']]} value={n} onChange={(v) => setPlayers(v as 2 | 4)} />
+            </Field>
+          )}
+          {game === 'settemezzo' && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+            </Field>
+          )}
+          {game === 'memory' && (
+            <>
+              <Field label="Giocatori">
+                <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+              </Field>
+              <Field label="Coppie">
+                <Seg options={[[8, '8'], [12, '12'], [18, '18']]} value={pairs} onChange={(v) => setPairs(v as number)} />
+              </Field>
+            </>
+          )}
+          {game === 'rubamazzo' && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4)} />
+            </Field>
+          )}
+          {game === 'chiamata' && <p className="text-sm text-muted">Si gioca in 5: chiamante e compagno segreto contro gli altri tre.</p>}
+          {multi && !(intesa && mode === 'bot') && (
+            <Field label="Giocatori">
+              <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setPlayers(v as 2 | 3 | 4 | 5 | 6)} />
+            </Field>
+          )}
+          {intesa && mode !== 'bot' && (
+            <>
+              <Field label="Parole">
+                <Seg options={[['tutte', 'Tutte'], ['facile', 'Facili'], ['media', 'Medie'], ['difficile', 'Difficili']]} value={diff} onChange={setDiff} />
+              </Field>
+              <Field label="Raddoppio">
+                <Seg options={[[1, 'Sì'], [0, 'No']]} value={raddoppio ? 1 : 0} onChange={(v) => setRaddoppio(v === 1)} />
+              </Field>
+              <p className="basis-full text-sm text-muted">{n <= 3 ? 'In 2 o 3 giocate insieme: provate a fare più parole possibile.' : 'Due squadre: posti pari contro posti dispari, a turno uno indovina e gli altri suggeriscono.'}</p>
+            </>
+          )}
+          {game === 'settemezzo' && (
+            <Field label="Banco a testa">
+              <Seg options={[[2, '2 volte'], [3, '3 volte'], [5, '5 volte']]} value={giri} onChange={(v) => setGiri(v as number)} />
+            </Field>
+          )}
+          {game === 'tressette' && (
+            <Field label="Si gioca a">
+              <Seg options={[[21, '21'], [31, '31']]} value={tTarget} onChange={(v) => setTTarget(v as number)} />
+            </Field>
+          )}
+          {(game === 'briscola' || game === 'dama' || game === 'forza4' || game === 'navale') && (
+            <Field label="Partita">
+              <Seg options={[[1, 'Singola'], [3, 'Al meglio di 3']]} value={bestOf} onChange={(v) => setBestOf(v as number)} />
+            </Field>
+          )}
+          {game === 'briscola' && n === 4 && (
+            <Field label="Segnali al compagno">
+              <Seg options={[[0, 'No'], [1, 'Sì']]} value={segnali ? 1 : 0} onChange={(v) => setSegnali(v === 1)} />
+            </Field>
+          )}
+          {game === 'dama' && (
+            <Field label="Tempo a testa">
+              <Seg options={[[0, 'Senza'], [5, '5 min'], [10, '10 min']]} value={clock} onChange={(v) => setClock(v as number)} />
+            </Field>
+          )}
+          {game === 'scopa' && (
+            <Field label="Variante">
+              <Seg
+                options={[['classica', 'Classica'], ['assi', 'D’assi'], ...(n === 4 ? [['scopone', 'Scopone'] as ['scopone', string]] : [])]}
+                value={effVariant}
+                onChange={(v) => setVariant(v as typeof variant)}
+              />
+            </Field>
+          )}
+          {game === 'scopa' && (
+            <Field label="Si gioca a">
+              <Seg options={[[11, '11'], [21, '21']]} value={target} onChange={(v) => setTarget(v as number)} />
+            </Field>
+          )}
+          {mode === 'bot' && !intesa && (
+            <Field label="Avversario">
+              <div className="flex flex-wrap gap-2">
+                {(Object.keys(BOTS) as BotLevel[]).map((l) => (
+                  <button
+                    key={l}
+                    onClick={() => setLevel(l)}
+                    aria-pressed={level === l}
+                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-neon-pink bg-neon-pink/10 shadow-[var(--shadow-neon-pink)]' : 'border-white/15 bg-night-950/40 hover:border-neon-blue/60')}
+                  >
+                    <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={34} bot />
+                    <span>
+                      <span className="block text-sm font-semibold">{BOTS[l].name}</span>
+                      <span className="block text-[11px] capitalize text-muted">{l}</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+              <p className="mt-2 text-xs italic text-muted">“{BOTS[level].quote}”</p>
+            </Field>
+          )}
+          {mode === 'bot' && n > 1 && GAME_MOODS[game] && (
+            <Field label="Carattere">
+              <MoodPicker moods={GAME_MOODS[game]} value={mood} onChange={setMood} />
+            </Field>
+          )}
+        </div>
+        {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
+      </Panel>
+      <StickySpacer />
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
+        <Button size="lg" onClick={start} disabled={busy}>
+          {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
+        </Button>
+      </StickyBar>
+    </Screen>
+  )
+}
+
+function Field({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">{label}</p>
+      {children}
+    </div>
+  )
+}
+
+export function Seg<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+  return (
+    <div className="inline-flex max-w-full flex-wrap rounded-xl border border-neon-blue/40 bg-night-950/60 p-1">
+      {options.map(([v, label]) => (
+        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition max-[359px]:px-2', value === v ? 'neon-btn' : 'text-muted hover:text-text')}>
+          {label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/** Come si carica l'energia e scelta dei 3 poteri (in cima alla schermata) */
+function PowersSetup({ game, local }: { game: GameId; local: boolean }) {
+  const [picks, setPicks] = useMyPicks(game)
+  return (
+    <div className="power-panel mb-6 rounded-3xl p-4">
+      <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Scegli i tuoi 3 poteri</p>
+      <p className="mb-3 text-sm text-muted">{local ? 'Anche il secondo giocatore sceglie i suoi, qui sotto.' : 'Anche l’avversario ne avrà 3.'}</p>
+      <PowerPicker game={game} value={picks} onChange={setPicks} />
+      {local && (
+        <div className="mt-3">
+          <PicksCard game={game} guest title="Poteri del giocatore 2" />
+        </div>
+      )}
+      <p className="mt-3 text-xs text-muted">Come si carica: +1 energia {powerEvery(game)} e {POWER_CHARGE[game]} (massimo 6). I poteri si usano tutte le volte che hai energia{game === 'navale' && ', tranne il Siluro (uno a partita)'}. Queste partite non contano per le medaglie del gioco classico.</p>
+    </div>
+  )
+}

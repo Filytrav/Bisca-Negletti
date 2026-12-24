@@ -1,0 +1,157 @@
+import clsx from 'clsx'
+import { useEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import type { GameId } from '../core/engine'
+import { PlayerTag, TopBar } from '../play/common'
+import { placeOf, type Place } from '../play/Seats'
+import type { Seat } from '../play/useMatch'
+import { Tavolo, useSala } from './bisca'
+import { gesto, Personaggio, Targa, type PostoVero } from './giocatori'
+import { Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
+
+/**
+ * Il palco di una partita: misura il tavolo sullo schermo, mette a sedere gli avversari, sistema la camera.
+ * Coordinate: x a destra, z verso chi gioca, y in alto; il panno è a y = 0.
+ */
+export interface Palco {
+  w: number
+  d: number
+  /** schermo in verticale */
+  alto: boolean
+  posto: (p: number) => PostoVero & { place: Place | 'bottom' }
+  /** punto del tavolo davanti a un posto, dove cala le carte (k = quanto lontano dal centro, 0-1) */
+  davanti: (p: number, k?: number) => V3
+  mazzo: V3
+  /** mazzetti delle prese: vicino a me e lontano da me */
+  prese: (mie: boolean) => V3
+  s: number
+}
+
+export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number } = {}): Palco {
+  const { w: sw, h: sh } = useVista()
+  const alto = sw / sh < 0.86
+  const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? [12.4, 7.4])
+  const mano = o.mano ?? 0
+  const gradi = alto ? (o.gradi?.[1] ?? 50) : (o.gradi?.[0] ?? 40)
+  const senza = !!o.senzaPersone
+  const suM = o.su ?? 54
+  const vista = useMemo(() => {
+    const X = w / 2 + 0.45, Z = d / 2 + 0.45
+    const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
+    if (!senza) punti.push([0, n > 2 && alto ? 2.7 : 3.35, -Z - 0.5])
+    if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
+    return inquadra(punti, gradi, sw, sh, { su: suM, giu: mano + 6, lati: alto ? 2 : 14 })
+  }, [w, d, alto, n, gradi, sw, sh, mano, senza, suM])
+  const palco = useMemo<Palco>(() => {
+    const posto = (p: number) => {
+      const place = placeOf(p, viewer, n)
+      const s = alto ? (n > 4 ? 0.86 : n > 2 ? 1 : 1.35) : n > 4 ? 1.15 : 1.35
+      const z = -d / 2 - 0.95
+      const L: Record<Place | 'bottom', [number, number, number]> = {
+        top: [0, z, 0],
+        topLeft: [-w * (alto ? 0.27 : 0.23), z, 0.1],
+        topRight: [w * (alto ? 0.27 : 0.23), z, -0.1],
+        left: alto ? [-w / 2 + 0.05, -d * 0.2, 0.5] : [-w / 2 - 1, -d * 0.1, 0.62],
+        right: alto ? [w / 2 - 0.05, -d * 0.2, -0.5] : [w / 2 + 1, -d * 0.1, -0.62],
+        bottom: [0, d / 2 + 0.9, 0],
+      }
+      const [x, zz, yaw] = L[place]
+      return { at: [x, -0.42, zz] as V3, yaw, s, place }
+    }
+    return {
+      w, d, alto, posto,
+      s: alto ? 1.25 : 1.2,
+      davanti: (p, k = 0.5) => {
+        const { at, place } = posto(p)
+        const z = place === 'bottom' ? d / 2 : at[2]
+        const lato = place === 'left' || place === 'right'
+        return [at[0] * k * (lato ? 0.8 : 0.9), 0, (lato ? z * 0.6 : z * 0.72) * k]
+      },
+      mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.27 : 0.6],
+      prese: (mie) => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)],
+    }
+  }, [w, d, alto, viewer, n])
+  useEffect(() => {
+    useSala.setState({ modo: 'tavolo' })
+    return () => useSala.setState({ modo: 'menu' })
+  }, [])
+  return useMemo(() => ({ ...palco, vista }), [palco, vista]) as Palco & { vista: typeof vista }
+}
+
+export interface PartitaProps {
+  game: GameId
+  palco: Palco
+  seats: Seat[]
+  viewer: number
+  current: number
+  over: boolean
+  offline?: number[]
+  /** squadra o posti vincenti a fine partita: i personaggi esultano o si disperano */
+  vincitori?: number[] | null
+  info?: (p: number) => React.ReactNode
+  extra?: (p: number) => React.ReactNode
+  /** mia targhetta */
+  me?: React.ReactNode
+  /** quanto è alta la mano, in pixel */
+  mano?: number
+  /** punteggi nella barra in alto */
+  barra?: React.ReactNode
+  /** conta delle mosse: chi ha appena mosso si sporge */
+  mosse?: { player: number }[]
+  /** piano del tavolo senza illustrazione */
+  liscio?: string
+  /** oggetti 3D del gioco */
+  scena?: React.ReactNode
+  senzaTavolo?: boolean
+  senzaPersone?: boolean
+  children?: React.ReactNode
+}
+
+/** Impaginazione comune: scena, camera, personaggi, barra in alto. I giochi aggiungono carte, pezzi e tasti. */
+export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, scena, senzaTavolo, senzaPersone, children }: PartitaProps) {
+  const altri = seats.map((_, i) => i).filter((i) => i !== viewer)
+  const vista = (palco as Palco & { vista: Parameters<typeof Inquadra>[0]['vista'] }).vista
+  const n = mosse?.length ?? 0
+  const visto = useRef(n)
+  useEffect(() => {
+    if (n > visto.current && mosse) gesto(mosse[n - 1].player)
+    visto.current = n
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [n])
+  const cx = current === viewer ? 0 : Math.sign(palco.posto(current).at[0])
+  return (
+    <div className="hud fixed inset-0 z-10 overflow-hidden">
+      <Inquadra vista={vista} />
+      <InScena>
+        {!senzaTavolo && <Tavolo w={palco.w} d={palco.d} liscio={liscio} />}
+        {!senzaPersone && altri.map((p) => {
+          const o = palco.posto(p)
+          return <Personaggio key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} guarda={cx ? Math.sign(cx - Math.sign(o.at[0])) : 0} assente={offline?.includes(p)} umore={over && vincitori ? (vincitori.includes(p) ? 'felice' : 'triste') : null} />
+        })}
+        {scena}
+      </InScena>
+      {!senzaPersone && altri.map((p) => {
+        const o = palco.posto(p)
+        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} />
+      })}
+      <TopBar game={game}>{barra}</TopBar>
+      <div className="pointer-events-none absolute inset-x-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, mano) }}>
+        {me ?? <PlayerTag seat={seats[viewer]} active={current === viewer && !over} align="left" info={current === viewer && !over ? 'tocca a te' : undefined} />}
+      </div>
+      {children}
+    </div>
+  )
+}
+
+/** fila in basso, sopra la mano: tasti e barre di gioco */
+export function Comandi({ mano = 0, children, className }: { mano?: number; children: React.ReactNode; className?: string }) {
+  return (
+    <div className={clsx('pointer-events-none absolute inset-x-0 z-30 flex flex-col items-center gap-2 px-2', className)} style={{ bottom: mano + 8 }}>
+      {children}
+    </div>
+  )
+}
+
+/** ordine della pila: le ultime sopra */
+export const pila = (i: number) => 0.008 + i * 0.016
+export const Q = THREE.Quaternion

@@ -1,0 +1,496 @@
+import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useLayoutEffect, useMemo, useRef } from 'react'
+import * as THREE from 'three'
+import { cardName, type CardId } from '../core/cards'
+import { speedFactor, useSettings, type CardBack } from '../core/settings'
+import { onda } from './effetti'
+import { useTex } from './risorse'
+import { InScena, useQualita, useVista, type V3 } from './scena'
+
+/**
+ * Le carte in 3D. Ogni gioco dice solo dove deve stare ogni carta (CartaSpec): il volo, il giro,
+ * la piega e il peso li fa questo file, uguali per tutti.
+ * Una carta è larga 1 e alta 1.6; sul tavolo sta distesa (y = 0 è il panno).
+ */
+export interface CartaSpec {
+  /** resta lo stesso per tutta la partita: così la carta vola da un posto all'altro */
+  id: string
+  /** faccia: "C1" (italiane), "K-h" o "jolly" (francesi); assente = solo dorso */
+  faccia?: string
+  su: boolean
+  p: V3
+  /** giro sul tavolo, in gradi */
+  rot?: number
+  /** orientamento libero (mano, ventagli in piedi): vince su rot */
+  q?: THREE.Quaternion
+  s?: number
+  luce?: string | null
+  spenta?: boolean
+  onTap?: () => void
+  /** ms prima di partire */
+  attesa?: number
+  dorso?: CardBack
+  /** da dove spunta la prima volta */
+  da?: V3
+  /** carta in mano: si alza e si inclina sotto il dito */
+  mano?: boolean
+  /** numero della carta nella mescolata al centro */
+  mescola?: number
+  /** colpo pesante quando tocca il tavolo (0-1) */
+  peso?: number
+  /** segno sopra la carta (lucchetto...) */
+  segno?: string
+  etichetta?: string
+}
+
+const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
+const SEMI_FR = ['h', 'd', 'c', 's']
+const SEMI_IT = 'CDSB'
+const RETRI = ['negletti', 'logo', 'neon', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
+
+/** posto della faccia nel suo foglio: colonna e riga */
+function cella(f: string): { fr: boolean; i: number } {
+  if (f === 'jolly') return { fr: true, i: 52 }
+  if (f.includes('-')) {
+    const [r, s] = f.split('-')
+    return { fr: true, i: SEMI_FR.indexOf(s) * 13 + FR.indexOf(r) }
+  }
+  return { fr: false, i: SEMI_IT.indexOf(f[0]) * 10 + Number(f.slice(1)) - 1 }
+}
+const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
+
+/* ---- forma: foglio con angoli tondi, abbastanza fitto da potersi piegare ---- */
+const NX = 8
+const NY = 14
+const R = 0.085
+const SPESS = 0.014
+function foglio(z: number, dietro: boolean) {
+  const pos: number[] = [], uv: number[] = [], idx: number[] = []
+  // righe più fitte vicino agli angoli, così il tondo si vede
+  const ys: number[] = []
+  for (let i = 0; i <= 4; i++) ys.push(-0.8 + R * (1 - Math.cos((i / 4) * Math.PI * 0.5)))
+  for (let i = 1; i < NY - 7; i++) ys.push(-0.8 + R + ((1.6 - 2 * R) * i) / (NY - 7))
+  for (let i = 4; i >= 0; i--) ys.push(0.8 - R * (1 - Math.cos((i / 4) * Math.PI * 0.5)))
+  for (const y of ys) {
+    const da = Math.max(0, R - (0.8 - Math.abs(y)))
+    const mw = 0.5 - R + Math.sqrt(Math.max(0, R * R - da * da))
+    for (let c = 0; c <= NX; c++) {
+      const x = -mw + (2 * mw * c) / NX
+      pos.push(x, y, z)
+      uv.push(dietro ? 0.5 - x : 0.5 + x, (y + 0.8) / 1.6)
+    }
+  }
+  for (let r = 0; r < ys.length - 1; r++)
+    for (let c = 0; c < NX; c++) {
+      const a = r * (NX + 1) + c, b = a + 1, d = a + NX + 1, e = d + 1
+      if (dietro) idx.push(a, d, b, b, d, e)
+      else idx.push(a, b, d, b, e, d)
+    }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+function costa() {
+  const pts: [number, number][] = []
+  for (const [cx, cy, a0] of [[0.5 - R, 0.8 - R, 0], [-0.5 + R, 0.8 - R, 90], [-0.5 + R, -0.8 + R, 180], [0.5 - R, -0.8 + R, 270]])
+    for (let i = 0; i <= 4; i++) {
+      const a = ((a0 + (i / 4) * 90) * Math.PI) / 180
+      pts.push([cx + Math.cos(a) * R, cy + Math.sin(a) * R])
+    }
+  const pos: number[] = [], idx: number[] = []
+  pts.forEach(([x, y]) => pos.push(x, y, SPESS / 2, x, y, -SPESS / 2))
+  const n = pts.length
+  for (let i = 0; i < n; i++) {
+    const a = i * 2, b = ((i + 1) % n) * 2
+    idx.push(a, a + 1, b, b, a + 1, b + 1)
+  }
+  const g = new THREE.BufferGeometry()
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3))
+  g.setIndex(idx)
+  g.computeVertexNormals()
+  return g
+}
+const DAVANTI = foglio(SPESS / 2, false)
+const RETRO = foglio(-SPESS / 2, true)
+const COSTA = costa()
+const ALONE = new THREE.PlaneGeometry(1.75, 2.45)
+
+/** la piega sta nello shader: la carta si curva mentre vola e quando la prendi in mano */
+interface Uni {
+  piega: { value: number }
+  tempo: { value: number }
+  olo: { value: number }
+  vista: { value: number }
+}
+function piegabile(m: THREE.MeshStandardMaterial, u: Uni) {
+  m.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, u)
+    sh.vertexShader = 'uniform float piega;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);')
+    sh.fragmentShader =
+      'uniform float tempo;\nuniform float olo;\nuniform float vista;\nvarying vec2 vCarta;\n' +
+      sh.fragmentShader.replace(
+        '#include <emissivemap_fragment>',
+        `#include <emissivemap_fragment>
+        if (olo > 0.0) {
+          float b = fract((vCarta.x + vCarta.y * 0.55) * 0.42 - tempo * 0.17 + vista);
+          float f = smoothstep(0.40, 0.5, b) * smoothstep(0.62, 0.5, b);
+          vec3 arc = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + b * 2.2 + vCarta.y * 0.4));
+          totalEmissiveRadiance += arc * f * olo;
+        }`,
+      )
+  }
+  m.customProgramCacheKey = () => 'carta-v2'
+}
+
+const useFogli = () => {
+  const stile = useSettings((s) => s.cardStyle)
+  const lay = useSettings((s) => s.artLayout)
+  const mazzo = useSettings((s) => s.deckId)
+  return { it: useTex(`v2/carte/${mazzo === 'neon' ? 'neon' : `${stile}-${lay}`}.webp`), fr: useTex('v2/carte/francese.webp'), retri: useTex('v2/carte/retri.webp') }
+}
+
+const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
+  const c = t.clone()
+  // un filo dentro la cella, così non si vede il bordo di quella accanto
+  const mx = 0.004 / col, my = 0.003 / rig
+  c.repeat.set(1 / col - 2 * mx, 1 / rig - 2 * my)
+  c.offset.set((i % col) / col + mx, 1 - (Math.floor(i / col) + 1) / rig + my)
+  return c
+}
+
+const GIU = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1, 0, 0), -Math.PI / 2)
+/** da moltiplicare a un orientamento per mostrare il dorso */
+export const GIRATA = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), Math.PI)
+const Y = new THREE.Vector3(0, 1, 0)
+/** carta distesa sul tavolo */
+export function distesa(gradi: number, su: boolean, q = new THREE.Quaternion()) {
+  q.setFromAxisAngle(Y, (gradi * Math.PI) / 180).multiply(GIU)
+  if (!su) q.multiply(GIRATA)
+  return q
+}
+
+const tQ = new THREE.Quaternion()
+const tP = new THREE.Vector3()
+const tE = new THREE.Euler()
+const facile = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
+
+function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> }) {
+  const g = useRef<THREE.Group>(null)
+  const corpo = useRef<THREE.Group>(null)
+  const luce = useRef<THREE.Mesh>(null)
+  const setting = useSettings((s) => s.cardBack)
+  const lite = useSettings((s) => s.lite)
+  const q = useQualita()
+  const spec = useRef(c)
+  spec.current = c
+  const sopra = useRef<{ x: number; y: number } | null>(null)
+  const u = useMemo<Uni>(() => ({ piega: { value: 0 }, tempo: { value: 0 }, olo: { value: 0 }, vista: { value: 0 } }), [])
+  // la faccia si ricorda: una carta che torna coperta mostra ancora il disegno mentre si gira
+  const facciaRef = useRef(c.faccia)
+  if (c.faccia) facciaRef.current = c.faccia
+  const faccia = facciaRef.current
+  const dorso = c.dorso ?? setting
+  const mats = useMemo(() => {
+    const base = { roughness: 0.42, metalness: 0.02, transparent: false }
+    const f = new THREE.MeshStandardMaterial({ ...base, color: '#fff' })
+    const b = new THREE.MeshStandardMaterial({ ...base, color: '#fff' })
+    const k = new THREE.MeshStandardMaterial({ color: '#efe9dc', roughness: 0.8 })
+    piegabile(f, u)
+    piegabile(b, { ...u, olo: { value: 0 } })
+    piegabile(k, { ...u, olo: { value: 0 } })
+    return { f, b, k }
+  }, [u])
+  useLayoutEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats])
+  useLayoutEffect(() => {
+    if (!faccia) return
+    const { fr, i } = cella(faccia)
+    const t = fr ? fogli.fr : fogli.it
+    if (!t) return void mats.f.color.set('#1a1c3a')
+    const m = ritaglio(t, i, 8, fr ? 7 : 5)
+    mats.f.map = mats.f.emissiveMap = m
+    mats.f.emissive.set('#fff')
+    mats.f.color.set('#fff')
+    mats.f.needsUpdate = true
+    return () => m.dispose()
+  }, [faccia, fogli.fr, fogli.it, mats])
+  useLayoutEffect(() => {
+    if (!fogli.retri) return void mats.b.color.set('#1a1c3a')
+    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
+    mats.b.map = mats.b.emissiveMap = m
+    mats.b.emissive.set('#fff')
+    mats.b.color.set('#fff')
+    mats.b.needsUpdate = true
+    return () => m.dispose()
+  }, [dorso, fogli.retri, mats])
+  useLayoutEffect(() => {
+    const e = c.spenta ? 0.08 : c.mano ? 0.62 : 0.4
+    mats.f.emissiveIntensity = e
+    mats.b.emissiveIntensity = c.spenta ? 0.08 : 0.32
+    mats.f.color.setScalar(c.spenta ? 0.4 : 1)
+    u.olo.value = !lite && speciale(faccia) && c.su && !c.spenta ? 0.32 : 0
+  }, [c.spenta, c.mano, c.su, faccia, lite, mats, u])
+
+  const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9 })
+  const chiave = `${c.p.map((x) => x.toFixed(2))}|${c.rot ?? 0}|${c.su}|${c.s ?? 1}|${c.mescola ?? ''}|${c.q ? c.q.toArray().map((x) => x.toFixed(2)) : ''}`
+
+  useFrame((st, dt) => {
+    const o = g.current
+    const b = corpo.current
+    if (!o || !b) return
+    const k = spec.current
+    const v = volo.current
+    const ora = performance.now()
+    const veloce = speedFactor()
+    if (!v.vivo) {
+      v.vivo = true
+      o.position.copy(v.da)
+      o.quaternion.copy(k.q && !k.da ? k.q : distesa(k.rot ?? 0, k.da ? false : k.su))
+      o.scale.setScalar(k.s ?? 1)
+      if (!k.da) v.chiave = chiave
+    }
+    if (v.chiave !== chiave) {
+      v.chiave = chiave
+      v.da.copy(o.position)
+      v.daQ.copy(o.quaternion)
+      v.daS = o.scale.x
+      const dist = v.da.distanceTo(tP.set(...k.p))
+      v.t0 = ora + (k.attesa ?? 0) * veloce
+      v.dur = (k.mano && dist < 0.8 ? 180 : 260 + Math.min(340, dist * 42)) * veloce
+      v.arco = k.mano && dist < 0.8 ? 0 : Math.min(1.7, 0.14 + dist * 0.12)
+      v.peso = k.peso ?? 0
+      if (v.peso) ((v.arco += 0.9 * v.peso), (v.dur += 170 * veloce))
+    }
+    const S = k.s ?? 1
+    k.q ? tQ.copy(k.q) : distesa(k.rot ?? 0, k.su, tQ)
+    tP.set(...k.p)
+    // mescolata: due metà che si aprono, si intrecciano e si ricompattano
+    if (k.mescola !== undefined) {
+      const T = (((st.clock.elapsedTime * 1000) / (720 * veloce)) % 2) as number
+      const lato = k.mescola % 2 ? 1 : -1
+      const apri = T < 0.5 ? facile(T * 2) : T < 1.1 ? 1 : Math.max(0, 1 - facile(Math.min(1, (T - 1.1 - (k.mescola % 12) * 0.03) / 0.35)))
+      tP.x += lato * apri * 0.95 * S
+      tP.y += apri * 0.16 + (T > 1.1 && apri > 0 ? 0.25 : 0)
+      tQ.premultiply(new THREE.Quaternion().setFromAxisAngle(Y, -lato * apri * 0.22))
+      o.position.lerp(tP, 0.5)
+      o.quaternion.slerp(tQ, 0.5)
+      u.piega.value = apri * -0.25
+      if (luce.current) luce.current.visible = false
+      return
+    }
+    const e = v.dur ? Math.max(0, Math.min(1, (ora - v.t0) / v.dur)) : 1
+    if (v.dur && e < 1) {
+      const m = facile(e)
+      o.position.lerpVectors(v.da, tP, m)
+      o.position.y += Math.sin(Math.PI * m) * v.arco
+      o.quaternion.slerpQuaternions(v.daQ, tQ, m)
+      o.scale.setScalar(v.daS + (S - v.daS) * m + Math.sin(Math.PI * m) * 0.06 * S)
+      u.piega.value = Math.sin(Math.PI * m) * Math.min(0.42, v.arco * 0.3)
+    } else {
+      if (v.dur) {
+        // arrivata: un'onda se il colpo era pesante
+        if (v.peso) onda([tP.x, tP.y, tP.z], '#ffd166', 1.2 + v.peso * 1.6)
+        v.dur = 0
+      }
+      const a = 1 - Math.exp(-dt * 16)
+      o.position.lerp(tP, a)
+      o.quaternion.slerp(tQ, a)
+      o.scale.setScalar(o.scale.x + (S - o.scale.x) * a)
+      u.piega.value *= 1 - a
+    }
+    // sotto il dito: si alza, si inclina, riflette
+    const h = sopra.current
+    const a = 1 - Math.exp(-dt * 14)
+    const su = k.mano ? (h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
+    const t = st.clock.elapsedTime
+    const onde = k.mano && !lite ? Math.sin(t * 1.5 + v.seme) * 0.014 : 0
+    b.position.y += (su * (k.mano ? 1 : 0) + onde - b.position.y) * a
+    b.position.z += ((h ? (k.mano ? 0.22 : su) : 0) - b.position.z) * a
+    tE.set(h && !lite ? -h.y * 0.42 : 0, h && !lite ? h.x * 0.6 : 0, k.mano && !lite ? Math.sin(t * 1.1 + v.seme) * 0.012 : 0)
+    b.rotation.x += (tE.x - b.rotation.x) * a
+    b.rotation.y += (tE.y - b.rotation.y) * a
+    b.rotation.z += (tE.z - b.rotation.z) * a
+    const sc = b.scale.x + ((h && k.onTap ? (k.mano ? 1.08 : 1.05) : 1) - b.scale.x) * a
+    b.scale.setScalar(sc)
+    if (u.olo.value) {
+      u.tempo.value = t + v.seme
+      u.vista.value = b.rotation.y * 0.8 + o.position.x * 0.05
+    }
+    if (luce.current) {
+      luce.current.visible = !!k.luce
+      if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = 0.72 + Math.sin(t * 4 + v.seme) * 0.18
+    }
+  })
+  const muovi = (e: ThreeEvent<PointerEvent>) => {
+    if (!e.uv || (!c.onTap && !c.mano)) return
+    e.stopPropagation()
+    sopra.current = { x: e.uv.x - 0.5, y: e.uv.y - 0.5 }
+    if (c.onTap) document.body.style.cursor = 'pointer'
+  }
+  const via = () => {
+    sopra.current = null
+    document.body.style.cursor = ''
+  }
+  const tocca = c.onTap || c.mano
+  return (
+    <group ref={g}>
+      <group ref={corpo}>
+        {/* più grande della carta: sul telefono il dito prende meglio */}
+        <group
+          {...(tocca && {
+            onPointerMove: muovi,
+            onPointerOut: via,
+            onPointerUp: (e: ThreeEvent<PointerEvent>) => e.pointerType !== 'mouse' && via(),
+            onClick: (e: ThreeEvent<MouseEvent>) => {
+              if (!c.onTap) return
+              e.stopPropagation()
+              via()
+              c.onTap()
+            },
+          })}
+        >
+          <mesh geometry={DAVANTI} material={mats.f} castShadow={q === 'alta' && !c.mano} receiveShadow={q === 'alta' && !c.mano} />
+          <mesh geometry={RETRO} material={mats.b} castShadow={q === 'alta' && !c.mano} />
+          <mesh geometry={COSTA} material={mats.k} />
+        </group>
+        <mesh ref={luce} geometry={ALONE} position-z={c.su ? -0.02 : 0.02} rotation-y={c.su ? 0 : Math.PI} visible={false}>
+          <meshBasicMaterial map={cornice()} color={c.luce ?? '#3ff0ff'} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} side={THREE.DoubleSide} />
+        </mesh>
+      </group>
+    </group>
+  )
+}
+
+/** bordo di luce sfumato attorno alla carta */
+let tCornice: THREE.Texture | null = null
+function cornice() {
+  if (tCornice) return tCornice
+  const c = document.createElement('canvas')
+  c.width = 175
+  c.height = 245
+  const g = c.getContext('2d')!
+  g.strokeStyle = '#fff'
+  for (let i = 16; i > 0; i--) {
+    g.globalAlpha = 0.075
+    g.lineWidth = i * 4
+    g.beginPath()
+    g.roundRect(39, 44, 97, 157, 10)
+    g.stroke()
+  }
+  g.globalAlpha = 1
+  g.lineWidth = 5
+  g.beginPath()
+  g.roundRect(37, 42, 101, 161, 11)
+  g.stroke()
+  tCornice = new THREE.CanvasTexture(c)
+  return tCornice
+}
+
+const nomeFr: Record<string, string> = { A: 'Asso', J: 'Fante', Q: 'Donna', K: 'Re', h: 'cuori', d: 'quadri', c: 'fiori', s: 'picche' }
+export const nomeCarta = (f?: string) => {
+  if (!f) return 'Carta coperta'
+  if (f === 'jolly') return 'Jolly'
+  if (f.includes('-')) {
+    const [r, s] = f.split('-')
+    return `${nomeFr[r] ?? r} di ${nomeFr[s]}`
+  }
+  return cardName(f as CardId)
+}
+
+function Tutte({ carte }: { carte: CartaSpec[] }) {
+  const fogli = useFogli()
+  return carte.map((c) => <Carta key={c.id} c={c} fogli={fogli} />)
+}
+
+/** Le carte sul tavolo, più un elenco invisibile di tasti per chi gioca da tastiera o con lo screen reader. */
+export function Carte({ carte }: { carte: CartaSpec[] }) {
+  // suono del panno quando più carte partono insieme (distribuzione) lo fa già il gioco
+  return (
+    <>
+      <InScena>
+        <Tutte carte={carte} />
+      </InScena>
+      <div className="sr-only" data-carte>
+        {carte.filter((c) => c.onTap).map((c) => (
+          <button key={c.id} data-carta={c.id} onClick={c.onTap}>
+            {c.etichetta ?? (c.su ? nomeCarta(c.faccia) : 'Carta coperta')}
+          </button>
+        ))}
+      </div>
+    </>
+  )
+}
+
+/* ---------------- Posti ---------------- */
+const cam = new THREE.PerspectiveCamera()
+/**
+ * La mano di chi gioca: sta davanti alla camera, sempre dritta e della misura giusta per leggerla e toccarla.
+ * y = altezza del centro delle carte dal basso, in pixel.
+ */
+export function useMano(n: number, { maxW = 120, sopra = 0, piega = 1 }: { maxW?: number; /** spazio occupato sotto (barra dei poteri) */ sopra?: number; piega?: number } = {}) {
+  const v = useVista()
+  return useMemo(() => {
+    const D = 6
+    cam.fov = v.fov
+    cam.aspect = v.w / v.h
+    cam.position.set(...v.pos)
+    cam.lookAt(...v.look)
+    cam.updateProjectionMatrix()
+    cam.updateMatrixWorld()
+    const px = (2 * D * Math.tan((v.fov * Math.PI) / 360)) / v.h
+    const larga = Math.min(v.w - 20, v.h * 1.25)
+    // larghezza delle carte: grandi se sono poche, sovrapposte se sono tante
+    const W = Math.min(maxW, v.h * 0.155, n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW)
+    const passo = n > 1 ? Math.min(W * 0.93, (larga - W) / (n - 1)) : 0
+    const mid = (n - 1) / 2
+    const giro = (n > 7 ? 2 : n > 4 ? 3 : 5) * piega
+    const posto = (i: number, su = 0): { p: V3; q: THREE.Quaternion; s: number } => {
+      const k = i - mid
+      const x = k * passo
+      const y = -v.h / 2 + sopra + W * 0.8 + 10 - Math.abs(k) ** 1.7 * W * 0.028 * piega + su
+      const l = new THREE.Vector3(x * px, y * px, -D + i * 0.022).applyMatrix4(cam.matrixWorld)
+      const q = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, (-k * giro * Math.PI) / 180)))
+      return { p: [l.x, l.y, l.z], q, s: W * px }
+    }
+    return { posto, W, alta: W * 1.6 + sopra + 14 }
+  }, [v.pos, v.look, v.fov, v.w, v.h, n, maxW, sopra, piega])
+}
+
+/** ventaglio coperto in piedi davanti a un avversario (noi vediamo i dorsi) */
+export function ventaglio(at: V3, yaw: number, i: number, n: number, s = 0.8, girate = false): { p: V3; q: THREE.Quaternion; s: number } {
+  const k = i - (n - 1) / 2
+  const passo = Math.min(0.34, 1.9 / Math.max(1, n)) * s
+  const a = -k * Math.min(0.16, 1 / Math.max(1, n))
+  const q = new THREE.Quaternion().setFromAxisAngle(Y, yaw).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.42, 0, a)))
+  if (!girate) q.multiply(GIRATA)
+  const d = new THREE.Vector3(k * passo, -Math.abs(k) * 0.03, i * 0.016).applyAxisAngle(Y, yaw)
+  return { p: [at[0] + d.x, at[1] + d.y, at[2] + d.z], q, s }
+}
+
+/** griglia di carte distese che riempie un'area del tavolo: dà centro e misura */
+export function griglia(n: number, w: number, d: number, max = 1.45, gap = 0.14, minimo = 1) {
+  const k = Math.max(n, minimo)
+  let best = { s: 0, col: 1 }
+  for (let col = 1; col <= k; col++) {
+    const rig = Math.ceil(k / col)
+    const s = Math.min((w - gap * (col - 1)) / col, (d - gap * (rig - 1)) / rig / 1.6, max)
+    if (s > best.s + 0.001) best = { s, col }
+  }
+  const { s, col } = best
+  const rig = Math.ceil(n / col) || 1
+  return {
+    s,
+    at: (i: number): [number, number] => {
+      const r = Math.floor(i / col)
+      const inR = r === rig - 1 ? n - r * col : col
+      return [((i % col) - (inR - 1) / 2) * (s + gap), (r - (rig - 1) / 2) * (s * 1.6 + gap)]
+    },
+  }
+}
+
+
+/** carte in mano a un avversario: basse davanti al petto, così la faccia si vede */
+export const manoDi = (o: { at: V3; yaw: number; s: number }, i: number, n: number, girate = false, s = 0.72) =>
+  ventaglio([o.at[0] + Math.sin(o.yaw) * 0.55, 0.52, o.at[2] + Math.cos(o.yaw) * 0.62], o.yaw, i, n, s * Math.min(1, o.s), girate)

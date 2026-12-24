@@ -1,0 +1,75 @@
+import './resetEpoch'
+import '@fontsource/russo-one'
+import '@fontsource/orbitron/600.css'
+import '@fontsource/orbitron/800.css'
+import '@fontsource-variable/inter'
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import { HashRouter } from 'react-router-dom'
+import App from './App'
+import { initSounds } from './core/fx'
+import { initMusic } from './core/music'
+import './index.css'
+import './v2.css'
+import { startUpdateWatch } from './core/appVersion'
+
+// Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
+// (es. "Failed to fetch dynamically imported module" quando crei una stanza): si ricarica da sola una volta.
+const reloadOnce = () => {
+  if (sessionStorage.getItem('bisca:reloaded')) return false
+  sessionStorage.setItem('bisca:reloaded', '1')
+  location.reload()
+  return true
+}
+// Solo i pezzi di codice mancanti: Vite segnala con lo stesso evento anche gli errori di ciò che si fa
+// dopo l'import (es. Firebase senza rete), e ricaricare lì mandava la partita in un giro infinito di caricamenti.
+const STALE = /dynamically imported module|Importing a module script failed|error loading dynamically|Unable to preload CSS/i
+const isStale = (err: unknown) => STALE.test(String((err as { message?: string })?.message ?? err))
+window.addEventListener('vite:preloadError', (e) => {
+  if (isStale((e as Event & { payload?: unknown }).payload) && reloadOnce()) e.preventDefault()
+})
+window.addEventListener('unhandledrejection', (e) => {
+  if (isStale(e.reason)) reloadOnce()
+})
+setTimeout(() => sessionStorage.removeItem('bisca:reloaded'), 10_000)
+
+// registro errori su Firebase (si carica solo quando serve): non i pezzi mancanti, né i soliti rumori del browser
+const NOISE = /ResizeObserver|Script error|Failed to fetch|NetworkError|Load failed|offline|AbortError/i
+const report = (err: unknown) => {
+  if (!err || isStale(err) || NOISE.test(String((err as { message?: string })?.message ?? err))) return
+  import('./online/errorLog').then((m) => m.reportError(err)).catch(() => {})
+}
+window.addEventListener('error', (e) => report(e.error ?? e.message))
+window.addEventListener('unhandledrejection', (e) => report(e.reason))
+;(window as unknown as { __biscaReport?: typeof report }).__biscaReport = report
+
+
+// HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <HashRouter>
+      <App />
+    </HashRouter>
+  </StrictMode>,
+)
+
+initSounds()
+initMusic()
+
+// versione nuova pubblicata: la Home ricarica la pagina da sola (mai durante una partita)
+startUpdateWatch()
+
+// PWA: installabile e utilizzabile anche offline contro i bot
+if ('serviceWorker' in navigator && import.meta.env.PROD) {
+  window.addEventListener('load', () => navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {}))
+}
+
+// schermata di caricamento: resta almeno un attimo, poi sfuma
+const splash = document.getElementById('splash')
+if (splash) {
+  const wait = Math.max(0, 1500 - performance.now())
+  setTimeout(() => {
+    splash.classList.add('out')
+    setTimeout(() => splash.remove(), 500)
+  }, wait)
+}

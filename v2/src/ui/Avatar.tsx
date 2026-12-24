@@ -1,0 +1,177 @@
+import clsx from 'clsx'
+import { useUiScale } from './uiScale'
+import { motion } from 'motion/react'
+import { Bot } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { AvatarArt } from './NegFace'
+import { myAvatarId, useSettings } from '../core/settings'
+import type { TrophyColor } from '../core/stats'
+import { TintFilter, TROPHY_COLORS } from './TrophyCup'
+import { coverUrl, FRAMES, frameUrl } from '../core/art'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { HAT, XMAS_ART } from '../core/natale'
+import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
+
+const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
+
+/**
+ * Avatar illustrati: le immagini in public/avatars/<id>.webp elencate in public/avatars/index.json
+ * sostituiscono quelli disegnati dal codice (stessi id: a1…a12, bot-facile, bot-medio, bot-difficile).
+ */
+let listPromise: Promise<Set<string>> | null = null
+function loadAvatarList() {
+  listPromise ??= fetch(`${import.meta.env.BASE_URL}avatars/index.json`)
+    .then((r) => (r.ok ? r.json() : { avatars: [] }))
+    .then((j: { avatars: string[] }) => new Set(j.avatars))
+    .catch(() => new Set<string>())
+  return listPromise
+}
+function useAvatarImages() {
+  const [set, setSet] = useState<Set<string>>(new Set())
+  useEffect(() => {
+    loadAvatarList().then(setSet)
+  }, [])
+  return set
+}
+
+export const avatarId = (n: number) => `a${(((n % 12) + 12) % 12) + 1}`
+/** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
+export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avatar), frame: useSettings((s) => s.frame), hat: useSettings((s) => s.hat) })
+
+export function colorFor(name: string) {
+  let h = 0
+  for (const c of name) h = (h * 31 + c.charCodeAt(0)) | 0
+  return COLORS[Math.abs(h) % COLORS.length]
+}
+
+interface AvatarProps {
+  name: string
+  size?: number
+  /** anello pulsante quando è il turno di questo giocatore */
+  active?: boolean
+  bot?: boolean
+  offline?: boolean
+  className?: string
+  /** id avatar disegnato: a1…a12 o bot-<livello> */
+  avatar?: string
+}
+
+export function Avatar({ name, size: baseSize = 56, active, bot, offline, className, avatar: full }: AvatarProps) {
+  const size = Math.round(baseSize * useUiScale())
+  const images = useAvatarImages()
+  // "a3~dama" = avatar a3 con la cornice del platino di Dama
+  // "a3~dama~natale26" = con il cappello di Natale (senza cornice: "a3~~natale26")
+  const [avatar, frame, hat] = (full ?? '').split('~') as [string | undefined, string | undefined, string | undefined]
+  const img = avatar && images.has(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
+  const initials = name
+    .split(/\s+/)
+    .filter((p) => p.length > 1 || name.length < 3)
+    .map((p) => p[0])
+    .join('')
+    .slice(0, 2)
+    .toUpperCase()
+  const c = colorFor(name)
+
+  return (
+    <div className={clsx('relative inline-flex shrink-0', className)} style={{ width: size, height: size, ...(frame && !offline ? { margin: size * 0.2 } : {}) }}>
+      {active && (
+        <>
+          {/* anello del turno: luce che gira attorno all'avatar */}
+          <motion.span
+            className="absolute -inset-[5px] rounded-full"
+            style={{ background: `conic-gradient(from 0deg, transparent 0deg, ${c} 90deg, #fff 120deg, ${c} 150deg, transparent 260deg)`, WebkitMask: 'radial-gradient(circle, transparent 62%, #000 64%)', mask: 'radial-gradient(circle, transparent 62%, #000 64%)' }}
+            animate={{ rotate: 360 }}
+            transition={{ duration: 1.8, repeat: Infinity, ease: 'linear' }}
+            aria-hidden
+          />
+          <motion.span
+            className="absolute -inset-2 rounded-full"
+            style={{ boxShadow: `0 0 18px ${c}` }}
+            animate={{ opacity: [0.9, 0.3, 0.9] }}
+            transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
+            aria-hidden
+          />
+        </>
+      )}
+      <div
+        className={clsx('flex h-full w-full items-center justify-center overflow-hidden rounded-full font-display text-white', offline && 'opacity-40 grayscale', size >= 32 && !offline && 'avatar-alive')}
+        style={{
+          // ognuno respira e "lampeggia" con il suo ritmo
+          ['--alive-dur' as string]: `${4 + (seedOf(name) % 5)}s`,
+          ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
+          background: `radial-gradient(circle at 35% 30%, ${c}66, #0a0a1f 75%)`,
+          border: `2px solid ${c}`,
+          boxShadow: `0 0 10px ${c}88, inset 0 0 10px ${c}55`,
+          fontSize: size * 0.36,
+        }}
+        title={name}
+      >
+        {img ? <img src={img} alt="" className="h-full w-full object-cover" draggable={false} /> : avatar ? <AvatarArt id={avatar} /> : initials || '?'}
+      </div>
+      {frame && !offline && <AvatarFrame game={frame} size={size} />}
+      {hat && ACCESSORIES[hat] && !offline && <AccessoryOn acc={ACCESSORIES[hat]} size={size} />}
+      {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * 0.16, top: -size * 0.27, transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
+      {bot && (
+        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">
+          <Bot size={12} />
+        </span>
+      )}
+    </div>
+  )
+}
+
+/** numero stabile dal nome, per dare a ogni avatar un ritmo diverso */
+function seedOf(name: string) {
+  let h = 7
+  for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0
+  return h
+}
+
+/** cornice del platino attorno all'avatar: illustrata se c'è, altrimenti anello di platino con la copertina del gioco */
+export function AvatarFrame({ game, size }: { game: string; size: number }) {
+  // cornice vinta a un evento: "ev-oro", "ev-neon"… anello del colore della coppa con la coppa in alto
+  if (game.startsWith('ev-') && game.slice(3) in TROPHY_COLORS) {
+    const color = game.slice(3) as TrophyColor
+    // il buco della cornice (65,6% del diametro) copre appena il bordo dell'avatar
+    const W = Math.min(size / 0.656, size * 1.6)
+    const fid = `ev${color}`
+    return (
+      <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 0 4px ${TROPHY_COLORS[color].c[1]}99)` }}>
+        <defs>{color !== 'argento' && <TintFilter id={fid} color={color} />}</defs>
+        <image href={`${import.meta.env.BASE_URL}art/frames/frame-evento.webp`} width="256" height="256" filter={color !== 'argento' ? `url(#${fid})` : undefined} />
+      </svg>
+    )
+  }
+  if (!(GAME_IDS as readonly string[]).includes(game) && !(game in FRAMES)) return null
+  const ratio = FRAMES[game]
+  if (ratio) {
+    // il buco della cornice copre appena il bordo dell'avatar
+    const W = Math.min(size / ratio, size * 1.5)
+    return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, width: W, height: W, filter: 'drop-shadow(0 0 4px rgb(63 240 255 / 0.5))' }} draggable={false} />
+  }
+  const t = Math.max(3, size * 0.09)
+  return (
+    <>
+      <motion.span
+        aria-hidden
+        className="pointer-events-none absolute rounded-full"
+        style={{ inset: -t, background: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)` }}
+        animate={{ rotate: 360 }}
+        transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
+      />
+      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#e5f6ff] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
+    </>
+  )
+}
+
+/** accessorio di un evento a tema sopra l'avatar: il disegno se c'è, altrimenti l'emoji */
+function AccessoryOn({ acc, size }: { acc: Accessory; size: number }) {
+  const { top, left, size: w, rotate = 0 } = acc.place
+  const style = { left: size * left, top: size * top, width: size * w, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }
+  if (acc.art) return <img src={accessoryUrl(acc.id)} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={style} />
+  return (
+    <span aria-hidden className="pointer-events-none absolute z-[1] text-center leading-none" style={{ ...style, fontSize: size * w * 0.85 }}>
+      {acc.emoji}
+    </span>
+  )
+}

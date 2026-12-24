@@ -1,0 +1,96 @@
+import { AnimatePresence, motion } from 'motion/react'
+import { useEffect, useState } from 'react'
+import { create } from 'zustand'
+import clsx from 'clsx'
+import type { GameId } from '../core/engine'
+import { sfx } from '../core/fx'
+import { MOODS, moodOf, talkAt, talkKind, type TalkKind } from '../core/moods'
+import type { MatchConfig, Seat } from './useMatch'
+
+/** ultima frase detta da un bot con un carattere */
+export const useBotTalk = create<{ seat: number; text: string; key: string } | { key: null }>(() => ({ key: null }))
+
+const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
+  if (cfg.mode === 'replay') return
+  const mood = cfg.seats[seat]?.kind === 'bot' ? moodOf(cfg.game, cfg.seats[seat].mood, cfg.seed, seat) : undefined
+  // con "A sorpresa" il bot parla lo stesso: sono indizi per indovinare chi è
+  const text = mood && talkAt(mood, kind, cfg.seed, at)
+  if (text) useBotTalk.setState({ seat, text, key: `${cfg.seed}-${at}` })
+}
+
+/** dopo una mossa: il bot che l'ha fatta ogni tanto dice qualcosa (uguale per tutti online) */
+export const talkAfterMove = (cfg: MatchConfig, seat: number, move: unknown, at: number) => speak(cfg, seat, talkKind(cfg.game, move), at)
+
+/** a inizio partita parla il primo bot che ha un carattere */
+export const talkAtStart = (cfg: MatchConfig) => {
+  const seat = cfg.seats.findIndex((x, i) => x.kind === 'bot' && moodOf(cfg.game, x.mood, cfg.seed, i))
+  if (seat >= 0) speak(cfg, seat, 'inizio', 0)
+}
+
+interface Bubble {
+  key: string
+  text: string
+  x: number
+  y: number
+  below: boolean
+}
+
+/** Fumetto che esce dall'avatar del bot e sparisce da solo. */
+export function BotTalk() {
+  const talk = useBotTalk()
+  const [bubble, setBubble] = useState<Bubble | null>(null)
+  useEffect(() => {
+    if (!talk.key) return
+    const rect = document.querySelector(`[data-player-tag][data-seat="${talk.seat}"]`)?.getBoundingClientRect()
+    if (!rect?.width) return
+    // in alto non c'è posto sopra l'avatar: il fumetto esce sotto
+    const below = rect.top < 110
+    setBubble({ key: talk.key, text: talk.text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 6 : rect.top - 40, below })
+    sfx('chat')
+    const t = setTimeout(() => setBubble(null), 2600)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [talk.key])
+  useEffect(() => () => useBotTalk.setState({ key: null }), [])
+  const right = !!bubble && bubble.x > window.innerWidth / 2
+  return (
+    <AnimatePresence>
+      {bubble && (
+        <motion.div
+          key={bubble.key}
+          data-bot-talk
+          className="pointer-events-none fixed z-40 max-w-[min(70vw,260px)]"
+          style={{ top: bubble.y, ...(right ? { right: Math.max(8, window.innerWidth - bubble.x - 24) } : { left: Math.max(8, bubble.x - 24) }) }}
+          initial={{ y: bubble.below ? -12 : 12, opacity: 0, scale: 0.6 }}
+          animate={{ y: 0, opacity: 1, scale: 1 }}
+          exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
+          transition={{ type: 'spring', stiffness: 320, damping: 22 }}
+        >
+          <div className={clsx('rounded-2xl border border-neon-pink/70 bg-night-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-neon-pink)]', bubble.below ? (right ? 'rounded-tr-sm' : 'rounded-tl-sm') : right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{bubble.text}</div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
+}
+
+/** Nel riepilogo: l'ultima parola dei bot, e chi si nascondeva dietro "A sorpresa". */
+export function MoodReveal({ seats, game, seed, won }: { seats: Seat[]; game: GameId; seed: number; won: (seat: number) => boolean }) {
+  const list = seats.flatMap((x, i) => {
+    const mood = x.kind === 'bot' ? moodOf(game, x.mood, seed, i) : undefined
+    return mood ? [{ x, i, mood }] : []
+  })
+  if (!list.length) return null
+  const surprise = list.filter(({ x }) => x.mood === 'sorpresa')
+  const { x, i, mood } = list[0]
+  return (
+    <div className="mt-3 text-center text-sm text-muted" data-mood-reveal>
+      {surprise.length > 0 ? (
+        surprise.map((b) => (
+          <p key={b.i}>{b.x.name.replace(' (?)', '')} era <b className="text-neon-gold">{MOODS[b.mood].label.toLowerCase()} {MOODS[b.mood].emoji}</b></p>
+        ))
+      ) : (
+        <p>{x.name}: <i>“{talkAt(mood, won(i) ? 'vince' : 'perde', seed, 1)}”</i></p>
+      )}
+    </div>
+  )
+}
