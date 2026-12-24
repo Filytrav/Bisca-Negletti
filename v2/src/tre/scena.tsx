@@ -1,10 +1,6 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
-import { Component, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { Component, memo, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js'
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js'
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js'
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js'
 import { create } from 'zustand'
 import { useSettings } from '../core/settings'
 import { useShakeStore } from '../play/shake'
@@ -212,27 +208,7 @@ function Regia() {
   return null
 }
 
-/* ---------------- Bagliore (solo qualità alta) ---------------- */
-function Bagliore() {
-  const { gl, scene, camera, size } = useThree()
-  const comp = useMemo(() => {
-    const c = new EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }))
-    c.addPass(new RenderPass(scene, camera))
-    c.addPass(new UnrealBloomPass(new THREE.Vector2(256, 256), 0.42, 0.7, 0.86))
-    c.addPass(new OutputPass())
-    return c
-  }, [gl, scene, camera])
-  useEffect(() => {
-    comp.setPixelRatio(gl.getPixelRatio())
-    comp.setSize(size.width, size.height)
-  }, [comp, gl, size])
-  useEffect(() => () => comp.dispose(), [comp])
-  useFrame(() => comp.render(), 1)
-  return null
-}
-
 const Contenuto = memo(function Contenuto({ q }: { q: Qualita }) {
-  const lite = useSettings((s) => s.lite)
   return (
     <>
       <Regia />
@@ -240,7 +216,6 @@ const Contenuto = memo(function Contenuto({ q }: { q: Qualita }) {
       <Bisca q={q} />
       <Pezzi />
       <Scintille />
-      {q === 'alta' && !lite && <Bagliore />}
     </>
   )
 })
@@ -261,7 +236,7 @@ export function Scena() {
     <div className="scena-3d" aria-hidden>
       <Canvas
         shadows={q === 'alta'}
-        dpr={q === 'alta' ? [1, 2] : 1}
+        dpr={q === 'alta' ? [1, 2] : [1, 1.5]}
         camera={{ fov: FOV, near: 0.5, far: 90, position: [0, 6, 20] }}
         gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
         onCreated={(s) => {

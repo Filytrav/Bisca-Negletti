@@ -494,7 +494,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     <PlatinumParty a={party} onClose={() => setParty(null)} />
     <AnimatePresence>
       {counting && (
-        <motion.div key="conta" className="fixed inset-0 z-50 flex overflow-y-auto bg-night-950/80 p-4 backdrop-blur-sm" onClick={() => setCounted(true)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div key="conta" className="fine-velo fixed inset-0 z-50 flex overflow-y-auto p-4" onClick={() => setCounted(true)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div className="neon-panel m-auto w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
             <h2 className="mb-3 text-center font-display text-2xl neon-text">Contiamo i punti</h2>
             {tally!(() => setCounted(true))}

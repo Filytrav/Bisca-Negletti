@@ -310,12 +310,14 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           <PrizeBox quick prize={room.tour.prize ?? DEFAULT_PRIZE} />
         </Panel>
       )}
-      <Panel pink className="text-center">
+      <Panel pink className="text-center sm:grid sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-8 sm:text-left">
+        <div>
         <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
         <motion.p className="my-2 font-tech text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] sm:tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           {room.code}
         </motion.p>
-        <div className="mt-3 flex justify-center gap-2">
+        </div>
+        <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
           <Button variant="outline" size="sm" icon={<Share2 size={16} />} onClick={share}>Invita</Button>
           <Button
             variant="ghost"
@@ -329,11 +331,48 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           >
             {copied ? 'Copiato!' : 'Copia link'}
           </Button>
-        </div>
-        <div className="mt-2 flex justify-center">
           <InviteFriends code={room.code} game={room.game} label={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} />
         </div>
       </Panel>
+
+      <div className={clsx('mt-5 grid grid-cols-2 gap-3 sm:gap-4', room.n > 2 && 'sm:grid-cols-3', room.n === 4 && 'lg:grid-cols-4')}>
+        {room.seats.map((s, i) => (
+          <motion.div key={i} layout className={clsx('posto flex flex-col items-center justify-center gap-3 rounded-3xl p-4', s && 'posto-preso')}>
+            <AnimatePresence mode="wait">
+              {s ? (
+                <motion.div key={s.uid ?? s.name} className="flex flex-col items-center gap-2" initial={{ y: -30, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+                  <button disabled={s.kind !== 'human' || !s.uid || s.uid === uid} onClick={() => setPeek(s.uid ?? null)} aria-label={`Profilo di ${s.name}`}>
+                    <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={88} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
+                  </button>
+                  <p className="flex items-center gap-1 font-semibold">
+                    {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
+                    {s.name}
+                    {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
+                  </p>
+                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
+                  {isHost && s.uid !== uid && (
+                    <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
+                      <UserX size={12} /> Libera il posto
+                    </button>
+                  )}
+                </motion.div>
+              ) : (
+                <motion.div key="empty" className="flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
+                  <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-dashed border-neon-blue/50">
+                    <motion.span className="h-2 w-2 rounded-full bg-neon-cyan" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
+                  </div>
+                  <p className="text-sm text-muted">In attesa…</p>
+                  {isHost && (
+                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: moodName(BOTS[botLevel].name, botMood), level: botLevel, avatar: moodAvatar(botLevel, botMood), ...(botMood ? { mood: botMood } : {}) })}>
+                      Metti un bot
+                    </Button>
+                  )}
+                </motion.div>
+              )}
+            </AnimatePresence>
+          </motion.div>
+        ))}
+      </div>
 
       {isHost ? (
         <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neon-blue/40 bg-night-900/60 px-4 py-3">
@@ -364,45 +403,6 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         ) : (
           <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'La crew può guardare questa partita, a carte coperte.'}</p>
         ))}
-
-      <div className={clsx('mt-6 grid gap-4', room.n === 4 ? 'grid-cols-2' : 'grid-cols-2')}>
-        {room.seats.map((s, i) => (
-          <motion.div key={i} layout className="neon-panel flex flex-col items-center gap-3 rounded-3xl p-5">
-            <AnimatePresence mode="wait">
-              {s ? (
-                <motion.div key={s.uid ?? s.name} className="flex flex-col items-center gap-2" initial={{ y: -30, opacity: 0, scale: 0.7 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.7 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
-                  <button disabled={s.kind !== 'human' || !s.uid || s.uid === uid} onClick={() => setPeek(s.uid ?? null)} aria-label={`Profilo di ${s.name}`}>
-                    <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={64} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
-                  </button>
-                  <p className="flex items-center gap-1 font-semibold">
-                    {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
-                    {s.name}
-                    {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
-                  </p>
-                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
-                  {isHost && s.uid !== uid && (
-                    <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
-                      <UserX size={12} /> Libera il posto
-                    </button>
-                  )}
-                </motion.div>
-              ) : (
-                <motion.div key="empty" className="flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <div className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-dashed border-neon-blue/50">
-                    <motion.span className="h-2 w-2 rounded-full bg-neon-cyan" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
-                  </div>
-                  <p className="text-sm text-muted">In attesa…</p>
-                  {isHost && (
-                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: moodName(BOTS[botLevel].name, botMood), level: botLevel, avatar: moodAvatar(botLevel, botMood), ...(botMood ? { mood: botMood } : {}) })}>
-                      Metti un bot
-                    </Button>
-                  )}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          </motion.div>
-        ))}
-      </div>
 
       {powerGames.length > 0 && lobbySeat >= 0 && (
         <div className="mt-6 space-y-2">

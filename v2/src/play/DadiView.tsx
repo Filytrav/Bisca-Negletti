@@ -286,13 +286,13 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
             </motion.p>
           ) : <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
-          {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         </span>
       </Ancora>
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <TurnBanner show={myTurn && !s.bid} low />
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
+        {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         {s.powers && !meOut && (
           <PowerBar
             powers={[
