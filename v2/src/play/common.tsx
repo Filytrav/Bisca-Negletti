@@ -71,6 +71,14 @@ export function ascoltaFacce(l: (seat: Seat, kind: CheerKind) => void) {
   return () => void smorfie.delete(l)
 }
 
+/** online: una persona ha scritto o mandato una reazione, il suo personaggio parla */
+const parlate = new Set<(uid: string) => void>()
+export const parla = (uid: string) => parlate.forEach((l) => l(uid))
+export function ascoltaParole(l: (uid: string) => void) {
+  parlate.add(l)
+  return () => void parlate.delete(l)
+}
+
 function useCheer(seat: Seat) {
   const [state, setState] = useState<{ n: number; kind: CheerKind }>({ n: 0, kind: 'good' })
   useEffect(() => {

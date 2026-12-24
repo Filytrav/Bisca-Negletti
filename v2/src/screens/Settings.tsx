@@ -56,6 +56,7 @@ export default function SettingsScreen() {
             {s.musicOn && <Volume label="Volume musica" value={s.musicVolume} onChange={(musicVolume) => s.set({ musicVolume })} />}
             <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
             {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
+            <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
             <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
             {firebaseEnabled && (
               <div>

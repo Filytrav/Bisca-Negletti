@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -71,7 +72,11 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!s.lastTrick) return
     sfx('take')
     const presa = s.lastTrick.winner
-    if (s.lastTrick.points >= 10) facce(cfg.seats, (p) => p === presa)
+    if (s.lastTrick.points >= 10) {
+      const bene = (p: number) => p === presa
+      facce(cfg.seats, bene)
+      commenta(cfg, m.history.length, bene)
+    }
     if (s.lastTrick.points >= 20) cheer(cfg.seats[s.lastTrick.winner])
   }, [s.lastTrick, cfg.seats])
 

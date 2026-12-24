@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { commenta } from './BotTalk'
 import { Eye, Lock, Magnet, Star, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -88,7 +89,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     if (!hist || !s.lastMove) return
     const lm = s.lastMove
-    if (lm.scopa || lm.take.length >= 3 || lm.take.includes('D7')) facce(cfg.seats, (p) => p === lm.player || (cfg.seats.length === 4 && p % 2 === lm.player % 2))
+    if (lm.scopa || lm.take.length >= 3 || lm.take.includes('D7')) {
+      const bene = (p: number) => p === lm.player || (cfg.seats.length === 4 && p % 2 === lm.player % 2)
+      facce(cfg.seats, bene)
+      commenta(cfg, hist, bene)
+    }
     if (lm.scopa) {
       sfx('scopa')
       vibrate([40, 30, 80])

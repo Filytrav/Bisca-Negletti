@@ -36,6 +36,8 @@ interface SettingsState {
   vibrationOn: boolean
   /** effetti leggeri: meno coriandoli e bagliori (telefoni lenti) */
   lite: boolean
+  /** i bot ogni tanto dicono una frase (solo su questo dispositivo) */
+  frasi: boolean
   /** tasto Segnala sul bordo dello schermo (solo su questo dispositivo) */
   report: boolean
   /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
@@ -106,6 +108,7 @@ export const useSettings = create<SettingsState>()(
       sfxVolume: 0.8,
       vibrationOn: true,
       lite: slowDevice(),
+      frasi: true,
       report: false,
       qualita: 'auto',
       cardBack: 'negletti',

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { fullDeck, sortHand, type CardId } from '../core/cards'
@@ -99,7 +100,11 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     sfx('take')
     const t3 = thirdsOf(s.lastTrick.cards.map((c) => c.card))
     const presa = s.lastTrick.winner
-    if (t3 >= 2) facce(cfg.seats, (p) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2))
+    if (t3 >= 2) {
+      const bene = (p: number) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2)
+      facce(cfg.seats, bene)
+      commenta(cfg, s.tricksPlayed, bene)
+    }
     if (t3 >= 3) cheer(cfg.seats[s.lastTrick.winner])
     if (t3 >= 4) {
       setStamp(`+${fmtThirds(t3)}`)

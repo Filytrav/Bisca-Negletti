@@ -8,6 +8,7 @@ import { STICKERS, stickerUrl } from '../core/art'
 import { giftOpened, XMAS_STICKERS } from '../core/natale'
 import { totalsOf, useStats } from '../core/stats'
 import { sfx } from '../core/fx'
+import { parla } from './common'
 import { sendReaction, subscribeReactions, watchersOf, type Reaction, type Room } from '../online/rooms'
 
 export const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
@@ -102,6 +103,7 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
           if (!old && !silent && r.uid !== uid && !openRef.current) setUnread((u) => u + 1)
         }
         if (old || silent) return
+        parla(r.uid)
         // esce dall'avatar di chi l'ha mandata, se è sul tavolo
         const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
         const rect = el?.getBoundingClientRect()

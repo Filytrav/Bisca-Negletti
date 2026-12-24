@@ -7,7 +7,7 @@ import { FRAMES, frameUrl } from '../core/art'
 import { HAT } from '../core/natale'
 import { useSettings } from '../core/settings'
 import { ACCESSORIES } from '../core/themed'
-import { ascoltaFacce, ascoltaReazioni, useEndSeats } from '../play/common'
+import { ascoltaFacce, ascoltaParole, ascoltaReazioni, useEndSeats } from '../play/common'
 import { useBotTalk } from '../play/BotTalk'
 import { HotLabel, useHot } from '../play/hot'
 import type { Seat } from '../play/useMatch'
@@ -17,7 +17,7 @@ import MISURE from './busti.json'
 import { useTinte } from './bisca'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
-import { Attore, ditaDi, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, type Vivo } from './recita'
+import { Attore, ditaDi, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Vivo } from './recita'
 import { fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
@@ -62,9 +62,9 @@ const SU_VIVO = 0.2
 const ALTO_VIVO = 3.25
 const COLLO = { busto: '0.35, 0.8', vivo: '0.36, 0.62' }
 /** mani = la maschera delle mani: con quella si ridisegnano solo le dita, davanti alle carte */
-function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo, mani?: { value: THREE.Texture | null }) {
+function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo, mani?: { value: THREE.Texture | null }, viso?: [number, number, number, number]) {
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: mani ?? { value: null }, uViso: { value: vivo?.viso.map((x) => new THREE.Vector4(...x)) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
+    Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: mani ?? { value: null }, uViso: { value: vivo ? vivo.viso.map((x) => new THREE.Vector4(...x)) : new THREE.Vector4(...(viso ?? [0.5, 0.6, 0.2, 0.25])) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
     sh.vertexShader =
       'uniform float uT;\nuniform float uBusto;\nuniform vec4 uTesta;\nuniform float uSporge;\nuniform float uPiega;\nuniform float uSchiaccia;\n' +
       sh.vertexShader.replace(
@@ -78,9 +78,9 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
         transformed.x *= 1.0 + (1.0 - testa) * r * 0.012;
         transformed.x += h * h * uBusto;
         // la testa si muove piu' del corpo
-        transformed.x += testa * (uPiega * 0.5 + sin(uT * 0.8) * ${vivo ? '0.0' : '0.03'});
+        transformed.x += testa * (uPiega * 0.5 + 0.0);
         transformed.y -= testa * abs(uPiega) * 0.12;
-        ${vivo ? 'transformed.y += testa * uTesta.y * 0.09;' : ''}
+        transformed.y += testa * uTesta.y * 0.09;
         transformed.z += h * h * uSporge * 1.1 + testa * cos((uv.x - 0.5) * 3.0) * 0.18;
         transformed.y *= 1.0 - uSchiaccia;
         transformed.x *= 1.0 + uSchiaccia * 0.6;
@@ -170,9 +170,22 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, vivo?: Vivo,
           fig.rgb = min(fig.rgb * mix(1.0, 0.3 + 1.7 * acceso * acceso, dove), vec3(1.0));
           diffuseColor *= fig;
           #endif`)
+    else
+      sh.fragmentShader = 'uniform vec4 uTesta;\nuniform vec4 uViso;\n' + sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
+          // un disegno solo: spalle, testa che si inclina e gira come nei personaggi vivi
+          vec2 q = vMapUv;
+          q.y -= uTesta.w * 0.014 * smoothstep(0.05, 0.3, q.y);
+          float su = smoothstep(uViso.y - uViso.w * 1.15, uViso.y - uViso.w * 0.35, q.y);
+          float a = -uTesta.z * su;
+          vec2 collo = vec2(uViso.x, uViso.y - uViso.w);
+          q = collo + mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - collo);
+          vec2 e = (q - uViso.xy) / uViso.zw;
+          q -= vec2(uTesta.x * 0.062, uTesta.y * 0.05) * max(0.0, 1.0 - dot(e, e));
+          diffuseColor *= texture2D(map, clamp(q, 0.002, 0.998));
+          #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? 'mani-v1' : vivo ? 'vivo-v4' : 'burattino-v4')
+  m.customProgramCacheKey = () => (mani ? 'mani-v1' : vivo ? 'vivo-v4' : 'burattino-v5')
 }
 
 export interface PostoVero {
@@ -205,9 +218,9 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   const luci = useMemo(() => ({ ombra: { value: 0.5 }, forza: { value: 0.86 }, tinta: { value: 0.36 } }), [])
   const mat = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.03, toneMapped: false })
-    burattino(m, u, luci, vivo)
+    burattino(m, u, luci, vivo, undefined, visoDi(b.id))
     return m
-  }, [u, luci, vivo])
+  }, [u, luci, vivo, b.id])
   // le dita, ridisegnate davanti alle carte che tiene
   const maschera = useTex(vivo ? `v2/personaggi/${b.id}-mani.webp` : null)
   const uMaschera = useMemo(() => ({ value: null as THREE.Texture | null }), [])
@@ -259,7 +272,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   }, [seat, colore, at[0], at[2]])
   useEffect(() => {
     const f = (p: number) => {
-      if (p !== posto) return void (vivo && attore.nota(st.current.t))
+      if (p !== posto) return void attore.nota(st.current.t)
       // chi ha carte in mano si muove quando la carta parte davvero (vedi sotto), gli altri subito
       if (vivo) st.current.mossa = 0.09
       else st.current.gioca = 0
@@ -270,6 +283,16 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   }, [posto, vivo, attore])
   // quando il bot dice qualcosa muove la bocca, finché c'è il fumetto
   useEffect(() => useBotTalk.subscribe((x) => void (x.key && x.seat === posto && attore.parla(st.current.t, Math.min(2.4, 0.7 + x.text.length * 0.05)))), [posto, attore])
+  const viso = vivo ? vivo.viso[lato ? 1 : 0] : visoDi(b.id)
+  // un accessorio sugli occhi sta più indietro di un cappello in cima alla testa, quando ci si sporge
+  const altoHat = acc && acc.place.top > 0 ? 0.6 : 0.85
+  const collo = [(viso[0] - 0.5) * (vivo ? ALTO_VIVO : 3.1), (viso[1] - viso[3]) * (vivo ? ALTO_VIVO : 3.1)]
+  // online: una persona scrive o manda una reazione
+  useEffect(() => ascoltaParole((uid) => {
+    if (uid !== seat.uid) return
+    attore.parla(st.current.t, 1.2)
+    attore.annuisci(st.current.t)
+  }), [seat.uid, attore])
   useFrame(({ clock }, dt0) => {
     const dt = Math.min(dt0, 0.05)
     const c = st.current
@@ -360,11 +383,6 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       }
       sporge = p.sporge + (c.gioca >= 0 ? Math.sin(Math.min(1, c.gioca) * Math.PI) * 0.4 : 0)
       piega = p.gira * 0.3 + (c.salto >= 0 || c.scossa >= 0 ? (piega - c.sguardo) * 0.7 : 0)
-      // le molle portano ogni parte dove l'attore vuole, con un filo di ondeggiare che non si ripete
-      const w = onda3(t, c.fase * 7) * vaga, w2 = onda3(t * 0.8, c.fase * 11 + 3) * vaga
-      u.occhi.value.set(mo.ox.verso(p.ox, dt), mo.oy.verso(p.oy, dt), mo.cs.verso(p.cs, dt), mo.cd.verso(p.cd, dt))
-      u.testa.value.set(mo.gira.verso(p.gira + w * 0.2, dt), mo.alza.verso(p.alza + w2 * 0.18, dt), mo.inclina.verso(p.inclina + w * 0.035 - p.gira * 0.05, dt), mo.spalle.verso(p.spalle, dt))
-      u.busto.value = mo.busto.verso(w2 * 0.13 + p.gira * 0.12, dt)
       const o = vivo.rotella?.[f.y >= 6 && f.y < 12 ? 1 : 0]
       // quando pensa, "carica" più in fretta
       if (o) u.rotella.value.set(o[0], o[1], lite ? 0.2 : (u.rotella.value.z + dt * (active ? 1.25 : 0.4)) % 1, assente ? 0 : 1)
@@ -386,14 +404,29 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
         h.palma.set((mano[0] - 0.5 + (lato ? 0.05 : 0.02)) * sp * ALTO_VIVO, (mano[1] - (lato ? 0.05 : 0.03)) * ALTO_VIVO, lato ? 0.5 : 0.34).applyMatrix4(h.m)
       }
     }
+    // chi non ha ancora i suoi fogli si muove lo stesso: testa, spalle e busto, col disegno che c'è
+    if (!vivo) {
+      attore.ora(t, { lato, attivo: !!active, assente: !!assente, umore: umore ?? null, carte: 3, guarda })
+      sporge = attore.corpo.sporge + (c.gioca >= 0 ? Math.sin(Math.min(1, c.gioca) * Math.PI) * 0.9 : 0)
+      piega = attore.corpo.gira * 0.3 + (c.salto >= 0 || c.scossa >= 0 ? (piega - c.sguardo) * 0.7 : 0)
+    }
+    const p = attore.corpo
+    const vaga = lite ? 0 : 1
+    // le molle portano ogni parte dove l'attore vuole, con un filo di ondeggiare che non si ripete
+    const w = onda3(t, c.fase * 7) * vaga, w2 = onda3(t * 0.8, c.fase * 11 + 3) * vaga
+    u.occhi.value.set(mo.ox.verso(p.ox, dt), mo.oy.verso(p.oy, dt), mo.cs.verso(p.cs, dt), mo.cd.verso(p.cd, dt))
+    u.testa.value.set(mo.gira.verso(p.gira + w * 0.2, dt), mo.alza.verso(p.alza + w2 * 0.18, dt), mo.inclina.verso(p.inclina + w * 0.035 - p.gira * 0.05, dt), mo.spalle.verso(p.spalle, dt))
+    u.busto.value = mo.busto.verso(w2 * 0.13 + p.gira * 0.12, dt)
     const k = 1 - Math.exp(-dt * 9)
     u.piega.value += (piega - u.piega.value) * k * (c.scossa >= 0 || c.salto >= 0 ? 1 : 0.35)
     u.sporge.value += (sporge - u.sporge.value) * k
     u.schiaccia.value += (sch - u.schiaccia.value) * k
     if (g.current) g.current.position.y += (y - g.current.position.y) * Math.min(1, k * 2)
     if (testa.current) {
-      const r = Math.sin(u.t.value * 1.7)
-      testa.current.position.set(u.piega.value * 0.5 + (vivo ? u.busto.value * 0.6 + u.testa.value.x * 0.03 : Math.sin(u.t.value * 0.8) * 0.03), r * 0.03 - Math.abs(u.piega.value) * 0.12 + u.testa.value.y * 0.09 - u.schiaccia.value * 2.4, u.sporge.value * 0.85 + 0.24)
+      // cappelli e accessori: stesso collo, stessa inclinazione, stesso giro della testa
+      const r = Math.sin(u.t.value * 1.7), T = u.testa.value
+      testa.current.position.set(collo[0] + u.piega.value * 0.5 + u.busto.value * 0.7 + T.x * 0.07, collo[1] + r * 0.03 - Math.abs(u.piega.value) * 0.12 + T.y * 0.14 + T.w * 0.04 - u.schiaccia.value * 2.4, u.sporge.value * altoHat * altoHat * 1.1 + 0.2)
+      testa.current.rotation.z = T.z
     }
     if (anello.current) anello.current.rotation.z = -t * 1.4
     // chi è di turno sta in piena luce, gli altri un passo indietro
@@ -445,7 +478,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
         )}
         {hat && cappello && hr && (
           <group ref={testa}>
-            <mesh position={[px(hat.x + hat.w / 2), py(hat.y + (hat.w * hr.height) / hr.width / 2), 0.02]} rotation-z={(-hat.r * Math.PI) / 180}>
+            <mesh position={[px(hat.x + hat.w / 2) + (viso[0] - 0.52) * L - collo[0], py(hat.y + (hat.w * hr.height) / hr.width / 2) + (viso[1] - 0.57) * L - collo[1], 0.02]} rotation-z={(-hat.r * Math.PI) / 180}>
               <planeGeometry args={[hat.w * k * L, (hat.w * k * L * hr.height) / hr.width]} />
               <meshBasicMaterial map={cappello} transparent depthWrite={false} color={assente ? '#555' : '#fff'} />
             </mesh>

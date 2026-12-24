@@ -22,6 +22,14 @@ export const VIVI: Record<string, Vivo> = {
   },
 }
 
+/** testa dei busti senza fogli (persone e bot non ancora ridisegnati): centro e mezzi lati (u, v) */
+const VISO: [number, number, number, number] = [0.52, 0.62, 0.22, 0.26]
+const VISI: Record<string, [number, number, number, number]> = {
+  a11: [0.52, 0.62, 0.26, 0.3], a2: [0.52, 0.62, 0.25, 0.26], a3: [0.52, 0.64, 0.22, 0.28], a5: [0.52, 0.66, 0.26, 0.27], a6: [0.52, 0.59, 0.23, 0.27], a7: [0.48, 0.61, 0.25, 0.29], a8: [0.5, 0.59, 0.23, 0.26],
+  'bot-bugiardo': [0.54, 0.63, 0.2, 0.25], 'bot-difficile': [0.5, 0.55, 0.19, 0.21], 'bot-facile': [0.5, 0.55, 0.19, 0.21], 'bot-medio': [0.5, 0.56, 0.19, 0.22], 'bot-spericolato': [0.54, 0.62, 0.21, 0.25], 'don-fiches': [0.5, 0.57, 0.15, 0.22],
+}
+export const visoDi = (id: string) => VIVI[id]?.viso[0] ?? VISI[id] ?? VISO
+
 export const CALMO = 0, CHIUSI = 1, PARLA = 2, FELICE = 3, DELUSO = 4, SOSPETTOSO = 5
 const LATO = 6
 export const GIOCA = 12, PUGNO = 13, ESULTA = 14, DISPERATO = 15

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
 import { Eye, Flame, Repeat, Shield, Undo2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -115,7 +116,11 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!trickKey || !s.lastTrick) return
     sfx('take')
     const presa = s.lastTrick.winner
-    if (s.lastTrick.points >= 3) facce(cfg.seats, (p) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2))
+    if (s.lastTrick.points >= 3) {
+      const bene = (p: number) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2)
+      facce(cfg.seats, bene)
+      commenta(cfg, s.tricksPlayed, bene)
+    }
     if (s.lastTrick.points >= 10) cheer(cfg.seats[s.lastTrick.winner])
     // punti salvati con l'Assicurazione
     const saved = s.lastTrick.saved?.reduce((t, x) => t + x.points, 0)

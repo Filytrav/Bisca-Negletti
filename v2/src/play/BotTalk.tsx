@@ -3,8 +3,10 @@ import { useEffect, useState } from 'react'
 import { create } from 'zustand'
 import clsx from 'clsx'
 import type { GameId } from '../core/engine'
+import { useSettings } from '../core/settings'
 import { sfx } from '../core/fx'
 import { MOODS, moodOf, talkAt, talkKind, type TalkKind } from '../core/moods'
+import { chiCommenta, commentoAt, voceAt } from '../core/voci'
 import type { MatchConfig, Seat } from './useMatch'
 
 /** ultima frase detta da un bot con un carattere */
@@ -12,19 +14,43 @@ export const useBotTalk = create<{ seat: number; text: string; key: string } | {
 
 const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
   if (cfg.mode === 'replay') return
-  const mood = cfg.seats[seat]?.kind === 'bot' ? moodOf(cfg.game, cfg.seats[seat].mood, cfg.seed, seat) : undefined
+  const chi = cfg.seats[seat]
+  if (chi?.kind !== 'bot') return
+  const mood = moodOf(cfg.game, chi.mood, cfg.seed, seat)
   // con "A sorpresa" il bot parla lo stesso: sono indizi per indovinare chi è
-  const text = mood && talkAt(mood, kind, cfg.seed, at)
-  if (text) useBotTalk.setState({ seat, text, key: `${cfg.seed}-${at}` })
+  const text = mood ? talkAt(mood, kind, cfg.seed, at) : !chi.mood && chi.level ? voceAt(chi.level, kind, cfg.seed, at) : null
+  if (text) dice(seat, text, `${cfg.seed}-${at}`)
+}
+let ultima = 0
+const dice = (seat: number, text: string, key: string) => {
+  if (!useSettings.getState().frasi) return
+  ultima = Date.now()
+  useBotTalk.setState({ seat, text, key })
+}
+
+/** presa grossa: uno dei bot la commenta, contento o no. Mai due frasi una sull'altra. */
+export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => boolean) {
+  if (cfg.mode === 'replay' || Date.now() - ultima < 5000) return
+  const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' && x.level ? [i] : []))
+  if (!bot.length) return
+  const p = chiCommenta(bot, cfg.seed, at)
+  const { level, mood } = cfg.seats[p]
+  const carattere = moodOf(cfg.game, mood, cfg.seed, p)
+  if (mood && !carattere) return
+  const text = commentoAt({ level: level!, mood: carattere }, bene(p), cfg.seed, at)
+  // un attimo dopo, quando i punti sono arrivati
+  if (text) setTimeout(() => dice(p, text, `${cfg.seed}-c${at}`), 700)
 }
 
 /** dopo una mossa: il bot che l'ha fatta ogni tanto dice qualcosa (uguale per tutti online) */
 export const talkAfterMove = (cfg: MatchConfig, seat: number, move: unknown, at: number) => speak(cfg, seat, talkKind(cfg.game, move), at)
 
-/** a inizio partita parla il primo bot che ha un carattere */
+/** a inizio partita saluta un bot: prima chi ha un carattere */
 export const talkAtStart = (cfg: MatchConfig) => {
   const seat = cfg.seats.findIndex((x, i) => x.kind === 'bot' && moodOf(cfg.game, x.mood, cfg.seed, i))
+  const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' ? [i] : []))
   if (seat >= 0) speak(cfg, seat, 'inizio', 0)
+  else if (bot.length) speak(cfg, chiCommenta(bot, cfg.seed, 0), 'inizio', 0)
 }
 
 interface Bubble {
@@ -43,8 +69,8 @@ export function BotTalk() {
     if (!talk.key) return
     const rect = document.querySelector(`[data-player-tag][data-seat="${talk.seat}"]`)?.getBoundingClientRect()
     if (!rect?.width) return
-    // in alto non c'è posto sopra l'avatar: il fumetto esce sotto
-    const below = rect.top < 110
+    // sopra la targhetta ci sono la faccia e le carte del personaggio: il fumetto esce sotto
+    const below = rect.bottom + 60 < window.innerHeight
     setBubble({ key: talk.key, text: talk.text, x: rect.left + rect.width / 2, y: below ? rect.bottom + 6 : rect.top - 40, below })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
