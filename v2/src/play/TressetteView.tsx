@@ -1,28 +1,27 @@
-import { sortHand } from '../core/cards'
 import clsx from 'clsx'
-import { AnimatePresence, LayoutGroup, motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { CardId } from '../core/cards'
+import { fullDeck, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
+import { Ancora } from '../tre/ancore'
+import { Carte, useMano } from '../tre/carte'
+import { disponi } from '../tre/disponi'
+import { scintille } from '../tre/effetti'
+import { Partita, usePalco } from '../tre/palco'
+import { contaPunti } from '../tre/punti'
+import { avvicina } from '../tre/scena'
 import { CardView } from '../ui/CardView'
-import { FlyPoints } from './FlyPoints'
-import { LiveCard, useLiveHand } from './LiveHand'
-import { LAND_MS, useHeavyLanding, weightOf } from './weight'
+import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
-import { RoundOverlay, carte, DealIn, EndModal, HandoffCover, PlayerTag, ScoreChip, ShuffleIntro, Stamp, teamNames, TopBar, TurnBanner, useDealIntro, useHandoff, cheer, useFlash } from './common'
-import { isShort, useCardSize } from './useCardSize'
-import { MiniFan, PileSlot, placeOf, SeatGrid, trickOffset, trickWidth } from './Seats'
+import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
+import { trickOffset } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate, type Gate } from './roundGate'
 import type { GameViewProps } from './GameView'
-
-const SPRING = { type: 'spring' as const, stiffness: 260, damping: 26 }
-/** ultima mano: tutto rallenta, come al cinema */
-const SLOW = { type: 'spring' as const, stiffness: 70, damping: 18 }
 
 /** "3 e 2/3" a partire dai terzi */
 export const fmtThirds = (t: number) => {
@@ -34,10 +33,9 @@ export const fmtThirds = (t: number) => {
 export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<TressetteState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
-  const spring = s.deck.length === 0 && s.hands.every((h) => h.length <= 1) ? SLOW : SPRING
+  /** ultima mano: la camera si avvicina */
+  const ultima = s.deck.length === 0 && s.hands.every((h) => h.length <= 1)
   const n = s.n
-  const W = useCardSize()
-  const small = Math.round(W * (n === 4 && isShort() ? 0.5 : 0.62))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -81,9 +79,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const hand = (p: number) => (hiding ? [] : s.hands[p].filter((c) => c !== pendingCard))
 
   // la carta che chiude la presa cade col peso dei punti in tavola (un punto di Tressette ne vale 6 di Briscola)
-  const heavy = m.pending && table.length === n && spring !== SLOW ? thirdsOf(table.map((x) => x.card)) * 2 : 0
+  const heavy = m.pending && table.length === n && !ultima ? thirdsOf(table.map((x) => x.card)) * 2 : 0
   useHeavyLanding(heavy ? pendingCard : null, heavy)
-  const live = useLiveHand(s.hands[viewer].length)
   useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.tressette(cfg.seats.length), m.over)
 
   // suoni e timbri
@@ -92,8 +89,10 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (histLen) sfx('card')
   }, [histLen])
   const [stamp, setStamp] = useState<string | null>(null)
-  const freshTrick = useFlash(s.tricksPlayed)
-  const flying = useFlash(s.tricksPlayed, 2100)
+  useEffect(() => {
+    if (ultima && s.tricksPlayed) avvicina(0.12, 2600)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ultima])
   const wonPoints = Math.floor(thirdsOf(s.lastTrick?.cards.map((c) => c.card) ?? []) / 3)
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
@@ -134,157 +133,94 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const canPlay = m.canAct && m.current === viewer && !handoff.needCover && !hiding
   const legal = canPlay ? new Set(tressette.legalMoves(s)) : new Set<CardId>()
 
-  /** mazzetto delle prese di una squadra (in terzi di punto) */
-  const pile = (team: number) => {
-    // solo prese di questa smazzata: le carte dell'ultima presa di quella prima sono già state rimescolate,
-    // e la stessa carta in due posti spariva dal tavolo quando veniva giocata
-    const cards = s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === team && !m.pending && !hiding ? s.lastTrick.cards.map((c) => c.card) : []
-    const count = hiding ? 0 : s.taken[team].length
-    const mine = team === myTeam
-    return (
-      <PileSlot
-        w={small}
-        count={0}
-        tone={mine ? 'blue' : 'pink'}
-        label={cfg.spectator ? (n === 4 ? `coppia ${team + 1}` : cfg.seats[team].name) : n === 4 ? (mine ? 'noi' : 'loro') : mine ? 'tue' : 'sue'}
-        badge={count > 0 && <span className={clsx('absolute -left-3 -top-2 z-10 whitespace-nowrap rounded-full px-1.5 font-tech text-[10px] text-white', mine ? 'bg-neon-blue' : 'bg-neon-pink')}>{fmtThirds(thirdsOf(s.taken[team]))}</span>}
-      >
-        {count > cards.length && <CardView faceUp={false} width={small} className="absolute inset-0" style={{ rotate: mine ? 6 : -6 }} />}
-        {cards.map((c, i) => (
-          <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute inset-0" style={{ rotate: (mine ? 6 : -6) + (i - (cards.length - 1) / 2) * (freshTrick ? 9 : 3), x: freshTrick ? (i - (cards.length - 1) / 2) * 4 : 0 }} highlight={freshTrick ? (mine ? 'blue' : 'pink') : null} />
-        ))}
-        {flying && cards.length > 0 && wonPoints > 0 && <FlyPoints key={`${s.round}-${s.tricksPlayed}`} points={wonPoints} sparks={wonPoints * 3} tone={mine ? 'blue' : 'pink'} />}
-      </PileSlot>
-    )
+  /* ---------------- tavolo in 3D ---------------- */
+  const mia = sortHand(s.hands[viewer])
+  const mano = useMano(deal.intro ? 10 : mia.length, { maxW: 126 })
+  const palco = usePalco(n, viewer, { mano: mano.alta })
+  // le prese volano via con i punti contati uno alla volta
+  useEffect(() => {
+    if (!s.tricksPlayed || !s.lastTrick) return
+    const mie = teamOf(s.lastTrick.winner, n) === myTeam
+    const t = setTimeout(() => (wonPoints ? contaPunti(palco.prese(mie), wonPoints, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), mie ? '#3ff0ff' : '#ff4fc0', 5, 0.5)), 420 * speedFactor())
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.tricksPlayed, s.round])
+  const T = disponi(palco, { n, viewer, spettatore: cfg.spectator, dando: deal.dealing })
+  const pescate = n === 2 && s.drawn.length > 0 && !m.pending && !hiding ? s.drawn : []
+  if (deal.intro || summary) T.mescola(fullDeck())
+  else {
+    if (n === 2) T.mazzo(s.deck)
+    for (let p = 0; p < n; p++) {
+      const viste = new Set(s.shown[p])
+      if (p !== viewer) T.altrui(p, hand(p), (c) => ({ vista: viste.has(c), luce: null }))
+    }
+    T.mia(sortHand(hand(viewer)), mano, (c) => {
+      const ok = legal.has(c)
+      const appena = pescate.some((d) => d.card === c)
+      return { spenta: canPlay && !ok, luce: appena ? '#ffd166' : null, onTap: ok ? () => m.submit(c) : undefined }
+    }, mia.length)
+    const G = palco.alto ? 1.75 : 1.72
+    table.forEach(({ player, card }, i) => {
+      const [ox, oz] = trickOffset(palco.posto(player).place, n)
+      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? 0.84 : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
+    })
+    // solo prese di questa smazzata: quelle di prima sono già state rimescolate
+    for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick.cards.map((c) => c.card) : [])
   }
 
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="tressette">
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
-        <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-        <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
-      </TopBar>
-
-      <LayoutGroup>
-        <SeatGrid
-          n={n}
-          viewer={viewer}
-          seat={(p, place) => {
-            const shown = new Set(s.shown[p])
-            return (
-              <>
-                <PlayerTag seat={cfg.seats[p]} active={m.current === p && !m.over} info={n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : carte(s.hands[p].length)} offline={offline?.includes(p)} />
-                <MiniFan cardW={small} maxW={place === 'top' ? small * (n === 2 ? 5 : 3.2) : small * 2}>
-                  {hand(p).map((c, i) => (
-                    <DealIn key={c} dealing={deal.dealing} i={i} from={place === 'left' ? 'left' : place === 'right' ? 'right' : 'top'}>
-                      <CardView layoutId={c} card={c} faceUp={shown.has(c)} width={small} transition={spring} />
-                    </DealIn>
-                  ))}
-                </MiniFan>
-              </>
-            )
-          }}
-          center={(box) => {
-            const cw = trickWidth(box, W * 1.25, n)
-            return (
-              <div data-trick-center className="absolute left-1/2 top-1/2">
-                {table.map(({ player, card }, i) => {
-                  const off = trickOffset(placeOf(player, viewer, n), n, box)
-                  return (
-                    <CardView
-                      key={card}
-                      data-trick={card}
-                      layoutId={card}
-                      card={card}
-                      width={cw}
-                      transition={spring}
-                      slam={card === pendingCard && weightOf(heavy) > 0 ? (LAND_MS / 1000) * speedFactor() : true}
-                      className="absolute"
-                      style={{ left: -cw / 2 + off[0] * cw, top: -cw * 0.8 + off[1] * cw * 1.6, rotate: (i % 2 ? 5 : -4) + off[0] * 4, zIndex: i }}
-                      highlight={m.pending && i === table.length - 1 ? 'pink' : null}
-                    />
-                  )
-                })}
-              </div>
-            )
-          }}
-          tl={
-            /* carte appena pescate, scoperte per tutti */
-            <AnimatePresence>
-              {n === 2 && s.drawn.length > 0 && !m.pending && !hiding && (
-                <motion.div key={s.tricksPlayed} className="flex items-center gap-1.5 rounded-2xl bg-night-950/60 px-2 py-1.5" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
-                  <span className="font-tech text-[10px] text-muted [writing-mode:vertical-rl]">PESCATE</span>
-                  {s.drawn.map((d) => (
-                    <div key={d.card} className="flex flex-col items-center">
-                      <CardView card={d.card} width={Math.round(small * 0.75)} />
-                      <span className="mt-0.5 max-w-[3.5rem] truncate text-[10px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
-                    </div>
-                  ))}
-                </motion.div>
-              )}
-            </AnimatePresence>
-          }
-          bl={
-            /* mazzo (solo in 2) */
-            n === 2 && s.deck.length > 0 && !hiding ? (
-              <div className="relative" style={{ width: small + 6, height: small * 1.6 + 14 }}>
-                {s.deck.slice(0, 3).map((c, i) => (
-                  <CardView key={c} layoutId={c} card={c} faceUp={false} width={small} transition={spring} className="absolute left-0 top-0" style={{ x: -i * 1.5, y: -i * 1.5 }} />
-                ))}
-                <span className="absolute bottom-0 left-0 whitespace-nowrap font-tech text-[10px] text-text/75">{carte(s.deck.length)}</span>
-              </div>
-            ) : null
-          }
-          tr={pile(1 - myTeam)}
-          br={pile(myTeam)}
-          me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
-        >
-          <ShuffleIntro show={deal.intro} width={Math.round(W * 0.85)} />
-          <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
-          <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
-          <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} counted={counted} onCounted={() => setCounted(true)} />}</AnimatePresence>
-        </SeatGrid>
-
-        {/* la mia mano */}
-        <div className="relative z-10 flex items-end justify-center px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-          <div className="flex justify-center" style={{ height: W * 1.6 + 12 }} {...live.hand}>
-            {sortHand(hand(viewer)).map((c, i, arr) => {
-              const mid = (arr.length - 1) / 2
-              const ok = legal.has(c)
-              // le carte si sovrappongono quanto basta per stare tutte nello schermo,
-              // contando anche quanto sporgono le carte inclinate ai lati del ventaglio
-              const tilt = arr.length > 6 ? 2 : 6
-              const avail = Math.min(window.innerWidth - 24, 900) - (arr.length > 6 ? W * 0.5 : 0)
-              const overlap = -Math.max(4, arr.length > 1 ? (arr.length * W - avail) / (arr.length - 1) : 0)
-              return (
-                <DealIn key={c} dealing={deal.dealing} i={i} from="bottom" style={{ marginLeft: i ? overlap : 0 }}>
-                  <LiveCard live={live} i={i} w={W}>
-                  <CardView
-                    layoutId={c}
-                    card={c}
-                    faceUp={!cfg.spectator}
-                    width={W}
-                    transition={spring}
-                    className={clsx(ok ? 'cursor-pointer' : 'cursor-default', canPlay && !ok && 'opacity-45 saturate-50')}
-                    style={{ rotate: (i - mid) * tilt, y: Math.abs(i - mid) * tilt, transformOrigin: 'bottom center' }}
-                    whileHover={ok ? { y: -16, scale: 1.04 } : undefined}
-                    whileTap={ok ? { scale: 0.97 } : undefined}
-                    highlight={ok ? 'blue' : null}
-                    flipIn
-                    onClick={() => ok && m.submit(c)}
-                  />
-                  </LiveCard>
-                </DealIn>
-              )
-            })}
-          </div>
-        </div>
-      </LayoutGroup>
-
+    <Partita
+      game="tressette"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={m.current}
+      over={m.over}
+      offline={offline}
+      vincitori={m.over && m.result ? cfg.seats.map((_, i) => i).filter((i) => m.result!.winners.includes(teamOf(i, n))) : null}
+      mosse={m.history}
+      mano={mano.alta}
+      info={(p) => (n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : carte(s.hands[p].length))}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+      barra={
+        <>
+          <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
+          <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
+          <span className="hidden font-tech text-[10px] text-muted sm:inline">A {s.target}</span>
+        </>
+      }
+    >
+      <Carte carte={T.tutte} />
+      {n === 2 && s.deck.length > 0 && !hiding && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
+      {!hiding && [0, 1].map((t) => {
+        const mie = t === myTeam
+        const [x, , z] = palco.prese(mie)
+        return s.taken[t].length > 0 && (
+          <Ancora key={t} at={[x, 0.1, z + 0.86]} className="pointer-events-none">
+            <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {fmtThirds(thirdsOf(s.taken[t]))}</span>
+          </Ancora>
+        )
+      })}
+      {/* carte appena pescate, scoperte per tutti */}
+      <AnimatePresence>
+        {pescate.length > 0 && (
+          <motion.div key={s.tricksPlayed} className="chip pointer-events-none absolute left-2 top-16 z-20 !rounded-2xl sm:left-5" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
+            <span className="text-[11px] text-muted">Pescate</span>
+            {pescate.map((d) => (
+              <span key={d.card} className="flex flex-col items-center">
+                <CardView card={d.card} width={34} />
+                <span className="mt-0.5 max-w-[3.5rem] truncate text-[10px] text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
+              </span>
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
+      <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
+      <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
+      <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} counted={counted} onCounted={() => setCounted(true)} />}</AnimatePresence>
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over} tally={(done) => s.lastRound && <RoundTally r={s.lastRound} myTeam={myTeam} names={names} onDone={done} />} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }
 

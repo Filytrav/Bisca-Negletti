@@ -321,9 +321,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
 
   const canAct = !over && !busy && isHumanHere(current)
 
+  // un tasto che sta svanendo si può ancora toccare: vale solo il permesso di adesso, e una mossa sola per volta
+  const puoi = useRef(canAct)
+  puoi.current = canAct
   const submit = useCallback(
     (move: M) => {
-      if (!canAct) return false
+      if (!canAct || !puoi.current) return false
+      puoi.current = false
       enqueue(move)
       return true
     },

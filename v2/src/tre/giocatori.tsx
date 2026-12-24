@@ -217,7 +217,7 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
 }
 
 /** targhetta col nome, agganciata davanti al personaggio. Il primo riquadro invisibile sta sulla faccia: lì arrivano i lanci. */
-export function Targa({ seat, posto, at, s, active, info, offline, extra, stretta }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean }) {
+export function Targa({ seat, posto, at, active, info, offline, extra, stretta }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean }) {
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   const c = colorFor(seat.name)
   return (

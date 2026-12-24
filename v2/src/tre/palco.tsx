@@ -27,7 +27,7 @@ export interface Palco {
   s: number
 }
 
-export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number } = {}): Palco {
+export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
   const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? [12.4, 7.4])
@@ -40,10 +40,12 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
     if (!senza) punti.push([0, n > 2 && alto ? 2.7 : 3.35, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
-    return inquadra(punti, gradi, sw, sh, { su: suM, giu: mano + 6, lati: alto ? 2 : 14 })
+    return inquadra(punti, gradi, sw, sh, { su: suM, giu: alto ? mano + 6 : mano * 0.74, lati: alto ? 2 : 14 })
   }, [w, d, alto, n, gradi, sw, sh, mano, senza, suM])
   const palco = useMemo<Palco>(() => {
+    const miei = typeof o.posti === 'function' ? o.posti(alto, w, d) : o.posti
     const posto = (p: number) => {
+      if (miei?.[p]) return miei[p]
       const place = placeOf(p, viewer, n)
       const s = alto ? (n > 4 ? 0.86 : n > 2 ? 1 : 1.35) : n > 4 ? 1.15 : 1.35
       const z = -d / 2 - 0.95
@@ -70,6 +72,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.27 : 0.6],
       prese: (mie) => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)],
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, viewer, n])
   useEffect(() => {
     useSala.setState({ modo: 'tavolo' })
@@ -135,7 +138,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
         return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} />
       })}
       <TopBar game={game}>{barra}</TopBar>
-      <div className="pointer-events-none absolute inset-x-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, mano) }}>
+      <div className="pointer-events-none absolute inset-x-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano : mano * 0.4) }}>
         {me ?? <PlayerTag seat={seats[viewer]} active={current === viewer && !over} align="left" info={current === viewer && !over ? 'tocca a te' : undefined} />}
       </div>
       {children}

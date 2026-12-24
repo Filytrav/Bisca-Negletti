@@ -5,49 +5,23 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { BETS, blackjack, isBlackjack, rankOf, suitOf, totalOf, type BJCard, type BJHand, type BJHandResult, type BJMove, type BJOutcome, type BlackjackState } from '../games/blackjack/engine'
+import { Ancora } from '../tre/ancore'
+import { Carte, useMano } from '../tre/carte'
+import { disponi } from '../tre/disponi'
+import { PilaFiches, VoloFiches } from '../tre/gettoni'
+import { Personaggio } from '../tre/giocatori'
+import { Comandi, Partita, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
-import { DON_FICHES, DonFichesFace } from '../ui/DonFiches'
-import { CardView } from '../ui/CardView'
-import { FrenchCard, FrenchPipCard, type FrenchFigure, type FrenchRank } from '../ui/FrenchCard'
-import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TopBar, TurnBanner, useHandoff, cheer } from './common'
+import type { Place } from './Seats'
+import { DON_FICHES } from '../ui/DonFiches'
+import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useHandoff, cheer } from './common'
 import { clutch } from './Clutch'
-import { useIsWide } from '../ui/useIsWide'
-import { useCardSize } from './useCardSize'
 import { useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
 import type { GameViewProps } from './GameView'
 
 const OUTCOME_TEXT: Record<BJOutcome, string> = { blackjack: 'Blackjack!', win: 'Vinta', push: 'Pari', lose: 'Persa', bust: 'Sballato' }
-
-/** Una carta del Blackjack: figure illustrate, assi e numeri disegnati; coperta = retro del mazzo. */
-/** le carte escono dal sabot (in alto a destra) e scivolano al loro posto, una alla volta */
-function BJCardView({ id, width, faceUp = true, delay = 0, flip }: { id: BJCard; width: number; faceUp?: boolean; delay?: number; flip?: boolean }) {
-  const r = rankOf(id)
-  const s = suitOf(id)
-  const f = speedFactor()
-  const anim = flip
-    ? { initial: { rotateY: 90, scale: 1.08 }, animate: { rotateY: 0, scale: 1 }, transition: { duration: 0.45 * f, delay: delay * f, ease: 'easeOut' as const } }
-    : {
-        initial: { x: 160, y: -220, opacity: 0, rotate: 25, scale: 0.8 },
-        animate: { x: 0, y: 0, opacity: 1, rotate: 0, scale: 1 },
-        transition: { duration: 0.55 * f, delay: delay * f, ease: [0.2, 0.8, 0.3, 1] as [number, number, number, number], opacity: { duration: 0.15 * f, delay: delay * f } },
-      }
-  if (!faceUp) return <CardView faceUp={false} width={width} {...anim} />
-  if (r === 'J' || r === 'Q' || r === 'K') return <FrenchCard figure={r as FrenchFigure} suit={s} width={width} {...anim} />
-  return <FrenchPipCard rank={r as FrenchRank} suit={s} width={width} {...anim} />
-}
-
-function Fan({ cards, width, hideSecond, active, delayOf, flipSecond }: { cards: BJCard[]; width: number; hideSecond?: boolean; active?: boolean; delayOf?: (i: number) => number; flipSecond?: number }) {
-  return (
-    <div className={clsx('flex items-end rounded-xl p-1 transition', active && 'bg-neon-cyan/10 ring-2 ring-neon-cyan/70')}>
-      {cards.map((c, i) => (
-        <div key={c} style={{ marginLeft: i ? -width * (cards.length > 4 ? 0.62 : 0.4) : 0, zIndex: i }}>
-          <BJCardView key={hideSecond && i === 1 ? 'hole' : 'face'} id={c} width={width} faceUp={!(hideSecond && i === 1)} delay={i === 1 && flipSecond !== undefined ? flipSecond : (delayOf?.(i) ?? 0)} flip={i === 1 && flipSecond !== undefined} />
-        </div>
-      ))}
-    </div>
-  )
-}
 
 function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideSecond?: boolean; outcome?: BJOutcome; big?: boolean }) {
   if (!cards.length) return null
@@ -62,33 +36,36 @@ function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideS
   )
 }
 
-function BetChip({ v }: { v: number }) {
-  if (!v) return null
-  return (
-    <span className="inline-flex items-center gap-1 rounded-full border border-neon-gold/70 bg-night-950/70 px-2 py-0.5 font-tech text-[10px] text-neon-gold">
-      <Coins size={10} /> {v}
-    </span>
-  )
+/** posti attorno al tavolo: in cima c'è il banco, gli altri ai lati */
+const SPOTS: Record<number, number[]> = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3], 5: [0, 4, 1, 2, 3] }
+function postiBJ(n: number, viewer: number) {
+  return (alto: boolean, w: number, d: number) => {
+    const L: { at: V3; yaw: number; s: number; place: Place }[] = alto
+      ? [
+          { at: [-w / 2 + 0.05, -0.42, 0.2], yaw: 0.5, s: 0.85, place: 'left' },
+          { at: [-w / 2 + 0.05, -0.42, -d * 0.34], yaw: 0.5, s: 0.85, place: 'left' },
+          { at: [w / 2 - 0.05, -0.42, -d * 0.34], yaw: -0.5, s: 0.85, place: 'right' },
+          { at: [w / 2 - 0.05, -0.42, 0.2], yaw: -0.5, s: 0.85, place: 'right' },
+          { at: [-w / 2 + 0.05, -0.42, d * 0.24], yaw: 0.5, s: 0.8, place: 'left' },
+        ]
+      : [
+          { at: [-w / 2 - 1, -0.42, n > 5 ? 1.7 : -d * 0.06], yaw: 0.66, s: 1.2, place: 'left' },
+          { at: [-w * 0.33, -0.42, -d / 2 - 0.95], yaw: 0.2, s: 1.15, place: 'topLeft' },
+          { at: [w * 0.33, -0.42, -d / 2 - 0.95], yaw: -0.2, s: 1.15, place: 'topRight' },
+          { at: [w / 2 + 1, -0.42, -d * 0.06], yaw: -0.66, s: 1.2, place: 'right' },
+          { at: [-w / 2 - 1.2, -0.42, -d * 0.26], yaw: 0.6, s: 1.1, place: 'left' },
+        ]
+    const out: Record<number, (typeof L)[number]> = {}
+    for (let k = 1; k < n; k++) out[(viewer + k) % n] = L[SPOTS[n - 1][k - 1]]
+    return out
+  }
 }
-
-/** PC: dove siedono gli altri attorno al tavolo (in % del tavolo), in ordine di gioco dopo di me */
-const SPOTS: Record<number, [number, number][]> = {
-  1: [[20, 50]],
-  2: [[20, 50], [80, 50]],
-  3: [[19, 70], [19, 27], [81, 48]],
-  4: [[19, 70], [19, 27], [81, 27], [81, 70]],
-  5: [[29, 80], [16, 49], [18, 18], [82, 18], [84, 58]],
-}
+const DON = { name: DON_FICHES, kind: 'bot' as const, avatar: 'don-fiches' }
 
 export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<BlackjackState, BJMove>(cfg as MatchConfig, remoteMoves)
   const s = m.state
   const n = s.n
-  const W = useCardSize()
-  const crowd = n > 3
-  const wide = useIsWide()
-  const small = Math.round(W * (wide ? (n > 4 ? (window.innerHeight < 800 ? 0.36 : 0.44) : 0.6) : crowd ? 0.42 : 0.5))
-  const dealerW = Math.round(W * (crowd && wide ? 0.62 : 0.8))
 
   const lastViewer = useRef(cfg.mySeat ?? 0)
   const viewer = cfg.mode === 'local' ? (m.isHumanHere(m.current) ? m.current : lastViewer.current) : (cfg.mySeat ?? 0)
@@ -188,6 +165,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const histLen = m.history.length
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' | 'blue' } | null>(null)
   useEffect(() => {
+    setStamp(null)
     if (!histLen) return
     const last = m.history[histLen - 1]
     const t = last.move.t
@@ -232,127 +210,152 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const has = (t: BJMove['t']) => moves.some((x) => x.t === t)
   const myHands = handsOf(viewer)
   const others = Array.from({ length: n }, (_, p) => p).filter((p) => p !== viewer)
-  // con tanti giocatori la fila scorre: chi gioca resta in vista
-  const rowRef = useRef<HTMLDivElement>(null)
-  useEffect(() => {
-    rowRef.current?.querySelector(`[data-bj-seat="${m.current}"]`)?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' })
-  }, [m.current])
 
-  const seatBox = (p: number) => {
+  /* ---------------- tavolo in 3D ---------------- */
+  const mieCarte = myHands.reduce((t, h) => t + h.cards.length, 0) + Math.max(0, myHands.length - 1)
+  const mano = useMano(Math.max(2, mieCarte), { maxW: 112, sopra: betting ? 118 : 66 })
+  const posti = useMemo(() => postiBJ(n, viewer), [n, viewer])
+  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW: 112, sopra: 66 }).alta + 20, posti, largo: n > 3 ? [14, 7.8] : undefined })
+  const sabot: V3 = [palco.w / 2 - 0.9, 0.35, -palco.d / 2 + 0.9]
+  const zona = (p: number): V3 => {
+    const o = palco.posto(p)
+    if (o.place === 'left' || o.place === 'right') {
+      const l = o.place === 'left' ? -1 : 1
+      return [l * (palco.w / 2 - (palco.alto ? 1.1 : 1.9)), 0, o.at[2] + (palco.alto ? 1.75 : 0.9)]
+    }
+    return [o.at[0], 0, -palco.d / 2 + 1.5]
+  }
+  const puntata = (p: number): V3 => {
+    if (p === viewer) return [palco.alto ? 1.4 : 2.4, 0, palco.d / 2 - 0.7]
+    const z = zona(p)
+    return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
+  }
+  const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 1.65 : 1.6)]
+  const T = disponi(palco, { n, viewer, spettatore: cfg.spectator })
+  const f3 = (c: BJCard) => `${rankOf(c)}-${suitOf(c)}`
+  const sc = palco.alto ? (n > 4 ? 0.8 : 0.92) : 1.1
+  dealer.forEach((c, i) => {
+    const passo = Math.min(0.95, 3.2 / Math.max(1, dealer.length)) * (palco.alto ? 1.05 : 1.2)
+    T.metti(c, { faccia: f3(c), su: !(hideHole && i === 1), p: [(i - (dealer.length - 1) / 2) * passo, 0.02 + i * 0.02, banco[2]], s: palco.alto ? 1.2 : 1.32, da: sabot, attesa: i < 2 ? (shown ? 250 : (i * (k + 1) + k) * STEP * 1000) : (0.9 + (i - 2) * 0.75) * 1000, luce: result?.dealerBJ ? '#ff4fc0' : null })
+  })
+  for (const p of others) {
     const hs = handsOf(p)
-    return (
-      <div key={p} data-bj-seat={p} className={clsx('flex snap-center flex-col', !wide && (others.length === 3 ? 'min-w-0 max-w-[13rem] flex-1' : 'min-w-[9rem] shrink-0'), wide && 'min-w-[10rem]', ' items-center gap-1 rounded-2xl border bg-night-950/40 p-1.5', m.current === p && !shown && !m.over ? 'border-neon-cyan/70' : 'border-white/10')}>
-        <PlayerTag narrow seat={cfg.seats[p]} align={wide ? 'left' : 'center'} active={m.current === p && !m.over && !shown} offline={offline?.includes(p)} info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>} />
-        <div className="flex gap-1">
-          {hs.map((h, i) => (
-            <div key={i} className="flex flex-col items-center gap-0.5">
-              <Fan cards={h.cards} width={small} delayOf={(j) => dealDelay(p, i, j)} active={!shown && m.current === p && s.sub === i && s.phase === 'play'} />
-              <div className="flex flex-wrap items-center justify-center gap-1">
-                <BetChip v={h.bet} />
-                {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[p]?.[i]} />}
-              </div>
-            </div>
-          ))}
-          {!hs.length && <span className="py-2 text-[11px] text-muted">{s.chips[p] < 5 ? 'Senza fiches' : s.phase === 'bet' && s.turn === p ? 'Punta…' : 'Aspetta'}</span>}
-        </div>
-        {result && result.delta[p] !== 0 && <span className={clsx('font-display text-sm', result.delta[p] > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{result.delta[p] > 0 ? '+' : ''}{result.delta[p]}</span>}
-      </div>
+    const z = zona(p)
+    hs.forEach((h, hi) =>
+      h.cards.forEach((c, i) => {
+        const passo = Math.min(sc * 0.55, (palco.alto ? 1.5 : 2.2) / h.cards.length / hs.length)
+        const o = result?.outcomes[p]?.[hi]
+        T.metti(c, { faccia: f3(c), su: true, p: [z[0] + (i - (h.cards.length - 1) / 2) * passo + (hi - (hs.length - 1) / 2) * sc * 1.3, 0.02 + i * 0.02, z[2]], s: sc * (hs.length > 1 ? 0.85 : 1), da: sabot, attesa: dealDelay(p, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21, luce: o === 'win' || o === 'blackjack' ? '#ffd166' : !shown && !dealing && m.current === p && s.sub === hi && hs.length > 1 ? '#3ff0ff' : null })
+      }),
     )
   }
-  const dealerBox = (
-    <div className="flex shrink-0 flex-col items-center gap-1.5">
-      <span className="flex items-center gap-2">
-        <DonFichesFace size={34} talking={!!shown} />
-        <span className="rounded-full bg-neon-gold px-3 py-0.5 font-tech text-[10px] tracking-widest text-night-950">BANCO · {DON_FICHES.toUpperCase()}</span>
-      </span>
-      <div style={{ minHeight: dealerW * 1.6 }} className="flex items-end">
-        <Fan cards={dealer} width={dealerW} hideSecond={hideHole} flipSecond={shown ? 0.25 : undefined} delayOf={(i) => (i < 2 ? (i * (k + 1) + k) * STEP : shown ? 0.9 + (i - 2) * 0.75 : 0)} />
-      </div>
-      {!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} big />}
-      {result ? (
-        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('font-display text-xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
-          {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
-        </motion.p>
-      ) : (
-        <p className="text-[11px] text-muted lg:[@media(max-height:799px)]:hidden">Il banco tira fino a 17 · il blackjack paga 3 a 2</p>
-      )}
-    </div>
-  )
-  const myBox = (
-    <div className="flex items-end justify-center gap-4" style={{ minHeight: W * 1.6 + 30 }}>
-      {myHands.map((h, i) => (
-        <div key={i} className="flex flex-col items-center gap-1">
-          <div className="flex items-center gap-1.5">
-            <BetChip v={h.bet} />
-            {!dealing && <TotalPill cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />}
-          </div>
-          <Fan cards={h.cards} width={myHands.length > 1 ? Math.round(W * 0.85) : W} delayOf={(j) => dealDelay(viewer, i, j)} active={!shown && myTurn && s.sub === i && s.phase === 'play' && myHands.length > 1} />
-        </div>
-      ))}
-      {!myHands.length && <p className="pb-6 text-sm text-muted">{s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator ? 'Hai finito le fiches: guardi la mano.' : ''}</p>}
-    </div>
-  )
+  let q = 0
+  myHands.forEach((h, hi) => {
+    const o = result?.outcomes[viewer]?.[hi]
+    const viva = !shown && myTurn && s.sub === hi && s.phase === 'play' && myHands.length > 1
+    h.cards.forEach((c, i) => {
+      const at = mano.posto(q++ + (mieCarte < 2 ? 0.5 : 0), viva ? 10 : 0)
+      T.metti(c, { faccia: f3(c), ...at, su: true, mano: true, da: sabot, attesa: dealDelay(viewer, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21 || (myTurn && myHands.length > 1 && !viva), luce: o === 'win' || o === 'blackjack' ? '#ffd166' : null })
+    })
+    q++
+  })
+  // le fiches vanno dal banco a chi vince e da chi perde al banco
+  const voli = result ? result.delta.flatMap((d, p) => (d ? [{ id: `${s.hand}-${p}`, da: d > 0 ? banco : puntata(p), a: d > 0 ? puntata(p) : banco, n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }] : [])) : []
+  const D = DON
 
   return (
-    <div className="relative z-10 flex h-dvh flex-col">
-      <TopBar game="blackjack">
-        <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
-        <ScoreChip label="Fiches" value={s.chips[viewer]} color="pink" />
-      </TopBar>
-
-      <div className="relative flex min-h-0 flex-1 flex-col items-center gap-3 overflow-y-auto px-3 pt-2 lg:items-stretch lg:overflow-hidden">
-        {!wide && dealerBox}
-
-        {/* gli altri giocatori */}
-        {!wide && others.length > 0 && (
-          <div ref={rowRef} className={clsx('flex w-full max-w-3xl shrink-0 gap-2 overflow-x-auto pb-1', others.length <= 3 ? 'justify-center' : 'snap-x')}>
-            {others.map(seatBox)}
-          </div>
-        )}
-
-        {/* PC: un tavolo vero, col banco in alto, gli altri intorno e io davanti */}
-        {wide && (
-          <div className="neon-table felt relative mb-2 min-h-0 flex-1 rounded-[2rem]" data-bj-table>
-            <div className="absolute inset-x-0 top-3 flex justify-center">{dealerBox}</div>
-            {others.map((p, i) => {
-              const [x, y] = SPOTS[others.length][i]
-              return (
-                <div key={p} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${y}%` }}>
-                  {seatBox(p)}
-                </div>
-              )
-            })}
-            <div className={clsx('absolute inset-x-0 bottom-3 flex justify-center', n > 5 && 'pl-[12%]')}>{myBox}</div>
-          </div>
-        )}
-
-        <TurnBanner show={betting} text="Punta!" low />
-        <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
-      </div>
-
-      {/* le mie mani e i comandi */}
-      <div className="relative z-10 flex flex-col items-center gap-2 px-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        {!wide && myBox}
-        <div className="flex min-h-12 flex-wrap items-center justify-center gap-2">
-          {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}
-          {myTurn && s.phase === 'play' && (
-            <>
-              <Button onClick={() => m.submit({ t: 'hit' })}>Carta</Button>
-              <Button variant="outline" onClick={() => m.submit({ t: 'stand' })}>Sto</Button>
-              {has('double') && <Button variant="outline" onClick={() => m.submit({ t: 'double' })}>Raddoppia</Button>}
-              {has('split') && <Button variant="outline" onClick={() => m.submit({ t: 'split' })}>Dividi</Button>}
-            </>
-          )}
-          {reveal && !s.over && <GateButton gate={gate} label="Prossima mano" />}
-          {!myTurn && !m.over && !shown && (
-            <p className="text-sm text-muted">{s.turn === viewer ? 'Tocca a te…' : `Tocca a ${cfg.seats[s.turn]?.name ?? '…'}`}</p>
-          )}
+    <Partita
+      game="blackjack"
+      palco={palco}
+      seats={cfg.seats}
+      viewer={viewer}
+      current={shown ? -1 : m.current}
+      over={m.over}
+      offline={offline}
+      vincitori={m.over && m.result ? m.result.winners : null}
+      mosse={m.history}
+      mano={mano.alta}
+      info={(p) => <span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[viewer]}</span>} />}
+      barra={
+        <>
+          <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
+          <ScoreChip label="Fiches" value={s.chips[viewer]} color="pink" />
+        </>
+      }
+      scena={
+        <>
+          <Personaggio seat={D} at={[0, -0.42, -palco.d / 2 - 0.95]} yaw={0} s={palco.alto ? 1.15 : 1.35} active={!!shown} />
+          <group position={[sabot[0], 0, sabot[2]]} rotation-y={0.3} visible={!palco.alto || n < 5}>
+            <mesh position-y={0.32} castShadow>
+              <boxGeometry args={[1.15, 0.62, 1.7]} />
+              <meshStandardMaterial color="#2a1230" roughness={0.35} metalness={0.3} />
+            </mesh>
+            <mesh position={[0, 0.5, 0]}>
+              <boxGeometry args={[1.18, 0.05, 1.73]} />
+              <meshBasicMaterial color="#ffd166" toneMapped={false} />
+            </mesh>
+          </group>
+          {cfg.seats.map((_, p) => handsOf(p).map((h, i) => {
+            const at = puntata(p)
+            return h.bet > 0 && !(result && (result.outcomes[p]?.[i] === 'lose' || result.outcomes[p]?.[i] === 'bust')) && <PilaFiches key={`${p}-${i}-${h.bet}-${s.hand}`} at={[at[0] + i * 0.7, 0, at[2]]} v={h.bet} s={palco.alto ? 0.95 : 1.15} max={10} />
+          }))}
+          <VoloFiches voli={voli} />
+        </>
+      }
+    >
+      <Carte carte={T.tutte} />
+      <Ancora at={[0, 0.1, -palco.d / 2 + 0.2]}><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: '#ffd166' }}><b className="font-display text-[12px] text-neon-gold">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
+      {others.map((p) => {
+        const hs = handsOf(p)
+        const z = zona(p)
+        const d = result?.delta[p]
+        return (
+          <Ancora key={p} at={[z[0], 0.1, z[2] + sc * 0.98]} className="pointer-events-none">
+            <span className="flex flex-col items-center gap-0.5">
+              {!dealing && hs.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[p]?.[i]} />)}
+              {!!d && <b className={clsx('conta font-display text-base', d > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{d > 0 ? '+' : ''}{d}</b>}
+              {!hs.length && s.chips[p] < 5 && <span className="mazzetto border-white/30">Senza fiches</span>}
+            </span>
+          </Ancora>
+        )
+      })}
+      {cfg.seats.map((_, p) => {
+        const v = handsOf(p).reduce((t, h) => t + h.bet, 0)
+        const at = puntata(p)
+        return v > 0 && !result && <Ancora key={p} at={[at[0], 0.1, at[2] + 0.55]} className="pointer-events-none"><span className="mazzetto mazzetto-oro">{v}</span></Ancora>
+      })}
+      <TurnBanner show={betting} text="Punta!" low />
+      <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
+      {result && (
+        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta pointer-events-none absolute inset-x-0 top-[46%] z-30 text-center font-display text-3xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
+          {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
+        </motion.p>
+      )}
+      <Comandi mano={mano.alta - 14}>
+        <div className="flex items-center gap-8">
+          {!dealing && myHands.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />)}
+          {!myHands.length && s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator && <p className="consiglio">Hai finito le fiches: guardi la mano.</p>}
         </div>
+      </Comandi>
+      <div className="absolute inset-x-0 bottom-0 z-30 flex min-h-[66px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
+        {betting && <BetPicker chips={s.chips[viewer]} onBet={(a) => m.submit({ t: 'bet', a })} />}
+        {myTurn && s.phase === 'play' && !dealing && (
+          <>
+            <Button data-mossa onClick={() => m.submit({ t: 'hit' })}>Carta</Button>
+            <Button data-mossa variant="outline" onClick={() => m.submit({ t: 'stand' })}>Sto</Button>
+            {has('double') && <Button data-mossa variant="outline" className="max-[400px]:!px-3" onClick={() => m.submit({ t: 'double' })}>Raddoppia</Button>}
+            {has('split') && <Button data-mossa variant="outline" className="max-[400px]:!px-3" onClick={() => m.submit({ t: 'split' })}>Dividi</Button>}
+          </>
+        )}
+        {reveal && !s.over && <GateButton gate={gate} label="Prossima mano" />}
+        {!myTurn && !m.over && !shown && !dealing && (
+          <p className="consiglio text-muted">{s.turn === viewer ? 'Tocca a te…' : `Tocca a ${cfg.seats[s.turn]?.name ?? '…'}`} · il banco tira fino a 17</p>
+        )}
       </div>
-
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
-    </div>
+    </Partita>
   )
 }
 
@@ -387,7 +390,7 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
           aria-label="Fiches da puntare"
         />
         <Button className="max-[359px]:px-3" variant="outline" aria-label="Più" onClick={() => setA((x) => clamp(x + step))}>+</Button>
-        <Button className="whitespace-nowrap max-[359px]:px-3" icon={<Coins size={16} />} onClick={() => onBet(clamp(a))}>
+        <Button data-mossa className="whitespace-nowrap max-[359px]:px-3" icon={<Coins size={16} />} onClick={() => onBet(clamp(a))}>
           Punta {clamp(a)}
         </Button>
       </div>

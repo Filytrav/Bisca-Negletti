@@ -443,7 +443,7 @@ export function useMano(n: number, { maxW = 120, sopra = 0, piega = 1 }: { maxW?
     const larga = Math.min(v.w - 20, v.h * 1.25)
     // larghezza delle carte: grandi se sono poche, sovrapposte se sono tante
     const W = Math.min(maxW, v.h * 0.155, n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW)
-    const passo = n > 1 ? Math.min(W * 0.93, (larga - W) / (n - 1)) : 0
+    const passo = n > 1 ? Math.min(W * 0.93, (larga - W * (n > 6 ? 1.45 : 1.1)) / (n - 1)) : 0
     const mid = (n - 1) / 2
     const giro = (n > 7 ? 2 : n > 4 ? 3 : 5) * piega
     const posto = (i: number, su = 0): { p: V3; q: THREE.Quaternion; s: number } => {
@@ -476,7 +476,8 @@ export function griglia(n: number, w: number, d: number, max = 1.45, gap = 0.14,
   for (let col = 1; col <= k; col++) {
     const rig = Math.ceil(k / col)
     const s = Math.min((w - gap * (col - 1)) / col, (d - gap * (rig - 1)) / rig / 1.6, max)
-    if (s > best.s + 0.001) best = { s, col }
+    // a parità o quasi meglio una fila lunga: si legge prima
+    if (s > best.s * 0.94) best = { s, col }
   }
   const { s, col } = best
   const rig = Math.ceil(n / col) || 1
