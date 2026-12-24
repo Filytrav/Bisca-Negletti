@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { onda } from './effetti'
-import { useTex } from './risorse'
+import { fedele, useTex, type Fedele } from './risorse'
 import { InScena, useQualita, useVista, type V3 } from './scena'
 
 /**
@@ -125,7 +125,7 @@ interface Uni {
   olo: { value: number }
   vista: { value: number }
 }
-function piegabile(m: THREE.MeshLambertMaterial, u: Uni) {
+function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u)
     sh.vertexShader = 'uniform float piega;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);')
@@ -141,8 +141,9 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni) {
           totalEmissiveRadiance += arc * f * olo;
         }`,
       )
+    if (f) fedele(sh, f)
   }
-  m.customProgramCacheKey = () => 'carta-v2'
+  m.customProgramCacheKey = () => (f ? 'carta-v3' : 'carta-costa')
 }
 
 const useFogli = () => {
@@ -194,24 +195,26 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const faccia = facciaRef.current
   const dorso = c.dorso ?? setting
   const mats = useMemo(() => {
-    // materiale opaco: con quello lucido la carta, girandosi in volo, rifletteva la lampada e diventava bianca
-    const f = new THREE.MeshLambertMaterial({ color: '#fff' })
-    const b = new THREE.MeshLambertMaterial({ color: '#fff' })
-    const k = new THREE.MeshLambertMaterial({ color: '#efe9dc' })
-    piegabile(f, u)
-    piegabile(b, { ...u, olo: { value: 0 } })
+    // colori fedeli: niente riflessi e niente correzione dell'immagine, la carta si vede com'è disegnata
+    const f = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
+    const b = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
+    const k = new THREE.MeshLambertMaterial({ color: '#8f8a80' })
+    const luci: Fedele = { ombra: { value: 0.55 }, forza: { value: 1 } }
+    piegabile(f, u, luci)
+    // i retri sono quasi tutti scuri: un filo più accesi, così si staccano dal panno
+    const luciRetro: Fedele = { ombra: luci.ombra, forza: { value: 1.25 } }
+    piegabile(b, { ...u, olo: { value: 0 } }, luciRetro)
     piegabile(k, { ...u, olo: { value: 0 } })
-    return { f, b, k }
+    return { f, b, k, luci, luciRetro }
   }, [u])
-  useLayoutEffect(() => () => Object.values(mats).forEach((m) => m.dispose()), [mats])
+  useLayoutEffect(() => () => [mats.f, mats.b, mats.k].forEach((m) => m.dispose()), [mats])
   useLayoutEffect(() => {
     if (!faccia) return
     const { fr, i } = cella(faccia)
     const t = fr ? fogli.fr : fogli.it
     if (!t) return void mats.f.color.set('#1a1c3a')
     const m = ritaglio(t, i, 8, fr ? 7 : 5)
-    mats.f.map = mats.f.emissiveMap = m
-    mats.f.emissive.set('#fff')
+    mats.f.map = m
     mats.f.color.set('#fff')
     mats.f.needsUpdate = true
     return () => m.dispose()
@@ -219,18 +222,17 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   useLayoutEffect(() => {
     if (!fogli.retri) return void mats.b.color.set('#1a1c3a')
     const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
-    mats.b.map = mats.b.emissiveMap = m
-    mats.b.emissive.set('#fff')
+    mats.b.map = m
     mats.b.color.set('#fff')
     mats.b.needsUpdate = true
     return () => m.dispose()
   }, [dorso, fogli.retri, mats])
   useLayoutEffect(() => {
-    const e = c.spenta ? 0.08 : c.mano ? 0.62 : 0.4
-    mats.f.emissiveIntensity = e
-    mats.b.emissiveIntensity = c.spenta ? 0.08 : 0.32
-    mats.f.color.setScalar(c.spenta ? 0.4 : 1)
-    u.olo.value = !lite && speciale(faccia) && c.su && !c.spenta ? 0.32 : 0
+    // in mano si legge sempre piena; sul tavolo prende le ombre
+    mats.luci.ombra.value = c.mano ? 0.96 : 0.55
+    mats.luci.forza.value = c.spenta ? 0.34 : 1
+    mats.luciRetro.forza.value = c.spenta ? 0.4 : 1.25
+    u.olo.value = !lite && speciale(faccia) && c.su && !c.spenta ? 0.2 : 0
   }, [c.spenta, c.mano, c.su, faccia, lite, mats, u])
 
   const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9 })

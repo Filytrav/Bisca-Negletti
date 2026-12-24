@@ -218,10 +218,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       })
     }
     // la presa in corso, grande al centro
-    const T = palco.alto ? 1.75 : 1.72
+    const T = palco.alto ? 1.75 : 1.84
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
-      metti(card, { su: true, p: [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: T * (n > 2 ? 0.84 : 1), peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
+      metti(card, { su: true, p: [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
     })
     // mazzetti delle prese
     for (const t of [0, 1]) {

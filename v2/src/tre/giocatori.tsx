@@ -14,7 +14,7 @@ import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
 import MISURE from './busti.json'
 import { scintille } from './effetti'
-import { formaTonda, texAlone, useTex } from './risorse'
+import { fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import type { V3 } from './scena'
 
 const SEDIA = new THREE.ExtrudeGeometry(formaTonda(1.9, 2.3, 0.62), { depth: 0.14, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 })
@@ -39,7 +39,7 @@ interface Uni {
   piega: { value: number }
   schiaccia: { value: number }
 }
-function burattino(m: THREE.MeshStandardMaterial, u: Uni) {
+function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia })
     sh.vertexShader =
@@ -59,9 +59,14 @@ function burattino(m: THREE.MeshStandardMaterial, u: Uni) {
         transformed.z += h * h * uSporge * 1.1 + testa * cos((uv.x - 0.5) * 3.0) * 0.18;
         transformed.y *= 1.0 - uSchiaccia;
         transformed.x *= 1.0 + uSchiaccia * 0.6;`,
+      ).replace(
+        '#include <beginnormal_vertex>',
+        `// il disegno prende la luce come se fosse tondo: i neon ai lati colorano le guance e le spalle
+        vec3 objectNormal = normalize(vec3((uv.x - 0.5) * 3.4, (uv.y - 0.55) * 1.1, 0.75));`,
       )
+    fedele(sh, f)
   }
-  m.customProgramCacheKey = () => 'burattino-v2'
+  m.customProgramCacheKey = () => 'burattino-v3'
 }
 
 export interface PostoVero {
@@ -85,16 +90,16 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
   const inFiamme = useHot((x) => x.seats.includes(posto ?? -1))
   const colore = useMemo(() => colorFor(seat.name), [seat.name])
   const u = useMemo<Uni>(() => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { value: 0 }, schiaccia: { value: 0 } }), [])
+  const luci = useMemo(() => ({ ombra: { value: 0.5 }, forza: { value: 0.86 }, tinta: { value: 0.36 } }), [])
   const mat = useMemo(() => {
-    const m = new THREE.MeshStandardMaterial({ transparent: true, alphaTest: 0.03, roughness: 0.8, side: THREE.DoubleSide })
-    burattino(m, u)
+    const m = new THREE.MeshLambertMaterial({ transparent: true, alphaTest: 0.03, toneMapped: false })
+    burattino(m, u, luci)
     return m
-  }, [u])
+  }, [u, luci])
   useEffect(() => () => mat.dispose(), [mat])
   useEffect(() => {
     if (!tex) return
-    mat.map = mat.emissiveMap = tex
-    mat.emissive.set('#fff')
+    mat.map = tex
     mat.needsUpdate = true
   }, [tex, mat])
   const st = useRef({ fase: hash(seat.name) % 7, salto: -1, scossa: -1, gioca: -1, sguardo: 0, prossimo: 0 })
@@ -162,9 +167,9 @@ export function Personaggio({ seat, posto, at, yaw, s, active, guarda = 0, assen
       testa.current.position.set(u.piega.value * 0.5 + Math.sin(u.t.value * 0.8) * 0.03, r * 0.03 - Math.abs(u.piega.value) * 0.12 - u.schiaccia.value * 2.4, u.sporge.value * 0.85 + 0.24)
     }
     if (anello.current) anello.current.rotation.z = -t * 1.4
-    const em = assente ? 0.08 : active ? 0.72 : 0.46
-    mat.emissiveIntensity += (em - mat.emissiveIntensity) * k
-    mat.color.setScalar(assente ? 0.3 : 1)
+    // chi è di turno sta in piena luce, gli altri un passo indietro
+    const em = assente ? 0.25 : active ? 1.04 : 0.93
+    luci.forza.value += (em - luci.forza.value) * k
     if (alone.current) {
       const o = inFiamme ? 0.95 + Math.sin(t * 17) * 0.12 : active ? 0.62 + Math.sin(t * 3) * 0.1 : 0.2
       alone.current.opacity += (o - alone.current.opacity) * k

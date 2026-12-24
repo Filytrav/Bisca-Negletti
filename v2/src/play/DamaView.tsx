@@ -471,7 +471,7 @@ function Damiera() {
       ))}
       <instancedMesh ref={metti(CASE.chiare)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />
-        <meshStandardMaterial color={legno ? '#e0b987' : theme === 'light' ? '#f3efff' : '#a59be0'} roughness={0.5} />
+        <meshStandardMaterial color={legno ? '#e0b987' : theme === 'light' ? '#f3efff' : '#857cc0'} roughness={0.5} />
       </instancedMesh>
       <instancedMesh ref={metti(CASE.scure)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />

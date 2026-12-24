@@ -65,6 +65,36 @@ export const texAlone = () =>
     g.fillRect(0, 0, 128, 128)
   }))
 
+/**
+ * Colori fedeli per i disegni (carte, personaggi, tappeti): la luce della sala dà ombre e un filo di tinta,
+ * ma non schiarisce mai il disegno oltre l'originale. Prima l'oro diventava bianco e i semi si confondevano.
+ */
+export interface Fedele {
+  /** quanto resta acceso il disegno in ombra piena (0-1) */
+  ombra: { value: number }
+  /** luminosità con la luce piena (1 = il disegno com'è) */
+  forza: { value: number }
+  /** quanto si vede il colore della luce sul disegno (0-1) */
+  tinta?: { value: number }
+}
+export function fedele(sh: { uniforms: Record<string, { value: unknown }>; fragmentShader: string }, f: Fedele) {
+  sh.uniforms.uOmbra = f.ombra
+  sh.uniforms.uForza = f.forza
+  sh.uniforms.uTinta = f.tinta ?? { value: 0.12 }
+  sh.fragmentShader =
+    'uniform float uOmbra;\nuniform float uForza;\nuniform float uTinta;\n' +
+    sh.fragmentShader
+      .replace('#include <lights_lambert_fragment>', '#include <lights_lambert_fragment>\nmaterial.diffuseColor = vec3(1.0);')
+      .replace(
+        '#include <opaque_fragment>',
+        `vec3 luceF = reflectedLight.directDiffuse + reflectedLight.indirectDiffuse;
+        float chiaro = dot(luceF, vec3(0.2126, 0.7152, 0.0722));
+        vec3 tintaF = mix(vec3(1.0), min(luceF / max(chiaro, 0.001), vec3(1.7)), uTinta);
+        outgoingLight = diffuseColor.rgb * tintaF * mix(uOmbra, 1.0, smoothstep(0.05, 1.0, chiaro)) * uForza + totalEmissiveRadiance;
+        #include <opaque_fragment>`,
+      )
+}
+
 export function formaTonda(w: number, h: number, r: number) {
   const s = new THREE.Shape()
   const x = -w / 2, y = -h / 2

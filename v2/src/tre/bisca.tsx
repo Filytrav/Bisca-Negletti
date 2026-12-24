@@ -4,7 +4,7 @@ import * as THREE from 'three'
 import { create } from 'zustand'
 import { useSettings, type Theme } from '../core/settings'
 import { isXmas } from '../core/natale'
-import { formaTonda, texAlone, usePittura, useTex } from './risorse'
+import { fedele, formaTonda, texAlone, usePittura, useTex, type Fedele } from './risorse'
 import type { Qualita } from './scena'
 
 /** Colori della sala per ogni tema: cambiano luci, neon e pareti, non gli oggetti dei giocatori. */
@@ -16,13 +16,15 @@ export interface Tinte {
   c: string
   muro: string
   legno: string
+  /** luce calda: lampada sul panno e bordo del banco */
+  caldo: string
   forza: number
 }
 const TINTE: Record<Theme, Tinte> = {
-  soft: { buio: '#0a0b1c', lampada: '#ffd9a8', a: '#ff4fc0', b: '#4fd6ff', c: '#a45bff', muro: '#3a2f5c', legno: '#4a2c28', forza: 1 },
-  neon: { buio: '#07061a', lampada: '#ffc7ee', a: '#ff2bd6', b: '#3ff0ff', c: '#9b30ff', muro: '#332a68', legno: '#38224a', forza: 1.35 },
-  bar: { buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', forza: 1.05 },
-  light: { buio: '#39406c', lampada: '#fff4e2', a: '#ff5fc4', b: '#5ab8ff', c: '#a678ff', muro: '#8f8bc0', legno: '#8d6248', forza: 1.5 },
+  soft: { buio: '#0a0b1c', lampada: '#ffd9a8', a: '#ff4fc0', b: '#4fd6ff', c: '#a45bff', muro: '#3a2f5c', legno: '#5a3426', caldo: '#ffb45c', forza: 1 },
+  neon: { buio: '#07061a', lampada: '#ffc7ee', a: '#ff2bd6', b: '#3ff0ff', c: '#9b30ff', muro: '#332a68', legno: '#38224a', caldo: '#ff9ad8', forza: 1.35 },
+  bar: { buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', caldo: '#ffb45c', forza: 1.05 },
+  light: { buio: '#39406c', lampada: '#fff4e2', a: '#ff5fc4', b: '#5ab8ff', c: '#a678ff', muro: '#8f8bc0', legno: '#8d6248', caldo: '#ffd9a0', forza: 1.5 },
 }
 export const useTinte = () => TINTE[useSettings((s) => s.theme)] ?? TINTE.soft
 
@@ -43,8 +45,8 @@ export function Bisca({ q }: { q: Qualita }) {
     const f = scene.fog as THREE.Fog | null
     if (f) { f.near = Math.max(16, camera.position.length() * 1.05); f.far = f.near + 36 }
     const l = lampada.current
-    if (l) l.intensity += ((modo === 'pagina' ? 90 : modo === 'giochi' ? 120 : 560) * t.forza - l.intensity) * k
-    if (sala.current) sala.current.intensity += ((modo === 'pagina' ? 0.35 : modo === 'tavolo' ? 1.25 : 0.9) * t.forza - sala.current.intensity) * k
+    if (l) l.intensity += ((modo === 'pagina' ? 90 : modo === 'giochi' ? 120 : 300) * t.forza - l.intensity) * k
+    if (sala.current) sala.current.intensity += ((modo === 'pagina' ? 0.35 : modo === 'tavolo' ? 0.55 : 0.8) * t.forza - sala.current.intensity) * k
   })
   return (
     <>
@@ -53,8 +55,8 @@ export function Bisca({ q }: { q: Qualita }) {
       <ambientLight ref={sala} color="#b9b4ff" intensity={0.8} />
       <hemisphereLight args={['#cfd4ff', t.legno, 0.7]} />
       <spotLight ref={lampada} position={[0, 11.5, 1.5]} angle={0.85} penumbra={0.75} decay={1.6} color={t.lampada} intensity={420} castShadow={q === 'alta'} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={5} />
-      <pointLight position={[-10, 4, -7]} color={t.a} intensity={95 * t.forza} distance={26} decay={1.7} />
-      <pointLight position={[10, 4, -7]} color={t.b} intensity={95 * t.forza} distance={26} decay={1.7} />
+      <pointLight position={[-10, 4, -7]} color={t.a} intensity={62 * t.forza} distance={26} decay={1.7} />
+      <pointLight position={[10, 4, -7]} color={t.b} intensity={62 * t.forza} distance={26} decay={1.7} />
       <Stanza t={t} q={q} />
       <Insegna t={t} />
       <Neon t={t} />
@@ -274,7 +276,7 @@ function Bancone({ t, q }: { t: Tinte; q: Qualita }) {
             <meshStandardMaterial color="#26243c" metalness={0.7} roughness={0.35} />
           </mesh>
           {[-1, 1].map((s) => (
-            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={i % 2 ? '#2b3f8c' : '#7d2467'} filo={i % 2 ? t.b : t.a} />
+            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={i % 2 ? '#1c2a5e' : '#4d1d3f'} filo={i % 2 ? t.b : t.a} />
           ))}
         </group>
       ))}
@@ -295,8 +297,8 @@ function Sgabello({ p, colore, filo }: { p: [number, number, number]; colore: st
         <meshStandardMaterial color={colore} roughness={0.5} />
       </mesh>
       <mesh position-y={1.84} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.8, 0.035, 6, 30]} />
-        <meshBasicMaterial color={filo} toneMapped={false} />
+        <torusGeometry args={[0.8, 0.028, 6, 30]} />
+        <meshBasicMaterial color={new THREE.Color(filo).multiplyScalar(0.5)} toneMapped={false} />
       </mesh>
     </group>
   )
@@ -313,7 +315,7 @@ function Banco({ t }: { t: Tinte }) {
       o.position.set(-19.5 + i * 1.5, 0, 0)
       o.updateMatrix()
       luci.current!.setMatrixAt(i, o.matrix)
-      luci.current!.setColorAt(i, c.copy(a).lerp(b, i / (N - 1)).multiplyScalar(i % 3 ? 0.35 : 0.95))
+      luci.current!.setColorAt(i, c.copy(a).lerp(b, i / (N - 1)).multiplyScalar(i % 3 ? 0.14 : 0.5))
     }
     luci.current!.instanceMatrix.needsUpdate = true
     luci.current!.instanceColor!.needsUpdate = true
@@ -330,14 +332,14 @@ function Banco({ t }: { t: Tinte }) {
       </mesh>
       <mesh position={[0, 2.62, 1.02]}>
         <boxGeometry args={[42, 0.07, 0.07]} />
-        <meshBasicMaterial color={t.c} toneMapped={false} />
+        <meshBasicMaterial color={t.caldo} toneMapped={false} />
       </mesh>
       <instancedMesh ref={luci} args={[undefined, undefined, N]} position={[0, 1.35, 0.78]} frustumCulled={false}>
         <boxGeometry args={[0.07, 2, 0.05]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
       {[-10.5, -7.2, -3.9, 3.9, 7.2, 10.5].map((x, i) => (
-        <Sgabello key={x} p={[x, 0, 2.2]} colore={i % 2 ? '#2b3f8c' : '#7d2467'} filo={x < 0 ? t.a : t.b} />
+        <Sgabello key={x} p={[x, 0, 2.2]} colore={i % 2 ? '#1c2a5e' : '#4d1d3f'} filo={x < 0 ? t.a : t.b} />
       ))}
     </group>
   )
@@ -430,10 +432,19 @@ export function useTappeto() {
 
 export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
   const tp = useTappeto()
+  const { caldo } = useTinte()
   const alto = d > w
   const img = alto && tp.alto ? tp.alto : tp.largo
   const tex = useTex(`art/tables/${img}.webp`)
   const gira = alto && !tp.alto
+  const panno = useMemo(() => {
+    const m = new THREE.MeshLambertMaterial({ map: tex, toneMapped: false })
+    const f: Fedele = { ombra: { value: 0.3 }, forza: { value: tp.tinta ? 0.7 : 1.08 }, tinta: { value: 0.25 } }
+    m.onBeforeCompile = (sh) => fedele(sh, f)
+    m.customProgramCacheKey = () => 'panno-v3'
+    return m
+  }, [tex, tp.tinta])
+  useLayoutEffect(() => () => panno.dispose(), [panno])
   const moquette = usePittura(w > d ? 1024 : 704, w > d ? 704 : 1024, (g, W, H) => {
     // riquadri e rombi, come le moquette dei casinò: resta in ombra, dà un pavimento alla scena
     g.clearRect(0, 0, W, H)
@@ -469,8 +480,15 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
   return (
     <group rotation-x={-Math.PI / 2}>
       <mesh geometry={piano} rotation-z={gira ? Math.PI / 2 : 0} receiveShadow>
-        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#141a3c'} roughness={0.95} /> : <meshStandardMaterial key="t" map={tex} color={tp.tinta ?? '#ffffff'} emissiveMap={tex} emissive="#ffffff" emissiveIntensity={tp.tinta ? 0.04 : 0.22} roughness={0.92} />}
+        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#141a3c'} roughness={0.95} /> : <primitive object={panno} attach="material" />}
       </mesh>
+      {/* cerchio di luce calda della lampada: le carte si staccano dal panno */}
+      {!liscio && !tp.tinta && (
+        <mesh position-z={0.004}>
+          <planeGeometry args={[w * 0.98, d * 0.98]} />
+          <meshBasicMaterial map={texAlone()} color={caldo} transparent opacity={0.27} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />
+        </mesh>
+      )}
       <mesh geometry={bordo} position-z={-0.38} castShadow receiveShadow>
         <meshStandardMaterial color={tp.bordo} roughness={0.38} metalness={0.18} />
       </mesh>
@@ -487,12 +505,12 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
       {/* tappeto rotondeggiante sotto al tavolo */}
       <mesh position-z={PAVIMENTO + 0.03}>
         <planeGeometry args={[w * 1.75, d * 1.75]} />
-        <meshStandardMaterial map={moquette} color={tp.bordo} emissiveMap={moquette} emissive={tp.filo} emissiveIntensity={0.16} transparent roughness={1} />
+        <meshStandardMaterial map={moquette} color={tp.bordo} emissiveMap={moquette} emissive={tp.filo} emissiveIntensity={0.07} transparent roughness={1} />
       </mesh>
       {/* bagliore del filo sul pavimento */}
       <mesh position-z={PAVIMENTO + 0.04}>
         <planeGeometry args={[w * 1.9, d * 1.9]} />
-        <meshBasicMaterial map={texAlone()} color={tp.filo} transparent opacity={0.4} blending={THREE.AdditiveBlending} depthWrite={false} />
+        <meshBasicMaterial map={texAlone()} color={tp.filo} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
     </group>
   )

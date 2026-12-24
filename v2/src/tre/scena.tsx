@@ -238,7 +238,7 @@ export function Scena() {
         shadows={q === 'alta'}
         dpr={q === 'alta' ? [1, 2] : [1, 1.5]}
         camera={{ fov: FOV, near: 0.5, far: 90, position: [0, 6, 20] }}
-        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.15 }}
+        gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.NeutralToneMapping, toneMappingExposure: 1 }}
         onCreated={(s) => {
           ;(window as unknown as { __tre?: unknown }).__tre = s
         }}

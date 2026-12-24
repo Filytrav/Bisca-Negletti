@@ -159,10 +159,10 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       const appena = pescate.some((d) => d.card === c)
       return { spenta: canPlay && !ok, luce: appena ? '#ffd166' : null, onTap: ok ? () => m.submit(c) : undefined }
     }, mia.length)
-    const G = palco.alto ? 1.75 : 1.72
+    const G = palco.alto ? 1.75 : 1.84
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? 0.84 : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
+      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
     })
     // solo prese di questa smazzata: quelle di prima sono già state rimescolate
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick.cards.map((c) => c.card) : [])
