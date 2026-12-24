@@ -19,7 +19,7 @@ import { Roll } from '../ui/Roll'
 import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
 import { useHeavyLanding, weightOf } from './weight'
-import { RoundOverlay, carte, EndModal, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff, cheer, isMe } from './common'
+import { RoundOverlay, carte, EndModal, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff, cheer, facce, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import { useFacts, useMatch } from './useMatch'
@@ -88,6 +88,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     if (!hist || !s.lastMove) return
     const lm = s.lastMove
+    if (lm.scopa || lm.take.length >= 3 || lm.take.includes('D7')) facce(cfg.seats, (p) => p === lm.player || (cfg.seats.length === 4 && p % 2 === lm.player % 2))
     if (lm.scopa) {
       sfx('scopa')
       vibrate([40, 30, 80])

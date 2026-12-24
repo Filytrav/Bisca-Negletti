@@ -18,7 +18,7 @@ import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
-import { carte, cheer, EndModal, HandoffCover, PlayerTag, Stamp, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
+import { carte, cheer, facce, EndModal, HandoffCover, PlayerTag, Stamp, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { trickOffset } from './Seats'
 import { useMatch } from './useMatch'
@@ -70,6 +70,8 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     if (!s.lastTrick) return
     sfx('take')
+    const presa = s.lastTrick.winner
+    if (s.lastTrick.points >= 10) facce(cfg.seats, (p) => p === presa)
     if (s.lastTrick.points >= 20) cheer(cfg.seats[s.lastTrick.winner])
   }, [s.lastTrick, cfg.seats])
 

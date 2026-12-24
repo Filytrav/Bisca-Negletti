@@ -20,7 +20,7 @@ import { useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
 import { TrumpReveal } from './TrumpReveal'
 import { PointTally, type TallySide } from './Tally'
-import { EndModal, HandoffCover, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useHandoff, cheer } from './common'
+import { EndModal, HandoffCover, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useHandoff, cheer, facce } from './common'
 import { clutch } from './Clutch'
 import { briscolaTip, GuideTip } from './guide'
 import { PowerBar } from './PowerBar'
@@ -114,6 +114,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     if (!trickKey || !s.lastTrick) return
     sfx('take')
+    const presa = s.lastTrick.winner
+    if (s.lastTrick.points >= 3) facce(cfg.seats, (p) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2))
     if (s.lastTrick.points >= 10) cheer(cfg.seats[s.lastTrick.winner])
     // punti salvati con l'Assicurazione
     const saved = s.lastTrick.saved?.reduce((t, x) => t + x.points, 0)

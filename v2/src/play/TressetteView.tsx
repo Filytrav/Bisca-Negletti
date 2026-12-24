@@ -17,7 +17,7 @@ import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
-import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer } from './common'
+import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer, facce } from './common'
 import { trickOffset } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate, type Gate } from './roundGate'
@@ -98,6 +98,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (!s.tricksPlayed || !s.lastTrick) return
     sfx('take')
     const t3 = thirdsOf(s.lastTrick.cards.map((c) => c.card))
+    const presa = s.lastTrick.winner
+    if (t3 >= 2) facce(cfg.seats, (p) => p === presa || (cfg.seats.length === 4 && p % 2 === presa % 2))
     if (t3 >= 3) cheer(cfg.seats[s.lastTrick.winner])
     if (t3 >= 4) {
       setStamp(`+${fmtThirds(t3)}`)

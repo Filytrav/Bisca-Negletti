@@ -63,6 +63,14 @@ export function ascoltaReazioni(l: (seat: Seat, kind: CheerKind) => void) {
   return () => void cheerListeners.delete(l)
 }
 
+const smorfie = new Set<(seat: Seat, kind: CheerKind) => void>()
+/** solo la faccia, senza salti: chi ha preso sorride, chi ha perso i punti fa una smorfia */
+export const facce = (seats: Seat[], bene: (p: number) => boolean) => seats.forEach((s, p) => smorfie.forEach((l) => l(s, bene(p) ? 'good' : 'bad')))
+export function ascoltaFacce(l: (seat: Seat, kind: CheerKind) => void) {
+  smorfie.add(l)
+  return () => void smorfie.delete(l)
+}
+
 function useCheer(seat: Seat) {
   const [state, setState] = useState<{ n: number; kind: CheerKind }>({ n: 0, kind: 'good' })
   useEffect(() => {

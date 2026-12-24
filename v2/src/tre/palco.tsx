@@ -40,7 +40,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const vista = useMemo(() => {
     const X = w / 2 + 0.45, Z = d / 2 + 0.45
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
-    if (!senza) punti.push([0, n > 2 && alto ? 2.7 : corto ? 2.7 : 3.35, -Z - 0.5])
+    if (!senza) punti.push([0, n > 2 && alto ? 2.95 : corto ? 2.85 : 3.65, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
     if (o.punti) punti.splice(0, punti.length, ...o.punti(alto, w, d))
     return inquadra(punti, gradi, sw, sh, { su: corto ? Math.min(suM, 48) : suM, giu: alto ? mano + 6 : mano * (corto && !o.largo ? 0.55 : 0.74), lati: alto ? 2 : 14 })
