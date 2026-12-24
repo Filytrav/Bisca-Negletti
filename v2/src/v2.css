@@ -129,3 +129,5 @@ html[data-theme="light"] :is(.consiglio, .mazzetto, .insegna-parola) { --color-t
 html[data-theme="light"] .fine-barra { background: linear-gradient(#fff, #ece7f7); border-color: #b9aee0; }
 html[data-theme="light"] .posto { background: rgb(255 255 255 / .6); } html[data-theme="light"] .posto-preso { background: #fff; border-color: #b9aee0; }
 html[data-theme="light"] .chip-oro { color: #7a5200; border-color: #d9a441; }
+/* menu da telefono: la scena sfuma nel buio dietro ai tasti, così titolo e scritte si leggono */
+@media (max-width: 1023px) { .menu-basso::before { content: ''; position: absolute; z-index: -1; inset: -3.5rem -1rem -4rem; background: linear-gradient(transparent, rgb(10 8 32 / .82) 5.5rem, rgb(10 8 32 / .6) 60%, rgb(10 8 32 / .85)); pointer-events: none; } }

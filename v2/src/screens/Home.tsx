@@ -79,7 +79,7 @@ export default function Home() {
     stanza === 'crew'
       ? alto ? { pos: [2.6, 6.4, 20], look: [1, 1, 0], fov: 34 } : { pos: [4.2, 4.8, 14.5], look: [3.6, 2.7, 0], fov: 34 }
       : alto
-        ? { pos: [0, 6.6, basso ? 22 : 23], look: [0, basso ? -1.6 : -0.6, 0], fov: 34 }
+        ? { pos: [0, 6.6, basso ? 22 : 23], look: [0, basso ? -1 : 0.15, 0], fov: 34 }
         : { pos: [-3.4, 5.2, 15.5], look: [-3.4, 2.7, 0], fov: 34 }
   return (
     <div className="hud fixed inset-0 z-10 overflow-hidden">
@@ -153,7 +153,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
       </header>
       <div className="mt-2 lg:hidden"><EventBand /></div>
 
-      <div className="mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:mt-auto lg:w-[27rem] lg:gap-3">
+      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:mt-auto lg:w-[27rem] lg:gap-3">
         <motion.h1 className="titolo-gioco" initial={{ scale: 0.7, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
           <span>La Bisca</span>
           <span className="titolo-sotto">dei Negletti</span>
@@ -372,7 +372,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <h2 className="font-display text-2xl neon-text sm:text-4xl">Con la crew</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
-      <div className="mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
+      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
         <Voce i={0} grande icona={<KeyRound size={30} />} titolo="Entra" testo="Hai un codice? La stanza ti aspetta" colore="#2fb9f5" onClick={() => setJoin(true)} />
         <Voce i={1} icona={<Users size={22} />} titolo="Crea una stanza" testo="Scegli il gioco, poi “Online con la crew”" colore="#ff3fb4" onClick={() => vai('giochi')} />
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze pubbliche" testo="Guarda chi c’è" colore="#34c77b" onClick={() => setPub(true)} />
