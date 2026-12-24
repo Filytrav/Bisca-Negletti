@@ -255,12 +255,8 @@ def torneo():
 BRANI = dict(menu=menu, bisca=bisca, casino=casino, mente=mente, bugie=bugie, torneo=torneo)
 
 
-def fai(nome):
-    parti, bpm, battiti, bagnato = BRANI[nome]()
-    assert max(b for q in parti for b, *_ in q['note']) < battiti, nome
-    giro = battiti * 60 / bpm
-    tre = [{**q, 'note': [(b + g * battiti, d, n, f) for g in range(3) for b, d, n, f in q['note']]} for q in parti]
-    x = stanza(suona(tre, bpm, giro * 3), bagnato, 1.4)
+def chiudi(nome, x, giro, dove=os.path.join(QUI, '../../src/assets/audio')):
+    """dalle tre ripetizioni al file che gira all'infinito"""
     x = filtro(x, 'highpass', 38)
     # equilibrio: bassi al loro posto (il contrabbasso rimbombava) e un po' d'aria in alto, che dai telefoni manca
     basse, alte = filtro(x, 'lowpass', 140, 1), filtro(x, 'highpass', 2600, 1)
@@ -277,11 +273,19 @@ def fai(nome):
     y = x[m:m + n].copy()
     s = np.linspace(0, np.pi / 2, k)[:, None]
     y[-k:] = y[-k:] * np.cos(s) ** 2 + x[m - k:m] * np.sin(s) ** 2
-    f = os.path.join(QUI, f'../../src/assets/audio/musica-{nome}.mp3')
+    f = os.path.join(dove, f'musica-{nome}.mp3')
     x = np.vstack([y[-m:], y, y[:m]])
     mp3(x, f, 96)
     sf.write(f'/tmp/musica-{nome}.wav', x, SR)
     print(f'{nome}: giro di {giro:.2f}s, {os.path.getsize(f) // 1024} KB, picco {np.abs(x).max():.2f}, salto alla giunzione {np.abs(y[0] - y[-1]).max():.4f} (medio nel brano {np.abs(np.diff(y, axis=0)).mean():.4f})')
+
+
+def fai(nome):
+    parti, bpm, battiti, bagnato = BRANI[nome]()
+    assert max(b for q in parti for b, *_ in q['note']) < battiti, nome
+    giro = battiti * 60 / bpm
+    tre = [{**q, 'note': [(b + g * battiti, d, n, f) for g in range(3) for b, d, n, f in q['note']]} for q in parti]
+    chiudi(nome, stanza(suona(tre, bpm, giro * 3), bagnato, 1.4), giro)
     return nome, round(giro, 5)
 
 
