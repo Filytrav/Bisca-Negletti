@@ -155,6 +155,27 @@ def salva(caselle, dove):
     im.resize((1024, 1024), Image.LANCZOS).save(f'{dove}-basso.webp', quality=86, method=6, exact=True)
 
 
+def mani(dove):
+    """maschera delle mani (la pelle in basso, col suo contorno): il gioco le ridisegna davanti alle carte"""
+    a = np.asarray(Image.open(f'{dove}.webp').convert('RGBA')).astype(np.float32) / 255
+    L = a.shape[0] // 4
+    fuori = np.zeros(a.shape[:2], np.float32)
+    for i in range(14):
+        c = a[i // 4 * L:(i // 4 + 1) * L, i % 4 * L:(i % 4 + 1) * L]
+        r, g, b = c[..., 0], c[..., 1], c[..., 2]
+        pelle = (c[..., 3] > 0.6) & (r > 0.45) & (b / np.maximum(r, 0.01) > 0.36) & (r > g * 1.12) & (g > b * 1.02)
+        pelle[:int(L * 0.7)] = False
+        pelle = nd.binary_opening(pelle, iterations=2)
+        nomi, n = nd.label(nd.binary_closing(pelle, iterations=5))
+        if n:
+            quanto = nd.sum(np.ones_like(nomi), nomi, range(1, n + 1))
+            pelle = np.isin(nomi, [k + 1 for k in range(n) if quanto[k] > L * L * 0.002])
+        m = nd.gaussian_filter(nd.binary_dilation(nd.binary_fill_holes(pelle), iterations=3).astype(np.float32), 0.8)
+        fuori[i // 4 * L:(i // 4 + 1) * L, i % 4 * L:(i % 4 + 1) * L] = m
+    im = Image.fromarray((fuori * 255 + 0.5).astype(np.uint8)).resize((1024, 1024), Image.LANCZOS)
+    im.convert('RGB').save(f'{dove}-mani.webp', quality=80, method=6)
+
+
 if __name__ == '__main__':
     da, nome, ident = sys.argv[1:4]
     # zona del busto per allineare (y0,y1,x0,x1) e ovale del viso (cy,cx,ry,rx): uguali per tutti finche' i fogli sono fatti cosi'
@@ -170,3 +191,4 @@ if __name__ == '__main__':
     fuori = [tutte[0][0], *[v for v, _ in visi[:5]], tutte[6][0], *[v for v, _ in visi[5:]], *[v for v, _ in gesti]]
     os.makedirs('public/v2/personaggi', exist_ok=True)
     salva(fuori, f'public/v2/personaggi/{ident}')
+    mani(f'public/v2/personaggi/{ident}')

@@ -6,6 +6,7 @@ import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
 import { onda } from './effetti'
+import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
 import { fedele, useTex, type Fedele } from './risorse'
 import { basso, InScena, useQualita, useVista, type V3 } from './scena'
 
@@ -42,6 +43,8 @@ export interface CartaSpec {
   peso?: number
   /** segno sopra la carta (lucchetto...) */
   segno?: string
+  /** in mano a un personaggio: se è di quelli vivi, la carta sta tra le sue dita */
+  tenuta?: Tenuta
   etichetta?: string
 }
 
@@ -183,6 +186,7 @@ const SOGLIA = 56
 const tQ = new THREE.Quaternion()
 const tP = new THREE.Vector3()
 const tE = new THREE.Euler()
+const daManoQ = new THREE.Quaternion()
 const facile = (k: number) => (k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2)
 
 function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> }) {
@@ -246,7 +250,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     lampo.current = !lite && c.su && speciale(faccia) ? 0 : 9
   }, [c.su, faccia, lite])
 
-  const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9 })
+  const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9, tenuta: undefined as Tenuta | undefined, mano: null as Presa | null, sPalma: new THREE.Vector3(), qPalma: new THREE.Quaternion() })
   const chiave = `${c.p.map((x) => x.toFixed(2))}|${c.rot ?? 0}|${c.su}|${c.s ?? 1}|${c.mescola ?? ''}|${c.q ? c.q.toArray().map((x) => x.toFixed(2)) : ''}`
 
   useFrame((st, dt) => {
@@ -263,6 +267,12 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       o.quaternion.copy(k.q && !k.da ? k.q : distesa(k.rot ?? 0, k.da ? false : k.su))
       o.scale.setScalar(k.s ?? 1)
       if (!k.da) v.chiave = chiave
+      v.tenuta = k.tenuta
+    }
+    const presa = k.tenuta && prese.get(k.tenuta.posto)
+    if (presa) {
+      presa.n = k.tenuta!.n
+      presa.vista = st.clock.elapsedTime
     }
     if (v.chiave !== chiave) {
       v.chiave = chiave
@@ -275,10 +285,20 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       v.arco = k.mano && dist < 0.8 ? 0 : Math.min(1.7, 0.14 + dist * 0.12)
       v.peso = k.peso ?? 0
       if (v.peso) ((v.arco += 0.9 * v.peso), (v.dur += 170 * veloce))
+      // parte dalla mano di un personaggio vivo: per un tratto resta tra le sue dita mentre stende il braccio
+      const era = v.tenuta && !k.tenuta && k.mescola === undefined ? prese.get(v.tenuta.posto) : undefined
+      v.mano = era ?? null
+      if (era) {
+        v.dur = Math.max(v.dur, 520 * veloce)
+        era.partite++
+        era.durata = v.dur / 1000
+      }
+      v.tenuta = k.tenuta
     }
-    const S = k.s ?? 1
+    let S = k.s ?? 1
     k.q ? tQ.copy(k.q) : distesa(k.rot ?? 0, k.su, tQ)
     tP.set(...k.p)
+    if (presa) S = inMano(presa, k.tenuta!, tP, tQ)
     // mescolata: due metà che si aprono, si intrecciano e si ricompattano
     if (k.mescola !== undefined) {
       const T = (((st.clock.elapsedTime * 1000) / (720 * veloce)) % 2) as number
@@ -294,7 +314,29 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       return
     }
     const e = v.dur ? Math.max(0, Math.min(1, (ora - v.t0) / v.dur)) : 1
-    if (v.dur && e < 1) {
+    if (v.dur && e < 1 && v.mano) {
+      const m = Math.min(1, e / IN_MANO)
+      if (e < IN_MANO) {
+        // in mano: segue il braccio e si corica
+        const h = v.mano
+        const a = m * m * (3 - 2 * m)
+        distesa(k.rot ?? 0, false, daManoQ)
+        o.position.lerpVectors(v.da, h.palma, a)
+        o.position.y += Math.sin(Math.PI * a) * 0.16
+        o.quaternion.slerpQuaternions(v.daQ, daManoQ, a * 0.72)
+        o.scale.setScalar(v.daS)
+        u.piega.value = -0.12 * a
+        v.sPalma.copy(o.position)
+        v.qPalma.copy(o.quaternion)
+      } else {
+        const r = facile((e - IN_MANO) / (1 - IN_MANO))
+        o.position.lerpVectors(v.sPalma, tP, r)
+        o.position.y += Math.sin(Math.PI * r) * v.arco * 0.6
+        o.quaternion.slerpQuaternions(v.qPalma, tQ, r)
+        o.scale.setScalar(v.daS + (S - v.daS) * r)
+        u.piega.value = Math.sin(Math.PI * r) * 0.3
+      }
+    } else if (v.dur && e < 1) {
       const m = facile(e)
       o.position.lerpVectors(v.da, tP, m)
       o.position.y += Math.sin(Math.PI * m) * v.arco
@@ -307,7 +349,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
         if (v.peso > 0.01) onda([tP.x, tP.y, tP.z], '#ffd166', 1.2 + v.peso * 1.6)
         v.dur = 0
       }
-      const a = 1 - Math.exp(-dt * 16)
+      // tra le dita non deve restare indietro
+      const a = presa ? 1 - Math.exp(-dt * 40) : 1 - Math.exp(-dt * 16)
       o.position.lerp(tP, a)
       o.quaternion.slerp(tQ, a)
       o.scale.setScalar(o.scale.x + (S - o.scale.x) * a)
@@ -556,5 +599,7 @@ export function griglia(n: number, w: number, d: number, max = 1.45, gap = 0.14,
 
 
 /** carte in mano a un avversario: basse davanti al petto, così la faccia si vede */
-export const manoDi = (o: { at: V3; yaw: number; s: number }, i: number, n: number, girate = false, s = 0.72) =>
-  ventaglio([o.at[0] + Math.sin(o.yaw) * 0.55, 0.52, o.at[2] + Math.cos(o.yaw) * 0.62], o.yaw, i, n, s * Math.min(1, o.s), girate)
+export const manoDi = (o: { at: V3; yaw: number; s: number; p?: number }, i: number, n: number, girate = false, s = 0.72) => ({
+  tenuta: o.p === undefined ? undefined : { posto: o.p, i, n, girata: girate },
+  ...ventaglio([o.at[0] + Math.sin(o.yaw) * 0.55, 0.52, o.at[2] + Math.cos(o.yaw) * 0.62], o.yaw, i, n, s * Math.min(1, o.s), girate),
+})

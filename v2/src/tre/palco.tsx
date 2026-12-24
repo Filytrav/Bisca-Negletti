@@ -19,7 +19,7 @@ export interface Palco {
   d: number
   /** schermo in verticale */
   alto: boolean
-  posto: (p: number) => PostoVero & { place: Place | 'bottom' }
+  posto: (p: number) => PostoVero & { place: Place | 'bottom'; p: number }
   /** punto del tavolo davanti a un posto, dove cala le carte (k = quanto lontano dal centro, 0-1) */
   davanti: (p: number, k?: number) => V3
   mazzo: V3
@@ -49,7 +49,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const palco = useMemo<Palco>(() => {
     const miei = typeof o.posti === 'function' ? o.posti(alto, w, d) : o.posti
     const posto = (p: number) => {
-      if (miei?.[p]) return miei[p]
+      if (miei?.[p]) return { ...miei[p], p }
       const place = placeOf(p, viewer, n)
       const s = alto ? (n > 4 ? 0.86 : n > 2 ? 1 : 1.35) : n > 4 ? 1.15 : 1.35
       const z = -d / 2 - 0.95
@@ -62,7 +62,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
         bottom: [0, d / 2 + 0.9, 0],
       }
       const [x, zz, yaw] = L[place]
-      return { at: [x, -0.42, zz] as V3, yaw, s, place }
+      return { at: [x, -0.42, zz] as V3, yaw, s, place, p }
     }
     return {
       w, d, alto, posto,
