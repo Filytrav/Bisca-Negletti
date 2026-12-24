@@ -1,8 +1,8 @@
 """Suoni e musiche della scheda di Natale, tra cui scegliere. Uso: python3 strumenti/audio/natale.py cartella
 Le melodie sono canti tradizionali, liberi da diritti."""
-from effetti import *
-from versioni import B, LENTO, Brano, brano
-from vittoria import nt, scrivi_versioni
+from frasi import *
+from musica import stretto
+from versioni import B, Brano, brano, fai, nel_gioco
 
 
 def fila(battute, per, da=0, su=0, f=84):
@@ -80,23 +80,26 @@ def sonagli(d, colpi):
 
 
 passo = lambda n, p, su=0: [(i * p, su - 1 - 4 * (i % 2)) for i in range(n)]
-from musica import stretto  # noqa: E402
+
+
+def passo_felpato():
+    return mix((sonagli(2.6, [(.46, 0), (1.38, 0)]), 0, -7), (frase([dict(p=32, note=nt((0, .45, 48, 108), (.5, .45, 52, 100), (1, .45, 55, 104), (1.5, .45, 57, 100), (2, .45, 55, 104), (2.5, .45, 52, 100), (3, 1.8, 48, 112))), dict(p=40, batteria=True, note=nt((.5, .2, 39, 96), (1.5, .2, 39, 96), (2.5, .2, 39, 96))),
+        dict(p=11, note=nt((1, .3, 76, 92), (1.5, .3, 76, 92), (2, .8, 76, 96)) + ac(3, 1.8, (76, 79, 81, 86), 84))], 130, 2.7, .2, 1.4), 0, 0))
+
 
 motivo = lambda pr, da=0, su=24, f=96: dict(p=pr, note=[(da + b, l, E + su, f + 6 * (b % 2 == 0)) for b, l in ((0, .9), (1, .9), (2, 1.8), (4, .9), (5, .9), (6, 2.4))])
 SUONI = {
     'natale-in-a': ('Slitta: sonagli veloci e l’attacco di Jingle Bells', lambda: mix((sonagli(3, passo(12, .2)), 0, -3), (frase([motivo(9), motivo(11, su=12), dict(p=32, note=nt((0, .8, 48, 96), (2, .8, 43, 96), (4, .8, 48, 96), (6, 2, 36, 104)))], 150, 3.1, .2, 1.4), 0, 0))),
     'natale-in-b': ('Carillon: l’inizio di Astro del ciel', lambda: frase([dict(p=10, note=nt((0, 1.4, 79, 96), (1.5, .45, 81, 88), (2, .9, 79, 92), (3, 3, 76, 96))), dict(p=8, v=84, note=ac(3, 3, (72, 79, 84), 70)), dict(p=89, v=70, note=ac(0, 5, (60, 64, 67), 64))], 104, 3.2, .3, 1.8)),
     'natale-in-c': ('Neve: campane lontane, coro e luccichio', lambda: mix((frase([dict(p=14, note=nt((0, 3, 72, 96), (.8, 3, 67, 88), (1.6, 3, 76, 92))), dict(p=52, v=84, note=ac(0, 4, (60, 64, 67, 72), 78)), dict(p=46, note=[(.8 + i * .12, 1, n, 72) for i, n in enumerate((72, 76, 79, 84, 88, 91))])], 72, 3.4, .32, 2), 0, 0), (w('shimmer-medium-soft', 1), .5, -14))),
-    'natale-in-d': ('Passo felpato: contrabbasso, dita e tre note di vibrafono', lambda: mix((sonagli(2.6, [(.46, 0), (1.38, 0)]), 0, -7), (frase([dict(p=32, note=nt((0, .45, 48, 108), (.5, .45, 52, 100), (1, .45, 55, 104), (1.5, .45, 57, 100), (2, .45, 55, 104), (2.5, .45, 52, 100), (3, 1.8, 48, 112))), dict(p=40, batteria=True, note=nt((.5, .2, 39, 96), (1.5, .2, 39, 96), (2.5, .2, 39, 96))),
-        dict(p=11, note=nt((1, .3, 76, 92), (1.5, .3, 76, 92), (2, .8, 76, 96)) + ac(3, 1.8, (76, 79, 81, 86), 84))], 130, 2.7, .2, 1.4), 0, 0))),
+    'natale-in-d': ('Passo felpato: contrabbasso, dita e tre note di vibrafono', passo_felpato),
 }
 
 if __name__ == '__main__':
-    from versioni import fai
-    from concurrent.futures import ThreadPoolExecutor
-    scrivi_versioni(SUONI, -16, 'natale-suoni')
-    if 'suoni' in sys.argv:
+    if sys.argv[1] == '--gioco':
+        nel_gioco({'natale': 'natale-d'})
         sys.exit()
-    with ThreadPoolExecutor(4) as ex:
-        list(ex.map(fai, [(k, k, sys.argv[1]) for k in B if k.startswith('natale-')]))
-    json.dump({k: B[k][0] for k in B if k.startswith('natale-')}, open(sys.argv[1] + '/natale-musiche.json', 'w'), ensure_ascii=False)
+    scrivi_versioni(SUONI, -16, 'natale-suoni')
+    for k in B:
+        if k.startswith('natale-'):
+            fai((k, k, sys.argv[1]))

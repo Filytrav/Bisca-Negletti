@@ -1,10 +1,6 @@
 """Altre versioni della vittoria, tra cui scegliere. Uso: python3 strumenti/audio/vittoria.py cartella"""
-import json
-import sys
+from frasi import *
 
-from effetti import *
-
-nt = lambda *q: [(b, d, n, f) for b, d, n, f in q]
 V = {}
 
 
@@ -69,16 +65,6 @@ def jackpot():
 for k, f, t in [('a', western, 'Western: fischio, tromba e campana, si apre in maggiore'), ('b', epica, 'Epica: tamburi, ottoni e coro da finale di film'), ('c', bigband, 'Orchestra da casinò: fiati a pieno volume e applausi'),
                 ('d', neon, 'Neon: arpeggio di sintetizzatori che sale e si apre'), ('e', colpo_grosso, 'Colpo grosso: contrabbasso, schiocchi di dita e tromba con sordina'), ('f', jackpot, 'Jackpot: campanelle e cascata di monete vere')]:
     V[f'win-{k}'] = (t, f)
-
-
-def scrivi_versioni(V, forte, nome):
-    d = sys.argv[1]
-    os.makedirs(d, exist_ok=True)
-    for k, (_, f) in V.items():
-        x = livella(sfuma(f(), .001, .3), forte)
-        mp3(x, f'{d}/{k}.mp3', 128)
-        sf.write(f'{d}/{k}.wav', x, SR)
-    json.dump({k: t for k, (t, _) in V.items()}, open(f'{d}/{nome}.json', 'w'), ensure_ascii=False)
 
 
 if __name__ == '__main__':

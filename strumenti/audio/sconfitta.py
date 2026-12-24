@@ -1,6 +1,5 @@
 """Versioni della sconfitta, tra cui scegliere. Uso: python3 strumenti/audio/sconfitta.py cartella"""
-from effetti import *
-from vittoria import nt, scrivi_versioni
+from frasi import *
 
 
 def western():

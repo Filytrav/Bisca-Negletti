@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 127,
+    date: '24/12/2026',
+    items: [
+      'Vittoria e sconfitta hanno suoni nuovi, da western all’italiana: fischio, tromba e campana',
+      'Il Natale dei Negletti ha il suo suono quando apri la pagina e la sua musica, un valzer natalizio (la musica si accende dalle Impostazioni)',
+    ],
+  },
+  {
     v: 126,
     date: '24/12/2026',
     items: [
