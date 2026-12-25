@@ -40,7 +40,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, mazzo, classNa
   const bar = useDaBar(mazzo)
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
-  const glow = highlight ? `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` : 'var(--shadow-card)'
+  const glow = highlight ? `0 0 0 3px ${HL[highlight]}, 0 0 0 5px rgb(20 10 4 / .45), var(--shadow-card)` : 'var(--shadow-card)'
   return (
     <motion.div
       className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none overflow-hidden rounded-[10%/6.25%] bg-fondo-950', className)}
@@ -93,7 +93,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, mazzo, classN
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
   const sym = SUIT_SYMBOL[suit]
-  const glow = highlight ? `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` : 'var(--shadow-card)'
+  const glow = highlight ? `0 0 0 3px ${HL[highlight]}, 0 0 0 5px rgb(20 10 4 / .45), var(--shadow-card)` : 'var(--shadow-card)'
   const art = FRENCH_PIP_ART.has(`${rank}-${suit}`) ? `${import.meta.env.BASE_URL}decks/francese/${rank}-${suit}.webp?v=${FRENCH_DECK_VERSION}` : null
   const corner = (flip: boolean) => (
     <span className={clsx('absolute z-10 text-center font-display leading-none', flip ? 'bottom-[3%] right-[6%] rotate-180' : 'left-[6%] top-[3%]')} style={{ color, fontSize: width * 0.19, textShadow: `0 0 6px ${color}` }}>

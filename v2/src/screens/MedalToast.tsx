@@ -31,7 +31,7 @@ export default function MedalToast() {
               useMedalNews.setState({ news: [] })
               navigate('/profilo?scheda=trofei')
             }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-oro/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-oro/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_6px_16px_rgb(0_0_0/0.45)]"
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}

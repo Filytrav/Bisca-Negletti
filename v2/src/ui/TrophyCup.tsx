@@ -61,7 +61,7 @@ export function TrophyCup({ color = 'oro', emblem, emblemBg, size = 96, kind = '
   const W = (H * b.w) / b.h
   const mid = TROPHY_COLORS[color].c[1]
   return (
-    <svg viewBox={`0 0 ${b.w} ${b.h}`} width={W} height={H} aria-hidden className="shrink-0" style={shine ? { filter: `drop-shadow(0 0 ${size / 14}px ${mid}88)` } : undefined}>
+    <svg viewBox={`0 0 ${b.w} ${b.h}`} width={W} height={H} aria-hidden className="shrink-0" style={shine ? { filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` } : undefined}>
       <defs>
         {color !== 'argento' && <TintFilter id={`t${id}`} color={color} />}
         <clipPath id={`c${id}`}>
@@ -82,7 +82,7 @@ function XmasCup({ plaque, place, size, shine, id }: { plaque: boolean; place?: 
   const [w, h] = plaque ? [381, 400] : [272, 400]
   const H = size * 1.1
   return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={(H * w) / h} height={H} aria-hidden className="shrink-0" style={shine ? { filter: `drop-shadow(0 0 ${size / 14}px #ffd16688)` } : undefined}>
+    <svg viewBox={`0 0 ${w} ${h}`} width={(H * w) / h} height={H} aria-hidden className="shrink-0" style={shine ? { filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` } : undefined}>
       <image href={`${import.meta.env.BASE_URL}art/trophies/${plaque ? 'targa-natale' : 'natale'}.webp`} width={w} height={h} />
       {plaque && (
         <>

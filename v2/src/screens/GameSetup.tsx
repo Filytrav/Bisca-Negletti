@@ -122,7 +122,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
     <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back={powers ? "/?giochi=poteri" : "/?giochi"}>
       <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <div className="flex items-center gap-3 lg:sticky lg:top-4 lg:flex-col lg:items-stretch">
-        <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[var(--bordo-su)] object-cover shadow-[0_0_26px_color-mix(in_srgb,var(--suo)_45%,transparent)] sm:w-40 lg:w-full lg:rounded-3xl" />
+        <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[var(--bordo-su)] object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)] sm:w-40 lg:w-full lg:rounded-3xl" />
         <div className="min-w-0 flex-1 lg:text-center">
           <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
           <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>

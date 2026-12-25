@@ -140,7 +140,7 @@ export default function Leaderboard() {
               {rows?.map((r, i) => (
                 <motion.li key={r.uid} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} onClick={() => setPeek(r.uid)} className={clsx('flex cursor-pointer items-center gap-3 py-3 transition hover:bg-white/5', r.uid === me && 'rounded-xl bg-filo/10 px-2')}>
                   <span className="w-7 text-center font-display text-lg">
-                    {i === 0 ? <Crown size={20} className="mx-auto text-oro drop-shadow-[0_0_6px_var(--oro)]" /> : i < 3 ? <Medal size={18} className="mx-auto text-mio" /> : <span className="text-muted">{i + 1}</span>}
+                    {i === 0 ? <Crown size={20} className="mx-auto text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" /> : i < 3 ? <Medal size={18} className="mx-auto text-mio" /> : <span className="text-muted">{i + 1}</span>}
                   </span>
                   <Avatar name={r.name} avatar={r.avatar} size={38} />
                   <div className="min-w-0 flex-1">

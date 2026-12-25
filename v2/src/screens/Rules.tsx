@@ -562,7 +562,7 @@ function Forza4Demo() {
   const cell = 40
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="relative rounded-2xl border-2 border-terzo bg-fondo-950/70 p-2 shadow-[0_0_20px_color-mix(in_srgb,var(--terzo)_40%,transparent)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
+      <div className="relative rounded-2xl border-2 border-terzo bg-fondo-950/70 p-2 shadow-[0_6px_16px_rgb(0_0_0/0.45)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
         {Array.from({ length: 42 }, (_, i) => (
           <span key={i} className="absolute rounded-full border border-terzo/40" style={{ left: 8 + (i % 7) * cell + 3, top: 8 + Math.floor(i / 7) * cell + 3, width: cell - 6, height: cell - 6 }} />
         ))}

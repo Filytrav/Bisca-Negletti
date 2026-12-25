@@ -272,7 +272,7 @@ export function ScoreChip({ label, value, color = 'blue' }: { label: string; val
     <div className={clsx('relative flex items-center gap-1 rounded-full border bg-fondo-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-filo/60' : 'border-suo/60')}>
       <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
       <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-mio' : 'text-suo')}>{num === null ? value : <Roll value={num} />}</span>
-      {up > 0 && <motion.span key={up} aria-hidden className="pointer-events-none absolute -inset-px rounded-full" style={{ boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${glow}` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.1 }} />}
+      {up > 0 && <motion.span key={up} aria-hidden className="pointer-events-none absolute -inset-px rounded-full" style={{ boxShadow: `0 0 0 3px ${glow}` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.1 }} />}
     </div>
   )
 }
@@ -668,10 +668,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
                 className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20', outcome === 'lose' && 'end-glitch')}
               >
-                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_color-mix(in_srgb,var(--terzo)_50%,transparent)]" />}
+                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (
                   /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
-                  <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-oro" style={{ filter: 'drop-shadow(0 0 8px var(--oro))' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
+                  <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-oro" style={{ filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
                     <Crown className="h-auto w-full" fill="currentColor" stroke="#3a1d00" strokeWidth={1.2} />
                   </motion.div>
                 )}
@@ -716,7 +716,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: draw ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
                     transition={{ y: { delay: 2.1, type: 'spring', stiffness: 260, damping: 14 }, opacity: { delay: 0.7 }, scale: { delay: 2.1 } }}
-                    style={top && !draw ? { boxShadow: '0 0 22px rgb(255 209 102 / 0.35)' } : undefined}
+                    style={top && !draw ? { boxShadow: '0 6px 16px rgb(0 0 0 / .45)' } : undefined}
                   >
                     {top && !draw && (
                       <motion.span className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.2, type: 'spring', stiffness: 400, damping: 12 }}>
@@ -775,13 +775,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!packed && earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-mio bg-gradient-to-r from-mio/20 via-white/10 to-suo/20 shadow-[0_0_24px_color-mix(in_srgb,var(--mio)_50%,transparent)]' : 'border-oro/60 bg-oro/10')}>
+                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-mio bg-gradient-to-r from-mio/20 via-white/10 to-suo/20 shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-oro/60 bg-oro/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
                       animate={{ rotateY: 0, scale: [0.3, 1.25, 1] }}
                       transition={{ delay: late + 0.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
-                      style={{ filter: 'drop-shadow(0 0 10px var(--oro))' }}
+                      style={{ filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }}
                     >
                       <Medal id={a.id} size={a.tier === 'platino' ? 64 : 48} />
                     </motion.div>
@@ -892,7 +892,7 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
   if (a.tier === 'platino' && PLATINUM_ART.has(a.game))
     return (
       <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
-        <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 0 ${size * 0.08}px #ffe2b0aa)` }} />
+        <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }} />
         {!locked && <div className="medal-shine pointer-events-none absolute inset-[15%] overflow-hidden rounded-full opacity-60" />}
       </div>
     )
@@ -1093,7 +1093,7 @@ export function Shout({ text = 'BUGIARDO!', className }: { text?: string; classN
   useEffect(() => shake(SHAKE.medio), [])
   return (
     <motion.div
-      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-suo bg-fondo-950/95 px-3 py-1 font-display text-sm text-suo shadow-[0_0_20px_color-mix(in_srgb,var(--suo)_60%,transparent)] sm:text-base', className)}
+      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-suo bg-fondo-950/95 px-3 py-1 font-display text-sm text-suo shadow-[0_6px_16px_rgb(0_0_0/0.45)] sm:text-base', className)}
       initial={{ scale: 0, rotate: -12, opacity: 0 }}
       animate={{ scale: [0, 1.35, 1], rotate: [-12, 6, -3], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 1.6, times: [0, 0.15, 0.3, 1], opacity: { duration: 1.6, times: [0, 0.1, 0.8, 1] } }}

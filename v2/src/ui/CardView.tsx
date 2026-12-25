@@ -30,7 +30,7 @@ interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
 /** carte speciali (assi, settebello, re): riflesso olografico */
 export const isSpecialCard = (c: CardId) => rankOf(c) === 1 || rankOf(c) === 10 || c === 'D7'
 
-/** Carta da gioco: fronte dal deck pack attivo (o neon disegnato), retro dalle impostazioni. */
+/** Carta da gioco: fronte dal deck pack attivo (o disegnato dal gioco), retro dalle impostazioni. */
 export function CardView({ card, faceUp = true, width = 72, back, highlight, dim, flipIn, slam, alive, className, style, ...rest }: CardViewProps) {
   const lite = useSettings((st) => st.lite)
   const height = Math.round(width * 1.6)
@@ -57,7 +57,7 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
         className={clsx('card-tilt absolute inset-0 rounded-[inherit] shadow-[var(--shadow-card)]', dim && 'brightness-50 saturate-50')}
         style={
           highlight
-            ? { boxShadow: `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` }
+            ? { boxShadow: `0 0 0 3px ${HL[highlight]}, 0 0 0 5px rgb(20 10 4 / .45), var(--shadow-card)` }
             : undefined
         }
       >
@@ -88,7 +88,7 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
         <motion.span
           aria-hidden
           className="pointer-events-none absolute inset-0 rounded-[inherit] border-2 border-oro/80"
-          style={{ boxShadow: '0 0 18px #ffd166' }}
+          style={{ boxShadow: 'inset 0 0 0 2px #ffd166' }}
           initial={{ scale: 1, opacity: 0 }}
           animate={{ scale: [1, 1.35, 1.6], opacity: [0, 0.9, 0] }}
           transition={{ duration: 0.6, delay: typeof slam === 'number' ? slam : 0.28, ease: 'easeOut' }}
@@ -154,7 +154,7 @@ function ImgBack({ url }: { url: string }) {
 export function SuitIcon({ suit, size = 20, glow = true }: { suit: Suit; size?: number; glow?: boolean }) {
   const c = SUIT_COLOR[suit]
   return (
-    <svg width={size} height={size} viewBox="-14 -14 28 28" aria-hidden style={glow ? { filter: `drop-shadow(0 0 3px ${c})` } : undefined}>
+    <svg width={size} height={size} viewBox="-14 -14 28 28" aria-hidden style={glow ? { filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` } : undefined}>
       <SuitPath suit={suit} color={c} />
     </svg>
   )

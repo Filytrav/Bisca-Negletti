@@ -119,7 +119,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
                 >
                   <div className="relative">
                     <Avatar name={players[seat].name} avatar={players[seat].avatar} size={60} bot={players[seat].bot} />
-                    {st.leader === seat && played > 0 && <Crown size={22} className="absolute -top-4 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_0_8px_var(--oro)]" />}
+                    {st.leader === seat && played > 0 && <Crown size={22} className="absolute -top-4 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />}
                   </div>
                   <p className="max-w-full truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
                   <CountUp to={st.points[seat]} className={clsx('font-display text-4xl', seat === viewer ? 'text-mio' : 'text-suo')} />
@@ -142,7 +142,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
           return (
             <motion.li
               key={i}
-              className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5', current ? 'border-suo/70 bg-suo/10 shadow-[0_0_18px_color-mix(in_srgb,var(--suo)_25%,transparent)]' : 'border-white/10 bg-fondo-900/50')}
+              className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5', current ? 'border-suo/70 bg-suo/10 shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/10 bg-fondo-900/50')}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 + i * 0.05 }}
@@ -247,9 +247,9 @@ function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fan
         {iWon ? (
           <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={150} />
         ) : !champs.length ? (
-          <Trophy size={64} className="text-oro drop-shadow-[0_0_18px_var(--oro)]" />
+          <Trophy size={64} className="text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />
         ) : (
-          <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />
+          <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />
         )}
       </motion.div>
       <h1 className="mt-2 font-display text-4xl insegna">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? `Re ${BRAND.delLocale}, in coppia!` : `Re ${BRAND.delLocale}!`) : 'Torneo perso'}</h1>
@@ -261,7 +261,7 @@ function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fan
           return (
           <motion.div key={seat} className="flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.3 + (2 - Math.min(pl, 2)) * 0.25, type: 'spring', stiffness: 180, damping: 16 }}>
             <div className="relative">
-              {champs.includes(seat) && <Crown size={30} className="absolute -top-7 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_0_10px_var(--oro)]" />}
+              {champs.includes(seat) && <Crown size={30} className="absolute -top-7 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />}
               <Avatar name={players[seat].name} avatar={players[seat].avatar} size={gold ? 84 : 60} bot={players[seat].bot} />
             </div>
             <p className="max-w-24 truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
@@ -308,7 +308,7 @@ function Ranking({ players, st, viewer, played }: { players: TourPlayer[]; st: R
           <span className="w-6 text-center font-display text-lg text-muted">{k + 1}</span>
           <div className="relative">
             <Avatar name={players[seat].name} avatar={players[seat].avatar} size={40} bot={players[seat].bot} />
-            {st.leader === seat && played > 0 && <Crown size={16} className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_0_8px_var(--oro)]" />}
+            {st.leader === seat && played > 0 && <Crown size={16} className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />}
           </div>
           <div className="min-w-0 flex-1">
             <p className={clsx('truncate text-sm font-semibold', seat === viewer && 'text-mio')}>{seat === viewer ? 'Tu' : players[seat].name}</p>

@@ -15,7 +15,7 @@ sys.path.insert(0, QUI)
 from ricolora import ricolora, rgb, hsv
 from iridi import iridi, OCCHI, NOCE, GRIGIO, VERDE, AMBRA
 
-DA, A = QUI + '/../public/decks/', QUI + '/../public/decks/bar/'
+DA, A = QUI + '/../../public/decks/', QUI + '/../public/decks/bar/'  # gli originali sono quelli della versione 1
 # vestito di ogni seme: (tinta di prima, di dopo, saturazione, luce)
 METALLO = [(150, 150, .5, 1), (172, 46, .5, 1.02)]
 ROSSO = METALLO + [(196, 205, .3, 1), (215, 24, .45, 1), (255, 22, .5, 1), (285, 6, .7, 1), (315, 3, .82, .96), (340, 1, .9, .96), (360, 0, 1, 1)]
@@ -105,13 +105,12 @@ if __name__ == '__main__':
     with Pool(4) as p:
         for r in p.map(fai, lav):
             print(*r)
-    # dorso: lo stesso ricamo, su rosso vinaccia
+    # i due dorsi hanno lo stesso ricamo d'ottone: su rosso vinaccia il mazzo da bar, su verde bottiglia quello dei Negletti
     d = Image.open(DA + 'negletti/back-illustrato.webp')
-    vino = np.asarray(ricolora(d, [(150, 30, .6, 1), (200, 4, .8, 2.2), (250, 0, .85, 2.4), (330, 4, .8, 2.2), (360, 0, 1, 1)]).convert('RGB'), np.float32)
     filo = np.asarray(ricolora(d, [(150, 40, .7, 1.2), (200, 42, .75, 1.5), (250, 40, .78, 1.75), (330, 36, .8, 1.5), (360, 30, 1, 1)]).convert('RGB'), np.float32)
-    v = np.asarray(d.convert('RGB'), np.float32).max(-1) / 255
-    k = np.clip((v - .24) / .2, 0, 1)[..., None]
-    d = Image.fromarray(np.clip(vino * (1 - k) + filo * k, 0, 255).astype(np.uint8))
-    d.save(A + 'dorso.webp', quality=90, method=6)
+    k = np.clip((np.asarray(d.convert('RGB'), np.float32).max(-1) / 255 - .24) / .2, 0, 1)[..., None]
+    for esce, t, luce in ((A + 'dorso.webp', (30, 4, 0, 4), (1, 2.2, 2.4)), (A + '../negletti/back-illustrato.webp', (150, 152, 154, 152), (1.2, 2.5, 3))):
+        panno = np.asarray(ricolora(d, [(150, t[0], .6, luce[0]), (200, t[1], .8, luce[1]), (250, t[2], .85, luce[2]), (330, t[3], .8, luce[1]), (360, t[2], 1, 1)]).convert('RGB'), np.float32)
+        Image.fromarray(np.clip(panno * (1 - k) + filo * k, 0, 255).astype(np.uint8)).save(esce, quality=90, method=6)
     j = Image.open(DA + 'negletti/jolly.webp')
     ricolora(j, 'persone').convert('RGB').save(A + 'jolly.webp', quality=90, method=6)

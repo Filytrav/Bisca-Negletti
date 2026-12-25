@@ -121,7 +121,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
         #endif` : ''}`,
       ).replace(
         '#include <beginnormal_vertex>',
-        `// il disegno prende la luce come se fosse tondo: i neon ai lati colorano le guance e le spalle
+        `// il disegno prende la luce come se fosse tondo: le lampade ai lati colorano le guance e le spalle
         vec3 objectNormal = normalize(vec3((uv.x - 0.5) * 3.4, (uv.y - 0.55) * 1.1, 0.75));`,
       ).replace(
         '#include <project_vertex>',

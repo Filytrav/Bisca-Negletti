@@ -124,7 +124,7 @@ export function ReplayPlayer() {
       <GameView key={run} cfg={cfg} remoteMoves={moves} />
       {/* comandi del replay */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[46] flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <motion.div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-mio/50 bg-fondo-950/92 px-2 py-1.5 shadow-[0_0_20px_color-mix(in_srgb,var(--mio)_30%,transparent)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+        <motion.div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-mio/50 bg-fondo-950/92 px-2 py-1.5 shadow-[0_6px_16px_rgb(0_0_0/0.45)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
           <span className="flex items-center gap-1.5 pl-2 pr-1 font-cifre text-[10px] uppercase tracking-widest text-suo">
             <span className="h-2 w-2 animate-pulse rounded-full bg-suo" /> Replay
           </span>

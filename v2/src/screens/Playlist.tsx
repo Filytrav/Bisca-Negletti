@@ -251,7 +251,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
           <motion.div key={i} className={clsx('pannello flex w-24 flex-col items-center gap-1 rounded-2xl p-3', st.leaders.includes(i) && 'pannello-acceso')} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: k * 0.06 }}>
             <div className="relative">
               <Avatar name={players[i]?.name ?? ''} avatar={players[i]?.avatar} size={44} bot={players[i]?.bot} />
-              {st.leaders.includes(i) && <Crown size={18} className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_0_8px_var(--oro)]" />}
+              {st.leaders.includes(i) && <Crown size={18} className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />}
             </div>
             <p className="w-full truncate text-center text-xs font-semibold">{who(i)}</p>
             <p className={clsx('font-display text-2xl', i === viewer ? 'text-mio' : 'text-suo')}>{st.wins[i]}</p>

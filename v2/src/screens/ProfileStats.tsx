@@ -51,7 +51,7 @@ export function WinRing({ pct, size = 64, stroke = 7, label = true }: { pct: num
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - pct / 100) }}
           transition={{ duration: 1, ease: 'easeOut', delay: 0.15 }}
-          style={{ filter: 'drop-shadow(0 0 4px color-mix(in srgb,var(--mio) 60%,transparent))' }}
+          style={{ filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }}
         />
         <defs>
           <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
@@ -595,7 +595,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       {list.map((a, i) => {
         const ok = !!unlocked[a.id]
         return (
-          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-oro/70 bg-oro/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-fondo-950/40 opacity-60')}>
+          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-oro/70 bg-oro/10 shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/10 bg-fondo-950/40 opacity-60')}>
             <div className="flex items-center gap-2">
               <Medal id={a.id} size={44} locked={!ok} />
               <p className={clsx('text-sm font-semibold', ok ? 'text-oro' : 'text-text')}>{a.title}</p>
@@ -634,7 +634,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
           const plat = !!unlocked[PLATINUM[g].id]
           const isOpen = open === g
           return (
-            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-mio/70 shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_25%,transparent)]' : 'border-white/10')}>
+            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-mio/70 shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/10')}>
               <button onClick={() => setOpen(isOpen ? null : g)} className="relative flex w-full items-center gap-3 p-3 text-left">
                 <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
                 <div className="absolute inset-0 bg-gradient-to-r from-fondo-950 via-fondo-950/85 to-fondo-950/60" />

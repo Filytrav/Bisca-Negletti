@@ -28,7 +28,7 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
             [<CardView faceUp={false} back="re-natale" width={36} />, 'Retro esclusivo'],
           ],
         },
-        { place: '2° e 3°', items: [[plaque('argento', 2), 'Targa di Natale'], [<CardView faceUp={false} back="natale" width={36} />, 'Retro Natale neon']] },
+        { place: '2° e 3°', items: [[plaque('argento', 2), 'Targa di Natale'], [<CardView faceUp={false} back="natale" width={36} />, 'Retro Natale al bar']] },
         { place: 'Altri', items: [[plaque('bronzo'), 'Targa col piazzamento']] },
       ]
     : quick

@@ -27,7 +27,7 @@ export function Showcase({ children, color = ORO, locked, size = 170 }: { childr
       )}
       <motion.div
         className="relative"
-        style={{ filter: locked ? 'none' : `drop-shadow(0 0 18px color-mix(in srgb, ${color} 53%, transparent))` }}
+        style={{ filter: locked ? 'none' : `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }}
         initial={{ rotateY: 360, scale: 0.4, opacity: 0 }}
         animate={{ rotateY: 0, scale: 1, opacity: 1 }}
         transition={{ duration: 0.8, ease: [0.2, 0.9, 0.3, 1.2] }}

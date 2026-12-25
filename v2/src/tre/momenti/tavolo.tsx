@@ -165,7 +165,7 @@ export function inGroppa(len: number, nome: string, fine: () => void) {
     ms: SILURO_MS, ribalta: true, fine,
     vista: { pos: [0.4, 1.9, 9], look: [0, 0.7, 2], fov: 34 },
     nodo: <InGroppa len={len} />,
-    sopra: <Scritta testo={nome} dopo={2000} dura={1700} colore="pink" />,
+    sopra: <Scritta testo={nome} dopo={2000} dura={1700} colore="suo" />,
   })
 }
 const FONDO = -3

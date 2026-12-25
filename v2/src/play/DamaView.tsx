@@ -64,7 +64,7 @@ function CrownDrop() {
   return (
     <div className="relative flex h-14 w-14 items-center justify-center">
       <motion.div initial={{ y: -120, opacity: 0, rotate: -25, scale: 1.6 }} animate={{ y: [-120, -14, -22, -14], opacity: [0, 1, 1, 0], rotate: 0, scale: 1 }} transition={{ duration: 1.2, times: [0, 0.45, 0.6, 1] }}>
-        <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: ORO, fill: 'color-mix(in srgb, var(--oro) 53%, transparent)', filter: 'drop-shadow(0 0 8px var(--oro))' }} />
+        <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: ORO, fill: 'color-mix(in srgb, var(--oro) 53%, transparent)', filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }} />
       </motion.div>
       <motion.span className="absolute inset-0 rounded-full border-4 border-oro" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.5], opacity: [0, 1, 0] }} transition={{ delay: 0.5, duration: 0.6 }} />
       {/* (F) lampo quando la corona tocca la pedina, con raggi dorati */}

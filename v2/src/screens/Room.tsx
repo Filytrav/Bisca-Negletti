@@ -214,7 +214,7 @@ function VersionNotice({ ver, stale, block }: { ver: RoomVersions | null; stale:
     : `${ver.old.join(', ')} ${ver.old.length > 1 ? 'devono' : 'deve'} aggiornare il gioco: chiudere e riaprire la pagina. Con versioni diverse non si può giocare insieme.`
   return (
     <div className={block ? 'fixed inset-0 z-[70] flex items-center justify-center bg-fondo-950/85 p-6' : 'pointer-events-none fixed inset-x-0 top-3 z-[70] flex justify-center px-3'}>
-      <p role="status" className="pointer-events-auto max-w-sm rounded-2xl border border-oro bg-fondo-900 px-4 py-3 text-center text-sm text-oro shadow-[0_0_14px_rgb(255_209_102/0.4)]">
+      <p role="status" className="pointer-events-auto max-w-sm rounded-2xl border border-oro bg-fondo-900 px-4 py-3 text-center text-sm text-oro shadow-[0_6px_16px_rgb(0_0_0/0.45)]">
         {text}
       </p>
     </div>

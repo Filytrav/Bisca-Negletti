@@ -49,7 +49,7 @@ export function showcaseOf(t: StatsSnapshot, all = allItems(t)): Item[] {
   return [...all].sort((a, b) => rank(a) - rank(b) || itemDate(b) - itemDate(a)).slice(0, SHOWCASE_MAX)
 }
 
-/** Bacheca trofei: platini dei giochi e coppe/targhe di tornei ed eventi, su mensole al neon. */
+/** Bacheca trofei: platini dei giochi e coppe/targhe di tornei ed eventi, su mensole di legno. */
 export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { totals?: StatsSnapshot; title?: string; compact?: boolean } = {}) {
   const mine = totalsOf(useStats())
   const t = totals ?? mine
@@ -121,7 +121,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   transition={{ delay: (r * 4 + i) * 0.05, type: 'spring', stiffness: 300, damping: 18 }}
                   whileHover={{ y: -4 }}
                 >
-                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-oro drop-shadow-[0_0_4px_var(--oro)]">★</span>}
+                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]">★</span>}
                   {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={trophyKind(it.t)} place={it.t.place} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
                   <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>

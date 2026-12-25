@@ -197,7 +197,7 @@ export default function WeeklyToast() {
               useWeeklyNews.setState({ news: [] })
               navigate('/sfide')
             }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-mio/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(34_211_238/0.3)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-mio/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_6px_16px_rgb(0_0_0/0.45)]"
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}
@@ -240,7 +240,7 @@ export function ChampionCard() {
       <motion.button onClick={() => setPeek(true)} className="pannello flex items-center gap-3 rounded-3xl border-oro/50 p-3 text-left" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
         <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(var(--oro), var(--suo), var(--mio), var(--oro))', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
           <Avatar name={champ.name} avatar={champ.avatar} size={46} />
-          <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-oro drop-shadow-[0_0_6px_var(--oro)]" />
+          <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />
         </span>
         <span className="min-w-0 flex-1">
           <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Campione della settimana</span>

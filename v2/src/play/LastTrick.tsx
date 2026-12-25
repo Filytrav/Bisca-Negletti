@@ -48,7 +48,7 @@ export function LastTrick({ show, over, mine, theirs, left }: { show: boolean; /
         <Avatar key={s.name} name={s.name} avatar={s.avatar ?? (s.kind === 'bot' && s.level ? `bot-${s.level}` : undefined)} size={side.seats.length > 1 ? 38 : 50} />
       ))}
       {won && (
-        <motion.span className="absolute -top-7 left-1/2 text-oro drop-shadow-[0_0_8px_var(--oro)]" initial={{ x: '-50%', y: -40, opacity: 0 }} animate={{ x: '-50%', y: 0, opacity: 1 }} transition={{ delay: 0.85, type: 'spring', stiffness: 300, damping: 14 }}>
+        <motion.span className="absolute -top-7 left-1/2 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" initial={{ x: '-50%', y: -40, opacity: 0 }} animate={{ x: '-50%', y: 0, opacity: 1 }} transition={{ delay: 0.85, type: 'spring', stiffness: 300, damping: 14 }}>
           <Crown size={28} fill="currentColor" />
         </motion.span>
       )}
@@ -60,7 +60,7 @@ export function LastTrick({ show, over, mine, theirs, left }: { show: boolean; /
         <motion.div className={`pointer-events-none absolute inset-0 ${over ? 'z-20' : 'z-[1]'}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.5 }}>
           <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% 50%, transparent 24%, rgb(0 0 0 / 0.82) 80%)' }} />
           <motion.div
-            className={`absolute left-1/2 w-[min(94%,23rem)] rounded-3xl border bg-fondo-950/90 px-4 pb-3 pt-2 ${over ? 'border-oro shadow-[0_0_34px_rgb(255_209_102/0.5)]' : 'border-white/20'} lg:left-[max(12.5rem,19%)]`}
+            className={`absolute left-1/2 w-[min(94%,23rem)] rounded-3xl border bg-fondo-950/90 px-4 pb-3 pt-2 ${over ? 'border-oro shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/20'} lg:left-[max(12.5rem,19%)]`}
             style={{ x: '-50%' }}
             initial={{ y: -50, opacity: 0, top: '6.4rem' }}
             animate={over ? { y: '-50%', opacity: 1, top: '48%', left: '50%', scale: 1.06 } : { y: 0, opacity: 1, top: '6.4rem' }}
@@ -80,7 +80,7 @@ export function LastTrick({ show, over, mine, theirs, left }: { show: boolean; /
                   <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--mio)_55%,#000)] to-[var(--mio)]" initial={false} animate={{ width: pct(mine.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
                   <motion.div className="absolute inset-y-0 right-0 bg-gradient-to-l from-[color-mix(in_srgb,var(--suo)_55%,#000)] to-[var(--suo)]" initial={false} animate={{ width: pct(theirs.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
                   {/* il traguardo: metà dei punti */}
-                  <span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-white shadow-[0_0_6px_#000]" />
+                  <span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-white shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />
                 </div>
               </div>
               {face(theirs, over && diff < 0, over && diff > 0, true)}

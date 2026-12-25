@@ -12,7 +12,7 @@ export function DonFichesFace({ size = 48, talking, className }: { size?: number
   return (
     <motion.span
       className={clsx('relative inline-flex shrink-0 items-center justify-center overflow-hidden rounded-full border-2 border-oro bg-gradient-to-b from-[#7a4a28] to-fondo-950', className)}
-      style={{ width: size, height: size, boxShadow: '0 0 14px rgb(255 209 102 / 0.45)' }}
+      style={{ width: size, height: size, boxShadow: '0 4px 10px rgb(0 0 0 / .5)' }}
       animate={talking ? { rotate: [0, -6, 5, 0], scale: [1, 1.08, 1] } : undefined}
       transition={{ duration: 0.5 }}
       aria-label={BANCO}

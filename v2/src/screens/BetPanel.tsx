@@ -51,7 +51,7 @@ export function BetPanel({ targets, players, viewer, bets, chips, open, onBet }:
         {open && !mine && !closed && (
           <motion.section
             aria-label="Scommessa"
-            className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl border border-oro/60 bg-fondo-900/95 p-4 shadow-[0_0_18px_rgb(255_209_102/0.35)] backdrop-blur"
+            className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-40 mx-auto max-w-md rounded-3xl border border-oro/60 bg-fondo-900/95 p-4 shadow-[0_6px_16px_rgb(0_0_0/0.45)] backdrop-blur"
             initial={{ y: 80, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: 80, opacity: 0 }}

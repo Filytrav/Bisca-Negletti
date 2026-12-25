@@ -37,7 +37,7 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
   return (
     <motion.button ref={box} onClick={open} className="mx-auto mt-4 flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 16 }}>
       <motion.span
-        className="relative block h-44 w-[7.1rem] drop-shadow-[0_0_16px_color-mix(in_srgb,var(--terzo)_90%,transparent)]"
+        className="relative block h-44 w-[7.1rem] drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]"
         animate={step === 'wait' ? { rotate: [0, -4, 4, -3, 0], y: [0, -5, 0] } : step === 'shake' ? { rotate: [0, -6, 7, -9, 9, -6, 0], scale: [1, 1.04, 1.08, 1.12] } : { rotate: 0, scale: 1.12 }}
         transition={step === 'wait' ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.1 } : { duration: step === 'shake' ? 0.6 : 0.2 }}
       >

@@ -183,7 +183,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
                 const w = winnersOf(i)
                 const done = w.length > 0
                 return (
-                  <span key={p} className={clsx('rounded-full border bg-fondo-950/85 px-2 py-1 text-xs font-semibold', done ? 'border-oro text-oro' : p === target ? 'border-mio text-mio shadow-[0_0_10px_color-mix(in_srgb,var(--mio)_53%,transparent)]' : 'border-white/15 text-muted')}>
+                  <span key={p} className={clsx('rounded-full border bg-fondo-950/85 px-2 py-1 text-xs font-semibold', done ? 'border-oro text-oro' : p === target ? 'border-mio text-mio shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/15 text-muted')}>
                     {PRIZE_NAME[p]}
                     {done ? ` · ${[...new Set(w.map(([pl]) => names[pl]))].join(', ')} +${s.won[i].amount}` : ''}
                   </span>

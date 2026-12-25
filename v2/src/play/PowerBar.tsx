@@ -22,7 +22,7 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
         <Zap size={16} className="text-oro" />
         <div className="flex gap-1">
           {Array.from({ length: max }, (_, i) => (
-            <motion.span key={i} className={clsx('h-3 w-5 rounded-sm border', i < energy ? 'border-oro bg-oro shadow-[0_0_8px_var(--oro)]' : 'border-white/20 bg-white/5')} animate={i === energy - 1 ? { scale: [1.4, 1] } : {}} />
+            <motion.span key={i} className={clsx('h-3 w-5 rounded-sm border', i < energy ? 'border-oro bg-oro shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-white/20 bg-white/5')} animate={i === energy - 1 ? { scale: [1.4, 1] } : {}} />
           ))}
         </div>
         {enemyEnergy !== undefined && <span className="ml-auto font-cifre text-xs text-muted">avversario ⚡{enemyEnergy}</span>}
@@ -36,7 +36,7 @@ export function PowerBar<P extends string>({ powers, energy, max, active, disabl
               disabled={!ok && active !== p.id}
               onClick={() => onPick(p.id)}
               whileTap={{ scale: 0.92 }}
-              className={clsx('relative flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:border-white/10', active === p.id ? 'border-oro bg-oro/20 text-oro shadow-[0_0_14px_color-mix(in srgb, var(--oro) 53%, transparent)]' : 'border-filo/40 bg-fondo-900/70 text-mio')}
+              className={clsx('relative flex flex-col items-center rounded-xl border px-1 py-1.5 text-center transition disabled:border-white/10', active === p.id ? 'border-oro bg-oro/20 text-oro shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'border-filo/40 bg-fondo-900/70 text-mio')}
             >
               <span className={clsx(!ok && active !== p.id && 'opacity-45')}>{p.icon}</span>
               <span className={clsx('text-xs font-semibold leading-tight', !ok && active !== p.id && 'text-muted')}>{p.name}</span>

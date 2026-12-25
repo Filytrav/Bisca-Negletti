@@ -39,7 +39,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-/** una vasca: cornice al neon e acqua che si muove. Scivola da sola quando cambia posto. */
+/** una vasca: cornice di legno e acqua che si muove. Scivola da sola quando cambia posto. */
 export function Mare({ vasca, colore, fondo, attiva, onCasella, onPassa, onGiu, onMuovi, onSu, children }: {
   vasca: Vasca
   colore: string

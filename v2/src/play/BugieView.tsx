@@ -32,7 +32,7 @@ function Lives({ n, size = 13 }: { n: number; size?: number }) {
   return (
     <span className="inline-flex gap-0.5">
       {Array.from({ length: START_LIVES }, (_, i) => (
-        <img key={i} src={GETTONE} alt="" width={size * 1.4} height={size * 1.4} className={i < n ? 'drop-shadow-[0_0_4px_var(--oro)]' : 'opacity-25 grayscale'} />
+        <img key={i} src={GETTONE} alt="" width={size * 1.4} height={size * 1.4} className={i < n ? 'drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]' : 'opacity-25 grayscale'} />
       ))}
     </span>
   )

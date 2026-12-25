@@ -86,7 +86,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           />
           <motion.span
             className="absolute -inset-2 rounded-full"
-            style={{ boxShadow: `0 0 18px ${c}` }}
+            style={{ boxShadow: `0 0 0 3px ${c}66` }}
             animate={{ opacity: [0.9, 0.3, 0.9] }}
             transition={{ duration: 1.4, repeat: Infinity, ease: 'easeInOut' }}
             aria-hidden
@@ -101,7 +101,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
           background: `radial-gradient(circle at 35% 30%, ${c}66, var(--color-fondo-950) 75%)`,
           border: `2px solid ${c}`,
-          boxShadow: `0 0 10px ${c}88, inset 0 0 10px ${c}55`,
+          boxShadow: `0 3px 8px rgb(0 0 0 / .45), inset 0 0 0 1.5px ${c}55`,
           fontSize: size * 0.36,
         }}
         title={name}
@@ -136,7 +136,7 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
     const W = Math.min(size / 0.656, size * 1.6)
     const fid = `ev${color}`
     return (
-      <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 0 4px ${TROPHY_COLORS[color].c[1]}99)` }}>
+      <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }}>
         <defs>{color !== 'argento' && <TintFilter id={fid} color={color} />}</defs>
         <image href={`${import.meta.env.BASE_URL}art/frames/frame-evento.webp`} width="256" height="256" filter={color !== 'argento' ? `url(#${fid})` : undefined} />
       </svg>
@@ -147,7 +147,7 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
   if (ratio) {
     // il buco della cornice copre appena il bordo dell'avatar
     const W = Math.min(size / ratio, size * 1.5)
-    return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, width: W, height: W, filter: 'drop-shadow(0 0 4px rgb(63 240 255 / 0.5))' }} draggable={false} />
+    return <img src={frameUrl(game)} alt="" aria-hidden className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, width: W, height: W, filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }} draggable={false} />
   }
   const t = Math.max(3, size * 0.09)
   return (

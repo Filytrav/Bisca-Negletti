@@ -62,7 +62,7 @@ export function PointTally({ sides, fmt = String, onDone }: { sides: TallySide[]
         const total = rows[t].filter((c) => c.card).length
         const wins = k === n && totals[t] === best && totals.filter((v) => v === best).length === 1
         return (
-          <div key={t} className={clsx('rounded-2xl border px-3 py-2 [@media(max-height:700px)]:py-1 transition-shadow duration-300', x.tone === 'blue' ? 'border-mio/50 bg-filo/10' : 'border-suo/50 bg-suo/10', wins && 'shadow-[0_0_22px_rgb(255_209_102/0.45)]')}>
+          <div key={t} className={clsx('rounded-2xl border px-3 py-2 [@media(max-height:700px)]:py-1 transition-shadow duration-300', x.tone === 'blue' ? 'border-mio/50 bg-filo/10' : 'border-suo/50 bg-suo/10', wins && 'shadow-[0_6px_16px_rgb(0_0_0/0.45)]')}>
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate text-left text-sm font-semibold">{x.name}</span>
               <span className="flex items-center gap-2 font-display">

@@ -24,14 +24,14 @@ button, a, input, select, textarea, label, [data-tocco], .pannello, .power-panel
   box-shadow: 0 14px 0 -6px rgb(0 0 0 / .35), 0 22px 40px rgb(0 0 0 / .45), inset 0 2px 0 rgb(255 255 255 / .1);
 }
 .pannello-acceso { border-color: #b0563c; }
-.pannello.scelto { border-color: var(--oro); background: linear-gradient(180deg, #7a4a1b, #4e2c0e); box-shadow: 0 0 22px rgb(255 199 101 / .35), inset 0 2px 0 rgb(255 255 255 / .14); }
+.pannello.scelto { border-color: var(--oro); background: linear-gradient(180deg, #7a4a1b, #4e2c0e); box-shadow: 0 8px 18px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .16); }
 
 /* tasti: hanno uno spessore e scendono quando li premi */
 html .tasto:active:not(:disabled) { translate: 0 4px; box-shadow: 0 1px 0 var(--tasto-lato), 0 3px 8px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .3); }
 html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; background: linear-gradient(180deg, var(--tasto-su), var(--tasto-giu)); color: var(--inchiostro); text-shadow: none; box-shadow: 0 5px 0 var(--tasto-lato), 0 10px 18px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .5); }
 
 /* titoli: pieni, con lo spessore delle insegne */
-.insegna { color: var(--crema); letter-spacing: .01em; text-shadow: 0 2px 0 #c46a16, 0 4px 0 var(--ombra-2), 0 0 24px rgb(255 170 70 / .4); }
+.insegna { color: var(--crema); letter-spacing: .01em; text-shadow: 0 2px 0 #b8681c, 0 4px 0 var(--ombra-2), 0 7px 12px rgb(0 0 0 / .45); }
 
 /* targhette dei giocatori */
 .targa { position: relative; display: flex; flex-direction: column; align-items: center; padding: .22rem .7rem .28rem; border-radius: .7rem; background: var(--legno-notte); border: 2px solid color-mix(in srgb, var(--tc) 60%, var(--legno-notte)); border-bottom-width: 4px; box-shadow: 0 5px 12px rgb(0 0 0 / .5); transition: scale .2s, border-color .2s; }
@@ -41,7 +41,7 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
 .chip { display: inline-flex; align-items: center; gap: .35rem; border-radius: 999px; padding: .2rem .7rem; font-size: .8rem; background: var(--legno-notte); border: 2px solid var(--bordo); color: var(--color-text); box-shadow: 0 3px 0 rgb(0 0 0 / .35); }
 .mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 .75rem var(--font-cifre); background: color-mix(in srgb, var(--legno-notte) 90%, transparent); border: 1.5px solid; color: var(--crema); }
 .mazzetto-blu { color: color-mix(in srgb, var(--mio) 80%, #fff); } .mazzetto-rosa { color: color-mix(in srgb, var(--suo) 70%, #fff); } .mazzetto-oro { color: var(--oro); }
-.conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 0 20px currentColor; white-space: nowrap; }
+.conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 6px 14px rgb(0 0 0 / .5); white-space: nowrap; }
 .consiglio { color: var(--crema); border-radius: .9rem; background: color-mix(in srgb, var(--legno-notte) 93%, transparent); border: 2px solid var(--bordo); padding: .35rem .9rem; font-size: .85rem; text-align: center; }
 
 @media (prefers-reduced-motion: reduce) { .velo { transition: none; } }
@@ -70,7 +70,7 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
 .tasto-lato:active { translate: 0 2px; }
 .mini-copertina { flex-shrink: 0; width: 3.1rem; aspect-ratio: 4/3; border-radius: .5rem; overflow: hidden; border: 2px solid transparent; opacity: .5; transition: opacity .2s, scale .2s; }
 .mini-copertina img { width: 100%; height: 100%; object-fit: cover; }
-.mini-on { opacity: 1; scale: 1.14; border-color: var(--oro); box-shadow: 0 0 12px color-mix(in srgb, var(--oro) 60%, transparent); }
+.mini-on { opacity: 1; scale: 1.14; border-color: var(--oro); box-shadow: 0 5px 12px rgb(0 0 0 / .5); }
 }
 
 /* le pagine: una lavagna spessa appesa nella bisca */
@@ -80,7 +80,7 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
 html .foglio { background: linear-gradient(180deg, color-mix(in srgb, var(--legno-notte) 96%, transparent), #1c110af7); border-color: #6e4526; }
 .modo { display: flex; align-items: center; gap: .8rem; padding: .7rem .9rem; border-radius: 1.2rem; text-align: left; border: 3px solid var(--bordo); border-bottom-width: 6px; transition: border-color .15s, translate .1s; }
 .modo:active { translate: 0 2px; }
-.modo[aria-pressed=true] { box-shadow: 0 0 22px rgb(255 199 101 / .4); }
+.modo[aria-pressed=true] { box-shadow: 0 8px 18px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .16); }
 .modo:disabled { opacity: .45; }
 html .modo { background: linear-gradient(180deg, var(--legno), #35200f); border-color: var(--bordo); } html .modo[aria-pressed=true] { background: linear-gradient(180deg, #7a4a1b, #4e2c0e); border-color: var(--oro); }
 }
@@ -137,17 +137,17 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 body { background: var(--buio); }
 html .velo { background: radial-gradient(ellipse at 50% 20%, color-mix(in srgb, var(--buio) 30%, transparent), color-mix(in srgb, var(--buio) 74%, transparent)); }
 html .targhetta-mia { background: color-mix(in srgb, var(--legno-notte) 95%, transparent); border-color: var(--bordo); }
-html .titolo-gioco { text-shadow: 0 3px 0 var(--ombra-1), 0 6px 0 var(--ombra-2), 0 0 34px rgb(255 150 60 / .55); }
-html .titolo-sotto { text-shadow: 0 2px 0 #a0541a, 0 4px 0 var(--ombra-2), 0 0 24px rgb(255 200 100 / .45); }
+html .titolo-gioco { text-shadow: 0 3px 0 var(--ombra-1), 0 6px 0 var(--ombra-2), 0 12px 18px rgb(0 0 0 / .55); }
+html .titolo-sotto { text-shadow: 0 2px 0 #a0541a, 0 4px 0 var(--ombra-2), 0 9px 14px rgb(0 0 0 / .5); }
 html :is(.tondo, .tasto-lato, .voce-pausa) { color: var(--crema); background: linear-gradient(180deg, #5c3b27, #38220f); border-color: var(--bordo-su); box-shadow: 0 4px 0 #1d1008, 0 8px 14px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .18); }
 html .filtro { color: #e9d3b4; background: color-mix(in srgb, var(--legno-notte) 93%, transparent); border-color: var(--bordo); }
-html .filtro-on, html .filtro-oro { color: var(--inchiostro); background: var(--oro); border-color: #ffe6b0; box-shadow: 0 0 16px #ffb04a88; }
+html .filtro-on, html .filtro-oro { color: var(--inchiostro); background: var(--oro); border-color: #ffe6b0; box-shadow: 0 3px 0 #9a5a16, 0 6px 12px rgb(0 0 0 / .4); }
 html :is(.targa, .chip, .consiglio, .mazzetto) { background: var(--legno-notte); }
 html .targa { border-color: color-mix(in srgb, var(--tc) 55%, #6e4526); } html .targa-on { border-color: var(--tc); }
 html .chip:not(.chip-oro), html .consiglio { border-color: var(--bordo); }
 html .chip-oro { border-color: var(--oro); color: #ffd98a; }
-html .insegna-parola { background: linear-gradient(#35200ff2, #1c110af2); box-shadow: 0 0 0 5px #5a3018, 0 0 26px #ffb02088, inset 0 0 22px color-mix(in srgb, var(--oro) 20%, transparent); }
-html .power-panel { background: linear-gradient(160deg, var(--legno), var(--legno-notte)); box-shadow: 0 0 0 1.5px rgb(255 199 101 / .6), 0 0 22px rgb(255 176 74 / .18); }
+html .insegna-parola { background: linear-gradient(#35200ff2, #1c110af2); box-shadow: 0 0 0 5px #5a3018, 0 14px 26px rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 220 160 / .2); }
+html .power-panel { background: linear-gradient(160deg, var(--legno), var(--legno-notte)); box-shadow: 0 0 0 1.5px rgb(255 199 101 / .55), 0 8px 18px rgb(0 0 0 / .35); }
 html .fine-barra { background: linear-gradient(#35200f, #22140b); }
 html .fine-velo.is-vinta { background: radial-gradient(ellipse 75% 65% at 50% 40%, rgb(255 190 80 / .22), rgb(28 12 4 / .86)); }
 html .fine-velo.is-persa { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(26 16 10 / .55), rgb(10 6 4 / .92)); }

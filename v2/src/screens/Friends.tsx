@@ -82,7 +82,7 @@ export function FriendsSection({ me }: { me: string | null }) {
               <div key={f.uid} className="pannello flex items-center gap-3 rounded-2xl px-3 py-2">
                 <button className="relative" onClick={() => setPeek(f.uid)} aria-label={`Profilo di ${f.name}`}>
                   <Avatar name={o?.name ?? f.name} avatar={o?.avatar ?? f.avatar} size={40} />
-                  <span className={clsx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-fondo-900', o ? 'bg-emerald-400 shadow-[0_0_8px_#34d399]' : 'bg-white/25')} />
+                  <span className={clsx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-fondo-900', o ? 'bg-emerald-400 shadow-[0_6px_16px_rgb(0_0_0/0.45)]' : 'bg-white/25')} />
                 </button>
                 <button className="min-w-0 flex-1 text-left" onClick={() => setPeek(f.uid)}>
                   <p className="truncate font-semibold">{o?.name ?? f.name}</p>

@@ -93,7 +93,7 @@ export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del gi
         <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
         <div className="absolute inset-0 bg-gradient-to-r from-fondo-950 via-fondo-950/85 to-fondo-950/40" />
         <div className="relative flex items-center gap-3">
-          <motion.div className="shrink-0 rounded-xl shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
+          <motion.div className="shrink-0 rounded-xl shadow-[0_6px_16px_rgb(0_0_0/0.45)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
             <CalendarPage date={ch.date} small />
           </motion.div>
           <div className="min-w-0 flex-1">

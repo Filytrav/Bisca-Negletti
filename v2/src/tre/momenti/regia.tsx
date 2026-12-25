@@ -152,11 +152,11 @@ export function Fumetto({ at, testo, su = 0.9 }: { at: V3; testo: string; su?: n
   )
 }
 /** targa grande in basso */
-export function Scritta({ testo, sotto, colore = 'gold', dopo = 0, dura = 2000 }: { testo: string; sotto?: string; colore?: 'gold' | 'pink' | 'cyan'; dopo?: number; dura?: number }) {
+export function Scritta({ testo, sotto, colore = 'oro', dopo = 0, dura = 2000 }: { testo: string; sotto?: string; colore?: 'oro' | 'suo' | 'mio'; dopo?: number; dura?: number }) {
   const p = usePassi([dopo, dopo + dura])
   return p === 1 ? (
     <div className="absolute inset-x-0 bottom-[max(7%,56px)] flex justify-center px-3">
-      <span className={`timbro scritta-momento rounded-2xl border-4 bg-fondo-950/90 px-5 py-1.5 text-center font-display text-3xl sm:text-5xl text-neon-${colore} border-neon-${colore}`}>{testo}{sotto && <small className="block font-sans text-sm font-semibold sm:text-base">{sotto}</small>}</span>
+      <span className={`timbro scritta-momento rounded-2xl border-4 bg-fondo-950/90 px-5 py-1.5 text-center font-display text-3xl sm:text-5xl `} style={{ color: `var(--${colore})`, borderColor: `var(--${colore})` }}>{testo}{sotto && <small className="block font-sans text-sm font-semibold sm:text-base">{sotto}</small>}</span>
     </div>
   ) : null
 }

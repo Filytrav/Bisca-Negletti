@@ -68,6 +68,8 @@ if __name__ == '__main__':
         for x in f:
             nome = os.path.relpath(os.path.join(r, x), DA)
             m = next((m for k, m in REGOLE if nome.startswith(k)), None)
+            if nome.endswith('natale/albero.webp'):  # quello del bar è disegnato: strumenti/albero.mjs
+                continue
             if m and nome.endswith(('.webp', '.png')) and (not scelte or any(s in nome for s in scelte)):
                 lavori.append((DA, nome, m))
     if any(m == 'platino' for *_, m in lavori):
