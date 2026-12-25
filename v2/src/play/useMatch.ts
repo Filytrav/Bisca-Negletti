@@ -1,5 +1,5 @@
 import type { CardId } from '../core/cards'
-import { usePausa } from './pausa'
+import { conMomenti, DUELLO_MS, useFermo, usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -7,7 +7,7 @@ import type { BotLevel } from '../core/brand'
 import type { Engine, GameId, GameResult } from '../core/engine'
 import { moodOf, type MoodChoice } from '../core/moods'
 import { speedFactor } from '../core/settings'
-import { briscola, cardPoints, decisiveTrick, type BriscolaState } from '../games/briscola/engine'
+import { briscola, cardPoints, caricoTagliato, decisiveTrick, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
 import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
@@ -21,7 +21,7 @@ import { isPlay, scopa, type ScopaMove, type ScopaState } from '../games/scopa/e
 import { settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { tombola } from '../games/tombola/engine'
 import { blackjack, type BJMove, type BlackjackState } from '../games/blackjack/engine'
-import { tressette, type TressetteState } from '../games/tressette/engine'
+import { tressette, ultimaDecisiva, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
 import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
@@ -69,15 +69,17 @@ export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tres
 function stageMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'tressette') {
     const s = state as TressetteState
-    return s.table.length === s.n - 1 ? 1150 : 0
+    return s.table.length === s.n - 1 ? 1150 + (conMomenti() && ultimaDecisiva(s) ? DUELLO_MS : 0) : 0
   }
   if (game === 'briscola') {
     if (typeof move !== 'string') return 0 // poteri: niente carta da mostrare
     const s = state as BriscolaState
     if (s.table.length !== s.n - 1) return 0
-    if (decisiveTrick(s)) return 2300
+    // l'ultima presa decide tutto: prima gli sguardi, poi la carta
+    if (decisiveTrick(s)) return 2300 + (conMomenti() ? DUELLO_MS : 0)
     // un carico si guarda da vicino: resta in tavola un po' di più
-    return cardPoints([...s.table.map((x) => x.card), move as CardId]) >= 21 ? 2100 : 1150
+    const presa = [...s.table, { player: s.turn, card: move as CardId }]
+    return cardPoints(presa.map((x) => x.card)) >= 21 || (conMomenti() && caricoTagliato(presa, s.trump)) ? 2100 : 1150
   }
   // l'ultima carta della presa si vede sul tavolo prima di volare via
   if (game === 'chiamata') return (move as ChiamataMove).t === 'play' && (state as { table: unknown[] }).table.length === 4 ? 1150 : 0
@@ -197,7 +199,9 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const intro = useIntroHold((h) => h.held)
   // menu di pausa: si ferma solo se nessun altro sta aspettando da un altro dispositivo
   const inPausa = usePausa((p) => p.aperta) && (cfg.mode === 'bot' || cfg.mode === 'local')
-  const held = intro || inPausa
+  // un momento forte in corso (la scopa che spazza, il siluro...): si aspetta che finisca
+  const scena = useFermo((x) => x.fermo)
+  const held = intro || inPausa || scena
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)

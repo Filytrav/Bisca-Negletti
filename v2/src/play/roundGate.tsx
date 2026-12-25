@@ -76,13 +76,14 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
 }
 
 /** il tasto "Avanti" con, online, chi manca e quanto si aspetta ancora */
-export function GateButton({ gate, label = 'Avanti' }: { gate: Gate; label?: string }) {
+export function GateButton({ gate, label = 'Avanti', gesso }: { gate: Gate; label?: string; /** sulla lavagna: tasto disegnato col gesso */ gesso?: boolean }) {
+  const testo = gate.pressed ? 'Pronto!' : label
   if (gate.done) return null
   return (
     <div className="mt-4 flex flex-col items-center gap-2">
-      {!gate.watching && <Button size="lg" onClick={gate.press} disabled={gate.pressed} autoFocus>
-        {gate.pressed ? 'Pronto!' : label}
-      </Button>}
+      {!gate.watching && (gesso
+        ? <button className="btn-gesso" onClick={gate.press} disabled={gate.pressed} autoFocus>{testo}</button>
+        : <Button size="lg" onClick={gate.press} disabled={gate.pressed} autoFocus>{testo}</Button>)}
       {gate.pressed && gate.waiting.length > 0 && (
         <p className="text-center text-xs text-muted">
           Aspetto {gate.waiting.join(', ')} · si riparte comunque tra {gate.left} s

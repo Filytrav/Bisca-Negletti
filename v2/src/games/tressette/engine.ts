@@ -68,6 +68,18 @@ export function roundPoints(taken: CardId[][], ultimaTeam: number): TressetteRou
   return { thirds, ultima: ultimaTeam, points, taken }
 }
 
+/** sul tavolo manca solo l'ultima carta della smazzata, e chi prende questa mano vince la partita */
+export function ultimaDecisiva(s: TressetteState): boolean {
+  if (s.over || s.deck.length || s.table.length !== s.n - 1 || s.hands.reduce((t, h) => t + h.length, 0) !== 1) return false
+  const mano = [...s.table.map((x) => x.card), ...s.hands.flat()]
+  const vince = [0, 1].map((team) => {
+    const p = roundPoints(s.taken.map((t, i) => (i === team ? [...t, ...mano] : t)), team).points
+    const [a, b] = s.totals.map((t, i) => t + p[i])
+    return Math.max(a, b) >= s.target && a !== b ? (a > b ? 0 : 1) : null
+  })
+  return vince[0] !== vince[1]
+}
+
 function deal(base: Omit<TressetteState, 'deck' | 'hands' | 'table' | 'taken' | 'turn' | 'lastTrick' | 'drawn' | 'shown' | 'voids' | 'tricksPlayed'>): TressetteState {
   const rand = createRng(base.seed + base.round * 7919)
   const deck = shuffle(fullDeck(), rand)

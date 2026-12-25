@@ -14,6 +14,8 @@ import { contaPunti } from '../tre/punti'
 import type { V3 } from '../tre/scena'
 import { carte, cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
+import { lazo, LAZO_TIRA } from '../tre/momenti/carte'
+import { conMomenti } from '../tre/momenti/regia'
 import { useFacts, useMatch } from './useMatch'
 
 export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -36,7 +38,8 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   useEffect(() => {
     if (!s.last) return
     const L = s.last
-    sfx(L.take.kind === 'none' ? 'card' : L.take.kind === 'steal' ? 'steal' : 'take')
+    const lazoSu = L.take.kind === 'steal' && L.stolen > 0 && conMomenti()
+    if (!lazoSu) sfx(L.take.kind === 'none' ? 'card' : L.take.kind === 'steal' ? 'steal' : 'take')
     if (L.take.kind === 'steal' && L.stolen > 0) {
       setStamp(L.stolen >= 6 ? `RUBATI ${L.stolen + 1}!` : 'RUBATO!')
       vibrate([40, 30, 70])
@@ -89,10 +92,26 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   useEffect(() => {
     const L = s.last
     if (!L || L.take.kind === 'none') return
-    const t = setTimeout(() => contaPunti(mucchio(L.player), L.stolen + L.got.length + 1, L.player === viewer ? 'blu' : 'rosa'), 480 * f)
+    const col = furto && conMomenti()
+    if (col) {
+      // chi ruba tira il lazo: dalla mia mano o da quella sua
+      const { at } = palco.posto(L.player)
+      lazo(L.player === viewer ? [0, 0.6, palco.d / 2 + 1.6] : [at[0] * 0.92, 1.5, at[2] + 0.9], mucchio(L.take.kind === 'steal' ? L.take.from : 0), mucchio(L.player), pila(L.stolen))
+    }
+    const t = setTimeout(() => contaPunti(mucchio(L.player), L.stolen + L.got.length + 1, L.player === viewer ? 'blu' : 'rosa'), (col ? LAZO_TIRA + 480 : 480) * f)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.last])
+  /** furto col lazo: finché non si stringe il mazzo resta dov'era, con accanto la carta giocata; poi parte tutto insieme */
+  const furto = s.last?.take.kind === 'steal' && s.last.stolen > 0
+  const [tirato, setTirato] = useState(moves)
+  const inLazo = furto && conMomenti() && tirato !== moves
+  useEffect(() => {
+    if (!furto) return setTirato(moves)
+    const t = setTimeout(() => setTirato(moves), LAZO_TIRA * f)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [moves])
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator || handoff.needCover, dando: deal.dealing })
   // la prima volta si mescola tutto il mazzo, poi solo quello che resta
   if (deal.intro) T.mescola(moves ? s.deck : fullDeck())
@@ -101,9 +120,15 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     for (let p = 0; p < n; p++) {
       const at = mucchio(p)
       const L = s.last?.player === p && s.last.take.kind !== 'none' ? s.last : null
+      const via = inLazo && L && L.take.kind === 'steal' ? { at: mucchio(L.take.from), da: s.piles[p].length - 1 - L.stolen } : null
       s.piles[p].forEach((c, i) => {
+        if (via && i >= via.da) {
+          const k = i - via.da, ultima = i === s.piles[p].length - 1, l = Math.sign(-via.at[0]) || 1
+          const sc = palco.alto && n > 2 ? 1 : 1.25
+          return T.metti(c, { su: ultima || k === L!.stolen - 1, p: ultima ? [via.at[0] + l * sc * 1.12, 0.03, via.at[2] + 0.15] : [via.at[0], pila(k), via.at[2]], rot: ultima ? l * -6 : k === L!.stolen - 1 ? 0 : ((k * 13) % 11) - 5, s: sc, luce: ultima ? (p === viewer ? tinta('mio') : tinta('suo')) : null })
+        }
         const cima = i === s.piles[p].length - 1
-        T.metti(c, { su: cima, p: [at[0], pila(i), at[2]], rot: cima ? 0 : ((i * 13) % 11) - 5, s: palco.alto && n > 2 ? 1 : 1.25, luce: cima && L ? (p === viewer ? tinta('mio') : tinta('suo')) : null, attesa: L ? Math.max(0, i - (s.piles[p].length - 1 - L.stolen - L.got.length)) * 45 : 0 })
+        T.metti(c, { su: cima, p: [at[0], pila(i), at[2]], rot: cima ? 0 : ((i * 13) % 11) - 5, s: palco.alto && n > 2 ? 1 : 1.25, luce: cima && L ? (p === viewer ? tinta('mio') : tinta('suo')) : null, attesa: !L || furto ? 0 : Math.max(0, i - (s.piles[p].length - 1 - L.stolen - L.got.length)) * 45 })
       })
     }
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, deal.intro ? [] : s.hands[p])

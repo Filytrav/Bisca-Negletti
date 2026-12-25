@@ -18,6 +18,10 @@ import { Comandi, Partita, usePalco } from '../tre/palco'
 import { avvicina, riquadro, type V3 } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
+import { attesaScopa, spazza } from '../tre/momenti/carte'
+import { conMomenti } from '../tre/momenti/regia'
+import { suono } from '../tre/momenti/suoni'
+import { Cerchiato } from './Lavagna'
 import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
@@ -63,6 +67,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sette])
   const tavolaRef = useRef<V3[]>([])
+  /** la passata della scopa: da dove parte, dove arriva e dov'erano le carte che spazza */
+  const passata = useRef<{ da: V3; a: V3; k: number; dove: Map<CardId, number> } | null>(null)
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pend?.card))
   const legal = useMemo(() => (canPlay ? playMoves(s) : []), [canPlay, s])
   const options = selected ? legal.filter((x) => x.card === selected) : []
@@ -112,6 +118,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       commenta(cfg, hist, bene)
     }
     if (lm.scopa) {
+      if (conMomenti() && passata.current) spazza(passata.current.da, passata.current.a, passata.current.k)
       sfx('scopa')
       vibrate([40, 30, 80])
       setStamp(lm.gold ? 'SCOPA D’ORO!' : 'SCOPA!')
@@ -202,7 +209,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     if (!prese || !s.lastMove?.take.length) return
     const mie = teamOf(s.lastMove.player, n) === myTeam
-    const t = setTimeout(() => scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 4 + capture.length * 3, s.lastMove?.scopa ? 1.4 : 0.7), 420 * speedFactor())
+    const t = setTimeout(() => scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 4 + capture.length * 3, s.lastMove?.scopa ? 1.4 : 0.7), (s.lastMove?.scopa && conMomenti() ? 1250 : 420) * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prese])
@@ -224,6 +231,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
     const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : 0
     // da vicino si guarda la presa: la carta giocata e quelle che prende, non tutta la tavola
+    if (pend && pend.take.length && pend.take.length === s.table.length) {
+      const x = tav.map((_, i) => gr.at(i)[0]), z = tav.map((_, i) => gr.at(i)[1] + zc)
+      const [ax, , az] = palco.prese(teamOf(m.pending!.player, n) === myTeam)
+      passata.current = { da: [Math.max(-palco.w / 2 + 0.3, Math.min(...x) - gr.s * 1.1), 0, (Math.min(...z) + Math.max(...z)) / 2], a: [ax + 0.2, 0, az], k: Math.max(1.1, Math.min(1.5, (Math.max(...z) - Math.min(...z) + gr.s * 1.6) / 2.3)), dove: new Map(tav.map((c, i) => [c, x[i]])) }
+    }
     if (pend) tavolaRef.current = riquadro(tav.flatMap((c, i): V3[] => (c === pend.card || pend.take.includes(c) ? [[gr.at(i)[0], 0, gr.at(i)[1] + zc]] : [])), gr.s * 0.62, gr.s * 0.95)
     tav.forEach((c, i) => {
       const [x, z] = gr.at(i)
@@ -236,6 +248,9 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       T.metti(c, { su: true, p: [x, presa ? 0.34 : 0.02, z + zc], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, onTap, luce: mossa ? tinta('suo') : presa || onTap || bloccata ? '#ffd166' : opz ? tinta('mio') : null, peso: mossa ? weightOf(heavy) || 0.0001 : undefined, attesa: deal.dealing ? i * 90 : 0 })
     })
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), captureTeam === t ? capture : [])
+    // fatta scopa: ogni carta parte quando la scopa la tocca
+    const w = passata.current
+    if (s.lastMove?.scopa && w && conMomenti()) for (const c of T.tutte) if (capture.includes(c.id as CardId)) c.attesa = attesaScopa(w.dove.get(c.id as CardId) ?? w.da[0], w.da[0], w.a[0])
   }
 
   return (
@@ -355,6 +370,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
   useEffect(() => {
     if (!k || compact) return
     countNote(k / rows.length)
+    suono('gessetto')
     if (order.some((t) => bd[t].points[rows[k - 1][2]] > 0)) sfx('chips')
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [k])
@@ -394,7 +410,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
         </thead>
         <tbody>
           {rows.map(([label, val, key], i) => (
-            <motion.tr key={label} initial={false} animate={{ opacity: i < k ? 1 : 0, x: i < k ? 0 : -10 }} className={clsx('border-t border-white/10', !compact && k < rows.length && i === k - 1 && 'bg-neon-gold/10')}>
+            <tr key={label} className={clsx('border-t border-white/10', i >= k && 'opacity-0', !compact && i === k - 1 && 'gesso-scrive')}>
               <td className="py-1 text-muted">{label}</td>
               {order.map((t) => (
                 <td key={t} className="px-2 py-1 text-right tabular">
@@ -402,13 +418,13 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
                   {bd[t].points[key] > 0 && <span className="ml-1.5 text-neon-gold">+{bd[t].points[key]}</span>}
                 </td>
               ))}
-            </motion.tr>
+            </tr>
           ))}
           <tr className="border-t border-white/20 font-display">
             <td className="py-1.5">Punti</td>
             {order.map((t) => (
               <td key={t} className={clsx('px-2 text-right', compact ? 'text-sm' : 'text-lg', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>
-                <Roll value={rows.slice(0, k).reduce((sum, [, , key]) => sum + bd[t].points[key], 0)} />
+                <Cerchiato si={!compact && k === rows.length && bd[t].points.total > bd[1 - t].points.total}><Roll value={rows.slice(0, k).reduce((sum, [, , key]) => sum + bd[t].points[key], 0)} /></Cerchiato>
               </td>
             ))}
           </tr>
@@ -421,12 +437,11 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
 function RoundSummary({ r, myTeam, names, totals, gate, counted, onCounted }: { r: NonNullable<ScopaState['lastRound']>; myTeam: number; names: string[]; totals: number[]; gate: Gate; counted: boolean; onCounted: () => void }) {
   return (
     <RoundOverlay>
-        <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
         <Breakdown bd={r.breakdown} taken={r.taken} myTeam={myTeam} names={names} onDone={onCounted} />
         <motion.p className="mt-3 text-center text-sm text-muted" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
         </motion.p>
-        <GateButton gate={gate} />
+        <GateButton gate={gate} gesso />
       </RoundOverlay>
   )
 }

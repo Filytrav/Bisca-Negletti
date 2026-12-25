@@ -19,10 +19,13 @@ import { Roll } from '../ui/Roll'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
+import { Lavagna } from './Lavagna'
 import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
+import { brindisi } from '../tre/momenti/carte'
+import { useMomento } from '../tre/momenti/regia'
 import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
 import { HotFlames, HotLabel } from './hot'
@@ -239,12 +242,10 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
 export const carte = (n: number) => (n === 1 ? '1 carta' : `${n} carte`)
 
 /** Riepilogo di fine smazzata: copre lo schermo sotto la barra in alto (il tavolo sui portatili è basso e lo tagliava). */
-export function RoundOverlay({ children }: { children: React.ReactNode }) {
+export function RoundOverlay({ children, titolo = 'Fine smazzata' }: { children: React.ReactNode; titolo?: string }) {
   return createPortal(
     <motion.div className="fixed inset-x-0 bottom-0 top-14 z-30 flex overflow-y-auto bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <motion.div className="neon-panel m-auto w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
-        {children}
-      </motion.div>
+      <Lavagna titolo={titolo}>{children}</Lavagna>
     </motion.div>,
     document.body,
   )
@@ -453,7 +454,12 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const t = setTimeout(() => setReady(true), delay * speedFactor())
     return () => clearTimeout(t)
   }, [wanted, delay])
-  const open = wanted && ready && !replaying
+  // ...e che sia finito il momento forte in scena, se ce n'è uno
+  const inScena = useMomento((x) => !!x.m)
+  const partito = useRef(false)
+  if (!wanted || !ready) partito.current = false
+  else if (!inScena) partito.current = true
+  const open = wanted && partito.current && !replaying
   // prima la conta dei punti (se il gioco ce l'ha), poi il riepilogo. La partita si registra subito, così chi esce non la perde
   const [counted, setCounted] = useState(false)
   useEffect(() => {
@@ -473,7 +479,15 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const vincono = useMemo(() => (!info || info.result.teamScores.length < 2 || !end.game || !conPremi() ? [] : end.seats.filter((_, i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length)))), [open, end]) // eslint-disable-line react-hooks/exhaustive-deps
   const perdono = useMemo(() => end.seats.filter((x) => !vincono.includes(x)), [end, vincono])
   const finale = open && !counting && !visto && vincono.length > 0 && perdono.length > 0
-  const shown = open && !counting && !finale
+  // pareggio: si brinda
+  const pari = open && !counting && !visto && !!info && info.result.winners.length === 0 && info.result.teamScores.length > 1 && end.seats.length > 1 && conPremi()
+  const shown = open && !counting && !finale && !pari
+  useEffect(() => {
+    if (!pari) return
+    const chiudi = brindisi(end.seats, () => setVisto(true))
+    return chiudi
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pari])
   // la scena resta accesa dietro al riepilogo, finché si torna al tavolo
   useEffect(() => {
     if (open) return spegniRibalta
@@ -527,7 +541,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (lite && got.length && !plat) setTimeout(() => sfx('medal'), 1100)
     if (lite && cos) setTimeout(() => sfx('unlock'), 1250)
     if (lite && plat) setTimeout(() => setParty(plat), 1300)
-    if (visto) return // la fanfara c'è già stata
+    if (visto) return // la fanfara (o il brindisi) c'è già stata
     if (outcome === 'win' || outcome === 'lose') fanfara()
     else if (info && info.result.teamScores.length > 1) sfx('draw')
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -569,11 +583,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     <AnimatePresence>
       {counting && (
         <motion.div key="conta" className="fine-velo fixed inset-0 z-50 flex overflow-y-auto p-4" onClick={() => setCounted(true)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div className="neon-panel m-auto w-full max-w-sm rounded-3xl p-5" initial={{ scale: 0.85, y: 20 }} animate={{ scale: 1, y: 0 }}>
-            <h2 className="mb-3 text-center font-display text-2xl neon-text">Contiamo i punti</h2>
+          <Lavagna titolo="Contiamo i punti">
             {tally!(() => setCounted(true))}
-            <button className="mx-auto mt-3 block px-4 py-1 text-sm text-neon-cyan">Salta</button>
-          </motion.div>
+            <button className="mx-auto mt-3 block px-4 py-1 text-sm text-muted underline underline-offset-4">Salta</button>
+          </Lavagna>
         </motion.div>
       )}
       {shown && (

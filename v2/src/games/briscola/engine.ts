@@ -98,6 +98,16 @@ export function decisiveTrick(s: BriscolaState) {
   return left > 0 && Math.abs(a - b) <= left
 }
 
+/** la presa è vinta tagliando un carico: torna il carico battuto e la briscola che lo ha preso */
+export function caricoTagliato(cards: { player: number; card: CardId }[], trump: Suit): { battuta: CardId; briscola: CardId } | null {
+  if (!cards.length || suitOf(cards[0].card) === trump) return null
+  const w = trickWinner(cards, trump)
+  const briscola = cards.find((c) => c.player === w)!.card
+  if (suitOf(briscola) !== trump) return null
+  const carichi = cards.filter((c) => c.card !== briscola && POINTS[rankOf(c.card)] >= 10).sort((a, b) => POINTS[rankOf(b.card)] - POINTS[rankOf(a.card)])
+  return carichi.length ? { battuta: carichi[0].card, briscola } : null
+}
+
 export const cardPoints = (cards: CardId[]) => cards.reduce((t, c) => t + POINTS[rankOf(c)], 0)
 
 export const briscola: Engine<BriscolaState, BriscolaMove> = {

@@ -102,7 +102,7 @@ function Pezzi() {
   )
 }
 /** la premiazione: prende il posto del tavolo e ha la sua inquadratura. Finita quella, sotto c'è ancora la partita com'era */
-export const useRibalta = create<{ nodo: React.ReactNode; vista: Vista | null }>(() => ({ nodo: null, vista: null }))
+export const useRibalta = create<{ nodo: React.ReactNode; vista: Vista | null; /** quando cambia si stacca sulla nuova inquadratura, senza carrellata */ taglio?: number; /** quanto in fretta la camera segue la vista (1.5 = piano) */ segui?: number }>(() => ({ nodo: null, vista: null }))
 
 /* ---------------- Camera ---------------- */
 export type V3 = [number, number, number]
@@ -203,21 +203,23 @@ function Regia() {
   const scossa = useRef({ key: 0, t: 0, forza: 0 })
   const primo = useRef<{ k: number; punti: V3[] | null; v: Vista | null }>({ k: 0, punti: null, v: null })
   const allaRibalta = useRef(false)
+  const ultimoTaglio = useRef<number | undefined>(undefined)
   useLayoutEffect(() => {
     useVista.setState({ aspect: size.width / size.height, w: size.width, h: size.height })
   }, [size])
   const v = useMemo(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3() }), [])
   useFrame((st, dt) => {
     const base = useVista.getState()
-    const rib = useRibalta.getState().vista
+    const { vista: rib, taglio, segui } = useRibalta.getState()
     const c = rib ?? base
     // dal tavolo al podio e ritorno si stacca, come al cinema (il buio copre il taglio)
-    const stacco = !!rib !== allaRibalta.current
+    const stacco = !!rib !== allaRibalta.current || taglio !== ultimoTaglio.current
     allaRibalta.current = !!rib
+    ultimoTaglio.current = taglio
     const cam = camera as THREE.PerspectiveCamera
     const lite = useSettings.getState().lite
     const fermo = lite || matchMedia('(prefers-reduced-motion: reduce)').matches
-    const k = fermo || stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? 1.5 : 3.4))
+    const k = fermo || stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? (segui ?? 1.5) : 3.4))
     pos.current.lerp(v.p.set(...c.pos), k)
     look.current.lerp(v.l.set(...c.look), k)
     const pp = primo.current

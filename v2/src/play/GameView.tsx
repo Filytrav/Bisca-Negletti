@@ -16,6 +16,7 @@ import { CoinToss } from './CoinToss'
 import { VoliDiPunti } from '../tre/punti'
 import { preparaPersonaggio } from '../tre/giocatori'
 import { useQualita } from '../tre/scena'
+import { Momenti } from '../tre/momenti/regia'
 import { conPremi } from './Premiazione'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
@@ -154,6 +155,7 @@ export function GameView(props: GameViewProps) {
       <TableSnow />
       <ClutchLayer />
       <BotTalk />
+      <Momenti />
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
   )

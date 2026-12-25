@@ -7,7 +7,7 @@ import { fullDeck, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { sfx } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { thirdsOf, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
+import { thirdsOf, tressetteTrickWinner, ultimaDecisiva, tressette, type TressetteRound, type TressetteState } from '../games/tressette/engine'
 import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
@@ -19,11 +19,13 @@ import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
-import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer, facce } from './common'
+import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer, facce, isMe } from './common'
 import { trickOffset } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate, type Gate } from './roundGate'
 import type { GameViewProps } from './GameView'
+import { duello } from '../tre/momenti/carte'
+import { conMomenti } from '../tre/momenti/regia'
 
 /** "3 e 2/3" a partire dai terzi */
 export const fmtThirds = (t: number) => {
@@ -76,12 +78,25 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   useEffect(() => setCounted(false), [summary])
   const shownTotals = summary && !counted ? s.totals.map((t, i) => t - summary.points[i]) : s.totals
   const pendingCard = m.pending?.move
-  const table = m.pending ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
+  // l'ultima presa decide la partita: prima di calare la carta i due si guardano negli occhi
+  const duellano = !!m.pending && ultimaDecisiva(s) && conMomenti()
+  const [guardati, setGuardati] = useState(false)
+  useEffect(() => {
+    if (!duellano) return setGuardati(false)
+    const io = m.pending!.player
+    const prende = tressetteTrickWinner(s.table)
+    const lui = teamOf(prende, n) !== teamOf(io, n) ? prende : s.table.at(-1)!.player
+    const uno = (p: number) => ({ seat: cfg.seats[p], nome: isMe(p, viewer) ? 'Tu' : cfg.seats[p].name, punti: `${s.totals[teamOf(p, n)]} punti, si arriva a ${s.target}` })
+    return duello([uno(lui), uno(io)], 'Chi prende questa vince', () => setGuardati(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [duellano])
+  const sospesa = duellano && !guardati
+  const table = m.pending && !sospesa ? [...s.table, { player: m.pending.player, card: m.pending.move }] : s.table
   const hiding = deal.intro || !!summary
-  const hand = (p: number) => (hiding ? [] : s.hands[p].filter((c) => c !== pendingCard))
+  const hand = (p: number) => (hiding ? [] : s.hands[p].filter((c) => c !== pendingCard || sospesa))
 
   // la carta che chiude la presa cade col peso dei punti in tavola (un punto di Tressette ne vale 6 di Briscola)
-  const heavy = m.pending && table.length === n && !ultima ? thirdsOf(table.map((x) => x.card)) * 2 : 0
+  const heavy = m.pending && table.length === n && (!ultima || guardati) ? thirdsOf(table.map((x) => x.card)) * 2 : 0
   useHeavyLanding(heavy ? pendingCard : null, heavy)
   useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.tressette(cfg.seats.length), m.over)
 
@@ -92,7 +107,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   }, [histLen])
   const [stamp, setStamp] = useState<string | null>(null)
   // ultima presa: quando cade l'ultima carta la camera ci va sopra
-  const chiude = !!ultima && !!m.pending && table.length === n
+  const chiude = !!ultima && !!m.pending && !sospesa && table.length === n
   useEffect(() => {
     if (chiude) avvicina(riquadro([[0, 0, -0.3]], n > 2 ? 2.6 : 1.9, n > 2 ? 2.5 : 2), 1700 * speedFactor())
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -283,7 +298,6 @@ function RoundTally({ r, myTeam, names, onDone }: { r: TressetteRound; myTeam: n
 function RoundSummary({ r, myTeam, names, totals, target, gate, counted, onCounted }: { counted: boolean; onCounted: () => void; r: TressetteRound; myTeam: number; names: string[]; totals: number[]; target: number; gate: Gate }) {
   return (
     <RoundOverlay>
-        <h2 className="mb-3 text-center font-display text-2xl neon-text">Fine smazzata</h2>
         <RoundTally r={r} myTeam={myTeam} names={names} onDone={onCounted} />
         <motion.div className="mt-3" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
         <RoundTable r={r} myTeam={myTeam} names={names} />
@@ -292,7 +306,7 @@ function RoundSummary({ r, myTeam, names, totals, target, gate, counted, onCount
           Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>
         </motion.div>
-        <GateButton gate={gate} />
+        <GateButton gate={gate} gesso />
       </RoundOverlay>
   )
 }

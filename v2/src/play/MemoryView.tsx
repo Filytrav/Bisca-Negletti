@@ -9,9 +9,11 @@ import { covered, isLocked, MEMORY_COST, MEMORY_MAX_ENERGY, type MemoryMove, typ
 import { Ancora } from '../tre/ancore'
 import { Carte, type CartaSpec } from '../tre/carte'
 import { scintille } from '../tre/effetti'
-import { Partita, usePalco } from '../tre/palco'
+import { Partita, pila, usePalco } from '../tre/palco'
 import type { V3 } from '../tre/scena'
 import { SEAT_COLORS } from '../ui/Dice'
+import { shake } from './shake'
+import { conMomenti, momento } from '../tre/momenti/regia'
 import { cheer, EndModal, PlayerTag, Stamp, TurnBanner, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { PowerBar } from './PowerBar'
@@ -45,7 +47,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     sfx('flip')
     if (L.match) {
       t.push(window.setTimeout(() => {
-        sfx('match')
+        if (!conMomenti()) sfx('match')
         vibrate(30)
         cheer(cfg.seats[L.by])
         if (L.by === viewer) {
@@ -53,7 +55,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
         }
         if (run.current >= 3 && L.by === viewer) setStamp({ text: `${run.current} DI FILA!`, color: 'gold' })
         else setStamp({ text: 'COPPIA!', color: 'gold' })
-      }, 250 * f))
+      }, (conMomenti() ? 960 : 250) * f))
       // Terza carta: quella di troppo resta un attimo, poi si ricopre
       if (L.c !== undefined) {
         setPeek([L.c])
@@ -64,7 +66,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       setPeek([L.a, L.b, ...(L.c !== undefined ? [L.c] : [])])
       t.push(window.setTimeout(() => setPeek([]), 1350 * f))
     }
-    t.push(window.setTimeout(() => setStamp(null), 1000 * f))
+    t.push(window.setTimeout(() => setStamp(null), (L.match && conMomenti() ? 1750 : 1000) * f))
     return () => t.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
@@ -131,24 +133,84 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const barra = s.powers ? 152 : 52
   const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54], largo: [13.4, 8.2], alto: [6.8, 9.8] })
   // la griglia che dà le carte più grandi, sempre con le file piene
-  const LW = palco.w - 0.5, LD = palco.d - 0.7
+  const LW = palco.w - 0.5, LD = palco.d - 2.1
   const cols = [3, 4, 5, 6, 8, 9, 10, 12].filter((c) => total % c === 0).map((c) => ({ c, s: Math.min((LW / c) * 0.9, (LD / (total / c) / 1.6) * 0.92, 1.7) })).reduce((x, y) => (y.s > x.s * 1.01 ? y : x), { c: 4, s: 0 })
   const rows = total / cols.c
   const px = Math.min(LW / cols.c, cols.s * 1.22), pz = Math.min(LD / rows, cols.s * 1.6 + 0.24)
   const posto = (i: number): V3 => [((i % cols.c) - (cols.c - 1) / 2) * px, 0.01, (Math.floor(i / cols.c) - (rows - 1) / 2) * pz]
+  /** a metà strada tra le due carte, in alto e sempre dentro il tavolo */
+  const S2 = Math.min(1.75, cols.s * 1.35)
+  const meta = (a: number, b: number): V3 => {
+    const [p, q] = [posto(a), posto(b)], X = palco.w / 2 - S2 * 1.15
+    return [Math.max(-X, Math.min(X, (p[0] + q[0]) / 2)), 1.5, Math.max(-palco.d / 2 + S2, Math.min(palco.d / 2 - S2, (p[2] + q[2]) / 2 + 0.4))]
+  }
+  /** il mazzetto delle coppie di ognuno, sul bordo davanti a chi le ha prese */
+  const mazzetto = (p: number): V3 => {
+    const o = palco.posto(p)
+    if (o.place === 'bottom') return [palco.w / 2 - 0.55, 0, palco.d / 2 - 0.42]
+    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - 0.55), 0, -palco.d / 2 + 0.42]
+    return [o.at[0] + (n > 2 && palco.alto ? 0 : 1.7), 0, -palco.d / 2 + 0.42]
+  }
+  /** a che punto della pila sta ogni carta già presa */
+  const inPila = new Map<number, number>()
+  const alte = cfg.seats.map(() => 0)
+  s.taken.forEach((o, i) => o !== null && inPila.set(i, alte[o]++))
   // le coppie prese scintillano
   useEffect(() => {
     const L = s.last
     if (!L?.match || s.open !== null) return
+    if (conMomenti()) return
     const t = window.setTimeout(() => [L.a, L.b].forEach((i) => scintille(posto(i), SEAT_COLORS[L.by % SEAT_COLORS.length], 12, 0.9)), 300 * f)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
+  // la coppia trovata: le due carte si alzano, si corrono incontro, si danno una spallata e vanno dal loro padrone
+  const [incontro, setIncontro] = useState<{ a: number; b: number; k: 1 | 2 } | null>(null)
+  useEffect(() => {
+    const L = s.last
+    setIncontro(null)
+    if (!L?.match || s.open !== null || !conMomenti()) return
+    const mezzo = meta(L.a, L.b)
+    momento({ ms: 1500 })
+    const t = [
+      window.setTimeout(() => (setIncontro({ a: L.a, b: L.b, k: 1 }), sfx('whoosh', 0.6)), 380 * f),
+      window.setTimeout(() => setIncontro({ a: L.a, b: L.b, k: 2 }), 800 * f),
+      window.setTimeout(() => {
+        sfx('match')
+        shake(0.22)
+        scintille([mezzo[0], mezzo[1], mezzo[2]], '#ffc765', 26, 1)
+      }, 960 * f),
+      window.setTimeout(() => (setIncontro(null), sfx('take')), 1330 * f),
+    ]
+    return () => t.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.moveCount])
   const segnate = new Set([...moved, ...(spy ? [spy.i] : []), ...(pick?.t === 'swap' && pick.a !== null ? [pick.a] : [])])
+  /** la coppia appena trovata, finché non è arrivata al suo mazzetto */
+  const L = s.last?.match && s.open === null ? s.last : null
+  const [giunta, setGiunta] = useState(-1)
+  const arrivata = giunta === s.moveCount
+  useEffect(() => {
+    if (!L) return
+    const t = setTimeout(() => setGiunta(s.moveCount), (conMomenti() ? 1330 : 700) * f)
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.moveCount])
   const carte: CartaSpec[] = s.cards.map((card, i) => {
     const owner = s.taken[i]
     const su = owner !== null || i === s.open || i === s.open2 || peek.includes(i) || (!!spy?.mine && spy.i === i)
     const p = posto(i)
+    // appena trovata resta girata un attimo, poi va incontro all'altra
+    const nuova = !!L && (L.a === i || L.b === i)
+    const lato = L ? (posto(L.a)[0] <= posto(L.b)[0] ? 1 : -1) * (L.a === i ? -1 : 1) : 1
+    if (owner !== null && !(nuova && !arrivata)) {
+      const k = inPila.get(i)!, [mx, , mz] = mazzetto(owner)
+      return { id: `${cfg.seed}-${i}`, faccia: card, su: true, p: [mx, pila(k), mz], rot: 90 + ((i * 17) % 13) - 6, s: 0.72, attesa: nuova && lato > 0 ? 60 : 0, etichetta: `Carta ${i + 1}, presa` }
+    }
+    if (nuova && incontro) {
+      const [cx, cy, cz] = meta(L!.a, L!.b), d = incontro.k === 1 ? 1.05 : 0.5
+      return { id: `${cfg.seed}-${i}`, faccia: card, su: true, p: [cx + lato * S2 * d, cy, cz], rot: lato * (incontro.k === 1 ? 13 : -7), s: S2, luce: '#ffc765', etichetta: `Carta ${i + 1}` }
+    }
     return {
       id: `${cfg.seed}-${i}`,
       faccia: su ? card : undefined,
