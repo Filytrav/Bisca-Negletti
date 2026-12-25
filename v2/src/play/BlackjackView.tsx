@@ -12,7 +12,7 @@ import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Personaggio } from '../tre/giocatori'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import { riquadro, type V3 } from '../tre/scena'
+import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import type { Place } from './Seats'
 import { DON_FICHES } from '../ui/DonFiches'
@@ -240,6 +240,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const mano = useMano(Math.max(2, mieCarte), { maxW: 112, sopra: betting ? 118 : 66 })
   const posti = useMemo(() => postiBJ(n, viewer), [n, viewer])
   const palco = usePalco(n, viewer, { mano: useMano(2, { maxW: 112, sopra: 66 }).alta + 20, posti, largo: n > 3 ? [14, 7.8] : undefined })
+  const corto = useVista((v) => basso(v.w, v.h))
   const sabot: V3 = [palco.w / 2 - 0.9, 0.35, -palco.d / 2 + 0.9]
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
@@ -271,7 +272,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       h.cards.forEach((c, i) => {
         const passo = Math.min(sc * 0.55, (palco.alto ? 1.5 : 2.2) / h.cards.length / hs.length)
         const o = result?.outcomes[p]?.[hi]
-        T.metti(c, { faccia: f3(c), su: true, p: [z[0] + (i - (h.cards.length - 1) / 2) * passo + (hi - (hs.length - 1) / 2) * sc * 1.3, 0.02 + i * 0.02, z[2]], s: sc * (hs.length > 1 ? 0.85 : 1), da: sabot, attesa: dealDelay(p, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21, luce: o === 'win' || o === 'blackjack' ? ORO : !shown && !dealing && m.current === p && s.sub === hi && hs.length > 1 ? '#3ff0ff' : null })
+        T.metti(c, { faccia: f3(c), su: true, p: [z[0] + (i - (h.cards.length - 1) / 2) * passo + (hi - (hs.length - 1) / 2) * sc * 1.3, 0.02 + i * 0.02, z[2]], s: sc * (hs.length > 1 ? 0.85 : 1), da: sabot, attesa: dealDelay(p, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21, luce: o === 'win' || o === 'blackjack' ? ORO : !shown && !dealing && m.current === p && s.sub === hi && hs.length > 1 ? tinta('mio') : null })
       }),
     )
   }
@@ -353,10 +354,13 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       })}
       <TurnBanner show={betting} text="Punta!" low />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
+      {/* sotto le carte del banco: si leggono tutte e due */}
       {result && (
-        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta pointer-events-none absolute inset-x-0 top-[46%] z-30 text-center font-display text-3xl', result.delta[viewer] > 0 ? 'text-oro' : result.delta[viewer] < 0 ? 'text-suo' : 'text-text')}>
+        <Ancora at={[0, 0.1, banco[2] + (palco.alto ? 3.1 : corto ? 2.05 : 2.75)]} className="pointer-events-none z-30">
+        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta whitespace-nowrap text-center font-display', corto ? 'text-xl' : 'text-3xl', result.delta[viewer] > 0 ? 'text-oro' : result.delta[viewer] < 0 ? 'text-suo' : 'text-text')}>
           {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
         </motion.p>
+        </Ancora>
       )}
       <Comandi mano={mano.alta - 14}>
         <div className="flex items-center gap-8">

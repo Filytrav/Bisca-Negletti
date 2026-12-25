@@ -159,7 +159,7 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
         animate={{ rotate: 360 }}
         transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
       />
-      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#fbf4e6] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
+      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#fbf4e6] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 1px 5px rgb(18 11 8 / 0.7)' }} />}
     </>
   )
 }
