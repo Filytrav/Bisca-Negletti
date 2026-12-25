@@ -63,6 +63,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     seen.current = calls
     const r = s.last
     setReveal(r)
+    // subito, non dopo la lampada: il tasto del giro prima si poteva ancora toccare e la partita restava ferma per sempre
+    setCanGo(false)
     sfx('dubito')
     const t: number[] = []
     const scopri = () => {
@@ -85,7 +87,6 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       }, 3900 * f))
     else {
       m.pause(true)
-      setCanGo(false)
       t.push(window.setTimeout(() => setCanGo(true), 2500 * f))
     }
     }

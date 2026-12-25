@@ -1,6 +1,19 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.2,
+    date: '25/12/2026',
+    items: [
+      'La bisca è un bar vero: via il neon, dentro legno, ottone, mattoni caldi e bottiglie sugli scaffali',
+      'Copertine, carte, medaglie, coppe, tavoli e dorsi hanno i colori del locale',
+      'Un mazzo nuovo su carta crema, italiano e francese: si sceglie dalla pagina dei mazzi',
+      'La schermata principale ha i tasti come targhe smaltate, e col telefono di lato si vede tutto subito',
+      'In sottofondo c’è il brusio del bar, basso: si spegne dalle Impostazioni o dalla pausa',
+      'Una sola schermata di caricamento, e gli avvisi aspettano che la partita sia finita',
+      'A Rubamazzo col telefono di lato le carte in tavola non finiscono più sotto la mano',
+    ],
+  },
+  {
     v: 2.1,
     date: '25/12/2026',
     items: [

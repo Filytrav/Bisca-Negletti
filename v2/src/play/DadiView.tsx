@@ -49,6 +49,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     seen.current = calls
     const r = s.last
     setReveal(r)
+    // subito, non dopo la lampada: il tasto del giro prima si poteva ancora toccare e la partita restava ferma per sempre
+    setCanGo(false)
     // ultimo dado in gioco: sfida decisiva
     if (r.dice.filter((d) => d.length > 0).length <= 2 && r.dice.some((d) => d.length === 1)) clutch('SFIDA DECISIVA', 'pink')
     sfx('dubito')
@@ -75,7 +77,6 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       }, 3900 * f))
     else {
       m.pause(true)
-      setCanGo(false)
       t.push(window.setTimeout(() => setCanGo(true), 2600 * f))
     }
     }
