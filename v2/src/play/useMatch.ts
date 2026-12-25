@@ -1,5 +1,5 @@
 import type { CardId } from '../core/cards'
-import { conMomenti, DUELLO_MS, useFermo, usePausa } from './pausa'
+import { inPausa as fermata, conMomenti, DUELLO_MS, useFermo, usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -198,7 +198,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   /** spiegazione aperta sopra il tavolo (es. prima partita coi poteri): il gioco aspetta */
   const intro = useIntroHold((h) => h.held)
   // menu di pausa: si ferma solo se nessun altro sta aspettando da un altro dispositivo
-  const inPausa = usePausa((p) => p.aperta) && (cfg.mode === 'bot' || cfg.mode === 'local')
+  const inPausa = usePausa(fermata) && (cfg.mode === 'bot' || cfg.mode === 'local')
   // un momento forte in corso (la scopa che spazza, il siluro...): si aspetta che finisca
   const scena = useFermo((x) => x.fermo)
   const held = intro || inPausa || scena

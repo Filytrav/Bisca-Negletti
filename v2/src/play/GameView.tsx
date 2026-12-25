@@ -18,6 +18,7 @@ import { preparaPersonaggio } from '../tre/giocatori'
 import { useQualita } from '../tre/scena'
 import { Momenti } from '../tre/momenti/regia'
 import { conPremi } from './Premiazione'
+import { usePausa } from './pausa'
 import { AvvisoSchermo, useAvvisoSchermo } from './AvvisoSchermo'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
@@ -66,23 +67,23 @@ export function GameView(props: GameViewProps) {
   // online il tavolo si apre subito sotto all'avviso: gli altri stanno aspettando, e chi ospita muove anche i bot
   const [seduti, setSeduti] = useState(!avviso || props.cfg.mode === 'online')
   if (!seduti && !avviso) setSeduti(true)
-  // a partita iniziata i bot aspettano che si legga. Online no: dall'altra parte c'è gente
-  const fermo = seduti && !!avviso && (props.cfg.mode === 'bot' || props.cfg.mode === 'local')
+  // girando il telefono mentre si aprono le porte o vola la moneta, l'avviso aspetta che si possa fermare la partita
+  const [inGioco, setInGioco] = useState(false)
+  const mostra = !!avviso && (!seduti || inGioco || props.cfg.mode === 'online')
+  // a partita iniziata bot e tempi aspettano che si legga. Online no: dall'altra parte c'è gente
   useEffect(() => {
-    if (!fermo) return
-    const prima = useIntroHold.getState().held
-    useIntroHold.setState({ held: true })
-    return () => useIntroHold.setState({ held: prima })
-  }, [fermo])
+    usePausa.setState({ avviso: mostra })
+    return () => usePausa.setState({ avviso: false })
+  }, [mostra])
   return (
     <>
-      {seduti && <AlTavolo {...props} />}
-      {avviso && <AvvisoSchermo avviso={avviso} onChiudi={chiudi} />}
+      {seduti && <AlTavolo {...props} onInGioco={setInGioco} />}
+      {mostra && <AvvisoSchermo avviso={avviso} onChiudi={chiudi} />}
     </>
   )
 }
 
-function AlTavolo(props: GameViewProps) {
+function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono in tavola: porte e moneta sono passate */ onInGioco: (si: boolean) => void }) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   useEffect(() => {
@@ -104,6 +105,8 @@ function AlTavolo(props: GameViewProps) {
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
+  const inGioco = !vs && !tossing
+  useEffect(() => onInGioco(inGioco), [inGioco, onInGioco])
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   // poteri scelti prima della partita: online arrivano dalla stanza, qui si leggono all'inizio di ogni partita
   const { game: gid, seed, seats, mode, opts } = props.cfg

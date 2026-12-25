@@ -1,5 +1,5 @@
 import { ORO, tinta } from '../core/tinta'
-import { conMomenti, usePausa } from './pausa'
+import { conMomenti, inPausa } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
@@ -120,7 +120,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       const now = performance.now()
       const dt = now - last
       last = now
-      if (usePausa.getState().aperta) return
+      if (inPausa()) return
       setLeft((l) => {
         const p = currentRef.current
         const next = l.slice()

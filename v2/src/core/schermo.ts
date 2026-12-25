@@ -11,7 +11,8 @@ const AFFOLLATI: Partial<Record<GameId, number>> = { blackjack: 6, dadi: 6 }
  * se si sistema l'impaginazione di un gioco, vanno riviste insieme.
  */
 export function staStretto(w: number, h: number, game: GameId, giocatori: number) {
-  if (w > h) return h < 300
+  // questi due di lato hanno i posti tutti attorno al tavolo e reggono anche un po' più bassi
+  if (w > h) return h < (AFFOLLATI[game] ? 260 : 300)
   if (h < 480) return true
   return giocatori >= (AFFOLLATI[game] ?? Infinity) && (h < 600 || w < 330)
 }

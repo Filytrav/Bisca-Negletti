@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { avvisoSchermo, giaDetto, segnaDetto, type Avviso } from '../core/schermo'
 import type { GameId } from '../core/engine'
 import { Button } from '../ui/Button'
@@ -13,13 +13,19 @@ const alTocco = () => !!window.matchMedia?.('(pointer: coarse)').matches
 export function useAvvisoSchermo(game: GameId, giocatori: number) {
   const [m, setM] = useState(misura)
   const [letto, setLetto] = useState<Avviso | null>(null)
+  /** chi ha girato il telefono perché glielo abbiamo detto noi, da quel lato non si sente dire altro */
+  const [seguito, setSeguito] = useState<Avviso | null>(null)
+  const detto = useRef<Avviso | null>(null)
   useEffect(() => {
     let t = 0
     const cambia = () => {
       clearTimeout(t)
       // mentre il telefono gira le misure ballano. E la tastiera aperta accorcia lo schermo: quella non conta
       t = window.setTimeout(() => {
-        if (!(document.activeElement instanceof HTMLInputElement)) setM(misura())
+        if (document.activeElement instanceof HTMLInputElement) return
+        const nuova = misura()
+        if (detto.current === (nuova.w > nuova.h ? 'di-lato' : 'in-piedi')) setSeguito(detto.current)
+        setM(nuova)
       }, 250)
     }
     window.addEventListener('resize', cambia)
@@ -29,7 +35,11 @@ export function useAvvisoSchermo(game: GameId, giocatori: number) {
     }
   }, [])
   const a = avvisoSchermo(m.w, m.h, alTocco(), game, giocatori)
-  const avviso = a && a !== letto && !giaDetto(a, game) ? a : null
+  const comeConsigliato = seguito === (m.w > m.h ? 'di-lato' : 'in-piedi')
+  const avviso = a && a !== letto && !comeConsigliato && !giaDetto(a, game) ? a : null
+  useEffect(() => {
+    detto.current = avviso
+  }, [avviso])
   const chiudi = () => {
     if (!a) return
     segnaDetto(a, game)

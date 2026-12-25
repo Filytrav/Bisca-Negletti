@@ -9,11 +9,10 @@ import { burst, sfx, vibrate } from '../core/fx'
 import { indiziDi } from '../games/intesa/indizi'
 import { setAttempt } from '../core/daily'
 import { current, diTurno, GIUDIZIO_MS, INDIZIO_MS, indizioValido, intesa, RISPOSTA_MS, roleOf, timeLeft, type IntesaMove, type IntesaState } from '../games/intesa/engine'
-import { serverNow } from '../online/clock'
 import { Ancora } from '../tre/ancore'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
 import { basso, useVista, type V3 } from '../tre/scena'
-import { conMomenti } from './pausa'
+import { conMomenti, useOra } from './pausa'
 import { Clessidra } from '../tre/momenti/tavolo'
 import { EndModal, PlayerTag, ScoreChip, Stamp } from './common'
 import type { GameViewProps } from './GameView'
@@ -32,16 +31,17 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [moves, cfg.seed],
   )
-  const [now, setNow] = useState(serverNow)
+  const ora = useOra(cfg.mode === 'bot' || cfg.mode === 'local')
+  const [now, setNow] = useState(ora)
   useEffect(() => {
-    const t = setInterval(() => setNow(serverNow()), 150)
+    const t = setInterval(() => setNow(ora()), 150)
     return () => clearInterval(t)
   }, [])
 
   // una mossa alla volta: online la prima che arriva vince, le altre si scartano da sole
   const sent = useRef(-1)
   const push = (mv: Act) => {
-    const full = { ...mv, at: Math.round(serverNow()) } as IntesaMove
+    const full = { ...mv, at: Math.round(ora()) } as IntesaMove
     const daily = cfg.opts?.daily as string | undefined
     if (daily && mv.t === 'via' && !moves.length) setAttempt({ date: daily, done: false, started: true })
     if (!online) return setLocal((l) => [...l, JSON.stringify(full)])

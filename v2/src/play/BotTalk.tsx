@@ -10,7 +10,7 @@ import { chiSiede, rivale, useConti } from '../core/conti'
 import { dialogoAt, fraseConto } from '../core/dialoghi'
 import { chiCommenta, commentoAt, voceAt } from '../core/voci'
 import { facce, useEndOpen } from './common'
-import { useFermo, usePausa } from './pausa'
+import { useFermo, inPausa } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
 
 /** ultima frase detta da un bot con un carattere */
@@ -44,7 +44,7 @@ const zitti = () => {
 function chiacchiera(cfg: MatchConfig, { posti, d }: NonNullable<ReturnType<typeof dialogoAt>>, at: number) {
   zitti()
   let t = 500
-  const poi = (f: () => void, ms: number) => turni.push(setTimeout(() => (useFermo.getState().fermo || usePausa.getState().aperta || useEndOpen.getState().open ? zitti() : f()), ms))
+  const poi = (f: () => void, ms: number) => turni.push(setTimeout(() => (useFermo.getState().fermo || inPausa() || useEndOpen.getState().open ? zitti() : f()), ms))
   d.b.forEach((testo, i) => {
     poi(() => dice(posti[i % 2], testo, `${cfg.seed}-d${at}-${i}`, posti[(i + 1) % 2]), t)
     t += 1500 + testo.length * 38

@@ -20,6 +20,12 @@ describe('avvisi per gli schermi stretti', () => {
   it('una volta girato, l’avviso sparisce', () => {
     expect(avvisoSchermo(667, 320, true, 'blackjack', 6)).toBeNull()
   })
+  it('Android piccolo: chi gira il telefono come detto non trova un secondo avviso', () => {
+    for (const g of ['blackjack', 'dadi'] as const) {
+      expect(avvisoSchermo(360, 560, true, g, 6)).toBe('di-lato')
+      expect(avvisoSchermo(640, 280, true, g, 6)).toBeNull()
+    }
+  })
   it('di lato con poca altezza: meglio in piedi', () => {
     expect(avvisoSchermo(640, 280, true, 'dama', 2)).toBe('in-piedi')
   })
