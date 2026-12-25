@@ -67,7 +67,7 @@ export function Ancora({ at, children, className, dentro = true, style }: { at: 
   const agg = useRef<Agg | null>(null)
   useLayoutEffect(() => {
     const el = ref.current!
-    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, w: el.offsetWidth, h: el.offsetHeight, larga: !!el.querySelector('[data-player-tag]'), dietro: false, x: 0, y: 0 }
+    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, w: el.offsetWidth, h: el.offsetHeight, larga: !!el.querySelector('.targa'), dietro: false, x: 0, y: 0 }
     agg.current = a
     tutte.add(a)
     ro?.observe(el)

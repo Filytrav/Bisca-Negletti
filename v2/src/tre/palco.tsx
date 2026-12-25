@@ -116,11 +116,13 @@ export interface PartitaProps {
   scena?: React.ReactNode
   senzaTavolo?: boolean
   senzaPersone?: boolean
+  /** targhe accanto alle spalle: la fila più lontana di pezzi resta scoperta */
+  targheALato?: boolean
   children?: React.ReactNode
 }
 
 /** Impaginazione comune: scena, camera, personaggi, barra in alto. I giochi aggiungono carte, pezzi e tasti. */
-export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, scena, senzaTavolo, senzaPersone, children }: PartitaProps) {
+export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, scena, senzaTavolo, senzaPersone, targheALato, children }: PartitaProps) {
   const altri = seats.map((_, i) => i).filter((i) => i !== viewer)
   const vista = (palco as Palco & { vista: Parameters<typeof Inquadra>[0]['vista'] }).vista
   const n = mosse?.length ?? 0
@@ -144,7 +146,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
       </InScena>
       {!senzaPersone && altri.map((p) => {
         const o = palco.posto(p)
-        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} />
+        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} aLato={targheALato} />
       })}
       <TopBar game={game}>{barra}</TopBar>
       <div className="pointer-events-none absolute left-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : mano * 0.4) }}>

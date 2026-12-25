@@ -374,6 +374,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       vincitori={m.over && result ? result.winners : null}
       mosse={m.history}
       mano={barraH}
+      targheALato
       info={info}
       me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={info(viewer)} />}
       barra={

@@ -667,13 +667,19 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
 }
 
 /** targhetta col nome, agganciata davanti al personaggio. Il primo riquadro invisibile sta sulla faccia: lì arrivano i lanci. */
-export function Targa({ seat, posto, at, active, info, offline, extra, stretta }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean }) {
+export function Targa({ seat, posto, at, s, active, info, offline, extra, stretta, aLato }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean; /** accanto alla spalla invece che davanti: dove il bordo lontano del tavolo ha pezzi da leggere */ aLato?: boolean }) {
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   const c = colorFor(seat.name)
+  const davanti: V3 = [at[0], Math.max(0.1, at[1] + (bustoDi(seat).id in VIVI ? 0.5 : 0.9)), at[2] + 0.98]
+  const dati = { 'data-player-tag': true, 'data-seat': index >= 0 ? index : posto, 'data-uid': seat.uid, 'data-active': active ? 'true' : undefined }
+  const faccia = <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
   return (
-    <Ancora at={[at[0], Math.max(0.1, at[1] + (bustoDi(seat).id in VIVI ? 0.5 : 0.9)), at[2] + 0.98]} className="z-20">
-      <div data-player-tag data-seat={index >= 0 ? index : posto} data-uid={seat.uid} data-active={active ? 'true' : undefined} className="targa-wrap relative">
-        <span className="absolute bottom-[calc(100%+1.6rem)] left-1/2 h-14 w-14 -translate-x-1/2" aria-hidden />
+    <>
+    {/* di lato la targa non è più sotto la faccia: fumetti e lanci guardano questa, vuota, che viene prima */}
+    {aLato && <Ancora at={davanti} className="pointer-events-none"><div {...dati} className="relative h-10 w-0">{faccia}</div></Ancora>}
+    <Ancora at={aLato ? [at[0] + 1.95 * s, at[1] + 1.35 * s, at[2]] : davanti} className="z-20">
+      <div {...dati} className="targa-wrap relative">
+        {!aLato && faccia}
         <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>
           <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.9rem] text-xs' : 'max-w-[8rem] text-sm')}>{seat.name}{offline && ' (via)'}</p>
           {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.6rem] text-xs' : 'max-w-[9rem] text-xs')}>{info}</p>}
@@ -689,6 +695,7 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
         {extra}
       </div>
     </Ancora>
+    </>
   )
 }
 
