@@ -4,7 +4,7 @@ import { create } from 'zustand'
 export type Voto = 'si' | 'forse' | 'no'
 export interface Scelta { nome: string; voto?: Voto; nota?: string }
 interface Stato { v: Record<string, Scelta>; stato: 'carico' | 'pronto' | 'solo-qui' }
-const LS = 'bisca:idee'
+const LS = 'bisca:idee2'
 const leggi = (): Record<string, Scelta> => { try { return JSON.parse(localStorage.getItem(LS) ?? '{}') } catch { return {} } }
 export const useVoti = create<Stato>(() => ({ v: leggi(), stato: 'carico' }))
 

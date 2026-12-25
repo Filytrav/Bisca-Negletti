@@ -1,4 +1,5 @@
-import { audio } from '../src/core/audio'
+import url from '../src/assets/audio/brusio.mp3'
+import { audio, loadAudio } from '../src/core/audio'
 import { useSettings } from '../src/core/settings'
 
 /** Suoni di prova fatti al volo per le idee nuove. Se un'idea viene scelta si rifanno con registrazioni vere (strumenti/audio). */
@@ -68,26 +69,25 @@ export function sottofondo(n: 'brusio' | 'pioggia') {
   const g = b.ctx.createGain()
   g.gain.value = 0.0001
   g.connect(b.sfx)
-  const s = (n === 'pioggia' ? [[5200, 0.6, 0.12]] : [[260, 1.2, 0.8], [520, 2, 0.6], [940, 2.6, 0.25]]).map(([f, q, v], i) => {
-    const o = b.ctx.createBufferSource(), k = b.ctx.createBiquadFilter(), gg = b.ctx.createGain(), l = b.ctx.createOscillator(), lg = b.ctx.createGain()
+  const o = b.ctx.createBufferSource()
+  let vivo = true
+  o.loop = true
+  if (n === 'brusio') {
+    // quello vero del gioco
+    o.connect(g)
+    void loadAudio(url).then((x) => { if (vivo) { o.buffer = x; o.start(0, Math.random() * 40) } }).catch(() => {})
+  } else {
+    const k = b.ctx.createBiquadFilter(), gg = b.ctx.createGain()
     o.buffer = rumore(b.ctx)
-    o.loop = true
-    o.playbackRate.value = 0.8 + i * 0.13
     k.type = 'bandpass'
-    k.frequency.value = f
-    k.Q.value = q
-    gg.gain.value = v
-    // le voci vanno e vengono, la pioggia è costante
-    l.frequency.value = 2.3 + i * 1.7
-    lg.gain.value = n === 'pioggia' ? 0 : v * 0.6
-    l.connect(lg).connect(gg.gain)
+    k.frequency.value = 5200
+    k.Q.value = 0.6
+    gg.gain.value = 0.12
     o.connect(k).connect(gg).connect(g)
-    o.start(0, i * 0.4)
-    l.start()
-    return [o, l]
-  }).flat()
+    o.start()
+  }
   return {
     a: (v: number, tempo = 0.4) => g.gain.setTargetAtTime(Math.max(0.0001, v), b.ctx.currentTime, tempo),
-    via: () => { g.gain.setTargetAtTime(0.0001, b.ctx.currentTime, 0.1); setTimeout(() => { s.forEach((x) => x.stop()); g.disconnect() }, 600) },
+    via: () => { g.gain.setTargetAtTime(0.0001, b.ctx.currentTime, 0.1); setTimeout(() => { vivo = false; try { o.stop() } catch { /* non era ancora partito */ } g.disconnect() }, 600) },
   }
 }
