@@ -6,7 +6,7 @@ import { XMAS_ART, XMAS_CHALLENGES } from '../core/natale'
 /** posto delle 12 palline sull'immagine dell'albero (in % di larghezza e altezza) */
 const SPOTS: [number, number][] = [
   [50, 27], [39, 36], [61, 36],
-  [50, 46], [35, 51], [65, 51], [24, 57.5], [76, 57.5],
+  [50, 46], [35, 51], [65, 51], [30, 59.5], [70, 59.5],
   [50, 67], [33, 71], [67, 71], [50, 57.5],
 ]
 const COLORS = ['#d2452f', '#f0deb4', ORO, '#6fb35a', '#e0862a', '#8fb7bd']

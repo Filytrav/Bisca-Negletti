@@ -6,11 +6,13 @@ import { ErrorBoundary } from './ui/ErrorBoundary'
 import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
-import { Link, Route, Routes, useLocation } from 'react-router-dom'
+import { Route, Routes, useLocation } from 'react-router-dom'
 import Home from './screens/Home'
 import { isXmas, giftWaiting } from './core/natale'
 import { totalsOf, useStats } from './core/stats'
 
+import { Screen } from './ui/Screen'
+import { Vuoto } from './ui/Vuoto'
 import { Scena } from './tre/scena'
 import { Apertura, useApertura } from './tre/apertura'
 import { useSala } from './tre/bisca'
@@ -140,10 +142,8 @@ function Loading() {
 
 function NotFound() {
   return (
-    <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-4 text-center">
-      <p className="font-display text-7xl insegna">404</p>
-      <p className="text-muted">Qui non c’è nessun tavolo, solo una sedia vuota.</p>
-      <Link to="/" className="tasto rounded-xl px-5 py-2.5 font-display">Torna {BRAND.alLocale}</Link>
-    </div>
+    <Screen title="Tavolo sbagliato" back="/">
+      <Vuoto chi="nonna" tasto={`Torna ${BRAND.alLocale}`} a="/">Qui non c’è nessun tavolo, solo una sedia vuota.</Vuoto>
+    </Screen>
   )
 }

@@ -43,6 +43,7 @@ import { momentsOf, type Moment } from '../core/moments'
 import { BetPanel } from './BetPanel'
 import { PlaylistBoard } from './Playlist'
 import { Panel, Screen } from '../ui/Screen'
+import { Vuoto } from '../ui/Vuoto'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 import { useRoomReady } from '../play/roundGate'
 import { cleanOpts, saveLast } from '../core/lastMatch'
@@ -156,7 +157,7 @@ export default function Room() {
 
   if (!firebaseEnabled) return <Message title="Online non attivo" text="In questa versione l’online è spento. Puoi giocare coi bot o passarti il telefono." />
   if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
-  if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} />
+  if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} attesa={!error} />
 
   const mySeat = room.seats.findIndex((s) => s?.uid === uid)
   const bench = mySeat < 0 ? room.seats.find((s) => s?.kind === 'bot' && s.was === uid) : null
@@ -221,12 +222,10 @@ function VersionNotice({ ver, stale, block }: { ver: RoomVersions | null; stale:
   )
 }
 
-function Message({ title, text }: { title: string; text: string }) {
+function Message({ title, text, attesa }: { title: string; text: string; /** sta ancora cercando: niente tasto */ attesa?: boolean }) {
   return (
     <Screen title={title} back="/">
-      <Panel>
-        <p className="text-muted">{text}</p>
-      </Panel>
+      <Vuoto chi="zio" tasto={attesa ? undefined : 'Gioca coi bot'} a="/?giochi=tutti">{text}</Vuoto>
     </Screen>
   )
 }

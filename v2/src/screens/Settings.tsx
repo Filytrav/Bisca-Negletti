@@ -12,6 +12,7 @@ import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { avatarId } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
 import { Info, Lock } from 'lucide-react'
+import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Panel, Screen } from '../ui/Screen'
 import { Seg, Toggle, Volume } from '../ui/Controlli'
 import { firebaseEnabled } from '../online/config'
@@ -114,13 +115,7 @@ export default function SettingsScreen() {
               <Seg value={s.artLayout} options={[['full', 'A tutta carta'], ['frame', 'In cornice']]} onChange={(artLayout) => s.set({ artLayout })} />
             </div>
           )}
-          <div className="flex flex-wrap gap-2">
-            {decks.map((d) => (
-              <button key={d.id} onClick={() => s.set({ deckId: d.id, ...(s.cardBack === 'negletti' || s.cardBack === 'deck' ? { cardBack: d.id === 'negletti' ? 'negletti' : 'deck' } : {}) })} aria-pressed={s.deckId === d.id} className={clsx('rounded-xl px-4 py-2 text-sm font-semibold transition', s.deckId === d.id ? 'tasto' : 'border border-filo/40 text-muted hover:text-text')}>
-                {d.name}
-              </button>
-            ))}
-          </div>
+          <SceltaMazzo />
           <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
             {(['D1', 'C7', 'S3', 'B5', 'D7', 'C8', 'S9', 'B10'] as const).map((c) => (
               <CardView key={c} card={c} width={58} />

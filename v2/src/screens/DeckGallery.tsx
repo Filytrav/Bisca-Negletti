@@ -3,6 +3,7 @@ import { Link, useParams } from 'react-router-dom'
 import { RANKS, SUITS, SUIT_NAMES, type CardId } from '../core/cards'
 import { CardView } from '../ui/CardView'
 import { FRENCH_SUITS, FrenchCard, FrenchPipCard, SUIT_NAME } from '../ui/FrenchCard'
+import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Screen } from '../ui/Screen'
 
 /**
@@ -20,6 +21,8 @@ export default function DeckGallery() {
   if (!deck)
     return (
       <Screen title="I mazzi" back="/impostazioni">
+        <p className="mb-2 text-sm text-muted">Con che carte vuoi giocare?</p>
+        <div className="mb-5"><SceltaMazzo /></div>
         <div className="grid gap-4 sm:grid-cols-2">
           {DECKS.map((d) => (
             <Link key={d.id} to={`/mazzo/${d.id}`} className="pannello flex items-center gap-4 rounded-3xl p-4">
@@ -39,12 +42,14 @@ export default function DeckGallery() {
     )
   return (
     <Screen title={deck.name} back="/mazzo" wide>
-      <div className="mb-5 flex gap-2">
+      <div className="mb-5 flex flex-wrap items-center gap-2">
         {DECKS.map((d) => (
           <Link key={d.id} to={`/mazzo/${d.id}`} replace className={clsx('rounded-full px-4 py-2 text-sm font-semibold', d.id === deck.id ? 'tasto' : 'border border-filo/40 text-muted')}>
             {d.name}
           </Link>
         ))}
+        <span className="mx-1 h-6 w-px bg-white/15 max-sm:hidden" />
+        <SceltaMazzo />
       </div>
       {deck.id === 'italiano' ? (
         <div className="space-y-6">
