@@ -223,7 +223,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 1.2, palco.alto ? 1.6 : 1.7, 0.2, 4)
     // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
     const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : 0
-    if (pend) tavolaRef.current = riquadro(tav.map((_, i): V3 => [gr.at(i)[0], 0, gr.at(i)[1] + zc]), gr.s * 0.6, gr.s * 0.95)
+    // da vicino si guarda la presa: la carta giocata e quelle che prende, non tutta la tavola
+    if (pend) tavolaRef.current = riquadro(tav.flatMap((c, i): V3[] => (c === pend.card || pend.take.includes(c) ? [[gr.at(i)[0], 0, gr.at(i)[1] + zc]] : [])), gr.s * 0.62, gr.s * 0.95)
     tav.forEach((c, i) => {
       const [x, z] = gr.at(i)
       const presa = pend?.take.includes(c)

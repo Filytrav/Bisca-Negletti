@@ -145,7 +145,12 @@ export function riquadro(at: V3[], largo = 1, lungo = largo): V3[] {
   return [[a, y, c], [b, y, c], [a, y, d], [b, y, d]]
 }
 /** da dove si guarda un primo piano: quasi dalla stessa altezza di prima, sotto resta il posto per la scritta */
-export const vistaPrimoPiano = (punti: V3[], w: number, h: number): Vista => inquadra(punti, w < h ? 38 : 30, w, h, { su: h * 0.17, giu: h * 0.3, lati: w * 0.08 })
+export const vistaPrimoPiano = (punti: V3[], w: number, h: number): Vista => {
+  // la camera si sposta di lato fin davanti ai punti: se no, per tenere dentro una cosa sul bordo, resterebbe lontana
+  const x = punti.map((p) => p[0]), cx = (Math.min(...x) + Math.max(...x)) / 2
+  const v = inquadra(punti.map((p): V3 => [p[0] - cx, p[1], p[2]]), w < h ? 38 : 30, w, h, { su: h * 0.17, giu: h * 0.3, lati: w * 0.08 })
+  return { ...v, pos: [v.pos[0] + cx, v.pos[1], v.pos[2]], look: [v.look[0] + cx, v.look[1], v.look[2]] }
+}
 
 const P = new THREE.PerspectiveCamera()
 /** trova da dove guardare perché tutti i punti stiano nello schermo, tolti i margini (in pixel) per scritte e mano */
