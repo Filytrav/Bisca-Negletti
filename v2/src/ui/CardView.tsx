@@ -5,6 +5,7 @@ import { useId, useRef, useState } from 'react'
 import { cardName, rankOf, type CardId, type Suit } from '../core/cards'
 import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
+import { BarFace } from './BarFace'
 import { NegFace } from './NegFace'
 import { useTilt } from './useTilt'
 
@@ -105,6 +106,7 @@ function Face({ card }: { card: CardId }) {
   const artLayout = useSettings((s) => s.artLayout)
   const decks = useDecks()
   const deck = decks.find((d) => d.id === deckId) ?? builtinDeck
+  if (deck.faces === 'builtin-bar') return <BarFace card={card} />
   const url = faceUrl(deck, card)
   if (url) return <img src={url} alt="" draggable={false} decoding="async" className="h-full w-full rounded-[inherit] bg-white object-cover" />
   return <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} full={artLayout === 'full'} />

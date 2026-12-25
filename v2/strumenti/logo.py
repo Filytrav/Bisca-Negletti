@@ -4,12 +4,12 @@
     python3 strumenti/logo.py <disegno a linee luminose, quadrato> <cartella public d'arrivo>
 
 Scrive brand/negletti-512.png, brand/icon-192.png, brand/icon-512.png, apple-touch-icon.png (tavola piena) e
-v2/insegna.webp (tavola sagomata, trasparente intorno: è quella appesa al muro del bar). L'originale al neon è
+decks/negletti/back.png (il dorso Insegna) e v2/insegna.webp (tavola sagomata, trasparente intorno: è quella appesa al muro del bar). L'originale al neon è
 public/brand/negletti.png della versione 1.
 """
 import os, sys
 import numpy as np
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 
 src, out = sys.argv[1:3]
@@ -115,3 +115,19 @@ targhetta = quadro(smussato(10, 96), smussato(10, 96) & ~smussato(36, 86))
 for nome, lato in (('brand/negletti-512.png', 512), ('brand/icon-512.png', 512), ('brand/icon-192.png', 192), ('apple-touch-icon.png', 180)):
     (pieno if lato > 200 else piccola).resize((lato, lato), Image.LANCZOS).save(os.path.join(out, nome), optimize=True)
 targhetta.resize((768, 768), Image.LANCZOS).save(os.path.join(out, 'v2/insegna.webp'), quality=90, method=6)
+
+# il dorso "Insegna": le stesse assi, un filo d'ottone intorno e l'insegna in mezzo
+def riquadro(x, y, r):
+    p = Image.new('L', (N, N)); ImageDraw.Draw(p).rounded_rectangle([x, y, 640 - x, N - y], r, fill=255)
+    return np.asarray(p) > 127
+
+
+assi = legno(8) * .8
+giro = (riquadro(26, 26, 40) & ~riquadro(38, 38, 30)) | (riquadro(52, 52, 24) & ~riquadro(57, 57, 20))
+assi = posa(assi, giro.astype(np.float32), 6, 5)
+dorso = Image.fromarray((np.clip(assi, 0, 1) * 255).astype(np.uint8)).crop((0, 0, 640, N)).convert('RGBA')
+piccola = targhetta.resize((500, 500), Image.LANCZOS)
+ombra = Image.new('RGBA', dorso.size); ombra.paste((0, 0, 0, 170), (78, 274), piccola.getchannel('A'))
+dorso.alpha_composite(ombra.filter(ImageFilter.GaussianBlur(12)))
+dorso.alpha_composite(piccola, (70, 262))
+dorso.convert('RGB').resize((400, 640), Image.LANCZOS).save(os.path.join(out, 'decks/negletti/back.png'), optimize=True)

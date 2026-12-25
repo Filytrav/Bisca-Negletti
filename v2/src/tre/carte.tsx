@@ -52,7 +52,7 @@ export interface CartaSpec {
 const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const SEMI_FR = ['h', 'd', 'c', 's']
 const SEMI_IT = 'CDSB'
-const RETRI = ['negletti', 'logo', 'neon', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
+const RETRI = ['negletti', 'logo', 'bar', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
 /** posto della faccia nel suo foglio: colonna e riga */
 function cella(f: string): { fr: boolean; i: number } {
@@ -158,7 +158,8 @@ const useFogli = () => {
   const stile = useSettings((s) => s.cardStyle)
   const lay = useSettings((s) => s.artLayout)
   const mazzo = useSettings((s) => s.deckId)
-  return { it: useTex(`v2/carte/${mazzo === 'neon' ? 'neon' : `${stile}-${lay}`}.webp`), fr: useTex('v2/carte/francese.webp'), retri: useTex('v2/carte/retri.webp') }
+  const bar = mazzo === 'bar'
+  return { it: useTex(`v2/carte/${bar ? 'bar' : `${stile}-${lay}`}.webp`), fr: useTex(`v2/carte/francese${bar ? '-bar' : ''}.webp`), retri: useTex('v2/carte/retri.webp'), bar }
 }
 
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
@@ -235,12 +236,12 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }, [faccia, fogli.fr, fogli.it, mats])
   useLayoutEffect(() => {
     if (!fogli.retri) return void mats.b.color.set('#3a2416')
-    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
+    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso === 'deck' && fogli.bar ? 'bar' : dorso)), 5, 2)
     mats.b.map = m
     mats.b.color.set('#fff')
     mats.b.needsUpdate = true
     return () => m.dispose()
-  }, [dorso, fogli.retri, mats])
+  }, [dorso, fogli.retri, fogli.bar, mats])
   useLayoutEffect(() => {
     // in mano si legge sempre piena; sul tavolo prende le ombre
     mats.luci.ombra.value = c.mano ? 0.96 : 0.55

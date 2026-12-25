@@ -1,6 +1,8 @@
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
+import { useSettings } from '../core/settings'
+import { BarFrancese } from './BarFace'
 
 /** Mazzo francese (Carte bugiarde, poi Blackjack): le 12 figure sono illustrate, il resto lo disegna il codice. */
 export type FrenchSuit = 'h' | 'd' | 'c' | 's'
@@ -9,7 +11,7 @@ export type FrenchFigure = 'J' | 'Q' | 'K'
 export const FRENCH_SUITS: FrenchSuit[] = ['h', 'd', 'c', 's']
 export const SUIT_SYMBOL: Record<FrenchSuit, string> = { h: '♥', d: '♦', c: '♣', s: '♠' }
 export const SUIT_NAME: Record<FrenchSuit, string> = { h: 'cuori', d: 'quadri', c: 'fiori', s: 'picche' }
-/** colori delle figure illustrate: cuori rosa, quadri oro, fiori verde, picche azzurro */
+/** colori delle figure illustrate del mazzo Negletti: cuori rosa, quadri oro, fiori verde, picche azzurro */
 export const FRENCH_COLOR: Record<FrenchSuit, string> = { h: '#ff3d7f', d: ORO, c: '#3dff8a', s: '#3fb8ff' }
 const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: 'Re' }
 
@@ -20,17 +22,22 @@ const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: '
 export const FRENCH_DECK_VERSION = 2
 export const frenchFaceUrl = (f: FrenchFigure, s: FrenchSuit) => `${import.meta.env.BASE_URL}decks/francese/${f}-${s}.webp?v=${FRENCH_DECK_VERSION}`
 
-const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: ORO }
+const HL = { blue: 'var(--mio)', pink: 'var(--suo)', gold: ORO }
+
+/** `mazzo` si passa solo per far vedere un mazzo diverso da quello scelto */
+const useDaBar = (mazzo?: string) => useSettings((s) => (mazzo ?? s.deckId) === 'bar')
 
 interface Props extends Omit<HTMLMotionProps<'div'>, 'children'> {
   figure: FrenchFigure
   suit: FrenchSuit
   width?: number
   highlight?: 'blue' | 'pink' | 'gold' | null
+  mazzo?: string
 }
 
 /** Una figura del mazzo francese: illustrazione intera in alto, lettera e seme in basso. */
-export function FrenchCard({ figure, suit, width = 72, highlight, className, style, ...rest }: Props) {
+export function FrenchCard({ figure, suit, width = 72, highlight, mazzo, className, style, ...rest }: Props) {
+  const bar = useDaBar(mazzo)
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
   const glow = highlight ? `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` : 'var(--shadow-card)'
@@ -42,6 +49,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, className, sty
       aria-label={`${FIGURE_NAME[figure]} di ${SUIT_NAME[suit]}`}
       {...rest}
     >
+      {bar ? <BarFrancese rank={figure} suit={suit} /> : <>
       <img src={frenchFaceUrl(figure, suit)} alt="" draggable={false} className="absolute inset-x-0 top-0 w-full" style={{ height: width * (4 / 3) }} />
       <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[6%] font-display leading-none" style={{ height: height - width * (4 / 3), color, fontSize: width * 0.2, textShadow: `0 0 6px ${color}` }}>
         <span>{figure}</span>
@@ -52,6 +60,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, className, sty
         <span className="block text-center" style={{ fontSize: width * 0.14 }}>{SUIT_SYMBOL[suit]}</span>
       </span>
       <div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: `inset 0 0 0 ${Math.max(1, width * 0.025)}px ${color}` }} />
+      </>}
     </motion.div>
   )
 }
@@ -79,7 +88,8 @@ const PIPS: Record<string, [number, number][]> = {
 }
 
 /** Asso o carta numerata del mazzo francese: semi disegnati dal codice (o l'illustrazione, se c'è). */
-export function FrenchPipCard({ rank, suit, width = 72, highlight, className, style, ...rest }: Omit<Props, 'figure'> & { rank: FrenchRank }) {
+export function FrenchPipCard({ rank, suit, width = 72, highlight, mazzo, className, style, ...rest }: Omit<Props, 'figure'> & { rank: FrenchRank }) {
+  const bar = useDaBar(mazzo)
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
   const sym = SUIT_SYMBOL[suit]
@@ -99,6 +109,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, className, st
       aria-label={`${RANK_NAME[rank]} di ${SUIT_NAME[suit]}`}
       {...rest}
     >
+      {bar ? <BarFrancese rank={rank} suit={suit} /> : <>
       <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, ${color}22, transparent 70%)` }} />
       {art ? (
         <img src={art} alt="" draggable={false} className="absolute inset-x-[8%] top-[12%] h-[76%] w-[84%] object-contain" />
@@ -118,6 +129,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, className, st
       {corner(false)}
       {corner(true)}
       <div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: `inset 0 0 0 ${Math.max(1, width * 0.025)}px ${color}` }} />
+      </>}
     </motion.div>
   )
 }

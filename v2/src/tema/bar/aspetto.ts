@@ -42,7 +42,7 @@ export interface Sala {
   ottone: string
 }
 export const SALA: Sala = {
-  buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', caldo: '#ffb45c', forza: 1.05,
+  buio: '#120b08', lampada: '#ffc37a', a: '#ff9d62', b: '#ffd28c', c: '#e0664f', muro: '#4c5a4a', legno: '#5c3924', caldo: '#ffb45c', forza: 1.05,
   aria: '#ffd9b0', cuscini: ['#6b1f1c', '#23452f'], sedia: '#4a2a1a', cornice: '#3a2114', ottone: '#dda75e',
 }
 

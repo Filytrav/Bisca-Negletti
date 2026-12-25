@@ -15,7 +15,7 @@ await p.waitForSelector('#retri img')
 await p.evaluate(() => Promise.all([document.fonts.ready, ...[...document.images].map((i) => i.decode().catch(() => {}))]))
 await p.waitForTimeout(1500)
 mkdirSync('public/v2/carte', { recursive: true })
-for (const id of ['pop-full', 'pop-frame', 'retro-full', 'retro-frame', 'neon', 'francese', 'retri']) {
+for (const id of ['pop-full', 'pop-frame', 'retro-full', 'retro-frame', 'bar', 'francese', 'francese-bar', 'retri']) {
   writeFileSync(`/tmp/${id}.png`, await p.locator('#' + id).screenshot())
   execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=86,method=4)', `/tmp/${id}.png`, `public/v2/carte/${id}.webp`])
 }

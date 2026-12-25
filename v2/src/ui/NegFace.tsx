@@ -6,7 +6,7 @@ import { rankOf, suitOf, type CardId, type Rank, type Suit } from '../core/cards
  * viewBox 100x160. Tutto vettoriale: nitido a qualsiasi dimensione.
  */
 
-interface Pal {
+export interface Pal {
   main: string
   dark: string
   light: string
@@ -41,14 +41,14 @@ const LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6:
 
 /* ---------------- Semi illustrati (centrati in 0,0, alti ~28) ---------------- */
 
-export function SuitArt({ suit }: { suit: Suit }) {
-  const p = PAL[suit]
+export function SuitArt({ suit, pal, lega = PURPLE }: { suit: Suit; pal?: Pal; /** colore di nastri e legature */ lega?: string }) {
+  const p = pal ?? PAL[suit]
   switch (suit) {
     case 'C':
       return (
         <g>
           <path d="M-10 -11 H10 L8.2 -3 C6.5 3 3.4 5.2 0 5.2 C-3.4 5.2 -6.5 3 -8.2 -3 Z" fill={p.main} stroke={p.dark} strokeWidth="1" />
-          <path d="M-9.4 -8.6 H9.4 L8.6 -5 H-8.6 Z" fill={PURPLE} opacity="0.85" />
+          <path d="M-9.4 -8.6 H9.4 L8.6 -5 H-8.6 Z" fill={lega} opacity="0.85" />
           <rect x="-11.2" y="-13.2" width="22.4" height="3" rx="1.5" fill={GOLD} stroke={GOLD_D} strokeWidth="0.6" />
           <rect x="-1.7" y="5" width="3.4" height="5" fill={GOLD} stroke={GOLD_D} strokeWidth="0.5" />
           <ellipse cy="11.4" rx="7" ry="2.3" fill={GOLD} stroke={GOLD_D} strokeWidth="0.7" />
@@ -71,7 +71,7 @@ export function SuitArt({ suit }: { suit: Suit }) {
           <path d="M0 -14.5 L3.2 -9.5 V5 H-3.2 V-9.5 Z" fill={p.main} stroke={p.dark} strokeWidth="0.8" />
           <path d="M0 -12 V3.5" stroke={p.light} strokeWidth="1" />
           <rect x="-7.5" y="4.6" width="15" height="2.8" rx="1.4" fill={GOLD} stroke={GOLD_D} strokeWidth="0.6" />
-          <rect x="-1.7" y="7.4" width="3.4" height="5" rx="0.8" fill={PURPLE} />
+          <rect x="-1.7" y="7.4" width="3.4" height="5" rx="0.8" fill={lega} />
           <circle cy="13.6" r="1.9" fill={GOLD} stroke={GOLD_D} strokeWidth="0.5" />
         </g>
       )
@@ -81,7 +81,7 @@ export function SuitArt({ suit }: { suit: Suit }) {
           <path d="M-2.6 13.5 C-3.2 5 -4.2 -2 -4.7 -8 C-5 -13 5 -13 4.7 -8 C4.2 -2 3.2 5 2.6 13.5 C1.5 14.6 -1.5 14.6 -2.6 13.5 Z" fill={WOOD} stroke={WOOD_D} strokeWidth="0.9" />
           <ellipse cx="-2.6" cy="-4" rx="1.3" ry="0.8" fill={WOOD_D} />
           <ellipse cx="2.4" cy="1.5" rx="1.2" ry="0.8" fill={WOOD_D} />
-          <rect x="-3.6" y="5" width="7.2" height="2.6" fill={PURPLE} />
+          <rect x="-3.6" y="5" width="7.2" height="2.6" fill={lega} />
           <path d="M-2.5 -10 C-3 -5 -2.6 0 -1.8 4" fill="none" stroke={WOOD_L} strokeWidth="1" strokeLinecap="round" />
         </g>
       )
