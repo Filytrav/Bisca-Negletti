@@ -9,6 +9,9 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
       'Nel Profilo, in Aspetto, il tuo personaggio si muove in anteprima mentre provi accessori e cornici, anche quelli da sbloccare',
       'Ogni bot si muove a modo suo, e a inizio partita tutti si siedono al tavolo',
       'La moneta d’inizio partita è dorata da tutti e due i lati',
+      'Fine partita con i personaggi: riflettori su chi vince, e chi perde la prende a modo suo',
+      'Fine torneo sul podio: si sale uno alla volta, rullo di tamburi e la coppa che scende dall’alto',
+      'Dopo ogni partita del torneo la classifica si muove e vedi i sorpassi',
     ],
   },
   {

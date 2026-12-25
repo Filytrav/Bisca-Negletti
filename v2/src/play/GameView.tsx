@@ -14,6 +14,9 @@ import { ClutchLayer } from './Clutch'
 import { BotTalk } from './BotTalk'
 import { CoinToss } from './CoinToss'
 import { VoliDiPunti } from '../tre/punti'
+import { preparaPersonaggio } from '../tre/giocatori'
+import { useQualita } from '../tre/scena'
+import { conPremi } from './Premiazione'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
 
@@ -60,6 +63,13 @@ export function GameView(props: GameViewProps) {
   useEffect(() => {
     useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game, seed: props.cfg.seed })
   }, [props.cfg.seats, props.cfg.game, props.cfg.seed])
+  const alta = useQualita() === 'alta'
+  useEffect(() => {
+    const io = props.cfg.seats[props.cfg.mySeat ?? 0]
+    const t = io && conPremi() ? setTimeout(() => preparaPersonaggio(io, alta), 4000) : undefined
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [props.cfg.seed, alta])
   // durata: una partita ripresa (o ritrovata online dopo un ricarico) non si misura, si saprebbe solo l'ultimo pezzo
   const [partial] = useState(() => (props.cfg.resume?.length || props.remoteMoves?.length ? props.cfg.seed : null))
   useEffect(() => setTimed(props.cfg.seed !== partial), [props.cfg.seed, partial])

@@ -199,3 +199,13 @@ html[data-theme="bar"] {
   & .vuoto { border-color: #8a5a34; } & .vuoto-nuvola { background: #4b3022; border-color: #a8713f; }
   & .mensola { background: linear-gradient(#a8713f, #4a2a16); }
 }
+
+/* premiazioni: il tavolo e le sue scritte lasciano il posto al podio */
+/* il riepilogo di fine partita sta dentro .hud: quello resta */
+html.ribalta .hud > :not(.fixed) { visibility: hidden; opacity: 0 !important; }
+html.ribalta .hud > :not(.fixed) * { pointer-events: none !important; }
+html.ribalta .premi-dietro { visibility: hidden; }
+.premi-titolo { color: #ffd166; -webkit-text-stroke: 1px #4a2608; text-shadow: 0 3px 0 #7a3d10, 0 6px 16px rgb(0 0 0 / .85), 0 0 30px rgb(255 180 70 / .45); }
+.premi-titolo.is-persa { color: #e9e4f5; -webkit-text-stroke: 0; text-shadow: 0 3px 0 #3a3350, 0 6px 16px rgb(0 0 0 / .85); }
+.premi-nome { padding: .3rem .75rem .35rem; border-radius: .8rem; text-align: center; color: #fff; background: rgb(16 9 6 / .88); border: 2px solid rgb(255 255 255 / .28); }
+.premi-nome.is-primo { border-color: #ffd166; color: #ffd166; box-shadow: 0 0 18px rgb(255 200 90 / .4); }

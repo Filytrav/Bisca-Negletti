@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { COMMON_HOLE, COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
@@ -23,6 +23,7 @@ import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
+import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
 import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
@@ -465,7 +466,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (!wanted) setUnpacked(false)
   }, [wanted])
   const counting = open && !!tally && !counted && !lite
-  const shown = open && !counting
+  // poi la scena di chi ha vinto e chi ha perso, coi loro personaggi
+  const [visto, setVisto] = useState(false)
+  useEffect(() => {
+    if (!wanted) setVisto(false)
+  }, [wanted])
+  const vincono = useMemo(() => (!info || info.result.teamScores.length < 2 || !end.game || !conPremi() ? [] : end.seats.filter((_, i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length)))), [open, end]) // eslint-disable-line react-hooks/exhaustive-deps
+  const perdono = useMemo(() => end.seats.filter((x) => !vincono.includes(x)), [end, vincono])
+  const finale = open && !counting && !visto && vincono.length > 0 && perdono.length > 0
+  const shown = open && !counting && !finale
+  // la scena resta accesa dietro al riepilogo, finché si torna al tavolo
+  useEffect(() => {
+    if (open) return spegniRibalta
+  }, [open])
   useEffect(() => {
     if (!open) return
     useEndOpen.setState({ open: true })
@@ -515,14 +528,20 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (lite && got.length && !plat) setTimeout(() => sfx('medal'), 1100)
     if (lite && cos) setTimeout(() => sfx('unlock'), 1250)
     if (lite && plat) setTimeout(() => setParty(plat), 1300)
+    if (visto) return // la fanfara c'è già stata
+    if (outcome === 'win' || outcome === 'lose') fanfara()
+    else if (info && info.result.teamScores.length > 1) sfx('draw')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wanted, shown, info])
+
+  const fanfara = () => {
+    if (tour.spectator) return
     if (outcome === 'win') {
       sfx('win')
       victoryConfetti()
       vibrate([60, 40, 120])
     } else if (outcome === 'lose') sfx('lose')
-    else if (info && info.result.teamScores.length > 1) sfx('draw')
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [wanted, shown, info])
+  }
 
   if (!info) return null
   const packed = !lite && !unpacked && earned.length + newCos.length > 0
@@ -536,6 +555,17 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
 
   return (
     <>
+    {finale && (
+      <FinalePartita
+        vince={vincono}
+        perde={perdono}
+        vinta={outcome === 'win'}
+        titolo={outcome === 'win' && (info.summary.online || end.seats.filter((x) => x.kind === 'human').length < 2) ? 'Hai vinto!' : `${vincono.length > 1 ? 'Vincono' : 'Vince'} ${vincono.map((x) => x.name).join(' e ')}`}
+        sotto={info.result.teamScores.length === 2 ? `${info.result.teamScores[info.viewerTeam]} a ${info.result.teamScores[1 - info.viewerTeam]}` : undefined}
+        onSuono={fanfara}
+        onDone={() => setVisto(true)}
+      />
+    )}
     <PlatinumParty a={party} onClose={() => setParty(null)} />
     <AnimatePresence>
       {counting && (
@@ -600,7 +630,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </h2>
             )}
             <p className="mt-1 text-muted">{tour.spectator ? 'Questa l’hai guardata dalla panchina.' : lines[Math.floor(line * lines.length)]}</p>
-            <WinnerPodium winners={info.result.winners} names={info.teamNames} />
+            {!visto && <WinnerPodium winners={info.result.winners} names={info.teamNames} />}
             {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
@@ -828,19 +858,22 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
 
 export function CountUp({ to, className, duration = 1.2, delay = 0, ticks = false }: { to: number; className?: string; duration?: number; delay?: number; /** ticchettio mentre conta */ ticks?: boolean }) {
   const [v, setV] = useState(0)
+  const visto = useRef(0)
   useEffect(() => {
     let raf = 0
-    let last = 0
+    // se il numero cambia riparte da quello che si vede, non da zero
+    const da = visto.current
+    let last = da
     let lastTick = 0
     const start = performance.now() + delay * 1000
     const step = (t: number) => {
       const p = Math.max(0, Math.min(1, (t - start) / (duration * 1000)))
-      const nv = Math.round(to * (1 - (1 - p) ** 3))
+      const nv = Math.round(da + (to - da) * (1 - (1 - p) ** 3))
       if (ticks && nv !== last && t - lastTick > 55) {
         sfx('count')
         lastTick = t
       }
-      last = nv
+      last = visto.current = nv
       setV(nv)
       if (p < 1) raf = requestAnimationFrame(step)
     }

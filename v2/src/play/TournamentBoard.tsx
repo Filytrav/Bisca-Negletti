@@ -1,8 +1,8 @@
 import { describeOpts } from '../core/gameOptions'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { Check, ChevronDown, Medal as MedalIcon, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -15,6 +15,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { coverUrl, endUrl } from '../core/art'
 import { CountUp, Medal } from './common'
+import { Cerimonia, conPremi, type InGara } from './Premiazione'
 
 export interface TourPlayer {
   name: string
@@ -48,9 +49,22 @@ function GameIcon({ game }: { game: TourMatch['game'] }) {
 export function TournamentBoard({ name, prize, seq, results, players, viewer, onNext, onRestart, extra }: Props) {
   const navigate = useNavigate()
   const n = players.length
-  const st = standings(results, n)
+  const vera = standings(results, n)
   const played = results.filter(Boolean).length
   const done = played >= seq.length
+  // appena tornati dal tavolo si vede la classifica di prima, poi i punti si aggiungono e ci si sorpassa
+  const [arrivati, setArrivati] = useState(() => played === 0 || done || !conPremi())
+  useEffect(() => {
+    if (arrivati) return
+    const t = setTimeout(() => setArrivati(true), 900)
+    return () => clearTimeout(t)
+  }, [arrivati])
+  const st = arrivati ? vera : standings(results.map((r, i) => (i === played - 1 ? null : r)), n)
+  // a fine torneo prima la premiazione, poi questa pagina
+  const gara = useMemo<InGara[]>(() => vera.ranking.map((s, k) => ({ seat: { name: players[s].name, avatar: players[s].avatar, kind: players[s].bot ? 'bot' : 'human' }, posto: vera.champions.includes(s) ? 1 : k + 1, conto: `${vera.points[s]} ${vera.points[s] === 1 ? 'punto' : 'punti'}`, io: s === viewer })), [done]) // eslint-disable-line react-hooks/exhaustive-deps
+  const premiabile = done && vera.champions.length > 0 && conPremi()
+  const [premi, setPremi] = useState(premiabile)
+  useEffect(() => setPremi(premiabile), [premiabile])
   const next = done ? null : seq[played]
   const order = [viewer, 1 - viewer]
   const nameOf = (seat: number) => (seat === viewer ? 'tu' : players[seat]?.name ?? '?')
@@ -64,7 +78,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
   }
 
   return (
-    <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
+    <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
       <div className="mb-5 flex items-center justify-between">
         <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-neon-blue/40 bg-night-900/60 p-2.5 text-neon-cyan">
           <Home size={18} />
@@ -74,8 +88,19 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
         </p>
       </div>
 
+      {premi && premiabile && (
+        <Cerimonia
+          nome={name || 'Torneo dei Negletti'}
+          gara={gara}
+          coppa={{ color: prize?.color ?? 'oro', emblem: prize?.emblem, emblemBg: prize?.emblemBg }}
+          titolo={vera.champions.includes(viewer) ? (vera.champions.length > 1 ? 'Re della Bisca, in coppia!' : 'Re della Bisca!') : `${vera.champions.length > 1 ? 'Vincono' : 'Vince'} ${vera.champions.map((c) => players[c].name).join(' e ')}`}
+          onChiudi={() => setPremi(false)}
+          onHome={() => navigate('/')}
+          onRifai={onRestart}
+        />
+      )}
       {done ? (
-        <Podium players={players} st={st} viewer={viewer} name={name || 'Torneo dei Negletti'} games={seq.map((m) => m.game)} prize={prize} />
+        <Podium zitto={premiabile} players={players} st={st} viewer={viewer} name={name || 'Torneo dei Negletti'} games={seq.map((m) => m.game)} prize={prize} />
       ) : (
         <>
           <motion.div className="flex items-center justify-center gap-3" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }}>
@@ -152,7 +177,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
       <BonusLegend seq={seq} current={next?.game ?? null} />
 
       {next && extra && <div className="mt-6 space-y-2">{extra}</div>}
-      <div className="mt-6 flex justify-center gap-3">
+      <div className="mt-6 flex flex-wrap justify-center gap-3">
         {next && onNext && (
           <Button size="lg" icon={<Play size={18} />} onClick={onNext}>
             Gioca: {!!next.opts?.poteri && '⚡ '}{GAME_NAMES[next.game].classic}
@@ -162,6 +187,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
         {done && (
           <>
             <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+            {premiabile && <Button variant="outline" icon={<MedalIcon size={18} />} onClick={() => setPremi(true)}>Rivedi il podio</Button>}
             {onRestart && <Button icon={<RotateCcw size={18} />} onClick={onRestart}>Nuovo torneo</Button>}
           </>
         )}
@@ -170,7 +196,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
   )
 }
 
-function Podium({ players, st, viewer, name, games, prize }: { players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][]; prize?: Props['prize'] }) {
+function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fanfara la fa già la premiazione */ zitto?: boolean; players: TourPlayer[]; st: ReturnType<typeof standings>; viewer: number; name: string; games: TourMatch['game'][]; prize?: Props['prize'] }) {
   const winner = st.leader
   const champs = st.champions
   const iWon = champs.includes(viewer)
@@ -201,6 +227,7 @@ function Podium({ players, st, viewer, name, games, prize }: { players: TourPlay
         vs: players.filter((_, i) => i !== viewer).map((p) => p.name).join(', '),
       }),
     )
+    if (zitto) return
     if (iWon) {
       sfx('win')
       victoryConfetti()

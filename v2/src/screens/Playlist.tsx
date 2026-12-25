@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
 import { ArrowDown, ArrowUp, Coins, Crown, Home, ListMusic, Play, Plus, RotateCcw, Shuffle, SlidersHorizontal, Trash2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
@@ -19,6 +19,7 @@ import { tombolaOpen } from '../core/themed'
 import { hasPowers } from '../core/tournament'
 import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
+import { Cerimonia, conPremi, type InGara } from '../play/Premiazione'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { EveningMoments } from './EveningMoments'
@@ -194,15 +195,21 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
   const done = played >= seq.length
   const st = listStandings(results, players.length)
   const order = players.map((_, i) => i).sort((a, b) => st.wins[b] - st.wins[a])
+  // fine serata: prima il podio di chi ha vinto più giochi
+  const gara = useMemo<InGara[]>(() => order.map((i) => ({ seat: { name: players[i].name || `Giocatore ${i + 1}`, avatar: players[i].avatar, kind: players[i].bot ? 'bot' : 'human' }, posto: 1 + st.wins.filter((w) => w > st.wins[i]).length, conto: `${st.wins[i]} ${st.wins[i] === 1 ? 'gioco' : 'giochi'}`, io: i === viewer })), [done]) // eslint-disable-line react-hooks/exhaustive-deps
+  const premiabile = done && st.leaders.length > 0 && st.leaders.length < players.length && conPremi()
+  const [premi, setPremi] = useState(premiabile)
+  useEffect(() => setPremi(premiabile), [premiabile])
   const once = useRef(false)
   useEffect(() => {
     if (!done || once.current) return
     once.current = true
+    if (premiabile) return // la fanfara la fa la premiazione
     if (st.leaders.includes(viewer)) {
       sfx('win')
       victoryConfetti()
     } else sfx('medal')
-  }, [done, st.leaders, viewer])
+  }, [done, st.leaders, viewer, premiabile])
   const names = players.map((p, i) => p.name || `Giocatore ${i + 1}`)
   // le fiches si vedono solo se qualcuno ha scommesso
   const betsOf = (i: number) => Object.entries(bets?.[i] ?? {}).filter(([, b]) => b)
@@ -220,7 +227,9 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
   }
 
   return (
-    <motion.main className="relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
+    <>
+    {premi && premiabile && <Cerimonia nome={name} gara={gara} coppa={{ color: 'oro' }} titolo={st.leaders.length === 1 && st.leaders[0] === viewer ? 'La serata è tua!' : `${st.leaders.length > 1 ? 'Vincono' : 'Vince'} ${st.leaders.map((i) => names[i]).join(' e ')}`} onChiudi={() => setPremi(false)} chiudi="Momenti della serata" onHome={() => navigate('/')} />}
+    <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
       <div className="mb-4 flex items-center justify-between">
         <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-neon-blue/40 bg-night-900/60 p-2.5 text-neon-cyan">
           <Home size={18} />
@@ -299,5 +308,6 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
         )}
       </div>
     </motion.main>
+    </>
   )
 }

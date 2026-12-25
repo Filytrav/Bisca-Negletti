@@ -144,12 +144,76 @@ export class Molla {
 /** ondeggiare che non si ripete mai uguale (circa -1..1) */
 export const onda3 = (t: number, seme: number) => Math.sin(t * 0.73 + seme) * 0.5 + Math.sin(t * 1.27 + seme * 2.3) * 0.32 + Math.sin(t * 2.11 + seme * 4.1) * 0.18
 
+/** come sta a fine partita: fiero è chi sale sul podio senza vincere */
+export type Umore = 'felice' | 'triste' | 'fiero'
+
+/* ---------------- Il finale: ognuno vince e perde a modo suo ---------------- */
+type Mossa = 'fermo' | 'salta' | 'balla' | 'inchino' | 'batte' | 'trema' | 'crolla' | 'offeso' | 'sprofonda' | 'sbircia' | 'guarda'
+/** faccia, secondi, movimento del corpo */
+type Battuta = [faccia: number, dura: number, mossa: Mossa]
+interface Finale {
+  vince: Battuta[]
+  perde: Battuta[]
+}
+const FINALI: Record<string, Finale> = {
+  // Zio Lag se ne accorge in ritardo
+  'bot-facile': {
+    vince: [[CALMO, 0.9, 'fermo'], [ESULTA, 1.7, 'salta'], [FELICE, 1.6, 'balla'], [CHIUSI, 0.7, 'fermo']],
+    perde: [[FELICE, 0.9, 'balla'], [CALMO, 0.8, 'fermo'], [DISPERATO, 1.7, 'crolla'], [DELUSO, 2, 'crolla']],
+  },
+  // Nonna Ping: due pugni sul tavolo e un balletto; se perde vi guarda male
+  'bot-medio': {
+    vince: [[PUGNO, 0.45, 'batte'], [ESULTA, 1.5, 'balla'], [FELICE, 1.5, 'inchino'], [FELICE, 1.4, 'balla']],
+    perde: [[SOSPETTOSO, 1.7, 'offeso'], [PUGNO, 0.45, 'batte'], [DELUSO, 1.5, 'crolla'], [SOSPETTOSO, 1.4, 'guarda']],
+  },
+  'bot-difficile': {
+    vince: [[SOSPETTOSO, 0.8, 'fermo'], [PUGNO, 0.45, 'batte'], [ESULTA, 1.6, 'fermo'], [FELICE, 2, 'inchino']],
+    perde: [[CALMO, 0.6, 'fermo'], [DISPERATO, 1.6, 'trema'], [CHIUSI, 0.6, 'trema'], [SOSPETTOSO, 1.8, 'guarda']],
+  },
+  // Zia Cautela: "chi, io?"
+  'bot-prudente': {
+    vince: [[CALMO, 0.7, 'guarda'], [CHIUSI, 0.3, 'fermo'], [FELICE, 1.2, 'inchino'], [ESULTA, 1.3, 'salta'], [FELICE, 1.6, 'balla']],
+    perde: [[CHIUSI, 0.9, 'crolla'], [DELUSO, 1.1, 'crolla'], [DELUSO, 0.9, 'sprofonda'], [CALMO, 1.7, 'sbircia'], [DELUSO, 1.2, 'crolla']],
+  },
+  // Don Frottola fa il signore, poi fa l'offeso
+  'bot-bugiardo': {
+    vince: [[FELICE, 1.5, 'inchino'], [SOSPETTOSO, 1, 'guarda'], [ESULTA, 1.3, 'balla'], [FELICE, 1.5, 'inchino']],
+    perde: [[SOSPETTOSO, 1.6, 'offeso'], [PUGNO, 0.45, 'batte'], [DELUSO, 1.4, 'offeso'], [FELICE, 1.2, 'guarda']],
+  },
+  // Cugino All-In: tutto troppo
+  'bot-spericolato': {
+    vince: [[ESULTA, 1.5, 'salta'], [PUGNO, 0.4, 'batte'], [ESULTA, 1.5, 'balla'], [FELICE, 1, 'salta']],
+    perde: [[PUGNO, 0.4, 'batte'], [DISPERATO, 1.5, 'trema'], [PUGNO, 0.4, 'batte'], [DISPERATO, 1.1, 'crolla'], [DELUSO, 1.3, 'crolla']],
+  },
+  'don-fiches': {
+    vince: [[FELICE, 1.6, 'inchino'], [ESULTA, 1.2, 'fermo'], [FELICE, 1.8, 'inchino']],
+    perde: [[CHIUSI, 0.8, 'crolla'], [DELUSO, 1.8, 'crolla'], [FELICE, 1.4, 'inchino']],
+  },
+}
+/** gli avatar delle persone si dividono questi */
+const VARI: Finale[] = [
+  {
+    vince: [[ESULTA, 1.6, 'salta'], [FELICE, 1.3, 'balla'], [PUGNO, 0.45, 'batte'], [ESULTA, 1.2, 'balla'], [FELICE, 1.3, 'inchino']],
+    perde: [[DISPERATO, 1.6, 'crolla'], [DELUSO, 1.4, 'crolla'], [SOSPETTOSO, 1.3, 'offeso']],
+  },
+  {
+    vince: [[PUGNO, 0.45, 'batte'], [ESULTA, 1.6, 'salta'], [FELICE, 1.8, 'balla'], [SOSPETTOSO, 0.9, 'guarda']],
+    perde: [[CALMO, 0.7, 'fermo'], [DELUSO, 0.8, 'sprofonda'], [SOSPETTOSO, 1.6, 'sbircia'], [DISPERATO, 1.3, 'trema'], [DELUSO, 1.4, 'crolla']],
+  },
+  {
+    vince: [[FELICE, 0.8, 'inchino'], [ESULTA, 1.8, 'balla'], [FELICE, 1.4, 'salta']],
+    perde: [[PUGNO, 0.45, 'batte'], [DISPERATO, 1.5, 'trema'], [DELUSO, 1.7, 'offeso']],
+  },
+]
+const FIERO: Battuta[] = [[FELICE, 1.7, 'inchino'], [CALMO, 1.1, 'guarda'], [FELICE, 1.5, 'balla'], [CALMO, 0.8, 'guarda']]
+export const finaleDi = (id: string): Finale => FINALI[id] ?? VARI[(Number(id.slice(1)) || 0) % VARI.length]
+
 export interface Situazione {
   /** seduto di lato: usa le facce di tre quarti */
   lato: boolean
   attivo: boolean
   assente: boolean
-  umore: 'felice' | 'triste' | null
+  umore: Umore | null
   /** quante carte ha in mano */
   carte?: number
   /** da che parte sta chi deve giocare (-1 sinistra, 0 davanti, 1 destra) */
@@ -196,10 +260,13 @@ export interface Corpo {
   apri: number
   alzata: number
   tira: number
+  /** fine partita: quanto salta (in alto) e quanto sprofonda dietro al tavolo (0-1) */
+  su: number
+  giu: number
 }
 
 export class Attore {
-  corpo: Corpo = { ox: 0, oy: 0, gira: 0, alza: 0, inclina: 0, sporge: 0, spalle: 0, cs: 0, cd: 0, apri: 1, alzata: -1, tira: 0 }
+  corpo: Corpo = { ox: 0, oy: 0, gira: 0, alza: 0, inclina: 0, sporge: 0, spalle: 0, cs: 0, cd: 0, apri: 1, alzata: -1, tira: 0, su: 0, giu: 0 }
   private facciaDa = 0
   private facciaFino = -1
   private faccia = CALMO
@@ -215,8 +282,10 @@ export class Attore {
   private annuisce = -9
   private r: () => number
   private indole?: Indole
-  constructor(r: () => number = Math.random, indole?: Indole) {
+  private finali: Finale
+  constructor(r: () => number = Math.random, indole?: Indole, id = 'a3') {
     this.r = r
+    this.finali = finaleDi(id)
     this.indole = indole
   }
 
@@ -309,7 +378,7 @@ export class Attore {
     const z = this.caso
     const n = s.carte ?? 0
     const mid = (n - 1) / 2
-    Object.assign(c, { ox: z * 0.25, oy: 0, gira: z * 0.15, alza: 0, inclina: z * 0.02, sporge: (s.attivo ? 0.2 : 0) + (this.indole?.sporge ?? 0), spalle: 0, cs: 0, cd: 0, apri: 1, tira: 0 })
+    Object.assign(c, { ox: z * 0.25, oy: 0, gira: z * 0.15, alza: 0, inclina: z * 0.02, sporge: (s.attivo ? 0.2 : 0) + (this.indole?.sporge ?? 0), spalle: 0, cs: 0, cd: 0, apri: 1, tira: 0, su: 0, giu: 0 })
     switch (this.intento) {
       case 'carte':
         // gli occhi scorrono il ventaglio
@@ -357,8 +426,35 @@ export class Attore {
     }
     const a = t - this.annuisce
     if (a >= 0 && a < 0.6) c.alza += Math.sin((a / 0.6) * Math.PI * 3) * -0.7
-    if (s.umore === 'triste') Object.assign(c, { alza: -0.6, spalle: -0.8, sporge: 0.25 })
-    if (s.umore === 'felice') Object.assign(c, { alza: 0.35 + Math.sin(t * 6) * 0.25, spalle: 0.4, gira: Math.sin(t * 2.3) * 0.3 })
+  }
+
+  /** a che punto è del suo numero: la battuta e da quanto dura (0-1) */
+  private battuta(t: number, s: Situazione): { f: number; k: number; mossa: Mossa; q: number } {
+    if (this.finale < 0) this.finale = t
+    const giro = s.umore === 'felice' ? this.finali.vince : s.umore === 'triste' ? this.finali.perde : FIERO
+    let q = (t - this.finale) % giro.reduce((x, b) => x + b[1], 0)
+    for (const [f, dura, mossa] of giro) {
+      if (q < dura) return { f, k: q / dura, mossa, q }
+      q -= dura
+    }
+    return { f: giro[0][0], k: 0, mossa: 'fermo', q: 0 }
+  }
+  private recitaFinale(mossa: Mossa, k: number, q: number, s: Situazione) {
+    const g = s.guarda ?? 0
+    const M: Record<Mossa, Partial<Corpo>> = {
+      fermo: {},
+      salta: { su: Math.abs(Math.sin(q * 6.4)) * 0.34, alza: 0.5, spalle: 0.6 },
+      balla: { gira: Math.sin(q * 6.2) * 0.6, inclina: Math.cos(q * 6.2) * 0.11, su: Math.abs(Math.sin(q * 6.2)) * 0.09, alza: 0.3, spalle: Math.sin(q * 12.4) * 0.5 },
+      inchino: { alza: 0.25 - Math.sin(Math.min(1, k * 1.5) * Math.PI) * 1.5, sporge: Math.sin(Math.min(1, k * 1.5) * Math.PI) * 0.55, oy: 0.1, cs: 0.7, cd: 0.7 },
+      batte: { alza: k < 0.4 ? 0.5 : -0.7, sporge: k < 0.4 ? 0 : 0.5, spalle: k < 0.4 ? 0.8 : -0.4 },
+      trema: { gira: Math.sin(q * 34) * 0.2, inclina: Math.sin(q * 27) * 0.035, alza: 0.25, spalle: 0.8 },
+      crolla: { alza: -0.9 * Math.min(1, k * 3), spalle: -0.9, sporge: 0.35 * Math.min(1, k * 3), giu: 0.07 * Math.min(1, k * 2), oy: -0.7 },
+      offeso: { gira: -(g || 1) * 0.95, ox: -(g || 1) * 0.6, alza: 0.35, inclina: (g || 1) * 0.06, spalle: 0.3, cs: 0.4 },
+      sprofonda: { giu: Math.min(1, k * 1.25) ** 2 * 0.62, alza: -0.6 },
+      sbircia: { giu: 0.62 - 0.22 * Math.min(1, k * 3) - 0.4 * Math.max(0, (k - 0.75) * 4), ox: Math.sin(k * 9) * 0.9, oy: 0.4, alza: 0.2, cs: 1, cd: 1 },
+      guarda: { ox: g * 0.95 + Math.sin(k * 6) * (g ? 0.05 : 0.8), gira: g * 0.7 + Math.sin(k * 6) * (g ? 0 : 0.35), alza: 0.05, cs: 0.8 },
+    }
+    Object.assign(this.corpo, { ox: 0, oy: 0, gira: 0, alza: 0, inclina: 0, sporge: 0, spalle: 0, cs: 0, cd: 0, tira: 0, su: 0, giu: 0 }, M[mossa])
   }
 
   /** la figura da mostrare adesso (0-15); intanto aggiorna `corpo` */
@@ -374,10 +470,9 @@ export class Attore {
       return CHIUSI
     }
     if (s.umore) {
-      if (this.finale < 0) this.finale = t
-      // il gesto grande subito, poi ogni tanto
-      const k = (t - this.finale) % 4.6
-      return s.umore === 'felice' ? (k < 1.9 ? ESULTA : FELICE) : k < 2 ? DISPERATO : DELUSO
+      const b = this.battuta(t, s)
+      this.recitaFinale(b.mossa, b.k, b.q, s)
+      return b.f
     }
     this.finale = -1
     if (this.coda && t >= this.coda.da) {

@@ -93,8 +93,16 @@ class Paracadute extends Component<{ children: React.ReactNode }, { rotto: boole
 }
 function Pezzi() {
   const m = usePezzi((s) => s.m)
-  return [...m].map(([id, n]) => <Paracadute key={id}>{n}</Paracadute>)
+  const ribalta = useRibalta((s) => s.nodo)
+  return (
+    <>
+      <group visible={!ribalta}>{[...m].map(([id, n]) => <Paracadute key={id}>{n}</Paracadute>)}</group>
+      {ribalta && <Paracadute>{ribalta}</Paracadute>}
+    </>
+  )
 }
+/** la premiazione: prende il posto del tavolo e ha la sua inquadratura. Finita quella, sotto c'è ancora la partita com'era */
+export const useRibalta = create<{ nodo: React.ReactNode; vista: Vista | null }>(() => ({ nodo: null, vista: null }))
 
 /* ---------------- Camera ---------------- */
 export type V3 = [number, number, number]
@@ -165,16 +173,22 @@ function Regia() {
   const look = useRef(new THREE.Vector3(0, 3, 0))
   const scossa = useRef({ key: 0, t: 0, forza: 0 })
   const zoom = useRef(0)
+  const allaRibalta = useRef(false)
   useLayoutEffect(() => {
     useVista.setState({ aspect: size.width / size.height, w: size.width, h: size.height })
   }, [size])
   const v = useMemo(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3() }), [])
   useFrame((st, dt) => {
-    const c = useVista.getState()
+    const base = useVista.getState()
+    const rib = useRibalta.getState().vista
+    const c = rib ? { ...rib, zoom: 0 } : base
+    // dal tavolo al podio e ritorno si stacca, come al cinema (il buio copre il taglio)
+    const stacco = !!rib !== allaRibalta.current
+    allaRibalta.current = !!rib
     const cam = camera as THREE.PerspectiveCamera
     const lite = useSettings.getState().lite
     const fermo = lite || matchMedia('(prefers-reduced-motion: reduce)').matches
-    const k = fermo ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * 3.4)
+    const k = fermo || stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? 1.5 : 3.4))
     pos.current.lerp(v.p.set(...c.pos), k)
     look.current.lerp(v.l.set(...c.look), k)
     zoom.current += (c.zoom - zoom.current) * k * 1.4

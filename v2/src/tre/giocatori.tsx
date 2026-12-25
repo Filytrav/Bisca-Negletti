@@ -18,8 +18,8 @@ import MISURE from './busti.json'
 import { useTinte } from './bisca'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
-import { Attore, ditaDi, INDOLE, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Vivo } from './recita'
-import { fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
+import { Attore, ditaDi, INDOLE, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
+import { carica, fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
 const SEDIA = new THREE.ExtrudeGeometry(formaTonda(1.9, 2.3, 0.62), { depth: 0.14, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 })
@@ -46,7 +46,7 @@ interface Uni {
   /** personaggi vivi: figura di partenza, figura d'arrivo, quanto siamo in mezzo, specchio */
   figure: { value: THREE.Vector4 }
   /** rotellina sul cappello: centro (u, v), giro, accesa */
-  rotella: { value: THREE.Vector4 }; glitch: { value: THREE.Vector2 }
+  rotella: { value: THREE.Vector4 }; /** vezzo del Prof. Glitch (acceso, seme) e taglio in basso per chi sprofonda dietro al bancone */ glitch: { value: THREE.Vector3 }
   /** personaggi vivi: busto che si inclina di lato */
   busto: { value: number }
   /** testa: gira, alza, inclina, spalle */
@@ -56,7 +56,7 @@ interface Uni {
   /** mani in movimento: dove sono (u, v) e di quanto sono spostate, due per la figura di partenza e due per quella d'arrivo */
   mani: { value: THREE.Vector4[] }
 }
-const nuoviUni = (): Uni => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { value: 0 }, schiaccia: { value: 0 }, figure: { value: new THREE.Vector4(0, 0, 1, 0) }, rotella: { value: new THREE.Vector4() }, glitch: { value: new THREE.Vector2() }, busto: { value: 0 }, testa: { value: new THREE.Vector4() }, occhi: { value: new THREE.Vector4() }, mani: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } })
+const nuoviUni = (): Uni => ({ t: { value: 0 }, sporge: { value: 0 }, piega: { value: 0 }, schiaccia: { value: 0 }, figure: { value: new THREE.Vector4(0, 0, 1, 0) }, rotella: { value: new THREE.Vector4() }, glitch: { value: new THREE.Vector3(0, 0, -9) }, busto: { value: 0 }, testa: { value: new THREE.Vector4() }, occhi: { value: new THREE.Vector4() }, mani: { value: [0, 1, 2, 3].map(() => new THREE.Vector4()) } })
 /** altezza (0-1) dove finiscono le spalle e comincia la testa */
 /** i personaggi con le braccia stanno più su: gli avambracci si appoggiano al bordo del tavolo */
 const SU_VIVO = 0.2
@@ -131,7 +131,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
       )
     if (vivo)
       sh.fragmentShader =
-        'uniform vec4 uFigure;\nuniform vec2 uGlitch;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform vec4 uOcchio[32];\nuniform vec3 uIri;\nuniform float uRaggio;\nuniform sampler2D uMaschera;\n' +
+        'uniform vec4 uFigure;\nuniform vec3 uGlitch;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform vec4 uOcchio[32];\nuniform vec3 uIri;\nuniform float uRaggio;\nuniform sampler2D uMaschera;\n' +
         sh.fragmentShader
           .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
           #ifdef USE_MAP
@@ -207,6 +207,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           #endif`)
           .replace('#include <map_fragment>', `#ifdef USE_MAP
           vec2 q = vec2(mix(vMapUv.x, 1.0 - vMapUv.x, uFigure.w), vMapUv.y);
+          if (vMapUv.y < uGlitch.z) discard;
           // il vezzo di Prof. Glitch: per un attimo l'immagine si scompone a strisce
           float striscia = floor(q.y * 19.0);
           float rotta = uGlitch.x * step(0.5, fract(sin(striscia * 78.23 + uGlitch.y) * 9631.7));
@@ -242,7 +243,14 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? 'mani-v3' : vivo ? 'vivo-v6' : 'burattino-v5')
+  m.customProgramCacheKey = () => (mani ? 'mani-v4' : vivo ? 'vivo-v7' : 'burattino-v5')
+}
+
+/** il disegno del proprio personaggio non è al tavolo: si carica prima, così a fine partita è pronto */
+export function preparaPersonaggio(seat: Pick<Seat, 'name' | 'avatar' | 'kind' | 'level'>, alta: boolean) {
+  const { id } = bustoDi(seat)
+  const f = id in VIVI ? [`v2/personaggi/${id}${alta ? '' : '-basso'}.webp`, `v2/personaggi/${id}-mani.webp`] : [`v2/busti/${id}.webp`]
+  f.forEach((x) => carica(x).catch(() => {}))
 }
 
 export interface PostoVero {
@@ -267,14 +275,14 @@ if (typeof window !== 'undefined') {
 const presenti = new Map<string, number>()
 const vTesta = new THREE.Vector3()
 
-export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: 'felice' | 'triste' | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
+export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
   const { sedia } = useTinte()
   const vivo = VIVI[b.id]
   const q = useQualita()
   const lato = Math.abs(yaw) > 0.4
   const giro = vivo && lato ? yaw * 0.35 : yaw
-  const attore = useMemo(() => new Attore(Math.random, INDOLE[b.id]), [b.id])
+  const attore = useMemo(() => new Attore(Math.random, INDOLE[b.id], b.id), [b.id])
   const tex = useTex(vivo ? `v2/personaggi/${b.id}${q === 'alta' ? '' : '-basso'}.webp` : `v2/busti/${b.id}.webp`)
   const fr = b.cornice && b.cornice in FRAMES ? b.cornice : null
   const cornice = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
@@ -397,16 +405,16 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
     }
     if (entra) presenti.set(seat.name, performance.now())
     // Zio Lag si blocca un attimo, Prof. Glitch si scompone: solo quando non sta giocando
-    if (vezzo && !lite && !umore && !assente && t > ar.blocco) {
+    if (vezzo && !lite && !assente && t > ar.blocco) {
       if (ar.fine < 0) ar.fine = t + (vezzo === 'lag' ? 0.55 : 0.32)
       const libero = !active && c.gioca < 0 && c.mossa < 0 && !presa.partite
       if (t < ar.fine && libero) {
         if (vezzo === 'lag') return
-        u.glitch.value.set(1, Math.floor(t * 16))
+        Object.assign(u.glitch.value, { x: 1, y: Math.floor(t * 16) })
       } else {
-        u.glitch.value.set(0, 0)
+        u.glitch.value.x = 0
         ar.fine = -1
-        ar.blocco = t + 9 + Math.random() * 12
+        ar.blocco = t + (umore ? 2.5 : 9) + Math.random() * (umore ? 2 : 12)
       }
     }
     u.t.value = lite ? 0 : t + c.fase
@@ -439,8 +447,6 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
       sch = Math.sin(k * Math.PI) * 0.07
       if (c.scossa >= 1) c.scossa = -1
     }
-    if (umore === 'felice' && !lite) y = Math.abs(Math.sin(t * 4 + c.fase)) * (vivo ? 0.12 : 0.28)
-    if (umore === 'triste') ((sch = 0.07), (sporge = 0.25))
     if (vivo) {
       const h = presa
       const carte = t - h.vista < 0.15 ? h.n : 0
@@ -471,7 +477,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
         c.passo = 0
         const grande = n >= GIOCA || f.x >= GIOCA
         c.dura = !grande ? 0.1 : n === GIOCA ? Math.max(0.12, h.durata * IN_MANO) : n === PUGNO ? 0.14 : n >= ESULTA ? 0.2 : 0.26
-        if (n === PUGNO) setTimeout(() => onda([at[0], 0.1, at[2] + 1.2], '#ffe2a8', 1.1), 120)
+        if (n === PUGNO) setTimeout(() => onda([at[0], at[1] + 0.52, at[2] + 1.2], '#ffe2a8', 1.1), 120)
       }
       c.passo = Math.min(1, c.passo + dt / c.dura)
       // tra una posa e l'altra le mani viaggiano: la prima figura si allunga verso la seconda, che arriva da lì
@@ -522,6 +528,10 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
       piega = attore.corpo.gira * 0.3 + (c.salto >= 0 || c.scossa >= 0 ? (piega - c.sguardo) * 0.7 : 0)
     }
     const p = attore.corpo
+    if (umore) {
+      y = lite ? 0 : p.su - p.giu * ALTO_VIVO
+      if (umore === 'triste') sch = 0.04
+    }
     if (segui && performance.now() - segui.current.quando < 2600) {
       const { x, y } = segui.current
       Object.assign(p, { ox: x, oy: y * 1.2, gira: x * 0.8, alza: y * 0.7, inclina: -x * 0.04 })
@@ -548,6 +558,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
       g.current.visible = e > -1
       if (e < 0) g.current.position.y = -2.6 * (1 - su)
       else g.current.position.y += (y - g.current.position.y) * Math.min(1, k * 2)
+      u.glitch.value.z = e < 0 || g.current.position.y > -0.08 ? -9 : 0.045 - g.current.position.y / ALTO_VIVO
     }
     if (testa.current) {
       // cappelli e accessori: stesso collo, stessa inclinazione, stesso giro della testa

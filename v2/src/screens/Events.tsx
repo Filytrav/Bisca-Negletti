@@ -14,6 +14,7 @@ import { buildSequence, PRESETS, totalMatches, type TourCounts, type TourOpts } 
 import { firebaseEnabled } from '../online/config'
 import type { NegEvent } from '../online/events'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
+import { Cerimonia, conPremi } from '../play/Premiazione'
 import { Button } from '../ui/Button'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { eventCup, TrophyCup } from '../ui/TrophyCup'
@@ -388,6 +389,7 @@ export function EventPage() {
 
   usePrizes(e ? [e] : null, uid)
 
+  const [premi, setPremi] = useState(false)
   const mine = useMemo(() => (e?.bracket && e.size && uid ? myMatch(e.bracket, e.size, uid) : null), [e, uid])
 
   if (e === undefined) return <Screen title="Evento" back="/eventi"><p className="text-muted">Carico…</p></Screen>
@@ -399,6 +401,8 @@ export function EventPage() {
   const isOwner = uid === e.createdBy
   const nameOf = (u: string | null) => (u === null ? 'Turno libero' : u === PENDING ? '…' : u.startsWith('bot:') ? u.slice(4) : e.participants?.[u]?.name ?? 'Negletto')
   const champ = e.bracket && e.size ? championOf(e.bracket, e.size) : null
+  /** i primi quattro: chi perde in semifinale è terzo a pari merito */
+  const podio = e.status === 'done' && champ ? Object.keys(e.participants ?? {}).map((u) => ({ u, posto: placeOf(e.bracket!, e.size!, u) ?? 99 })).filter((x) => x.posto <= 4).sort((a, b) => a.posto - b.posto) : []
 
   const act = async (fn: () => Promise<unknown>) => {
     setError(null)
@@ -427,6 +431,17 @@ export function EventPage() {
     })
 
   return (
+    <>
+    {premi && (
+      <Cerimonia
+        nome={e.name}
+        gara={podio.map(({ u, posto }) => ({ seat: { name: nameOf(u), avatar: e.participants?.[u]?.avatar, kind: 'human' }, posto, io: u === uid }))}
+        coppa={{ color: e.prize.color, emblem: e.prize.emblem, emblemBg: e.prize.emblemBg, kind: eventCup(e.prize) }}
+        titolo={champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ ?? '')}`}
+        chiudi="Tabellone"
+        onChiudi={() => setPremi(false)}
+      />
+    )}
     <Screen title="Evento" back="/eventi">
       <div className="mb-6 flex flex-col items-center text-center">
         <motion.div initial={{ scale: 0.6, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 13 }}>
@@ -449,6 +464,7 @@ export function EventPage() {
           <Crown size={28} className="mx-auto text-neon-gold" />
           <p className="font-display text-2xl">{champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ)}`}</p>
           {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: coppa e cornice sono nel Profilo, il retro in Impostazioni.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
+          {podio.length > 1 && conPremi() && <Button className="mx-auto mt-3" icon={<TrophyIcon size={18} />} onClick={() => setPremi(true)}>Guarda la premiazione</Button>}
         </Panel>
       )}
 
@@ -528,6 +544,7 @@ export function EventPage() {
       </Panel>
       <PlayerProfileModal uid={profile} me={uid} onClose={() => setProfile(null)} />
     </Screen>
+    </>
   )
 }
 
