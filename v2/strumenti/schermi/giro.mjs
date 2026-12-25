@@ -1,7 +1,7 @@
 // node giro_disp.mjs gioco n passi : gioca un po', poi misura e fotografa la stessa partita su tutti gli schermi
 import { apri, partita, SEATS } from './lib.mjs'; import { mkdirSync, appendFileSync } from 'fs'
 const [g,n,passi='14',ferma='']=process.argv.slice(2); const D='/tmp/schermi/foto'; mkdirSync(D,{recursive:true})
-const V=process.env.V?JSON.parse(process.env.V):[['suo',393,723],['safari',393,660],['se',375,553],['android',360,640],['max',430,932],['ipad',820,1100],['ipadL',1180,740],['lato',852,393],['pc',1366,680],['fhd',1920,960]]
+const V=process.env.V?JSON.parse(process.env.V):[['suo',393,723],['safari',393,660],['se',375,553],['android',360,640],['max',430,932],['ipad',820,1100],['ipadL',1180,740],['mini',667,320],['lato',852,393],['pc',1366,680],['fhd',1920,960]]
 const { b, p, err } = await apri({ tel:true,w:393,h:723,dsf:+(process.env.DSF??1),set:{qualita:process.env.Q??'bassa',animSpeed:'veloce',avatar:3}})
 await p.addInitScript(()=>{delete Element.prototype.animate}); await p.clock.install()
 await p.addInitScript(()=>{ window.requestAnimationFrame=(f)=>setTimeout(()=>f(performance.now()),240); window.cancelAnimationFrame=(i)=>clearTimeout(i) })

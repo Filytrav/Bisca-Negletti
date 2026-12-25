@@ -42,8 +42,8 @@ export default function Play() {
       cfg={cfg}
       onOver={onOver}
       onRematch={() => {
-        // dopo la sfida del giorno la rivincita è una partita normale
-        const { daily: _d, ...opts } = cfg.opts ?? {}
+        // si riparte da capo: via la sfida del giorno, e chi iniziava, i poteri e i costi di una partita ripresa
+        const opts = { ...cleanOpts(cfg.opts), ...(cfg.opts?.guida ? { guida: true } : {}) }
         setCfg({ ...cfg, opts, resume: undefined, seed: randomSeed() })
       }}
     />

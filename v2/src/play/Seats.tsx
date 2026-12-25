@@ -192,11 +192,11 @@ export function PileSlot({ w, count, tone, children, badge, label }: { w: number
     <div className="relative flex flex-col items-center" style={{ width: w + 6 }}>
       <div className="relative" style={{ width: w, height: w * 1.6 }}>
         {children}
-        {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-cifre text-[10px] text-white', tone === 'blue' ? 'bg-filo' : 'bg-suo')}>{count}</span>}
+        {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-cifre text-[11px] text-white', tone === 'blue' ? 'bg-filo' : 'bg-suo')}>{count}</span>}
         {badge}
       </div>
       {/* sui tavoli bassi la scritta sta di fianco: sotto finirebbe dietro ai giocatori */}
-      {label && <span className={clsx('mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-fondo-950/75 px-1 font-cifre text-[10px] uppercase tracking-wider text-text/75', /* un nome è più largo del mazzetto: si allinea a destra per non uscire dal tavolo */ label.length > 5 && 'self-end')}>{label}</span>}
+      {label && <span className={clsx('mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-fondo-950/75 px-1 font-cifre text-[11px] uppercase tracking-wider text-text/75', /* un nome è più largo del mazzetto: si allinea a destra per non uscire dal tavolo */ label.length > 5 && 'self-end')}>{label}</span>}
     </div>
   )
 }

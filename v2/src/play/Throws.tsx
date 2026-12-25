@@ -151,7 +151,7 @@ export function ThrowPicker({ uid, onThrow }: { uid: string | null; onThrow: (co
         <button
           key={k}
           disabled={wait}
-          className="flex w-14 flex-col items-center gap-0.5 rounded-xl py-1 text-[10px] font-semibold text-text hover:bg-white/10 disabled:opacity-40"
+          className="flex w-14 flex-col items-center gap-0.5 rounded-xl py-1 text-[11px] font-semibold text-text hover:bg-white/10 disabled:opacity-40"
           onClick={() => {
             onThrow(throwCode(k, target.seat))
             setTarget(null)

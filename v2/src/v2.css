@@ -112,8 +112,14 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 
 /* barre e tasti crescono con lo schermo; le scritte appese al tavolo si adattano per conto loro (tre/scena.tsx, scala) */
 .hud > :not(.fixed, .ancora) { zoom: var(--hud, 1); }
+/* pagine: sui monitor grandi crescono, se no restano una colonnina con le scritte minuscole */
+.pagina { zoom: var(--pagina, 1); min-height: calc(100dvh / var(--pagina, 1)); }
+@media (min-width: 1360px) and (min-height: 700px) { :root { --pagina: 1.15; } }
+@media (min-width: 1700px) and (min-height: 860px) { :root { --pagina: 1.4; } }
 /* finestre: su tablet e PC crescono come il resto */
 .ingrandita { zoom: var(--hud, 1); }
+/* il tasto per andare avanti, nella fila in basso, non spinge su e non copre le carte in mano */
+.fila-tasti > .mt-4 { margin-top: 0; }
 .ancora-in { zoom: var(--scritte, 1); }
 
 /* stanza: i posti sono sedie intorno al tavolo, non caselle di un modulo */
@@ -132,8 +138,8 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 .punto-tasto button { display: block; width: 2.6rem; height: 2.6rem; border-radius: 999px; outline: none; }
 /* telefono di traverso: i tasti vanno a destra della mano invece che sotto */
 @media (max-height: 479px) and (orientation: landscape) {
-  .fila-tasti { left: auto; right: .5rem; max-width: 34vw; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; text-align: center; }
-  .scelta-asta { left: 50%; right: auto; width: fit-content; max-width: min(92vw, 40rem); translate: -50% 0; gap: .35rem; padding: .5rem; }
+  .fila-tasti { left: auto; right: .5rem; max-width: 34vw; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; text-align: center; gap: .35rem; }
+  .scelta-asta { left: 50%; right: auto; width: max-content; max-width: min(92vw, 40rem); translate: -50% 0; gap: .35rem; padding: .5rem; }
   .scelta-asta p:nth-of-type(2) { display: none; }
 }
 /* il regolamento dentro la finestra di pausa: una colonna sola */
@@ -266,6 +272,23 @@ html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }
 .gesso-scrive { animation: gesso-scrive .42s linear both; }
 @keyframes gesso-scrive { from { clip-path: inset(-20% 100% -20% -2%) } to { clip-path: inset(-20% -6% -20% -2%) } }
 @media (max-height: 700px) { .lavagna { padding: 10px 14px; } .lavagna h2 { margin-bottom: 6px; font-size: 1.6rem; } .lavagna-legno { padding: 9px 9px 0; } }
+/* il tasto per andare avanti si vede sempre, anche se la lavagna è più alta dello schermo */
+.riepilogo .lavagna > :last-child { position: sticky; bottom: 0; z-index: 2; }
+@media (max-height: 620px) { .lavagna { font-size: 1rem; line-height: 1.15; } .riepilogo .lavagna h2 { margin-bottom: 4px; font-size: 1.35rem; } .riepilogo .lavagna :is(td, th) { padding-block: 1px; } .riepilogo .lavagna p { margin-top: 3px; } .riepilogo .lavagna .btn-gesso { margin-top: 6px; background: #35493f; padding: 4px 24px; font-size: 1.3rem; } }
+/* i telefoni più piccoli di lato: tasti più bassi, se no la colonna arriva sulle targhette */
+@media (orientation: landscape) and (max-height: 350px) { .fila-tasti button { height: 2.3rem; font-size: .9rem; } }
+/* telefono di lato: le carte a sinistra, i conti e il tasto a destra */
+@media (orientation: landscape) and (max-height: 500px) {
+  .riepilogo .lavagna-appesa { max-width: 46rem; }
+  .riepilogo .lavagna { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1.25rem; align-content: start; }
+  .riepilogo .lavagna > h2 { grid-column: 1 / -1; font-size: 1.35rem; }
+  .riepilogo .lavagna > :nth-child(2) { grid-row: 2 / span 6; }
+  .riepilogo .lavagna > :nth-child(n + 3) { grid-column: 2; margin-top: 0; }
+  /* a scopa i conti sono una tabella sola: lei a sinistra, scope, totale e tasto a destra */
+  .riepilogo .lavagna > table { grid-column: 1 !important; grid-row: 2 / span 6; }
+  .riepilogo .lavagna:has(> table) > :nth-child(2) { grid-column: 2; grid-row: auto; }
+}
+@media (min-width: 1500px) and (min-height: 860px) { .riepilogo .lavagna-appesa, .fine-velo > .lavagna-appesa { zoom: 1.12; } }
 @media (prefers-reduced-motion: reduce) { .gesso-scrive { animation: none; } }
 
 /* ---------- Le porte del locale: prima della partita ---------- */

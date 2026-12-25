@@ -30,12 +30,12 @@ export function NearMini() {
     <>
       {/* tutto il riquadro è un tasto: apre l'elenco, da lì si sceglie la medaglia */}
       <motion.button type="button" onClick={() => setList(true)} aria-haspopup="dialog" aria-label="Medaglie quasi tue: apri l’elenco" className="flex w-full items-center gap-2 rounded-full border border-oro/30 bg-oro/5 px-3 py-1.5 text-left transition-colors hover:border-oro/70 hover:bg-oro/10" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-oro">🏅 Quasi tue</span>
+        <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-oro">🏅 Quasi tue</span>
         {near.slice(0, 3).map(({ a, p, r }) => (
           <span key={a.id} className="flex min-w-0 flex-1 items-center gap-1.5">
             <Medal id={a.id} size={26} locked />
             {bar(r, 'h-1 min-w-3 flex-1')}
-            <span className="shrink-0 text-[10px] tabular-nums text-muted">{p ? `${p.cur}/${p.goal}` : ''}</span>
+            <span className="shrink-0 text-[11px] tabular-nums text-muted">{p ? `${p.cur}/${p.goal}` : ''}</span>
           </span>
         ))}
       </motion.button>

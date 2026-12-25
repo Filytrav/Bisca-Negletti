@@ -267,7 +267,7 @@ function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fan
             <p className="max-w-24 truncate text-sm font-semibold">{seat === viewer ? 'Tu' : players[seat].name}</p>
             <div className={clsx('flex w-24 flex-col items-center justify-center rounded-t-2xl border border-b-0', gold ? 'h-28 border-oro/70 bg-oro/15' : pl <= 1 ? 'h-16 border-white/15 bg-fondo-900/60' : 'h-11 border-white/10 bg-fondo-900/40')}>
               <span className={clsx('font-display text-3xl', gold ? 'text-oro' : 'text-muted')}>{st.points[seat]}</span>
-              <span className="text-[10px] text-muted">punti</span>
+              <span className="text-[11px] text-muted">punti</span>
             </div>
           </motion.div>
           )

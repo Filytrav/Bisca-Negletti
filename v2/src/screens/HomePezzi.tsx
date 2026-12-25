@@ -84,7 +84,7 @@ export function LiveButton() {
     <>
       <button onClick={() => setOpen(true)} aria-label={count ? `Guarda: ${count} ${count === 1 ? 'partita' : 'partite'} in corso` : 'Guarda le partite in corso'} className="flex min-h-9 items-center gap-1.5 rounded-full border border-filo/40 px-3 text-xs font-semibold text-mio">
         <Eye size={14} /> Guarda
-        {count > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[10px] font-bold text-white">{count}</span>}
+        {count > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[11px] font-bold text-white">{count}</span>}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Partite in corso">
         {!rooms ? (
@@ -154,7 +154,7 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate font-semibold">
                   {r.tour ? `Torneo ${BRAND.dei}` : GAME_NAMES[r.game].name}
-                  {r.poteri && <span className="shrink-0 rounded-full bg-oro px-1.5 py-0.5 font-cifre text-[10px] font-bold text-fondo-950">⚡ POTERI</span>}
+                  {r.poteri && <span className="shrink-0 rounded-full bg-oro px-1.5 py-0.5 font-cifre text-[11px] font-bold text-fondo-950">⚡ POTERI</span>}
                 </p>
                 <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>
               </div>
@@ -199,7 +199,7 @@ function RoomResumeBanner({ onAlive }: { onAlive?: (on: boolean) => void }) {
     <motion.div className="pannello pannello-acceso relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
       <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 font-cifre text-[10px] uppercase tracking-widest text-suo">
+        <p className="flex items-center gap-1.5 font-cifre text-[11px] uppercase tracking-widest text-suo">
           <span className="h-2 w-2 animate-pulse rounded-full bg-suo" /> Stanza aperta
         </p>
         <p className="line-clamp-2 font-display leading-tight">{last.label}</p>
@@ -236,7 +236,7 @@ function ResumeBanner({ onDrop }: { onDrop?: () => void }) {
       <motion.div className="pannello relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
         <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
         <div className="min-w-0 flex-1">
-          <p className="font-cifre text-[10px] uppercase tracking-widest text-mio">Partita in sospeso</p>
+          <p className="font-cifre text-[11px] uppercase tracking-widest text-mio">Partita in sospeso</p>
           <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[g].classic}</p>
           <p className="line-clamp-2 text-xs text-muted">
             {who} · {ago < 60 ? `${ago} min fa` : ago < 1440 ? `${Math.round(ago / 60)} h fa` : `${Math.round(ago / 1440)} g fa`}

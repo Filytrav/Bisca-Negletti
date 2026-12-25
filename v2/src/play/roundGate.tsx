@@ -46,7 +46,9 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
   const online = cfg.mode === 'online' && !!cfg.roomCode && room.code === cfg.roomCode
   // chi guarda non preme niente: riparte quando sono pronti i giocatori
   const watching = online && !!room.me && !room.humans.some((h) => h.uid === room.me)
-  const pressed = !!key && (watching || pressedKey === key)
+  // col seme della partita dentro: alla rivincita "mano-3" non deve risultare già premuta
+  const vkey = key ? `avanti:${cfg.seed}:${key}` : ''
+  const pressed = !!key && (watching || pressedKey === vkey)
 
   // l'orologio serve solo online (attesa massima) e nei replay
   useEffect(() => {
@@ -55,7 +57,6 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
     return () => clearInterval(t)
   }, [key, online, cfg.mode])
 
-  const vkey = key ? `avanti:${cfg.seed}:${key}` : ''
   const elapsed = key ? now - startedAt.current.at : 0
   let done = false
   let waiting: string[] = []
@@ -69,7 +70,7 @@ export function useRoundGate(cfg: MatchConfig, key: string | null, autoMs = 4000
 
   const press = () => {
     if (!key || pressed) return
-    setPressedKey(key)
+    setPressedKey(vkey)
     if (online && cfg.roomCode) import('../online/rooms').then(({ setReady }) => setReady(cfg.roomCode!, vkey)).catch(() => {})
   }
   return { done, pressed, waiting, left: Math.max(0, Math.ceil((GATE_MAX_MS - elapsed) / 1000)), press, watching }

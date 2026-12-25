@@ -130,7 +130,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   /* ---------------- tavolo in 3D ---------------- */
   const n = cfg.seats.length
   const corto = useVista((v) => basso(v.w, v.h))
-  const barra = s.powers && !corto ? 152 : 52
+  const barra = s.powers && !corto ? 140 : 52
   // in quattro sul telefono si siedono tutti in fondo: ai lati coprivano le carte da girare
   const posti = (alto: boolean, _w: number, d: number) => (alto && n === 4
     ? Object.fromEntries([1, 2, 3].map((i) => [(viewer + i) % n, { at: [(2 - i) * 2.2, -0.42, -d / 2 - 0.95] as V3, yaw: (i - 2) * 0.12, s: 0.95, place: 'top' as const }]))

@@ -703,7 +703,7 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
 }
 
 /** targhetta col nome, agganciata davanti al personaggio. Il primo riquadro invisibile sta sulla faccia: lì arrivano i lanci. */
-export function Targa({ seat, posto, at, yaw, s, active, info, offline, extra, stretta, aLato }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean; /** accanto alla spalla invece che davanti: dove il bordo lontano del tavolo ha pezzi da leggere */ aLato?: boolean }) {
+export function Targa({ seat, posto, at, yaw, s, active, info, offline, extra, stretta, aLato, bassa }: PostoVero & { seat: Seat; posto: number; active: boolean; info?: React.ReactNode; offline?: boolean; extra?: React.ReactNode; stretta?: boolean; /** a cavallo del bordo invece che sopra: in tanti i personaggi sono piccoli e la targhetta coprirebbe la faccia */ bassa?: boolean; /** accanto alla spalla invece che davanti: dove il bordo lontano del tavolo ha pezzi da leggere */ aLato?: boolean }) {
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   const c = colorFor(seat.name)
   const davanti: V3 = [at[0], Math.max(0.1, at[1] + (bustoDi(seat).id in VIVI ? 0.5 : 0.9)), at[2] + 0.98]
@@ -715,7 +715,7 @@ export function Targa({ seat, posto, at, yaw, s, active, info, offline, extra, s
     <Ancora at={[at[0], at[1] + 2.75 * s, at[2]]} dentro={false} className="pointer-events-none"><i data-testa={dati['data-seat']} className="block h-px w-px" /></Ancora>
     {/* di lato la targa non è più sotto la faccia: fumetti e lanci guardano questa, vuota, che viene prima */}
     {aLato && <Ancora at={davanti} className="pointer-events-none"><div {...dati} className="relative h-10 w-0">{faccia}</div></Ancora>}
-    <Ancora at={aLato ? [at[0] + 1.95 * s, at[1] + 1.35 * s, at[2]] : davanti} verso={!aLato && Math.abs(yaw) < 0.4 ? 'su' : 'centro'} className="z-20">
+    <Ancora at={aLato ? [at[0] + 1.95 * s, at[1] + 1.35 * s, at[2]] : davanti} verso={!aLato && !bassa && Math.abs(yaw) < 0.4 ? 'su' : 'centro'} className="z-20">
       <div {...dati} className="targa-wrap relative">
         {!aLato && faccia}
         <div className={clsx('targa', active && 'targa-on', stretta && '!px-1.5')} style={{ ['--tc' as string]: c }}>

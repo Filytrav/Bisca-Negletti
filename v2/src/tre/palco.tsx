@@ -82,7 +82,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.21 : 0.6],
       scrittaPrese: (mie) => {
         const stretto = alto && !mie && n > 3
-        return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 1.1 : 0.86)]
+        return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 0.6 : 0.86)]
       },
       prese: (mie) => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)],
     }
@@ -155,7 +155,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
       </InScena>
       {!senzaPersone && altri.map((p) => {
         const o = palco.posto(p)
-        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} aLato={targheALato && o.place === 'top'} />
+        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} bassa={palco.alto && (seats.length > 4 || game === 'tombola' || game === 'bugie')} aLato={targheALato && o.place === 'top'} />
       })}
       <TopBar game={game}>{barra}</TopBar>
       <div className="pointer-events-none absolute left-0 z-20 flex max-w-full justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : corto ? 0 : mano * 0.4) }}>

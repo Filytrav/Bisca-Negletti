@@ -97,7 +97,7 @@ export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del gi
             <CalendarPage date={ch.date} small />
           </motion.div>
           <div className="min-w-0 flex-1">
-            <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">Sfida del giorno</p>
+            <p className="font-cifre text-[11px] uppercase tracking-widest text-oro">Sfida del giorno</p>
             <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} {ch.game === 'intesa' ? '· 60 secondi' : 'contro il Professore'}</p>
             <p className="line-clamp-2 text-xs text-muted">
               {attempt?.done
@@ -161,7 +161,7 @@ function DailyBoardModal({ open, onClose, date, label }: { open: boolean; onClos
             <span className="min-w-0 flex-1 truncate">{e.name}</span>
             <span className={clsx('text-xs', e.won ? 'text-mio' : 'text-suo')}>{e.won ? 'vinta' : 'persa'}</span>
             <span className="tabular w-16 text-right font-display">
-              {e.score} <span className="text-[10px] text-muted">{label}</span>
+              {e.score} <span className="text-[11px] text-muted">{label}</span>
             </span>
           </motion.li>
         ))}

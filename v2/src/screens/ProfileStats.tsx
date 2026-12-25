@@ -155,7 +155,7 @@ export function ProfileStats() {
             ].map(([k, v, c]) => (
               <div key={k as string} className="rounded-xl bg-fondo-950/50 py-2">
                 <p className={clsx('tabular font-display text-2xl', c)}>{v}</p>
-                <p className="text-[10px] text-muted">{k}</p>
+                <p className="text-[11px] text-muted">{k}</p>
               </div>
             ))}
           </div>
@@ -536,7 +536,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
                 {[[played, 'Partite'], [won, 'Vinte'], [medals, 'Medaglie'], [t?.tournamentsWon ?? 0, 'Tornei']].map(([v, l]) => (
                   <div key={l} className="rounded-xl bg-fondo-950/50 py-2">
                     <p className="font-display text-xl text-mio">{v}</p>
-                    <p className="text-[10px] text-muted">{l}</p>
+                    <p className="text-[11px] text-muted">{l}</p>
                   </div>
                 ))}
               </div>
@@ -622,7 +622,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
         {GAME_IDS.map((g) => (
           <button key={g} onClick={() => setMedal(PLATINUM[g].id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
             <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
-            <span className={clsx('w-full text-balance break-words text-center text-[10px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-mio' : 'text-muted')}>{short(g)}</span>
+            <span className={clsx('w-full text-balance break-words text-center text-[11px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-mio' : 'text-muted')}>{short(g)}</span>
           </button>
         ))}
       </div>
@@ -672,7 +672,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
                               <p className="text-xs text-muted">{a.text}</p>
                               {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1" />}
                             </div>
-                            {ok ? <span className="text-[10px] text-muted">{new Date(unlocked[a.id]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span> : <Lock size={14} className="shrink-0 text-muted" />}
+                            {ok ? <span className="text-[11px] text-muted">{new Date(unlocked[a.id]).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })}</span> : <Lock size={14} className="shrink-0 text-muted" />}
                           </motion.button>
                         )
                       })}
@@ -707,9 +707,9 @@ export function Rivals({ h2h }: { h2h: Profile['h2h'] }) {
     <div className="mt-2 grid grid-cols-2 gap-2 text-center">
       {[['Vittima preferita', vittima, vittima && vittima.w === 1 ? '1 vinta' : `${vittima.w} vinte`, 'text-mio'], ['Bestia nera', bestia, bestia && bestia.l === 1 ? '1 persa' : `${bestia.l} perse`, 'text-suo']].map(([label, h, sub, color]) => (
         <div key={label as string} className="rounded-xl bg-fondo-950/50 px-2 py-2">
-          <p className="text-[10px] text-muted">{label as string}</p>
+          <p className="text-[11px] text-muted">{label as string}</p>
           <p className={clsx('truncate font-display text-sm', color as string)}>{h ? (h as { name: string }).name : '—'}</p>
-          {sub && <p className="text-[10px] text-muted">{sub as string}</p>}
+          {sub && <p className="text-[11px] text-muted">{sub as string}</p>}
         </div>
       ))}
     </div>

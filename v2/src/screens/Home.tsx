@@ -171,7 +171,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         </div>
         <div className="hidden empty:hidden largo:block"><NearMini /></div>
       </div>
-      <p className="mt-2 text-center font-cifre text-[10px] tracking-widest text-white/50 largo:text-left">
+      <p className="mt-2 text-center font-cifre text-[11px] tracking-widest text-white/50 largo:text-left">
         v2 · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
       </p>
     </motion.div>

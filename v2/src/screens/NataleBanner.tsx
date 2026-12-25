@@ -23,7 +23,7 @@ export function NataleBanner() {
         <img src={XMAS_ART.banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-r from-fondo-950/80 via-fondo-950/20 to-transparent" />
         <span className="absolute inset-y-0 left-3 flex w-[42%] flex-col justify-center">
-          <span className="font-cifre text-[10px] uppercase tracking-widest text-oro">Fino al 6 gennaio</span>
+          <span className="font-cifre text-[11px] uppercase tracking-widest text-oro">Fino al 6 gennaio</span>
           <span className="font-display text-lg leading-tight sm:text-2xl lg:text-lg">Natale {BRAND.dei}</span>
         </span>
       </button>

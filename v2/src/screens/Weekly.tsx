@@ -90,7 +90,7 @@ export function WeeklyCard() {
     <motion.div className="pannello rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="font-display text-base leading-tight sm:text-lg">Sfide della settimana</h3>
-        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-mio">{n === 3 ? 'Fatte!' : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+        <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-mio">{n === 3 ? 'Fatte!' : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
       </div>
       <ul className="space-y-1.5">
         {list.map((c) => {
@@ -142,7 +142,7 @@ export function ThemedCard() {
           <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>
           <p className="text-[11px] text-muted">{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
         </div>
-        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+        <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
       </div>
       <ul className="space-y-1.5">
         {e.challenges.map((c) => {
@@ -208,7 +208,7 @@ export default function WeeklyToast() {
           >
             <span className="text-3xl" aria-hidden>{c.icon}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-cifre text-[10px] uppercase tracking-widest text-mio">{ev ? `${ev.name} · ${n}/${ev.challenges.length}` : `Sfida della settimana · ${n}/3`}</span>
+              <span className="block font-cifre text-[11px] uppercase tracking-widest text-mio">{ev ? `${ev.name} · ${n}/${ev.challenges.length}` : `Sfida della settimana · ${n}/3`}</span>
               <span className="block truncate font-display">{c.title}</span>
               {ev ? n === ev.need && <span className="block text-xs text-oro">Hai vinto: {ev.accessory.name}</span> : n === 3 && <span className="block text-xs text-oro">Settimana piena!</span>}
             </span>
@@ -246,7 +246,7 @@ export function ChampionCard() {
           <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Campione della settimana</span>
+          <span className="block font-cifre text-[11px] uppercase tracking-widest text-oro">Campione della settimana</span>
           <span className="block truncate font-display text-lg leading-tight">{champ.name}</span>
           <span className="block text-[11px] text-muted">{champ.wins} vittorie online la settimana scorsa</span>
         </span>

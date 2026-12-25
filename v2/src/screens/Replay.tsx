@@ -125,7 +125,7 @@ export function ReplayPlayer() {
       {/* comandi del replay */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[46] flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
         <motion.div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-mio/50 bg-fondo-950/92 px-2 py-1.5 shadow-[0_6px_16px_rgb(0_0_0/0.45)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-          <span className="flex items-center gap-1.5 pl-2 pr-1 font-cifre text-[10px] uppercase tracking-widest text-suo">
+          <span className="flex items-center gap-1.5 pl-2 pr-1 font-cifre text-[11px] uppercase tracking-widest text-suo">
             <span className="h-2 w-2 animate-pulse rounded-full bg-suo" /> Replay
           </span>
           <button onClick={restart} aria-label="Ricomincia" className="rounded-full p-2 text-muted hover:text-text">
@@ -151,7 +151,7 @@ export function ReplayPlayer() {
       {done && (
         <motion.div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[46] flex justify-center" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
           <div className="rounded-3xl border border-oro/60 bg-fondo-950/90 px-6 py-4 text-center">
-            <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">Fine replay</p>
+            <p className="font-cifre text-[11px] uppercase tracking-widest text-oro">Fine replay</p>
             <div className="mt-2 flex items-center justify-center gap-4">
               {r.scores.map((sc, i) => (
                 <div key={i} className="flex flex-col items-center">

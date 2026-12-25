@@ -252,7 +252,7 @@ export const carte = (n: number) => (n === 1 ? '1 carta' : `${n} carte`)
 /** Riepilogo di fine smazzata: copre lo schermo sotto la barra in alto (il tavolo sui portatili è basso e lo tagliava). */
 export function RoundOverlay({ children, titolo = 'Fine smazzata' }: { children: React.ReactNode; titolo?: string }) {
   return createPortal(
-    <motion.div className="fixed inset-x-0 bottom-0 top-14 z-30 flex overflow-y-auto bg-fondo-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="riepilogo fixed inset-x-0 bottom-0 top-[calc(3.5rem*var(--hud,1))] z-30 flex overflow-y-auto bg-fondo-950/70 p-4 backdrop-blur-sm [@media(max-height:620px)]:py-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <Lavagna titolo={titolo}>{children}</Lavagna>
     </motion.div>,
     document.body,
@@ -661,13 +661,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6"
+            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6 [@media(max-height:480px)]:!pt-4"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
           >
             {/* da PC due colonne: a sinistra com'è andata, a destra punti e premi */}
-            <div className="md:grid md:grid-cols-2 md:items-center md:gap-7">
+            <div className="md:grid md:grid-cols-2 md:items-center md:gap-7 [@media(max-height:480px)]:md:items-start">
             <div className="min-w-0">
             <div className="relative mx-auto mb-3 flex items-center justify-center">
               {/* vittoria: raggi di luce che girano dietro e corona che cade. Dopo la scena al bancone i raggi non servono */}
@@ -683,7 +683,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
               >
                 {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (

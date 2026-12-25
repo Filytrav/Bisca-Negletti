@@ -123,7 +123,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                 >
                   {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]">★</span>}
                   {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={trophyKind(it.t)} place={it.t.place} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
-                  <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
+                  <span className="w-full truncate text-center text-[11px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
               {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o platina un gioco per riempire la bacheca.'}</p>}

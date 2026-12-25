@@ -55,7 +55,7 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
               {r.items.map(([node, label]) => (
                 <div key={label} className="flex w-[4.6rem] flex-col items-center gap-1 text-center">
                   <div className="flex h-16 items-center justify-center">{node}</div>
-                  <span className="text-[10px] leading-tight text-muted">{label}</span>
+                  <span className="text-[11px] leading-tight text-muted">{label}</span>
                 </div>
               ))}
             </div>

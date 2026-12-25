@@ -64,21 +64,22 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
   const label = (i: number) => (cfg.mode !== 'local' && i === me ? 'Tu' : cfg.seats[i].name)
 
   return (
-    <motion.div className="moneta-in-aria fixed inset-0 z-50 flex flex-col items-center justify-between gap-4 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-14" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="moneta-in-aria fixed inset-0 z-50 flex flex-col items-center justify-between gap-4 px-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] pt-[max(1rem,env(safe-area-inset-top))] landscape:flex-row landscape:px-[3vw] landscape:pt-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <Inquadra vista={caduta ? vistaMoneta(alto) : vistaTavolo(alto)} />
       <InScena>
         <Tavolo w={9} d={5.6} />
         <Personaggio seat={cfg.seats[me === 1 ? 0 : 1]} at={[0, -0.42, -3.75]} yaw={0} s={1.35} entra active={landed && first !== me} />
         <Moneta lancia={flipping} faccia={face} />
       </InScena>
-      <div className="flex flex-col items-center gap-3">
+      {/* per largo la scritta sta a sinistra e i tasti a destra: in mezzo ci sono la faccia di chi hai davanti e la moneta */}
+      <div className="flex flex-col items-center gap-3 landscape:w-[27vw] landscape:text-center">
       <p className="font-display text-4xl insegna sm:text-5xl">Chi inizia?</p>
       {subtitle && <p className="-mt-1 text-center text-sm text-muted">{subtitle}</p>}
 
       {choose ? (
         <p className="consiglio">{call ? `Hai scelto ${call}…` : 'Scegli testa o croce, poi si lancia la moneta'}</p>
       ) : (
-        <div className="flex items-center gap-6 text-sm">
+        <div className="flex items-center gap-6 text-sm landscape:flex-col landscape:items-start landscape:gap-2">
           {[0, 1].map((i) => (
             <div key={i} className="flex items-center gap-2">
               <Avatar name={cfg.seats[i].name} avatar={cfg.seats[i].avatar} bot={cfg.seats[i].kind === 'bot'} size={32} />
@@ -92,9 +93,9 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
 
       </div>
 
-      <div className="flex min-h-[5.5rem] flex-col items-center gap-2">
+      <div className="flex min-h-[5.5rem] flex-col items-center gap-2 landscape:w-[27vw] landscape:justify-center">
         {choose && !call && (
-          <div className="flex gap-3">
+          <div className="flex gap-3 landscape:flex-wrap landscape:justify-center">
             <Button size="lg" onClick={() => setCall('testa')}>Testa</Button>
             <Button size="lg" variant="outline" onClick={() => setCall('croce')}>Croce</Button>
           </div>

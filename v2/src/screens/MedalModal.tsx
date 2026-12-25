@@ -70,7 +70,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
           </Showcase>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
             {a.tier && (
-              <span className="rounded-full border px-2 py-0.5 font-cifre text-[10px] uppercase tracking-widest" style={{ borderColor: `${color}99`, color }}>
+              <span className="rounded-full border px-2 py-0.5 font-cifre text-[11px] uppercase tracking-widest" style={{ borderColor: `${color}99`, color }}>
                 {TIER_NAME[a.tier]}
               </span>
             )}
@@ -90,7 +90,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
 
           {siblings.length > 0 && (
             <div className="mt-4 w-full rounded-2xl bg-fondo-950/50 p-3">
-              <p className="mb-2 font-cifre text-[10px] uppercase tracking-widest text-muted">
+              <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">
                 {GAME_NAMES[a.game!].classic} · {have}/{siblings.length - 1} verso il platino
               </p>
               <div className="flex flex-wrap justify-center gap-2">

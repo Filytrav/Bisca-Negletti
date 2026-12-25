@@ -115,7 +115,7 @@ export function BotTalk() {
     const x = rect.left + rect.width / 2
     const testa = cima?.top ?? rect.top - 92
     const fianco = testa < 104
-    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(56, (testa + rect.top) / 2 - 30) : window.innerHeight - testa + 2, largo: rect.width / 2 })
+    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(48, Math.min((testa + rect.top) / 2 - 30, rect.top - 42)) : window.innerHeight - testa + 2, largo: rect.width / 2 })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)

@@ -1,0 +1,37 @@
+// node pagine.mjs rotta rotta ... : apre ogni pagina su 6 schermi, segna cosa esce o è tagliato e fa la foto
+import { apri, URL0 } from './lib.mjs'
+import { appendFileSync, mkdirSync } from 'node:fs'
+const D = '/tmp/schermi/foto'
+mkdirSync(D, { recursive: true })
+const V = process.env.V ? JSON.parse(process.env.V) : [['suo', 393, 723], ['se', 375, 553], ['android', 360, 640], ['ipad', 820, 1100], ['lato', 852, 393], ['fhd', 1920, 960]]
+const { b, p, err } = await apri({ tel: true, w: 393, h: 723, set: { qualita: 'bassa', avatar: 3 } })
+for (const rotta of process.argv.slice(2)) {
+  await p.goto(URL0 + rotta)
+  await p.reload()
+  await p.waitForTimeout(1800)
+  await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Lo tengo!')?.click())
+  for (const [nome, w, h] of V) {
+    await p.setViewportSize({ width: w, height: h })
+    await p.waitForTimeout(500)
+    const r = await p.evaluate(() => {
+      const W = innerWidth, out = []
+      const T = (e) => (e.innerText || e.getAttribute('aria-label') || '').replace(/\s+/g, ' ').trim().slice(0, 34)
+      if (document.documentElement.scrollWidth > W + 1) out.push('PAGINA LARGA ' + document.documentElement.scrollWidth)
+      const scorre = (e) => { for (let a = e.parentElement; a; a = a.parentElement) if (/auto|scroll/.test(getComputedStyle(a).overflowX) && a.scrollWidth > a.clientWidth) return true; return false }
+      for (const e of document.querySelectorAll('#root *')) {
+        if (![...e.childNodes].some((c) => c.nodeType === 3 && c.textContent.trim()) || e.closest('.sr-only,[aria-hidden=true]')) continue
+        const s = getComputedStyle(e), k = e.getBoundingClientRect()
+        if (s.visibility === 'hidden' || +s.opacity < 0.05 || k.width < 3) continue
+        if ((k.left < -1 || k.right > W + 1) && !scorre(e)) out.push('FUORI ' + T(e))
+        if (e.scrollWidth > e.clientWidth + 2 && e.clientWidth > 0 && s.overflowX !== 'visible') out.push('TAGLIATA ' + T(e))
+        if (parseFloat(s.fontSize) * (k.width / (e.offsetWidth || k.width)) < 10.5) out.push('PICCOLA ' + T(e))
+      }
+      return [...new Set(out)]
+    })
+    const f = rotta.replace(/[^a-z0-9]+/gi, '-')
+    appendFileSync(D + '/pagine.txt', `${f} ${nome}: ${r.join(' | ') || 'ok'}\n`)
+    await p.screenshot({ path: `${D}/P${f}-${nome}.jpg`, type: 'jpeg', quality: 75 })
+  }
+}
+console.log('fine', err.slice(0, 3))
+await b.close()

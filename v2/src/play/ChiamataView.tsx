@@ -1,3 +1,4 @@
+import { basso, useVista } from '../tre/scena'
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
@@ -139,7 +140,10 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   /* ---------------- tavolo in 3D ---------------- */
   const mia = sortHand(s.hands[viewer])
   const mano = useMano(deal.intro ? 8 : mia.length, { maxW: 126 })
+  const corto = useVista((v) => basso(v.w, v.h))
   const palco = usePalco(5, viewer, { mano: mano.alta })
+  /** chi siede in fondo: -1 a sinistra, 1 a destra, 0 gli altri */
+  const dietro = (p: number) => { const o = palco.posto(p); return o.place === 'top' ? (o.at[0] < 0 ? -1 : 1) : 0 }
   const prese = (p: number): V3 => {
     if (p === viewer) return palco.prese(true)
     const o = palco.posto(p)
@@ -190,7 +194,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
             {p === s.caller && <Crown size={20} className="absolute -left-3 -top-3 text-oro drop-shadow-[0_2px_0_rgb(0_0_0/0.6)]" />}
             <AnimatePresence>
               {bid && (
-                <motion.span key={`${bid.rank}`} className={clsx('chip absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap font-display', bid.rank ? 'chip-oro' : 'text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
+                <motion.span key={`${bid.rank}`} className={clsx('chip absolute z-10 whitespace-nowrap font-display', corto && dietro(p) ? (dietro(p) < 0 ? 'right-full top-1/2 mr-1 -translate-y-1/2' : 'left-full top-1/2 ml-1 -translate-y-1/2') : 'left-1/2 top-full -translate-x-1/2', bid.rank ? 'chip-oro' : 'text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
                   {bid.rank ? RANK_NAMES[bid.rank] : 'Passo'}
                 </motion.span>
               )}
@@ -199,7 +203,8 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         )
       }}
       me={
-        <div className="flex items-center gap-2">
+        // sul telefono in piedi il riquadro dell'asta sta proprio qui
+        <div className={clsx('flex items-center gap-2', palco.alto && myTurn && (s.phase === 'auction' || s.phase === 'suit') && 'invisible')}>
           <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (!cfg.spectator && s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
           {viewer === s.caller && <Crown size={18} className="text-oro" />}
         </div>
@@ -222,10 +227,10 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           {/* asta e scelta del seme */}
           <AnimatePresence>
             {myTurn && s.phase === 'auction' && (
-              <motion.div className="pannello scelta-asta absolute inset-x-3 z-30 mx-auto flex w-fit max-w-[min(28rem,calc(100%-1.5rem))] flex-col items-center gap-2 rounded-3xl !border-oro/70 px-5 py-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+              <motion.div className="pannello scelta-asta absolute inset-x-3 z-30 mx-auto flex w-fit max-w-[min(28rem,calc(100%-1.5rem))] flex-col items-center gap-2 rounded-3xl !border-oro/70 px-5 py-3 max-sm:px-3" style={{ bottom: mano.alta + (corto ? -2 : 8) }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
                 <p className="font-display text-lg text-oro">{s.call ? `Si è arrivati al ${RANK_NAMES[s.call]}` : 'Apri l’asta'}</p>
-                <p className="text-center text-xs text-muted">Chiama un valore più basso, oppure passa</p>
-                <div className="flex flex-wrap items-center justify-center gap-2">
+                <p className="text-center text-xs text-muted [@media(max-height:660px)]:hidden">Chiama un valore più basso, oppure passa</p>
+                <div className="flex flex-wrap items-center justify-center gap-2 max-sm:gap-1.5">
                   {legal.filter((x): x is { t: 'call'; rank: Rank } => x.t === 'call').map((x) => (
                     <button data-mossa key={x.rank} onClick={() => m.submit(x)} className="chip chip-oro min-h-10 !text-base font-display text-sm text-oro hover:bg-oro/15">
                       {RANK_NAMES[x.rank]}

@@ -348,7 +348,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
                 <div className="flex flex-col gap-4">
                   {fields.map((f) => (
                     <div key={f.key}>
-                      <p className="mb-1.5 font-cifre text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
+                      <p className="mb-1.5 font-cifre text-[11px] uppercase tracking-widest text-muted">{f.label}</p>
                       <Seg options={f.choices} value={optsOf(g)[f.key] as string | number} onChange={(v) => setGameOpts((o) => ({ ...o, [g]: { ...(o[g] ?? {}), [f.key]: v } }))} />
                     </div>
                   ))}

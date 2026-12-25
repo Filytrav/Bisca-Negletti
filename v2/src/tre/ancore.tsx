@@ -28,7 +28,7 @@ export function aggiornaAncore(cam: THREE.Camera, w: number, h: number) {
   for (const a of tutte) {
     v.copy(a.at).project(cam)
     let x = ((v.x + 1) / 2) * w
-    let y = ((1 - v.y) / 2) * h + (a.verso * a.h) / 2
+    let y = ((1 - v.y) / 2) * h + a.verso * (a.larga ? Math.min(a.h / 2, 17) : a.h / 2)
     if (a.dentro) {
       x = Math.max(a.w / 2 + 4, Math.min(w - a.w / 2 - 4, x))
       y = Math.max(a.h / 2 + 52, Math.min(h - a.h / 2 - 4, y))
@@ -57,6 +57,13 @@ function scosta(t: Agg[], w: number) {
         b.x = Math.min(w - b.w / 2 - 4, Math.max(b.x + manca / 2, a.x + (a.w + b.w) / 2 + 4))
         a.x = Math.min(a.x, b.x - (a.w + b.w) / 2 - 4)
       }
+  // in sei stanno strette: si riparte dal bordo sinistro e si mettono in fila
+  for (let i = 1; i < t.length; i++) {
+    const a = t[i - 1], b = t[i]
+    if (Math.abs(a.y - b.y) > (a.h + b.h) / 2) continue
+    b.x = Math.max(b.x, Math.max(a.w / 2 + 3, a.x) + (a.w + b.w) / 2 + 1)
+    a.x = Math.max(a.w / 2 + 3, a.x)
+  }
 }
 
 function metti(a: Agg) {

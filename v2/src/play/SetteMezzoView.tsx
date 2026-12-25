@@ -131,7 +131,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const myScore = myCards.length ? scoreOf(myCards) : 0
 
   /* ---------------- tavolo in 3D ---------------- */
-  const mano = useMano(Math.max(1, myCards.length), { maxW: 122, sopra: 62 })
+  const mano = useMano(Math.max(1, myCards.length), { maxW: 122, sopra: 78 })
   const palco = usePalco(n, viewer, { mano: mano.alta + 30 })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator, dando: deal.dealing })
   const mz: V3 = [0, 0, palco.alto ? 0.5 : 0.95]

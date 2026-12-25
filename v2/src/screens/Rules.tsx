@@ -130,7 +130,7 @@ function CardRow({ cards, labels }: { cards: CardId[]; labels?: string[] }) {
       {cards.map((c, i) => (
         <div key={c} className="flex flex-col items-center gap-1">
           <CardView card={c} width={46} />
-          {labels && <span className="font-cifre text-[10px] text-oro">{labels[i]}</span>}
+          {labels && <span className="font-cifre text-[11px] text-oro">{labels[i]}</span>}
         </div>
       ))}
     </div>

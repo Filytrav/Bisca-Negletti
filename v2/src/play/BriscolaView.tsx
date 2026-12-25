@@ -230,7 +230,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
   /* ---------------- tavolo in 3D ---------------- */
   const corto = useVista((v) => basso(v.w, v.h))
-  const sotto = s.powers ? (corto ? 0 : 106) : s.signs ? 48 : 0
+  const sotto = s.powers ? (corto ? 0 : 94) : s.signs ? 48 : 0
   const mia = sortHand(s.hands[viewer])
   const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: sotto })
   const palco = usePalco(n, viewer, { mano: mano.alta })

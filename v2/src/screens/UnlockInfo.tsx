@@ -112,7 +112,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
       </div>
       {contrib.length > 0 && (
         <>
-          <p className="mt-4 font-cifre text-[10px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'I tuoi platini'}</p>
+          <p className="mt-4 font-cifre text-[11px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'I tuoi platini'}</p>
           <MedalList ids={contrib.sort((a, b) => a.date - b.date).map((x) => x.id)} unlocked={u} />
         </>
       )}
@@ -137,7 +137,7 @@ function MedalList({ ids, unlocked }: { ids: string[]; unlocked: Record<string, 
               <p className={clsx('text-sm font-semibold', got ? 'text-oro' : 'text-text')}>{a.title}</p>
               <p className="text-xs text-muted">{a.text}</p>
             </div>
-            {got ? <span className="shrink-0 text-right text-[10px] text-mio">{day(got) ?? <Check size={14} />}</span> : <Lock size={14} className="shrink-0 text-muted" />}
+            {got ? <span className="shrink-0 text-right text-[11px] text-mio">{day(got) ?? <Check size={14} />}</span> : <Lock size={14} className="shrink-0 text-muted" />}
           </li>
         )
       })}

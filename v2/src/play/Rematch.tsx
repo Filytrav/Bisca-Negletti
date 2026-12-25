@@ -71,7 +71,7 @@ function SwapSheet({ open, onClose, swap }: { open: boolean; onClose: () => void
             className={clsx('min-w-0 overflow-hidden rounded-xl border bg-fondo-950/50 pb-1 text-center transition', g === swap.now ? 'border-suo' : 'border-white/15 hover:border-mio')}
           >
             <img src={coverUrl(g)} alt="" className="h-12 w-full object-cover [@media(max-height:620px)]:h-9" />
-            <span className="mt-1 block px-0.5 text-[11px] font-semibold leading-tight max-[359px]:text-[10px] max-[359px]:tracking-tight">{swap.powers(g) ? '⚡ ' : ''}{GAME_NAMES[g].classic}</span>
+            <span className="mt-1 block px-0.5 text-[11px] font-semibold leading-tight max-[359px]:text-[11px] max-[359px]:tracking-tight">{swap.powers(g) ? '⚡ ' : ''}{GAME_NAMES[g].classic}</span>
           </button>
         ))}
       </div>
@@ -89,8 +89,8 @@ export function RematchReady({ online }: { online: OnlineEnd }) {
           <div className={clsx('rounded-full transition', r.ok ? 'ring-2 ring-mio ring-offset-2 ring-offset-fondo-900' : 'opacity-50 grayscale')}>
             <Avatar name={r.name} avatar={r.avatar} size={36} />
           </div>
-          <span className={clsx('max-w-20 truncate text-[10px]', r.ok ? 'text-mio' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
-          {r.note && <span className="-mt-1 text-[10px] text-oro">{r.note}</span>}
+          <span className={clsx('max-w-20 truncate text-[11px]', r.ok ? 'text-mio' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
+          {r.note && <span className="-mt-1 text-[11px] text-oro">{r.note}</span>}
         </motion.div>
       ))}
     </div>

@@ -64,7 +64,7 @@ export default function CoachScreen() {
           <div className="flex items-center gap-3">
             <Avatar name={BOTS.difficile.name} avatar="bot-difficile" size={52} bot />
             <div className="min-w-0 flex-1">
-              <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">{BOTS.difficile.name}</p>
+              <p className="font-cifre text-[11px] uppercase tracking-widest text-oro">{BOTS.difficile.name}</p>
               {failed ? (
                 <p className="text-sm">Non sono riuscito a rivedere questa partita.</p>
               ) : !report ? (
@@ -151,7 +151,7 @@ function CardScene({ r, m }: { r: Replay; m: CoachMoment }) {
           {table.map((x) => (
             <div key={x.card} className="flex flex-col items-center gap-1">
               <CardView card={x.card} width={46} highlight={takeOf(m.best).includes(x.card) ? 'blue' : takeOf(m.played).includes(x.card) ? 'pink' : undefined} />
-              {x.by && <span className="max-w-20 truncate text-[10px] text-muted">{x.by}</span>}
+              {x.by && <span className="max-w-20 truncate text-[11px] text-muted">{x.by}</span>}
             </div>
           ))}
         </div>
@@ -161,7 +161,7 @@ function CardScene({ r, m }: { r: Replay; m: CoachMoment }) {
         {sortHand(s.hands[r.mySeat]).map((c) => (
           <div key={c} className="flex flex-col items-center gap-1">
             <CardView card={c} width={46} dim={c !== mine && c !== best} highlight={c === best ? 'blue' : c === mine ? 'pink' : undefined} />
-            <span className={clsx('h-3 text-[10px] font-semibold leading-3', c === best ? 'text-mio' : 'text-suo')}>{c === best && c === mine ? 'Stessa' : c === best ? 'Meglio' : c === mine ? 'Tu' : ''}</span>
+            <span className={clsx('h-3 text-[11px] font-semibold leading-3', c === best ? 'text-mio' : 'text-suo')}>{c === best && c === mine ? 'Stessa' : c === best ? 'Meglio' : c === mine ? 'Tu' : ''}</span>
           </div>
         ))}
       </div>
@@ -217,7 +217,7 @@ function Forza4Scene({ m }: { m: CoachMoment }) {
         {Array.from({ length: ROWS * COLS }, (_, i) => (
           <span
             key={i}
-            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-mio bg-mio/15 text-[10px] font-bold text-mio' : i === mine ? 'border-dashed border-oro bg-oro/15 text-[10px] font-bold text-oro' : 'border-white/10')}
+            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-mio bg-mio/15 text-[11px] font-bold text-mio' : i === mine ? 'border-dashed border-oro bg-oro/15 text-[11px] font-bold text-oro' : 'border-white/10')}
           >
             {s.board[i] === 1 || s.board[i] === 2 ? <img src={PIECE(s.board[i] === 1 ? 1 : -1)} alt="" className="h-full w-full" /> : i === best ? 'Sì' : i === mine ? 'Tu' : null}
           </span>

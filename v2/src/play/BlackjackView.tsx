@@ -53,14 +53,15 @@ function postiBJ(n: number, viewer: number) {
   return (alto: boolean, w: number, d: number) => {
     // con due per lato ci si allarga: la targa di chi sta dietro copriva la faccia di chi sta davanti
     const largo = n === 4 || n === 5
-    const primo = largo ? 1.15 : 0.2, secondo = -d * (largo ? 0.4 : 0.34)
+    // in sei e in piedi il tavolo è più lungo (vedi usePalco), per tre facce una sotto l'altra
+    const primo = largo ? 1.15 : n > 5 ? -0.8 : 0.2, secondo = -d * (largo ? 0.4 : n > 5 ? 0.41 : 0.34)
     const L: { at: V3; yaw: number; s: number; place: Place }[] = alto
       ? [
           { at: [-w / 2 + 0.05, -0.42, primo], yaw: 0.5, s: 0.85, place: 'left' },
           { at: [-w / 2 + 0.05, -0.42, secondo], yaw: 0.5, s: 0.85, place: 'left' },
           { at: [w / 2 - 0.05, -0.42, secondo], yaw: -0.5, s: 0.85, place: 'right' },
           { at: [w / 2 - 0.05, -0.42, primo], yaw: -0.5, s: 0.85, place: 'right' },
-          { at: [-w / 2 + 0.05, -0.42, d * 0.24], yaw: 0.5, s: 0.8, place: 'left' },
+          { at: [-w / 2 + 0.05, -0.42, d * (n > 5 ? 0.27 : 0.24)], yaw: 0.5, s: 0.8, place: 'left' },
         ]
       : [
           { at: [-w / 2 - 1, -0.42, n > 5 ? 1.7 : -d * 0.06], yaw: 0.66, s: 1.2, place: 'left' },
@@ -247,9 +248,10 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
 
   /* ---------------- tavolo in 3D ---------------- */
   const mieCarte = myHands.reduce((t, h) => t + h.cards.length, 0) + Math.max(0, myHands.length - 1)
-  const mano = useMano(Math.max(2, mieCarte), { maxW: 112, sopra: betting ? 118 : 66 })
+  const maxW = useVista((v) => n > 5 && v.w / v.h < 0.86) ? 80 : 112
+  const mano = useMano(Math.max(2, mieCarte), { maxW, sopra: betting ? 118 : 78 })
   const posti = useMemo(() => postiBJ(n, viewer), [n, viewer])
-  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW: 112, sopra: 66 }).alta + (n > 3 ? 44 : 30), posti, largo: n > 3 ? [14, 7.8] : undefined })
+  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW, sopra: 78 }).alta + (n > 3 ? 44 : 30), posti, alto: n > 5 ? [6.6, 11.6] : undefined, largo: n > 3 ? [14, 7.8] : undefined })
   const corto = useVista((v) => basso(v.w, v.h))
   const sabot: V3 = [palco.w / 2 - 0.9, 0.35, -palco.d / 2 + 0.9]
   const zona = (p: number): V3 => {

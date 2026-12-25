@@ -300,7 +300,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       const mine = m.uid === myUid
                       return (
                         <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-suo/25' : 'self-start rounded-bl-sm bg-filo/20')}>
-                          {!mine && <p className="flex items-center gap-1 text-[10px] font-semibold text-mio">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
+                          {!mine && <p className="flex items-center gap-1 text-[11px] font-semibold text-mio">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
                           <p className="break-words">{m.emoji.slice(2)}</p>
                         </div>
                       )
@@ -339,7 +339,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
             transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 1.6 } }}
           >
             {unread > 0 ? <MessageCircle size={18} /> : <SmilePlus size={19} />}
-            {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[10px] font-bold text-white">{unread}</span>}
+            {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[11px] font-bold text-white">{unread}</span>}
           </motion.button>,
           slot,
         )

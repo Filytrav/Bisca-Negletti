@@ -28,8 +28,8 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
   return (
     <motion.main
       className={clsx(
-        'relative z-10 mx-auto flex min-h-dvh w-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]',
-        maxWidth ? 'pb-4' : wide ? 'max-w-6xl pb-10' : 'max-w-5xl pb-10',
+        'relative z-10 mx-auto flex w-full flex-col px-4 pt-[max(1rem,env(safe-area-inset-top))]',
+        maxWidth ? 'min-h-dvh pb-4' : 'pagina', !maxWidth && (wide ? 'max-w-6xl pb-10' : 'max-w-5xl pb-10'),
       )}
       style={maxWidth ? { maxWidth } : undefined}
       initial={{ opacity: 0, y: 14 }}

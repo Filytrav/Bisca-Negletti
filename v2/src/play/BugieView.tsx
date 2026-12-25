@@ -197,8 +197,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   if (!shown) pilaPrima.current = s.pile
   const ultime = shown ? shown.cards : (s.lastPlay?.cards ?? [])
   const sotto = pilaPrima.current.filter((c) => !ultime.includes(c))
-  const centro: V3 = palco.alto ? [1.15, 0, -0.6] : [1.7, 0, corto ? -0.75 : 0.1]
-  const carta: V3 = palco.alto ? [-1.75, 0, -0.6] : [-2.3, 0, corto ? -0.8 : 0.05]
+  const centro: V3 = palco.alto ? [1.15, 0, n > 3 ? 0.5 : -0.6] : [1.7, 0, corto ? -0.75 : 0.1]
+  const carta: V3 = palco.alto ? [n > 3 ? -1.5 : -1.75, 0, n > 3 ? 0.5 : -0.6] : [-2.3, 0, corto ? -0.8 : 0.05]
   const G = palco.alto ? 1.5 : 1.75
   const faccia = (c: number) => (s.kinds[c] === 'J' ? 'jolly' : `${FIG[s.kinds[c] as Exclude<Kind, 'J'>]}-${FRENCH_SUITS[c % 4]}`)
   T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, luce: ORO, da: [0, 0, 0] })
@@ -231,7 +231,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       offline={[...(offline ?? []), ...cfg.seats.flatMap((_, p) => (s.lives[p] === 0 && !(shown && shown.loser === p) ? [p] : []))]}
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
-      mano={mano.alta}
+      mano={mano.alta + (palco.alto ? 24 : 0)}
       info={(p) => <span className="flex flex-col items-center">{s.lives[p] === 0 && !(shown && shown.loser === p) ? 'eliminato' : carte(s.hands[p].length)}<Lives n={s.lives[p]} size={11} /></span>}
       extra={(p) => shown && shown.caller === p && <Shout key={calls} className="bottom-full left-1/2 -translate-x-1/2" />}
       me={

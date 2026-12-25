@@ -1,6 +1,6 @@
 # Giro sugli schermi
 
-Gioca un po' una partita contro i bot, poi la guarda ferma su 10 schermi (telefoni in piedi e di traverso, iPad, PC).
+Gioca un po' una partita contro i bot, poi la guarda ferma su 11 schermi (telefoni in piedi e di traverso, iPad, PC).
 Per ognuno salva una foto e scrive cosa non va.
 
     sh strumenti/schermi/costruisci.sh
@@ -15,3 +15,8 @@ Le carte coperte che i bot tengono in mano dietro alla loro targhetta non sono u
 
 Regole per le scritte nuove: quello che si dice o si vince sta accanto al proprio nome (`ConVoce` in src/tre/palco.tsx), le
 etichette dei pezzi usano `<Ancora verso="su|giu">` così crescono lontano dal pezzo, i fumetti escono sopra la testa.
+
+Per lavagna e finestre di fine partita: `node strumenti/schermi/finali.mjs briscola 2`, oppure
+`node strumenti/schermi/finali.mjs tressette 2 '{}' '^Avanti'` per fermarsi alla prima smazzata.
+
+Per menu e pagine: `node strumenti/schermi/pagine.mjs "#/" "#/profilo" "#/impostazioni"`, esito in `pagine.txt`.

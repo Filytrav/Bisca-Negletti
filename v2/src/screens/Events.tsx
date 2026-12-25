@@ -55,7 +55,7 @@ export function Countdown({ to, big }: { to: number; big?: boolean }) {
       {parts.map(([v, u]) => (
         <span key={u}>
           <span className="text-mio">{String(v).padStart(2, '0')}</span>
-          <span className={clsx('text-muted', big ? 'text-sm' : 'text-[10px]')}>{u}</span>
+          <span className={clsx('text-muted', big ? 'text-sm' : 'text-[11px]')}>{u}</span>
         </span>
       ))}
     </span>
@@ -186,7 +186,7 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
       <Link to={`/evento/${e.id}`} className={clsx('pannello flex items-center gap-3 rounded-3xl p-4 transition hover:-translate-y-0.5', e.status === 'running' && 'pannello-acceso')}>
         <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={56} kind={eventCup(e.prize)} />
         <div className="min-w-0 flex-1">
-          <p className={clsx('font-cifre text-[10px] uppercase tracking-widest', e.status === 'running' ? 'text-suo' : e.status === 'done' ? 'text-muted' : 'text-oro')}>{statusOf(e, now)}</p>
+          <p className={clsx('font-cifre text-[11px] uppercase tracking-widest', e.status === 'running' ? 'text-suo' : e.status === 'done' ? 'text-muted' : 'text-oro')}>{statusOf(e, now)}</p>
           <h2 className="truncate font-display text-lg">{e.name}</h2>
           <p className="truncate text-xs text-muted">
             {fmtDate(e.startAt)} · {n}/{e.maxPlayers} iscritti{joined ? ' · ci sei' : ''}
@@ -472,7 +472,7 @@ export function EventPage() {
         <motion.div className="pannello pannello-acceso mb-6 flex items-center gap-3 rounded-3xl p-4" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           <Swords size={28} className="shrink-0 text-suo" />
           <div className="min-w-0 flex-1">
-            <p className="font-cifre text-[10px] uppercase tracking-widest text-suo">La tua sfida · {roundName(mine.round, Math.log2(e.size!))}</p>
+            <p className="font-cifre text-[11px] uppercase tracking-widest text-suo">La tua sfida · {roundName(mine.round, Math.log2(e.size!))}</p>
             <p className="truncate font-display text-lg">Tu contro {nameOf(mine.opp)}</p>
           </div>
           <Button onClick={play} disabled={busy}>
@@ -556,7 +556,7 @@ function BracketView({ e, uid, nameOf }: { e: NegEvent; uid: string | null; name
       <div className="flex min-w-max gap-4">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex w-44 flex-col justify-around gap-3">
-            <p className="text-center font-cifre text-[10px] uppercase tracking-widest text-muted">{roundName(r, R)}</p>
+            <p className="text-center font-cifre text-[11px] uppercase tracking-widest text-muted">{roundName(r, R)}</p>
             {Array.from({ length: e.size! / 2 ** (r + 1) }, (_, i) => {
               const m = e.bracket![bKey(r, i)]
               return (
@@ -567,7 +567,7 @@ function BracketView({ e, uid, nameOf }: { e: NegEvent; uid: string | null; name
                       {m.scores && m.winner !== undefined && p !== null && <span className="tabular text-xs">{m.scores[k]}</span>}
                     </p>
                   ))}
-                  {m.room && m.winner === undefined && <p className="mt-1 text-center text-[10px] text-suo">in gioco · {m.room}</p>}
+                  {m.room && m.winner === undefined && <p className="mt-1 text-center text-[11px] text-suo">in gioco · {m.room}</p>}
                 </div>
               )
             })}

@@ -222,7 +222,7 @@ function BallToast({ count }: { count: number }) {
           >
             <span className="text-3xl" aria-hidden>{c.icon}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Pallina appesa · {shown}/12</span>
+              <span className="block font-cifre text-[11px] uppercase tracking-widest text-oro">Pallina appesa · {shown}/12</span>
               <span className="block truncate font-display">{c.title}</span>
               {prize && <span className="block text-xs text-mio">Hai vinto: {prize.name}</span>}
             </span>

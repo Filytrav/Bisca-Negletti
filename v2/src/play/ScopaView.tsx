@@ -203,7 +203,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   /* ---------------- tavolo in 3D ---------------- */
   const mia = sortHand(s.hands[viewer])
   const corto = useVista((v) => basso(v.w, v.h))
-  const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: s.powers && !corto ? 106 : 0 })
+  const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: s.powers && !corto ? 94 : 0 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
   // una scintilla per carta presa
   const prese = s.taken[0].length + s.taken[1].length

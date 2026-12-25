@@ -110,7 +110,7 @@ export function PicksCard({ game, guest, title, onSaved }: { game: GameId; guest
   return (
     <div className="power-panel flex items-center gap-3 rounded-2xl px-4 py-3 text-left">
       <div className="min-w-0 flex-1">
-        <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">⚡ {title ?? `I tuoi poteri · ${GAME_NAMES[game].classic}`}</p>
+        <p className="font-cifre text-[11px] uppercase tracking-widest text-oro">⚡ {title ?? `I tuoi poteri · ${GAME_NAMES[game].classic}`}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {info.filter((p) => picks.includes(p.id)).map((p) => (
             <span key={p.id} className="flex items-center gap-1 rounded-full border border-oro/50 bg-fondo-950/60 px-2 py-0.5 text-xs font-semibold text-oro">

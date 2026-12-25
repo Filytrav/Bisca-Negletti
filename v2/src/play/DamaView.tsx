@@ -339,7 +339,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
 
   /* ---------------- tavolo in 3D ---------------- */
   const corto = useVista((v) => basso(v.w, v.h))
-  const barraH = s.powers && !corto ? 150 : 56
+  const barraH = s.powers && !corto ? 138 : 56
   const palco = usePalco(2, viewer, { mano: barraH, gradi: [37, 48], largo: [13, 9.6], alto: [9.2, 10.2], punti: (alto, w) => (alto ? [[w / 2 + 0.1, 0, 5.2], [-w / 2 - 0.1, 0, 5.2], [0, 3.2, -6.2]] : [[5.4, 0, 5.3], [-5.4, 0, 5.3], [0, 3.4, -5.8]]) })
   const casa = (sq: number): V3 => {
     const [r, c] = rc(flip ? 63 - sq : sq)

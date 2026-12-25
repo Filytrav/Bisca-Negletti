@@ -79,8 +79,8 @@ export default function SettingsScreen() {
                   </div>
                   {!ok && <Lock size={18} className="absolute left-1/2 top-12 -translate-x-1/2 text-text" />}
                   <span className="text-center text-xs font-medium leading-tight">{c.name}</span>
-                  {!ok && <span className="text-center text-[10px] leading-tight text-muted">{c.text} ({Math.min(c.need(totals), c.target)}/{c.target})</span>}
-                  {ok && <span className="text-center text-[10px] leading-tight text-mio">✓ {c.text}</span>}
+                  {!ok && <span className="text-center text-[11px] leading-tight text-muted">{c.text} ({Math.min(c.need(totals), c.target)}/{c.target})</span>}
+                  {ok && <span className="text-center text-[11px] leading-tight text-mio">✓ {c.text}</span>}
                   <InfoBadge onClick={() => setInfo({ type: 'cosmetic', id: c.id })} />
                 </button>
               )
@@ -97,8 +97,8 @@ export default function SettingsScreen() {
                 <div data-table-preview={t.id ?? undefined} className={clsx('table-swatch panno felt h-14 w-full rounded-xl', !t.ok && 'opacity-50')} />
                 {!t.ok && <Lock size={16} className="absolute left-1/2 top-6 -translate-x-1/2 text-text" />}
                 <span className="text-center text-xs font-medium leading-tight">{t.name}</span>
-                {!t.ok && <span className="text-center text-[10px] leading-tight text-muted">{t.text} ({t.prog})</span>}
-                {t.ok && t.id && <span className="text-center text-[10px] leading-tight text-mio">✓ {t.text}</span>}
+                {!t.ok && <span className="text-center text-[11px] leading-tight text-muted">{t.text} ({t.prog})</span>}
+                {t.ok && t.id && <span className="text-center text-[11px] leading-tight text-mio">✓ {t.text}</span>}
                 {t.id && <InfoBadge onClick={() => setInfo({ type: 'cosmetic', id: t.id! })} />}
               </button>
             ))}

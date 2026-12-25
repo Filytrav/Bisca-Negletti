@@ -12,7 +12,7 @@ import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
-import { Partita, usePalco } from '../tre/palco'
+import { ConVoce, Partita, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
 import { avvicina, riquadro } from '../tre/scena'
 import { CardView } from '../ui/CardView'
@@ -206,7 +206,26 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       mosse={m.history}
       mano={mano.alta}
       info={(p) => (n === 4 ? (cfg.spectator ? `coppia ${teamOf(p, 4) + 1}` : teamOf(p, 4) === myTeam ? 'compagno' : 'avversario') : carte(s.hands[p].length))}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />}
+      me={
+        <ConVoce
+          palco={palco}
+          chiave={s.tricksPlayed}
+          className="flex items-center gap-1.5"
+          voce={pescate.length > 0 && (
+            <>
+              <span className="hidden text-xs text-muted min-[390px]:inline">Pescate</span>
+              {pescate.map((d) => (
+                <span key={d.card} className="flex flex-col items-center">
+                  <CardView card={d.card} width={26} />
+                  <span className="max-w-[3.2rem] truncate text-xs leading-tight text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
+                </span>
+              ))}
+            </>
+          )}
+        >
+          <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={canPlay ? 'tocca a te' : undefined} />
+        </ConVoce>
+      }
       barra={
         <>
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
@@ -225,20 +244,6 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
           </Ancora>
         )
       })}
-      {/* carte appena pescate, scoperte per tutti */}
-      <AnimatePresence>
-        {pescate.length > 0 && (
-          <motion.div key={s.tricksPlayed} className="chip pointer-events-none absolute left-2 top-16 z-20 !rounded-2xl sm:left-5" initial={{ opacity: 0, x: -30 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -30 }}>
-            <span className="text-xs text-muted">Pescate</span>
-            {pescate.map((d) => (
-              <span key={d.card} className="flex flex-col items-center">
-                <CardView card={d.card} width={34} />
-                <span className="mt-0.5 max-w-[3.5rem] truncate text-xs text-muted">{d.player === viewer && !cfg.spectator ? 'tu' : cfg.seats[d.player].name}</span>
-              </span>
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
       <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.dealing} />
       <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
       <AnimatePresence>{summary && <RoundSummary r={summary} myTeam={myTeam} names={names} totals={s.totals} target={s.target} gate={gate} counted={counted} onCounted={() => setCounted(true)} />}</AnimatePresence>

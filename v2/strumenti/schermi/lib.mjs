@@ -1,7 +1,7 @@
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
 const { chromium, devices } = createRequire(execFileSync('npm', ['root', '-g']).toString().trim() + '/')('playwright')
-export const URL0 = process.env.U ?? 'http://localhost:5182/'
+export const URL0 = process.env.U ?? 'http://localhost:5183/'
 export const SEATS = { bot: (n, avs = ['bot-facile', 'bot-medio', 'bot-difficile', 'bot-prudente', 'bot-bugiardo']) => [{ name: 'Filippo', kind: 'human', avatar: 'a1' }, ...Array.from({ length: n - 1 }, (_, i) => ({ name: ['Zio Lag', 'Nonna Ping', 'Prof. Glitch', 'Zia Cautela', 'Don Frottola'][i], kind: 'bot', level: 'facile', avatar: avs[i] }))] }
 export async function apri({ dsf = 1, tel = false, set = {}, w, h } = {}) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })

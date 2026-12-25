@@ -65,7 +65,7 @@ export function GuideTip({ text }: { text: string | null }) {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
         >
-          <span className="mb-0.5 block font-cifre text-[10px] uppercase tracking-widest text-mio">Partita guidata</span>
+          <span className="mb-0.5 block font-cifre text-[11px] uppercase tracking-widest text-mio">Partita guidata</span>
           {text}
           <button onClick={() => setOff(true)} className="mt-1 block text-xs text-muted underline">Ho capito, niente aiuti</button>
           <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-mio/70 bg-fondo-900" aria-hidden />

@@ -41,7 +41,7 @@ export default function MedalToast() {
           >
             <Medal id={a.id} size={48} />
             <span className="min-w-0 flex-1">
-              <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Medaglia sbloccata{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
+              <span className="block font-cifre text-[11px] uppercase tracking-widest text-oro">Medaglia sbloccata{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
               <span className="block truncate font-display">{a.title}</span>
               <span className="block truncate text-xs text-muted">{a.text}</span>
             </span>

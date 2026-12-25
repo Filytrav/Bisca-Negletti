@@ -67,7 +67,7 @@ export default function Numbers() {
               ].map(([k, v, c]) => (
                 <div key={k} className="rounded-xl bg-fondo-950/50 px-1 py-2">
                   <p className={clsx('tabular font-display text-lg', c)}>{v}</p>
-                  <p className="text-[10px] text-muted">{k}</p>
+                  <p className="text-[11px] text-muted">{k}</p>
                 </div>
               ))}
             </div>

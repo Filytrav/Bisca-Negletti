@@ -144,7 +144,7 @@ export default function Leaderboard() {
                   </span>
                   <Avatar name={r.name} avatar={r.avatar} size={38} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{r.name}{r.title && <span className="ml-1.5 font-cifre text-[10px] uppercase tracking-wider text-oro">{r.title}</span>}</p>
+                    <p className="truncate font-semibold">{r.name}{r.title && <span className="ml-1.5 font-cifre text-[11px] uppercase tracking-wider text-oro">{r.title}</span>}</p>
                     {r.sub && <p className="text-xs text-muted">{r.sub}</p>}
                   </div>
                   <span className="tabular font-display text-lg text-mio">{tab === 'h2h' && r.value > 0 ? `+${r.value}` : r.value}</span>
@@ -178,7 +178,7 @@ export function LocalStats() {
               ].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl bg-fondo-950/50 p-2">
                   <p className="tabular font-display text-xl text-mio">{v}</p>
-                  <p className="text-[10px] text-muted">{k}</p>
+                  <p className="text-[11px] text-muted">{k}</p>
                 </div>
               ))}
             </div>

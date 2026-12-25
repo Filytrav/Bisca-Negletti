@@ -196,9 +196,9 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     >
       {s.phase !== 'pronti' && s.phase !== 'fine' && (
         <>
-          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.1 : 0.18)]} className="z-20">
-            <div className="flex w-[min(90vw,34rem)] flex-col items-center gap-1.5 text-center">
-              <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 sm:min-h-16">
+          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.1 : corto ? 0.07 : 0.18)]} className="z-20">
+            <div className="flex w-[min(90vw,34rem)] [@media(max-height:480px)_and_(orientation:landscape)]:w-[19rem] flex-col items-center gap-1.5 text-center">
+              <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 [@media(max-height:480px)_and_(orientation:landscape)]:min-h-11 [@media(max-height:480px)_and_(orientation:landscape)]:py-0.5">
                 <AnimatePresence mode="wait">
                   <motion.p key={counting ? 'pronti' : showWord ? s.word : 'nascosta'} className={clsx('break-words font-display uppercase', showWord ? 'text-3xl text-white sm:text-4xl' : 'text-xl text-muted sm:text-3xl')} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: -90, opacity: 0 }} transition={{ duration: 0.18 }}>
                     {counting ? 'Pronti…' : showWord ? s.word : typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}

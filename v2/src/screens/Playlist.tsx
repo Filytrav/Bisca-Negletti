@@ -138,7 +138,7 @@ export default function PlaylistSetup() {
                     <div className="mt-2 flex flex-wrap gap-x-6 gap-y-3 rounded-xl bg-fondo-950/50 p-3">
                       {fields.map((f) => (
                         <div key={f.key}>
-                          <p className="mb-1.5 font-cifre text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
+                          <p className="mb-1.5 font-cifre text-[11px] uppercase tracking-widest text-muted">{f.label}</p>
                           <Seg options={f.choices} value={m.opts[f.key] as string | number} onChange={(v) => setList((l) => l.map((x, k) => (k === i ? { ...x, opts: { ...x.opts, [f.key]: v } } : x)))} />
                         </div>
                       ))}
@@ -255,7 +255,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
             </div>
             <p className="w-full truncate text-center text-xs font-semibold">{who(i)}</p>
             <p className={clsx('font-display text-2xl', i === viewer ? 'text-mio' : 'text-suo')}>{st.wins[i]}</p>
-            <p className="text-[10px] text-muted">vint{st.wins[i] === 1 ? 'o' : 'i'}</p>
+            <p className="text-[11px] text-muted">vint{st.wins[i] === 1 ? 'o' : 'i'}</p>
             {anyBet && (
               <p className="flex items-center gap-1 text-xs text-oro" aria-label={`${chipsOf(i, bets, results)} fiches`}>
                 <Coins size={12} /> {chipsOf(i, bets, results)}

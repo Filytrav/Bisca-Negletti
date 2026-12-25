@@ -230,20 +230,23 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
   /* ---------------- tavolo in 3D ---------------- */
   const corto = useVista((v) => basso(v.w, v.h))
-  const barra = meOut ? 64 : s.powers && !corto ? 212 : 118
-  const palco = usePalco(n, viewer, { mano: barra + (corto ? 0 : 44), gradi: [31, 43] })
+  const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
+  const barra = meOut ? 64 : s.powers && !corto ? 200 : 118
+  const palco = usePalco(n, viewer, { mano: barra + (corto ? (stretto ? 26 : 0) : 44), gradi: [31, 43] })
   /** dove stanno bicchiere e dadi di un posto */
   const zona = (p: number): V3 => {
     if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]
     const o = palco.posto(p)
-    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.15 : 1.75)), 0, o.at[2] + (palco.alto ? 2.4 : 1)]
+    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.15 : 1.75)), 0, o.at[2] + (palco.alto ? (n > 4 ? 2.05 : 2.4) : 1)]
     return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
   }
   /** dove si corica il bicchiere quando si scoprono i dadi */
   const posa = (p: number): V3 => {
     const { place } = palco.posto(p)
+    // in cinque o sei sul panno non c'è posto: chi sta in fondo se lo tiene davanti, dietro alla targhetta
+    if (n > 4 && place !== 'left' && place !== 'right') return [0, 0, -1.2]
     if (place === 'left' || place === 'right') return [place === 'left' ? 0.2 : -0.2, 0, palco.alto ? -1.2 : -1.5]
-    return [(place === 'topLeft' ? -1 : 1) * (palco.alto ? (n > 2 ? 1.05 : 1.35) : n > 4 ? 1.75 : 2), 0, 0]
+    return [(place === 'topLeft' ? -1 : 1) * (palco.alto ? (n > 2 ? 1.05 : 1.35) : 2), 0, 0]
   }
   const colore = (p: number) => tintaPosto(p)
   const giusto = (d: number) => aperto && !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
@@ -278,9 +281,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const nb = bid?.q ?? 0
   const perFila = palco.alto ? (n > 2 && nb < 17 ? 4 : 5) : 8
   const righe = Math.ceil(nb / perFila)
-  const sb = nb > 16 ? 0.75 : nb > 8 ? 0.95 : 1.15
+  const sb = nb > 16 ? 0.75 : nb > 8 ? 0.95 : palco.alto && n > 4 ? 0.95 : 1.15
   // le file crescono verso chi gioca: sopra ci sono i dadi degli altri
-  const zb = (palco.alto ? (n > 2 ? 0.95 : 0.1) : 0.2) + ((righe - 1) / 2) * (palco.alto ? 0.5 : 0.35) * sb
+  const zb = (palco.alto ? (n > 4 ? 1.3 : n > 2 ? 0.95 : 0.1) : 0.2) + ((righe - 1) / 2) * (palco.alto ? 0.5 : 0.35) * sb
   const puntati = bid && Array.from({ length: Math.min(nb, 40) }, (_, i) => {
     const r = Math.floor(i / perFila)
     const inR = Math.min(perFila, nb - r * perFila)
@@ -348,12 +351,13 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
       <div className={clsx('absolute bottom-0 z-30 flex flex-col justify-end gap-2 px-2 pb-2', corto ? 'right-0 items-end' : 'inset-x-0 items-center')}>
         {shown && aperto && (
-            <motion.p className="max-w-[88vw] rounded-2xl bg-oro px-4 py-1 text-center font-display text-sm text-balance text-fondo-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+            <motion.p className={clsx('max-w-[88vw] rounded-2xl bg-oro px-4 py-1 text-center font-display text-sm text-balance text-fondo-950', !stretto && 'sm:text-base')} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
               {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
             </motion.p>
         )}
         {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
-        {s.powers && !meOut && (
+        {/* a bicchieri alzati i poteri non servono: il posto è dei dadi e del risultato */}
+        {s.powers && !meOut && !shown && (
           <PowerBar
             angolo="centro"
             powers={[
