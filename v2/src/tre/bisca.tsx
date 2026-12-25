@@ -144,9 +144,9 @@ function Insegna({ t }: { t: Sala }) {
   useFrame(({ clock, size }, dt) => {
     // da PC, nel menu, si sposta un po' a sinistra: se no la fascia degli eventi la copre
     // e si fa più piccola e più bassa: deve starci tutta
-    // davanti alle copertine se ne va: spunterebbe a pezzi dietro
-    const via = useSala.getState().modo === 'giochi'
-    const largo = useSala.getState().modo === 'menu' && size.width > size.height
+    // davanti alle copertine se ne va: spunterebbe a pezzi dietro. Lo stesso col telefono dritto, dietro ai tasti in alto
+    const menu = useSala.getState().modo === 'menu', largo = menu && size.width > size.height
+    const via = useSala.getState().modo === 'giochi' || (menu && size.width < size.height * 0.86)
     const g = posto.current, k = 1 - Math.exp(-dt * 4)
     if (g) {
       g.position.x += ((largo ? -2.2 : 0) - g.position.x) * k

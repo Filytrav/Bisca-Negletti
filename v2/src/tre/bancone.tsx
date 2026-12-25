@@ -85,7 +85,7 @@ export function Barista() {
   if (modo === 'pagina' || modo === 'giochi' || (tavolo && stretto)) return null
   return (
     <>
-      <group ref={g}><Personaggio key={chi.avatar} seat={seat} at={[0, PIANO - (tavolo ? 0.75 : 0.5), DIETRO]} yaw={0} s={tavolo ? 1.15 : 1.5} vizio="bicchiere" lontano /></group>
+      <group ref={g}><Personaggio key={chi.avatar} seat={seat} at={[0, PIANO - (tavolo ? 0.75 : stretto ? 1.25 : 0.5), DIETRO]} yaw={0} s={tavolo ? 1.15 : stretto ? 1.25 : 1.5} vizio="bicchiere" lontano /></group>
       <group ref={birra} position={[0, PIANO, DAVANTI]} visible={false}><Boccale /></group>
       {!lite && <GattoSulBanco />}
     </>
