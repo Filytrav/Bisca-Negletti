@@ -7,6 +7,9 @@ import { liscia, useTempo } from './regia'
 
 /** Gli oggetti di scena: scopa, boccale, corda e monete. Colori un po' spenti: sotto la lampada si scaldano da soli. */
 
+/** la sala dietro si abbassa: insegna, mattoni e bottiglie non si confondono con chi è in scena */
+export const SalaBassa = () => <mesh position={[0, 0, -2.4]}><planeGeometry args={[60, 40]} /><meshBasicMaterial color="#120a06" transparent opacity={0.74} depthWrite={false} fog={false} /></mesh>
+
 /* ---------------- la scopa di saggina ---------------- */
 export function Ramazza() {
   const setole = useMemo(() => Array.from({ length: 84 }, (_, i) => {

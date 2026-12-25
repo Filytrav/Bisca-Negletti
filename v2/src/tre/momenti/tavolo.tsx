@@ -7,12 +7,11 @@ import type { Seat } from '../../play/useMatch'
 import { onda, scintille } from '../effetti'
 import { PilaFiches } from '../gettoni'
 import { Personaggio } from '../giocatori'
-import { ACQUA, Mare, Modello } from '../mare'
 import { Disco, type TipoDisco } from '../pezzi'
 import type { V3, Vista } from '../scena'
 import { useFrame } from '@react-three/fiber'
 import { Pioggia } from './oggetti'
-import { Bande, Camera, Fumetto, inquadraOra, liscia, momento, Scritta, useAlto, usePassi, useTempo } from './regia'
+import { Bande, Camera, Fumetto, liscia, momento, Scritta, useAlto, usePassi, useTempo } from './regia'
 import { suono } from './suoni'
 
 const OTTONE = <meshStandardMaterial color="#b98225" metalness={0.6} roughness={0.32} />
@@ -158,77 +157,6 @@ function Buio({ dice }: { dice: string }) {
   )
 }
 
-/* ================= Navale: in groppa al siluro ================= */
-export const SILURO_MS = 3700
-export function inGroppa(len: number, nome: string, fine: () => void) {
-  return momento({
-    ms: SILURO_MS, ribalta: true, fine,
-    vista: { pos: [0.4, 1.9, 9], look: [0, 0.7, 2], fov: 34 },
-    nodo: <InGroppa len={len} />,
-    sopra: <Scritta testo={nome} dopo={2000} dura={1700} colore="suo" />,
-  })
-}
-const FONDO = -3
-function InGroppa({ len }: { len: number }) {
-  const alto = useAlto(), siluro = useRef<THREE.Group>(null), nave = useRef<THREE.Group>(null), elica = useRef<THREE.Group>(null)
-  const botto = useRef(false), schiuma = useRef(0)
-  const Y = ACQUA + 0.02
-  usePassi([60, 1700, 2350], (k) => {
-    if (k === 1) {
-      sfx('torpedo')
-      sfx('splash', 0.6)
-    }
-    if (k === 2) sfx('boom')
-    if (k === 3) sfx('sink')
-  })
-  useTempo((t, dt) => {
-    const k = Math.min(1, t / 1.7), z = 5 + (FONDO + 0.6 - 5) * k ** 1.5
-    if (siluro.current) {
-      siluro.current.position.set(Math.sin(t * 8) * 0.05, Y, z)
-      siluro.current.rotation.z = Math.sin(t * 5) * 0.12
-      siluro.current.visible = k < 1
-    }
-    if (elica.current) elica.current.rotation.z += dt * 42
-    if (k < 1) {
-      inquadraOra([0.45, 1.75, z + (alto ? 4.8 : 3.7)], [0, 0.75, z - 3])
-      schiuma.current += dt
-      if (schiuma.current > 0.035) {
-        schiuma.current = 0
-        scintille([(Math.random() - 0.5) * 0.3, Y, z + 0.9], '#e6fbff', 2, 0.35)
-      }
-    } else if (!botto.current) {
-      botto.current = true
-      thump(1)
-      shake(1)
-      for (const c of ['#ffb03a', '#e8622c', '#fff3c4']) scintille([0, 0.6, FONDO], c, 24, 1.5)
-      scintille([0, 0.4, FONDO + 0.4], '#e6fbff', 28, 1.3)
-    }
-    if (nave.current && botto.current) {
-      const q = liscia((t - 2.05) / 1.6), urto = Math.exp(-(t - 1.7) * 3) * Math.sin((t - 1.7) * 18) * 0.12
-      nave.current.rotation.set(q * 0.22 + urto, 0, -q * 0.9)
-      nave.current.position.y = Y - 0.07 - q * 0.8
-    }
-  })
-  return (
-    <>
-      <Mare vasca={{ at: [0, 0, 0], s: 1.05 }} colore="#c99a45" fondo="#123033" attiva={false} />
-      {/* la camera resta a guardare la nave che va giù */}
-      <Dopo ms={1720}><Camera pos={[2.4, 3.2, FONDO + (alto ? 9.6 : 6.6)]} look={[0, 0.6, FONDO]} segui={3} /></Dopo>
-      <group ref={nave} position={[0, Y - 0.07, FONDO]} scale={1.25}><Modello len={len} colore="#e0705a" /></group>
-      <group ref={siluro} scale={1.2}>
-        <mesh rotation-x={Math.PI / 2} castShadow><capsuleGeometry args={[0.16, 0.95, 6, 18]} /><meshStandardMaterial color="#4a585f" metalness={0.55} roughness={0.35} /></mesh>
-        <mesh position-z={-0.4} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.166, 0.166, 0.13, 18]} /><meshStandardMaterial color="#b0301f" roughness={0.5} /></mesh>
-        <mesh position-z={0.1} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.166, 0.166, 0.04, 18]} />{OTTONE}</mesh>
-        {[0, 1.571].map((r) => <mesh key={r} position-z={0.5} rotation-z={r}><boxGeometry args={[0.56, 0.025, 0.2]} /><meshStandardMaterial color="#39444a" metalness={0.5} roughness={0.4} /></mesh>)}
-        <group ref={elica} position-z={0.7}>{[0, 1.571].map((r) => <mesh key={r} rotation-z={r}><boxGeometry args={[0.4, 0.075, 0.03]} />{OTTONE}</mesh>)}</group>
-      </group>
-    </>
-  )
-}
-function Dopo({ ms, children }: { ms: number; children: React.ReactNode }) {
-  return usePassi([ms]) ? children : null
-}
-
 /* ================= Dama: la mangiata a catena ================= */
 /** quanto dura un salto della catena (ms) */
 export const SALTO = 460
@@ -355,7 +283,7 @@ function Martelletto({ at, s }: { at: V3; s: number }) {
       g.current.rotation.z = -a
       g.current.position.set(2.35 + (1 - entra) * 5 + via * 6, 0.82 + via * 2, 0)
     }
-    if (base.current) base.current.position.y = -(1 - entra) * 0.6 + via * 5
+    if (base.current) base.current.scale.setScalar(Math.max(0.001, entra * (1 - via)))
   })
   return (
     <group position={at} scale={s}>
@@ -376,7 +304,7 @@ function Martelletto({ at, s }: { at: V3; s: number }) {
 /** dopo quanto scoppia (ms): fino a lì la gabbia vera trema (vedi TombolaView) */
 export const SCOPPIO = 1500
 export function scoppia(at: V3, s: number, boom: () => void) {
-  return momento({ ms: 4300, nodo: <Scoppia at={at} s={s} boom={boom} /> })
+  return momento({ ms: 3900, nodo: <Scoppia at={at} s={s} boom={boom} /> })
 }
 function Scoppia({ at, s, boom }: { at: V3; s: number; boom: () => void }) {
   const p = usePassi([200, 800, SCOPPIO], (k) => {
@@ -392,6 +320,6 @@ function Scoppia({ at, s, boom }: { at: V3; s: number; boom: () => void }) {
     onda([at[0], 0.05, at[2]], '#ffc765', 4)
     scintille([at[0], 1.4 * s, at[2]], '#ffc765', 36, 1.4)
   })
-  // le palline coprono il tavolo per un attimo e rotolano via
-  return p >= 3 ? <Pioggia palle n={90} da={[at[0], 1.3 * s, at[2]]} colore="#e9d6ae" lato="#8a5a34" r={0.2 * s} su={8} largo={at[0] ? 2.2 : 1.6} via={2.35} /> : null
+  // poche palline, che saltano fuori, rimbalzano vicino alla gabbia e spariscono: il tabellone si deve leggere
+  return p >= 3 ? <Pioggia palle n={26} da={[at[0], 1.3 * s, at[2]]} colore="#e9d6ae" lato="#8a5a34" r={0.22 * s} su={5.4} largo={1.15} via={1.7} /> : null
 }

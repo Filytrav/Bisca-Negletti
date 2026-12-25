@@ -68,21 +68,6 @@ function Sipario({ chiuso, subito }: { chiuso: boolean; /** già chiuso: dietro 
   return <motion.div className="pointer-events-none absolute inset-0 bg-black" initial={{ opacity: subito ? 1 : 0 }} animate={{ opacity: chiuso ? 1 : 0 }} transition={{ duration: chiuso ? NERO / 1000 - 0.03 : 0.45 }} />
 }
 
-const Lettere = ({ t }: { t: string }) => (
-  <span aria-label={t}>
-    {t.split(' ').map((parola, k) => (
-      <span key={k} className="inline-block whitespace-nowrap">
-        {[...parola].map((ch, i) => (
-          <motion.span key={i} className="inline-block" initial={{ y: -46, opacity: 0, scale: 1.8 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: k * 0.09 + i * 0.028, type: 'spring', stiffness: 520, damping: 17 }}>
-            {ch}
-          </motion.span>
-        ))}
-        {'\u00a0'}
-      </span>
-    ))}
-  </span>
-)
-
 /* ---------------- Fine partita ---------------- */
 /** Una cosa alla volta: penombra, si accende la lampada su chi ha vinto e cala l'insegna, poi arriva il giro pagato da chi ha perso. */
 export function FinalePartita({ vince, perde, titolo, sotto, vinta, persa, onSuono, onDone }: { vince: Seat[]; perde: Seat[]; titolo: string; sotto?: string; /** ha vinto chi guarda */ vinta: boolean; /** ha perso chi guarda */ persa: boolean; /** il momento in cui si scopre chi ha vinto: fanfara */ onSuono: () => void; onDone: () => void }) {
@@ -213,7 +198,7 @@ export function Cerimonia({ nome, gara, coppa, titolo, onChiudi, chiudi = 'Tabel
   const chiaro = ora <= 1
   useEffect(() => {
     if (ora === 9) return
-    const v = vistaPremi(gradini.filter((g) => di(g).posto <= 3), w, h, { su: corto ? 14 : 108, giu: corto ? 10 : alto ? 128 : 92, aria: corto ? 1.35 : alto ? 0.95 : 1.3 })
+    const v = vistaPremi(gradini.filter((g) => di(g).posto <= 3), w, h, { su: corto ? 14 : 150, giu: corto ? 10 : alto ? 128 : 92, aria: corto ? 1.35 : alto ? 0.95 : 1.3 })
     // il rullo di tamburi stringe sul gradino vuoto, poi si riapre
     const re = gradini.find((g) => g.oro)!
     const meta = [re.x, re.y + 1.2, 0]
@@ -238,12 +223,14 @@ export function Cerimonia({ nome, gara, coppa, titolo, onChiudi, chiudi = 'Tabel
       <Sipario chiuso={ora === 9} subito />
       {ora !== 9 && (
         <>
-          <div className={clsx('pointer-events-none absolute top-[max(0.9rem,env(safe-area-inset-top))] z-20', corto ? 'left-5 w-[30%]' : 'inset-x-0 px-4 text-center')}>
-            <p className="truncate font-cifre text-xs uppercase tracking-[0.25em] text-white/80 [text-shadow:0_1px_4px_#000]">{nome}</p>
-            {chiaro
-              ? <h1 className={clsx('premi-titolo mt-1 font-display leading-none', titolo.length > 18 ? 'text-3xl sm:text-5xl' : 'text-4xl sm:text-6xl', '[@media(max-height:480px)]:text-3xl')}><Lettere t={titolo} /></h1>
-              : <motion.h1 key={ora} className="mt-1 font-display text-2xl text-white [text-shadow:0_2px_8px_#000] sm:text-4xl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>{ora === 1.5 ? 'E vince…' : (POSTI[ora] ?? 'La premiazione')}</motion.h1>}
-          </div>
+          {/* l'insegna resta appesa e cambia scritta: chi sale adesso, poi chi ha vinto */}
+          <motion.div className={clsx('premi-insegna pointer-events-none z-20', corto && 'is-lato')} initial={{ y: '-115%' }} animate={{ y: 0 }} transition={{ type: 'spring', stiffness: 210, damping: 21, delay: 0.25 }}>
+            <i /><i />
+            <div>
+              <p className="!mt-0 truncate !text-sm">{nome}</p>
+              <motion.h1 key={chiaro ? 'chi' : ora} className={clsx('mt-1 font-display leading-none', chiaro && titolo.length <= 18 ? 'text-3xl sm:text-5xl' : 'text-2xl sm:text-4xl', !chiaro && 'is-persa')} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.25 }}>{chiaro ? titolo : ora === 1.5 ? 'E vince…' : (POSTI[ora] ?? 'La premiazione')}</motion.h1>
+            </div>
+          </motion.div>
           {/* la coppa scende tra le mani di chi ha vinto */}
           {chiaro && re.map((g, i) => (
             <Ancora key={i} at={sopraTesta(g, 1.15 * g.s)} dentro={false} className="pointer-events-none">

@@ -10,7 +10,7 @@ import { onda, scintille } from '../effetti'
 import { Personaggio } from '../giocatori'
 import { usePittura } from '../risorse'
 import type { V3, Vista } from '../scena'
-import { Boccale, Corda, Pioggia, Ramazza } from './oggetti'
+import { Boccale, Corda, Pioggia, Ramazza, SalaBassa } from './oggetti'
 import { Bande, Camera, liscia, momento, Scritta, tra, useAlto, usePassi, useTempo } from './regia'
 import { suono } from './suoni'
 
@@ -443,6 +443,7 @@ function Brindisi({ chi }: { chi: Seat[] }) {
   const s = alto ? (n > 2 ? 1.05 : 1.3) : 1.35
   return (
     <>
+      <SalaBassa />
       <directionalLight position={[0, 5, 9]} intensity={0.9} color={lampada} />
       {chi.map((c, i) => <Personaggio key={i} seat={c} posto={90 + i} at={[(i - (n - 1) / 2) * passo, -0.35 + (n > 2 && i % 2 ? 0.25 : 0), n > 2 && i % 2 ? -0.8 : 0]} yaw={0} s={s} umore={p >= 2 ? 'felice' : undefined} />)}
       {/* il bancone davanti */}

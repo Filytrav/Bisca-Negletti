@@ -5,6 +5,8 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     date: '25/12/2026',
     items: [
       'Fine partita nuova: si accende una lampada su chi ha vinto, e chi perde paga da bere',
+      'I personaggi si muovono meglio: testa e collo vanno insieme e chi beve porta davvero il bicchiere alla bocca',
+      'Podio dei tornei più pulito e siluro di Battaglia navale ridisegnato, col mare al tramonto',
       'Ricercato: chi ti batte tre volte di fila finisce sul manifesto. Battilo e riscuoti la taglia di 3 birre',
       'A Dadi e Carte bugiarde ogni avversario ha il suo gesto, che arriva a caso: non dice se sta bluffando',
       'La bisca è un bar vero: via il neon, dentro legno, ottone, mattoni caldi e bottiglie sugli scaffali',

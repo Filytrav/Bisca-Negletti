@@ -96,7 +96,8 @@ const occhio = (() => {
     return x
   }
 })()
-const COLLO = { busto: '0.35, 0.8', vivo: '0.36, 0.62' }
+/** dove il movimento passa dal busto alla testa: tutto nel petto, sotto al colletto. Dal collo in su si muove un pezzo solo, se no il collo si allunga */
+const COLLO = { busto: '0.08, 0.4', vivo: '0.08, 0.33' }
 /** mani = la maschera delle mani: con quella si ridisegnano solo le dita, davanti alle carte */
 function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, vivo?: Vivo, maschera?: { value: THREE.Texture | null }, viso?: [number, number, number, number], mani = false) {
   m.onBeforeCompile = (sh) => {
@@ -112,12 +113,13 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
         float r = sin(uT * 1.7);
         transformed.y += h * r * 0.035;
         transformed.x *= 1.0 + (1.0 - testa) * r * 0.012;
-        transformed.x += h * h * uBusto;
+        float giu = min(h, 0.33);
+        transformed.x += (giu * giu + (h - giu) * 0.3) * uBusto;
         // la testa si muove piu' del corpo
         transformed.x += testa * (uPiega * 0.5 + 0.0);
         transformed.y -= testa * abs(uPiega) * 0.12;
-        transformed.y += testa * uTesta.y * 0.09;
-        transformed.z += h * h * uSporge * 1.1 + testa * cos((uv.x - 0.5) * 3.0) * 0.18;
+        transformed.y += testa * uTesta.y * 0.055;
+        transformed.z += testa * uSporge * 0.5 + testa * cos((uv.x - 0.5) * 3.0) * 0.18;
         transformed.y *= 1.0 - uSchiaccia;
         transformed.x *= 1.0 + uSchiaccia * 0.6;
         ${vivo ? `// chi alza le braccia si alza: la felpa continua fin sotto il bordo del tavolo
@@ -154,14 +156,14 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
             // spalle
             q.y -= uTesta.w * 0.016 * smoothstep(0.12, 0.36, q.y);
             // la testa si inclina sul collo
-            float su = smoothstep(v.y - v.w * 1.15, v.y - v.w * 0.35, q.y);
+            float su = smoothstep(v.y - v.w * 1.5, v.y - v.w * 1.08, q.y);
             float a = -uTesta.z * verso * su;
-            vec2 collo = vec2(v.x, v.y - v.w);
+            vec2 collo = vec2(v.x, v.y - v.w * 1.25);
             q = collo + mat2(cos(a), sin(a), -sin(a), cos(a)) * (q - collo);
             // e gira: il centro del viso si sposta piu' dei bordi, come su una palla
             vec2 e = (q - v.xy) / v.zw;
             float palla = max(0.0, 1.0 - dot(e, e));
-            q -= vec2(uTesta.x * verso * 0.058, uTesta.y * 0.046) * palla;
+            q -= vec2(uTesta.x * verso * 0.046, uTesta.y * 0.024) * palla;
             // sopracciglia
             vec2 so = verso > 0.0 ? uOcchi.zw : uOcchi.wz;
             q.y -= 0.013 * (so.x * gobba((q - vec2(o.x - 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026) + so.y * gobba((q - vec2(o.y + 0.004, o.z + 0.036)) * vec2(0.7, 1.4), 0.026));
@@ -225,6 +227,12 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           float fz = palpebra(uFigure.x, uFigure.y, q, uFigure.z);
           float fk = mix(fa.a, fb.a, fz);
           vec4 fig = vec4(mix(fa.rgb * fa.a, fb.rgb * fb.a, fz) / max(fk, 0.001), fk);
+          ${mani ? '' : `// chi porta il bicchiere alla bocca tira su le braccia: dietro resta la pancia, in ombra, non un buco
+          if (max(uFigure.x, uFigure.y) < 11.5 && q.y > 0.066) {
+            vec4 pancia = figura(uFigure.x, vec2(q.x, 0.088));
+            float qui = pancia.a * smoothstep(0.27, 0.22, abs(q.x - 0.5)) * smoothstep(0.26, 0.2, q.y) * (1.0 - fig.a);
+            fig = vec4(mix(fig.rgb, pancia.rgb * 0.55, qui), max(fig.a, qui));
+          }`}
           // la rotellina del caricamento gira: le stecche si accendono una dopo l'altra
           vec2 rq = (uFigure.z > 0.5 ? qb : qa) - uRotella.xy;
           float rr = length(rq);
@@ -249,7 +257,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? 'mani-v4' : vivo ? 'vivo-v7' : 'burattino-v5')
+  m.customProgramCacheKey = () => (mani ? 'mani-v4' : vivo ? 'vivo-v9' : 'burattino-v6')
 }
 
 /** il disegno del proprio personaggio non è al tavolo: si carica prima, così a fine partita è pronto */
@@ -613,7 +621,7 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
       const r = Math.sin(u.t.value * 1.7), T = u.testa.value
       // i gesti sono sempre di fronte: la testa torna al centro
       const fronte = vivo && lato && u.figure.value.y >= GIOCA ? c.passo : 0
-      testa.current.position.set(collo[0] * (1 - fronte) + u.piega.value * 0.5 + u.busto.value * 0.7 + T.x * 0.07, collo[1] + r * 0.03 - Math.abs(u.piega.value) * 0.12 + T.y * 0.14 + T.w * 0.04 - u.schiaccia.value * 2.4, u.sporge.value * altoHat * altoHat * 1.1 + 0.2)
+      testa.current.position.set(collo[0] * (1 - fronte) + u.piega.value * 0.5 + u.busto.value * 0.2 + T.x * 0.056, collo[1] + r * 0.03 - Math.abs(u.piega.value) * 0.12 + T.y * 0.095 + T.w * 0.04 - u.schiaccia.value * 2.4, u.sporge.value * altoHat * altoHat * 1.1 + 0.2)
       testa.current.rotation.z = T.z
     }
     if (anello.current) anello.current.rotation.z = -t * 1.4

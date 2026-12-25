@@ -9,7 +9,7 @@ import type { Seat } from '../play/useMatch'
 import { PAVIMENTO } from './bisca'
 import { onda, scintille } from './effetti'
 import { Personaggio } from './giocatori'
-import { Boccale } from './momenti/oggetti'
+import { Boccale, SalaBassa } from './momenti/oggetti'
 import { suono } from './momenti/suoni'
 import { Molla, type Umore } from './recita'
 import { piastra, texAlone, usePittura } from './risorse'
@@ -51,7 +51,8 @@ export function scenaPartita(vince: Seat[], perde: Seat[], alto: boolean): Avven
   })
   // uno solo da una parte: si ricentra tutto
   const l = [...su, ...giu], c = alto ? 0 : (Math.min(...l.map((g) => g.x - g.s)) + Math.max(...l.map((g) => g.x + g.s))) / 2
-  return l.map((g) => ({ ...g, x: g.x - c }))
+  // ognuno un filo più indietro dell'altro: dove le braccia si toccano una sta davvero davanti
+  return l.map((g, i) => ({ ...g, x: g.x - c, z: g.z - i * 0.07 }))
 }
 export function vistaBanco(l: Avventore[], w: number, h: number): Vista {
   const punti: V3[] = l.flatMap((g) => [[g.x - g.s * (g.vince ? 1.25 : 0.95), g.y - (g.vince && w < h ? 0.4 : 0.75), g.z + 0.9], [g.x + g.s * (g.vince ? 1.25 : 0.95), g.y + 2.75 * g.s, g.z]] as V3[])
@@ -160,41 +161,8 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
   )
 }
 
-/** fascio di luce dall'alto: cerca in giro, poi si ferma su chi vince */
-function Faro({ x0, verso, fermo, colore, fase }: { x0: number; verso: V3; fermo: boolean; colore: string; fase: number }) {
-  const m = useRef<THREE.Group>(null)
-  const mat = useRef<THREE.MeshBasicMaterial>(null)
-  const lite = useSettings((s) => s.lite)
-  const tinta = usePittura(4, 128, (g) => {
-    const l = g.createLinearGradient(0, 0, 0, 128)
-    l.addColorStop(0, 'rgba(255,255,255,.75)')
-    l.addColorStop(0.5, 'rgba(255,255,255,.22)')
-    l.addColorStop(1, 'rgba(255,255,255,0)')
-    g.fillStyle = l
-    g.fillRect(0, 0, 4, 128)
-  }, [])
-  const cono = useMemo(() => new THREE.CylinderGeometry(0.12, 1.75, 13, 26, 1, true).translate(0, -6.5, 0), [])
-  useEffect(() => () => cono.dispose(), [cono])
-  const p = useRef(new THREE.Vector2(x0 * 0.6, 0))
-  useFrame(({ clock }, dt) => {
-    if (!m.current) return
-    const t = clock.elapsedTime
-    const k = 1 - Math.exp(-Math.min(dt, 0.05) * (fermo ? 7 : 4))
-    p.current.x += ((fermo || lite ? verso[0] : Math.sin(t * 2.6 + fase) * 5) - p.current.x) * k
-    p.current.y += ((fermo || lite ? verso[1] : Math.cos(t * 1.9 + fase * 2) * 1.4) - p.current.y) * k
-    m.current.rotation.z = Math.atan2(p.current.x - x0, 9.5 - p.current.y)
-    if (mat.current) mat.current.opacity += ((fermo ? 0.3 : 0.2) - mat.current.opacity) * k
-  })
-  return (
-    <group ref={m} position={[x0, 9.5, -1.7]}>
-      <mesh geometry={cono}>
-        <meshBasicMaterial ref={mat} map={tinta} color={colore} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} toneMapped={false} fog={false} />
-      </mesh>
-    </group>
-  )
-}
-
-export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[]; /** quando sale ognuno (secondi dal montaggio); null = non ancora */ tempi: (number | null)[]; /** riflettori puntati su chi vince */ fermo: boolean; /** nessuno recita ancora */ spento: (i: number) => boolean }) {
+/** il podio: sala in penombra e una lampada sola, che si accende su chi ha vinto */
+export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[]; /** quando sale ognuno (secondi dal montaggio); null = non ancora */ tempi: (number | null)[]; /** si accende la lampada su chi vince */ fermo: boolean; /** nessuno recita ancora */ spento: (i: number) => boolean }) {
   const t = SALA
   const re = gradini.filter((g) => g.oro)
   const cx = re.reduce((a, g) => a + g.x, 0) / Math.max(1, re.length)
@@ -202,14 +170,13 @@ export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[
   useFrame((_, dt) => {
     if (luce.current) luce.current.intensity += ((fermo ? 60 : 10) - luce.current.intensity) * (1 - Math.exp(-dt * 5))
   })
-  const meta: V3 = [cx, (re[0]?.y ?? 0) + 1.6, 0]
+  const largo = re.length > 1 ? (re[re.length - 1].x - re[0].x) / 2 : 0
   return (
     <>
       <pointLight ref={luce} position={[cx, (re[0]?.y ?? 0) + 4.5, 4]} color={t.lampada} intensity={10} distance={14} decay={1.6} />
       <directionalLight position={[0, 5, 9]} intensity={0.9} color={t.lampada} />
-      <Faro x0={-6} fase={0} verso={meta} fermo={fermo} colore={t.a} />
-      <Faro x0={6} fase={2.4} verso={meta} fermo={fermo} colore={t.b} />
-      <Faro x0={0} fase={4.1} verso={meta} fermo={fermo} colore={t.lampada} />
+      <SalaBassa />
+      <Fascio x={cx} y={re[0]?.y ?? 0} largo={largo} acceso={fermo} />
       {gradini.map((g, i) => <Colonna key={`${i}-${g.seat.name}`} g={g} da={tempi[i]} spento={spento(i)} />)}
     </>
   )
@@ -268,15 +235,13 @@ function Giro({ g, dopo, da, accanto }: { g: Avventore; dopo: number; da: 1 | -1
 export function FineAlBanco({ chi, ecco }: { chi: Avventore[]; /** si è accesa la lampada */ ecco: boolean }) {
   const { lampada } = SALA
   const re = chi.filter((g) => g.vince), cx = re.reduce((a, g) => a + g.x, 0) / re.length, y = re[0].y
-  const su = useRef<THREE.PointLight>(null), sala = useRef<THREE.DirectionalLight>(null), cono = useRef<THREE.MeshBasicMaterial>(null)
+  const su = useRef<THREE.PointLight>(null), sala = useRef<THREE.DirectionalLight>(null)
   const alto = chi.some((g) => g.y !== y)
   const largo = re.length > 1 ? (re[re.length - 1].x - re[0].x) / 2 : 0
-  const tinta = useFascio()
   useFrame((_, dt) => {
     const k = 1 - Math.exp(-Math.min(dt, 0.1) * 14)
     if (su.current) su.current.intensity += ((ecco ? 46 : 0) - su.current.intensity) * k
     if (sala.current) sala.current.intensity += ((ecco ? 0.75 : 0.4) - sala.current.intensity) * k
-    if (cono.current) cono.current.opacity += ((ecco ? 0.34 : 0) - cono.current.opacity) * k
   })
   // il giro arriva dalla parte di chi perde
   const da = !alto && chi.some((g) => !g.vince && g.x > cx) ? 1 : alto ? 1 : -1
@@ -284,12 +249,8 @@ export function FineAlBanco({ chi, ecco }: { chi: Avventore[]; /** si è accesa 
     <>
       <directionalLight ref={sala} position={[0, 4, 9]} intensity={0.4} color={lampada} />
       <pointLight ref={su} position={[cx, y + 5, 3]} color={lampada} intensity={0} distance={11} decay={1.5} />
-      {/* la sala dietro si abbassa: insegna e bottiglie non si confondono coi personaggi */}
-      <mesh position={[0, 0, -2.4]}><planeGeometry args={[60, 40]} /><meshBasicMaterial color="#120a06" transparent opacity={0.74} depthWrite={false} fog={false} /></mesh>
-      <mesh position={[cx, y + 4.4, -1.6]}>
-        <planeGeometry args={[5.4 + largo * 2, 10]} />
-        <meshBasicMaterial ref={cono} map={tinta} color={lampada} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
-      </mesh>
+      <SalaBassa />
+      <Fascio x={cx} y={y} largo={largo} acceso={ecco} />
       <Banco y={y} z={0} alto={alto ? 3 : 4} />
       {alto && <Banco y={chi.find((g) => !g.vince)!.y} z={2.6} alto={3} />}
       {chi.map((g, i) => (
@@ -300,21 +261,33 @@ export function FineAlBanco({ chi, ecco }: { chi: Avventore[]; /** si è accesa 
   )
 }
 /** il fascio di una lampada: stretto in alto, largo e sfumato in basso */
-const useFascio = () => usePittura(256, 256, (g) => {
-  g.clearRect(0, 0, 256, 256)
-  const l = g.createLinearGradient(0, 0, 0, 256)
-  l.addColorStop(0, 'rgba(255,255,255,.95)')
-  l.addColorStop(0.55, 'rgba(255,255,255,.4)')
-  l.addColorStop(1, 'rgba(255,255,255,0)')
-  g.fillStyle = l
-  for (let i = 0; i < 12; i++) {
-    g.globalAlpha = 0.14
-    g.beginPath()
-    g.moveTo(128 - 12 - i * 1.4, 0)
-    g.lineTo(128 + 12 + i * 1.4, 0)
-    g.lineTo(128 + 62 + i * 5, 256)
-    g.lineTo(128 - 62 - i * 5, 256)
-    g.fill()
-  }
-  g.globalAlpha = 1
-}, [])
+function Fascio({ x, y, largo = 0, acceso }: { x: number; y: number; largo?: number; acceso: boolean }) {
+  const cono = useRef<THREE.MeshBasicMaterial>(null)
+  const tinta = usePittura(256, 256, (g) => {
+    g.clearRect(0, 0, 256, 256)
+    const l = g.createLinearGradient(0, 0, 0, 256)
+    l.addColorStop(0, 'rgba(255,255,255,.95)')
+    l.addColorStop(0.55, 'rgba(255,255,255,.4)')
+    l.addColorStop(1, 'rgba(255,255,255,0)')
+    g.fillStyle = l
+    for (let i = 0; i < 12; i++) {
+      g.globalAlpha = 0.14
+      g.beginPath()
+      g.moveTo(128 - 12 - i * 1.4, 0)
+      g.lineTo(128 + 12 + i * 1.4, 0)
+      g.lineTo(128 + 62 + i * 5, 256)
+      g.lineTo(128 - 62 - i * 5, 256)
+      g.fill()
+    }
+    g.globalAlpha = 1
+  }, [])
+  useFrame((_, dt) => {
+    if (cono.current) cono.current.opacity += ((acceso ? 0.34 : 0) - cono.current.opacity) * (1 - Math.exp(-Math.min(dt, 0.1) * 14))
+  })
+  return (
+    <mesh position={[x, y + 4.4, -1.6]}>
+      <planeGeometry args={[5.4 + largo * 2, 10]} />
+      <meshBasicMaterial ref={cono} map={tinta} color={SALA.lampada} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+    </mesh>
+  )
+}

@@ -67,7 +67,7 @@ export function Scuoti({ alto, online, premi, setPremi, fine, at }: { alto: numb
       ref={tasto}
       type="button"
       data-mossa="scuoti"
-      className="absolute inset-x-0 bottom-0 z-[31] flex touch-none select-none items-center justify-center"
+      className="group absolute inset-x-0 bottom-0 z-[31] flex touch-none outline-none! select-none items-center justify-center"
       style={{ height: alto + 120, WebkitTouchCallout: 'none' }}
       onPointerDown={(e) => {
         e.currentTarget.setPointerCapture(e.pointerId)
@@ -88,7 +88,7 @@ export function Scuoti({ alto, online, premi, setPremi, fine, at }: { alto: numb
         lascia()
       }}
     >
-      <span className="consiglio mt-[120px] !px-5 !py-2 text-center font-display text-lg text-oro">{premi ? 'Lascia per sbattere!' : 'Tieni premuto e scuoti!'}</span>
+      <span className="consiglio mt-[120px] !px-5 !py-2 text-center font-display text-lg text-oro group-focus-visible:border-oro!">{premi ? 'Lascia per sbattere!' : 'Tieni premuto e scuoti!'}</span>
     </button>
   )
 }

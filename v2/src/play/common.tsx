@@ -15,7 +15,7 @@ import { COLPACCIO, colpoDi } from '../core/moviola'
 import { useRicordi } from '../core/ricordi'
 import { moviola } from '../tre/momenti/moviola'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
-import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
+import { sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { UseCosmetic } from '../ui/UseCosmetic'
 import { CardView } from '../ui/CardView'
@@ -1169,12 +1169,8 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
     if (!a) return
     sfx('platinum')
     vibrate([80, 50, 80, 50, 160])
-    const shots = [0, 500, 1000, 1600].map((t, i) => setTimeout(() => burst(i % 2 ? 0.25 : 0.75, 0.45, 80), 700 + t))
-    const big = setTimeout(() => victoryConfetti(), 900)
-    return () => {
-      shots.forEach(clearTimeout)
-      clearTimeout(big)
-    }
+    const festa = setTimeout(victoryConfetti, 900)
+    return () => clearTimeout(festa)
   }, [a])
   const g = a?.game
   return createPortal(
@@ -1185,7 +1181,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
           <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, color-mix(in srgb,var(--mio) 16%,transparent) 0deg 8deg, transparent 8deg 20deg, color-mix(in srgb,var(--suo) 12%,transparent) 20deg 28deg, transparent 28deg 40deg)', WebkitMask: 'radial-gradient(circle, #000 0%, transparent 55%)', mask: 'radial-gradient(circle, #000 0%, transparent 55%)' }} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, rotate: 360 }} transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.8 }, rotate: { repeat: Infinity, duration: 30, ease: 'linear' } }} />
           {/* bagliore */}
           <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mio/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
-          <motion.p className="relative font-cifre text-xs uppercase tracking-[0.4em] text-mio" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
+          <motion.p className="relative font-display text-xl text-text" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
             Categoria platinata
           </motion.p>
           {/* il trofeo cade dall'alto e rimbalza */}
