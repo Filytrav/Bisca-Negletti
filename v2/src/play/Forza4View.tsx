@@ -224,7 +224,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       {(s.blocked || (closed && canPlay)) && <Ancora at={[(s.blocked?.col ?? CENTER) - 3, GH - 0.2, 0.4]} className="pointer-events-none"><span className="block rounded-full p-1.5 text-fondo-950" style={{ background: s.blocked ? '#ff6b6b' : ORO }}><Lock size={16} /></span></Ancora>}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {(suggerimento || !m.over) && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {(suggerimento || !m.over) && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? (m.current === viewer && !cfg.spectator && cfg.mode !== 'local' ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`)}</p>}
         {s.powers && (
           <PowerBar
             powers={POWERS}

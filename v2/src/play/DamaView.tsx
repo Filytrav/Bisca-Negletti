@@ -440,7 +440,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       {crownDrop && <Ancora key={crownDrop.key} at={casa(crownDrop.sq)} className="pointer-events-none z-30"><CrownDrop /></Ancora>}
       <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? (m.current === viewer && !cfg.spectator && cfg.mode !== 'local' ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`)}</p>}
         {s.powers && (
           <PowerBar
             powers={[

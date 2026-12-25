@@ -44,12 +44,15 @@ function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideS
 const SPOTS: Record<number, number[]> = { 1: [0], 2: [0, 3], 3: [0, 1, 3], 4: [0, 1, 2, 3], 5: [0, 4, 1, 2, 3] }
 function postiBJ(n: number, viewer: number) {
   return (alto: boolean, w: number, d: number) => {
+    // con due per lato ci si allarga: la targa di chi sta dietro copriva la faccia di chi sta davanti
+    const largo = n === 4 || n === 5
+    const primo = largo ? 1.15 : 0.2, secondo = -d * (largo ? 0.4 : 0.34)
     const L: { at: V3; yaw: number; s: number; place: Place }[] = alto
       ? [
-          { at: [-w / 2 + 0.05, -0.42, 0.2], yaw: 0.5, s: 0.85, place: 'left' },
-          { at: [-w / 2 + 0.05, -0.42, -d * 0.34], yaw: 0.5, s: 0.85, place: 'left' },
-          { at: [w / 2 - 0.05, -0.42, -d * 0.34], yaw: -0.5, s: 0.85, place: 'right' },
-          { at: [w / 2 - 0.05, -0.42, 0.2], yaw: -0.5, s: 0.85, place: 'right' },
+          { at: [-w / 2 + 0.05, -0.42, primo], yaw: 0.5, s: 0.85, place: 'left' },
+          { at: [-w / 2 + 0.05, -0.42, secondo], yaw: 0.5, s: 0.85, place: 'left' },
+          { at: [w / 2 - 0.05, -0.42, secondo], yaw: -0.5, s: 0.85, place: 'right' },
+          { at: [w / 2 - 0.05, -0.42, primo], yaw: -0.5, s: 0.85, place: 'right' },
           { at: [-w / 2 + 0.05, -0.42, d * 0.24], yaw: 0.5, s: 0.8, place: 'left' },
         ]
       : [
@@ -251,7 +254,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     return [o.at[0], 0, -palco.d / 2 + 1.5]
   }
   const puntata = (p: number): V3 => {
-    if (p === viewer) return [palco.alto ? 1.4 : 2.4, 0, palco.d / 2 - 0.7]
+    if (p === viewer) return [palco.alto ? (n === 4 || n === 5 ? 0 : 1.4) : 2.4, 0, palco.d / 2 - 0.7]
     const z = zona(p)
     return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
   }

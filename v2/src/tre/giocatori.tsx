@@ -680,7 +680,7 @@ export function Targa({ seat, posto, at, s, active, info, offline, extra, strett
     <Ancora at={aLato ? [at[0] + 1.95 * s, at[1] + 1.35 * s, at[2]] : davanti} className="z-20">
       <div {...dati} className="targa-wrap relative">
         {!aLato && faccia}
-        <div className={clsx('targa', active && 'targa-on')} style={{ ['--tc' as string]: c }}>
+        <div className={clsx('targa', active && 'targa-on', stretta && '!px-1.5')} style={{ ['--tc' as string]: c }}>
           <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.9rem] text-xs' : 'max-w-[8rem] text-sm')}>{seat.name}{offline && ' (via)'}</p>
           {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.6rem] text-xs' : 'max-w-[9rem] text-xs')}>{info}</p>}
           <AnimatePresence>

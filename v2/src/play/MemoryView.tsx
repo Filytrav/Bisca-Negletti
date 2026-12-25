@@ -132,7 +132,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const barra = s.powers ? 152 : 52
   // in quattro sul telefono si siedono tutti in fondo: ai lati coprivano le carte da girare
   const posti = (alto: boolean, _w: number, d: number) => (alto && n === 4
-    ? Object.fromEntries([1, 2, 3].map((i) => [(viewer + i) % n, { at: [(i - 2) * 2.2, -0.42, -d / 2 - 0.95] as V3, yaw: (2 - i) * 0.12, s: 0.95, place: 'top' as const }]))
+    ? Object.fromEntries([1, 2, 3].map((i) => [(viewer + i) % n, { at: [(2 - i) * 2.2, -0.42, -d / 2 - 0.95] as V3, yaw: (i - 2) * 0.12, s: 0.95, place: 'top' as const }]))
     : {})
   const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54], largo: [13.4, 8.2], alto: [6.8, 9.8], posti })
   // la griglia che dà le carte più grandi, sempre con le file piene
@@ -256,7 +256,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
         {pick && <p className="consiglio text-oro">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
         {!pick && m.canAct && typeof s.open2 === 'number' && <p className="consiglio text-oro">Gira la terza carta!</p>}
-        {!pick && !m.over && !s.powers && <p className="consiglio text-muted">{m.canAct ? 'Tocca a te: gira due carte' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {!pick && !m.over && !s.powers && <p className="consiglio text-muted">{m.canAct ? 'Tocca a te: gira due carte' : (m.current === viewer && !cfg.spectator && cfg.mode !== 'local' ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`)}</p>}
         {s.powers && (
           <PowerBar
             powers={[

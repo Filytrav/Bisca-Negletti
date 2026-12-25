@@ -136,7 +136,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
       over={m.over}
       vincitori={m.over && m.result ? m.result.winners : null}
       mano={barraH}
-      info={(p) => (s.cards[p].length ? `${s.cards[p].length} ${s.cards[p].length === 1 ? 'cartella' : 'cartelle'}` : 'sceglie…')}
+      info={(p) => (s.cards[p].length ? alto && n > 5 ? `${s.cards[p].length} cart.` : `${s.cards[p].length} ${s.cards[p].length === 1 ? 'cartella' : 'cartelle'}` : 'sceglie…')}
       me={<span className="hidden" />}
       barra={
         <>
