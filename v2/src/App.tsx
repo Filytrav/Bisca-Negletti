@@ -11,6 +11,7 @@ import { isXmas, giftWaiting } from './core/natale'
 import { totalsOf, useStats } from './core/stats'
 
 import { Scena } from './tre/scena'
+import { Apertura, useApertura } from './tre/apertura'
 import { useSala } from './tre/bisca'
 
 const Natale = lazy(() => import('./screens/Natale'))
@@ -48,6 +49,7 @@ export default function App() {
   const segnala = useSettings((s) => s.report)
   // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
   const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
+  const apre = useApertura((s) => s.in)
   useEffect(() => avviaComandi(), [])
   useEffect(() => {
     if (table) document.documentElement.dataset.table = table
@@ -71,6 +73,7 @@ export default function App() {
     <MotionConfig reducedMotion="user">
       <Scena />
       <Velo />
+      <Apertura />
       <div className="neon-room" style={modo === 'pagina' ? undefined : { pointerEvents: 'none' }}>
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<Loading />}>
@@ -108,7 +111,7 @@ export default function App() {
           <MedalToast />
           <WeeklyToast />
         </Suspense>
-        {xmas && (
+        {xmas && !apre && (
           <Suspense fallback={null}>
             <NataleGate />
           </Suspense>

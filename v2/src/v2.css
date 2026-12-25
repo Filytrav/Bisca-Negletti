@@ -324,3 +324,22 @@ html:not([data-theme="bar"]) .saloon { --porta: #2b2368; --porta-giu: #140f3a; -
 .saloon.is-aperto .anta-dx { --giro: -98deg; }
 .saloon.is-aperto .saloon-buio { opacity: 0; transition: opacity calc(.5s * var(--ff)); }
 .saloon.is-aperto .saloon-insegna { animation: via-su calc(.45s * var(--ff)) ease-in both; }
+
+/* il conto in sospeso: lavagnetta piccola, sulle porte e nel riepilogo */
+.lavagnetta { width: max-content; padding: 8px; }
+.lavagnetta .lavagna { padding: 6px 14px 8px; font-size: 1.3rem; }
+.lavagnetta-titolo { text-align: center; color: #ffe08a; font-size: 1.1rem; line-height: 1.1; }
+.lavagnetta-righe { display: grid; grid-template-columns: auto auto; align-items: center; gap: 3px 14px; line-height: 1; }
+@media (min-width: 480px) { .lavagnetta-largo .lavagnetta-righe { grid-template-columns: auto auto auto auto; } }
+.saloon-conto { position: absolute; left: 50%; bottom: 7%; translate: -50% 0; animation: conto-sale .5s .25s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes conto-sale { from { transform: translateY(160%) rotate(5deg); } }
+@keyframes conto-via { to { transform: translateY(190%); } }
+.saloon.is-aperto .saloon-conto { animation: conto-via calc(.4s * var(--ff)) ease-in both; }
+
+/* si accendono le luci: il buio che copre la sala all'apertura */
+.apertura { position: fixed; inset: 0; z-index: 70; cursor: pointer; }
+.apertura.is-accesa { opacity: 0; pointer-events: none; animation: luce-tutta .5s linear; }
+.luce-on { animation: luce-tubo .38s linear; }
+@keyframes luce-tubo { 0% { opacity: 0; } 12% { opacity: .9; } 22% { opacity: .1; } 38% { opacity: .75; } 50% { opacity: .3; } 70%, 100% { opacity: 1; } }
+@keyframes luce-tutta { 0% { opacity: 1; } 18% { opacity: .25; } 34% { opacity: .8; } 60%, 100% { opacity: 0; } }
+/* la schermata di caricamento a tema bar */

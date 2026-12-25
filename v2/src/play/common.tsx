@@ -22,6 +22,9 @@ import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary,
 import { Lavagna } from './Lavagna'
 import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
+import { chiSiede, rivale, useConti } from '../core/conti'
+import type { Chi } from '../core/dialoghi'
+import { Conto } from './Conto'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
 import { brindisi } from '../tre/momenti/carte'
@@ -504,6 +507,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
   const [newCos, setNewCos] = useState<string[]>([])
+  const [conto, setConto] = useState<{ chi: Chi; n: [number, number]; nuova: 'tu' | 'lui' } | null>(null)
   // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
   const recorded = useRef(false)
   /** novità di questa partita, per i suoni quando il riepilogo si vede */
@@ -526,6 +530,18 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     // retri e tavoli appena sbloccati
     const cos = unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id))
     setNewCos(cos)
+    // una tacca in più sul conto in sospeso con chi c'era al tavolo
+    if (info.summary.vsBotLevel && end.game && outcome !== 'draw') {
+      const mia = info.viewerTeam, visti = new Set<string>()
+      end.seats.forEach((x, i) => {
+        const chi = chiSiede(end.game!, x, end.seed, i, true), sua = teamOfIn(end.game!, i, end.seats.length)
+        if (!chi || visti.has(chi) || sua === mia || (outcome === 'lose' && !info.result.winners.includes(sua))) return
+        visti.add(chi)
+        useConti.getState().segna(chi, outcome === 'win')
+      })
+      const r = rivale(end.game, end.seats, end.seed, useConti.getState().c, visti)
+      setConto(r && { chi: r.chi, n: r.n, nuova: outcome === 'win' ? 'tu' : 'lui' })
+    } else setConto(null)
     setEarned(got)
     news.current = { got, cos: cos.length }
   }, [open, info, outcome, record])
@@ -644,6 +660,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             <p className="mt-1 text-muted">{tour.spectator ? 'Questa l’hai guardata dalla panchina.' : lines[Math.floor(line * lines.length)]}</p>
             {!visto && <WinnerPodium winners={info.result.winners} names={info.teamNames} />}
             {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
+            {conto && <Conto {...conto} className="lavagnetta-largo mx-auto mt-3" />}
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
                 <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>

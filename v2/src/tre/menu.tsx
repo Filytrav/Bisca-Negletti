@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { coverUrl } from '../core/art'
 import type { GameId } from '../core/engine'
@@ -14,26 +14,41 @@ import type { V3 } from './scena'
 
 /** Il menu dentro la bisca: la compagnia al tavolo e la giostra dei giochi. */
 
-const CREW: { seat: { name: string; kind: 'bot'; avatar: string }; at: V3; yaw: number }[] = [
-  { seat: { name: 'Nonna Ping', kind: 'bot', avatar: 'bot-medio' }, at: [-2.1, -0.42, -3.55], yaw: 0.12 },
-  { seat: { name: 'Don Frottola', kind: 'bot', avatar: 'bot-bugiardo' }, at: [2.1, -0.42, -3.55], yaw: -0.12 },
-  { seat: { name: 'Zio Lag', kind: 'bot', avatar: 'bot-facile' }, at: [-5, -0.42, -0.4], yaw: 0.72 },
-  { seat: { name: 'Prof. Glitch', kind: 'bot', avatar: 'bot-difficile' }, at: [5, -0.42, -0.4], yaw: -0.72 },
+const SEDIE: { at: V3; yaw: number }[] = [
+  { at: [-2.1, -0.42, -3.55], yaw: 0.12 },
+  { at: [2.1, -0.42, -3.55], yaw: -0.12 },
+  { at: [-5, -0.42, -0.4], yaw: 0.72 },
+  { at: [5, -0.42, -0.4], yaw: -0.72 },
 ]
+/** tutti i personaggi, tranne Don Fiches che sta al bancone: a ogni apertura e a ogni ritorno nel menu si danno il cambio */
+const TUTTI = ['bot-medio', 'bot-bugiardo', 'bot-facile', 'bot-difficile', 'a2', 'bot-spericolato', 'a6', 'bot-prudente', 'a5', 'a10', 'a8', 'a3', 'a1', 'a11', 'a4', 'a9', 'a7', 'a12']
+const TURNO = 'bisca-v2:compagnia'
+function prossimi(io: string) {
+  let da = 0
+  try {
+    da = Number(localStorage.getItem(TURNO) ?? 0) || 0
+    localStorage.setItem(TURNO, String((da + SEDIE.length) % TUTTI.length))
+  } catch {
+    /* si riparte dai primi */
+  }
+  // chi sta guardando non si vede seduto di fronte a sé stesso
+  return Array.from({ length: SEDIE.length + 1 }, (_, i) => TUTTI[(da + i) % TUTTI.length]).filter((x) => x !== io).slice(0, SEDIE.length).map((avatar, i) => ({ ...SEDIE[i], seat: { name: avatar, kind: 'bot' as const, avatar } }))
+}
 const FACCE = ['C7', 'D10', 'S1', 'B9', 'D7', 'C3']
 /** la compagnia che gioca da sola mentre scegli */
 export function Compagnia() {
   const lite = useSettings((s) => s.lite)
+  const [crew] = useState(() => prossimi(`a${useSettings.getState().avatar}`))
   useEffect(() => {
     if (lite) return
     let i = 0
-    const t = setInterval(() => gesto(100 + ((i += 1 + Math.floor(Math.random() * 2)) % CREW.length)), 2600)
+    const t = setInterval(() => gesto(100 + ((i += 1 + Math.floor(Math.random() * 2)) % crew.length)), 2600)
     return () => clearInterval(t)
   }, [lite])
   return (
     <>
       <Tavolo w={8.2} d={5.2} />
-      {CREW.map((c, i) => <Personaggio key={i} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
+      {crew.map((c, i) => <Personaggio key={i} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
       <PilaFiches at={[-2.7, 0, 1.2]} v={85} max={5} s={0.8} />
       <Dado at={[2.2, 0, 1.75]} v={5} s={0.5} tiro={0} />
       <Dado at={[2.95, 0, 1.5]} v={3} s={0.5} tiro={0} />

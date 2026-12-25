@@ -333,6 +333,16 @@ export class Attore {
   }
   private prossimo: Intento | null = null
 
+  private voltato = { g: 0, fino: -1 }
+  /** un altro gli parla (o lui parla a un altro): si gira da quella parte (-1 sinistra, 1 destra) */
+  verso(g: number, t: number, durata: number) {
+    this.voltato = { g, fino: t + durata }
+    this.intento = 'giocatore'
+    this.da = t
+    this.fino = t + durata
+    this.caso = 0
+  }
+
   private vai(i: Intento, t: number, durata: number) {
     // chi sposta lo sguardo di solito batte le palpebre
     if (i !== this.intento && this.r() < 0.45) this.battito = Math.min(this.battito, t)
@@ -402,7 +412,7 @@ export class Attore {
         c.sporge += 0.1
         break
       case 'giocatore': {
-        const g = s.guarda ?? 0
+        const g = t < this.voltato.fino ? this.voltato.g : (s.guarda ?? 0)
         Object.assign(c, { ox: g * 0.95 + z * 0.1, oy: -0.1, gira: g * 0.85 + z * 0.1, alza: -0.05, inclina: -g * 0.03 + z * 0.07, cs: z > 0.4 ? 0.6 : 0, cd: z < -0.6 ? 0.6 : 0 })
         break
       }

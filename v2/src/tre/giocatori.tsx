@@ -18,6 +18,7 @@ import MISURE from './busti.json'
 import { useTinte } from './bisca'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
+import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
 import { Attore, ditaDi, INDOLE, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
 import { carica, fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
@@ -277,7 +278,7 @@ if (typeof window !== 'undefined') {
 const presenti = new Map<string, number>()
 const vTesta = new THREE.Vector3()
 
-export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
+export function Personaggio({ vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
   const { sedia } = useTinte()
   const vivo = VIVI[b.id]
@@ -331,6 +332,8 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
   /** una molla per ogni parte: gli occhi arrivano prima, poi la testa, poi il busto */
   const mo = useMemo(() => ({ ox: new Molla(5.5, 0.9), oy: new Molla(5.5, 0.9), gira: new Molla(1.9, 0.72), alza: new Molla(2.1, 0.68), inclina: new Molla(1.5, 0.6), busto: new Molla(1, 0.6), spalle: new Molla(2, 0.65), cs: new Molla(4, 0.7), cd: new Molla(4, 0.7), apri: new Molla(2.4, 0.6), tira: new Molla(3, 0.6), posa: new Molla(3.6, 1), manoX: new Molla(1.6, 0.6), manoY: new Molla(1.9, 0.6) }), [])
   const presa = useMemo(() => nuovaPresa(s), [s])
+  const vizio = mestiere ?? vizioDi(b.id)
+  const me = useMemo(nuovoMestiere, [])
   useEffect(() => {
     if (!vivo || posto === undefined) return
     prese.set(posto, presa)
@@ -367,7 +370,13 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [posto, vivo, attore])
   // quando il bot dice qualcosa muove la bocca, finché c'è il fumetto
-  useEffect(() => useBotTalk.subscribe((x) => void (x.key && x.seat === posto && attore.parla(st.current.t, Math.min(2.4, 0.7 + x.text.length * 0.05)))), [posto, attore])
+  // e se parla con un altro si guardano
+  useEffect(() => useBotTalk.subscribe((x) => {
+    if (!x.key || posto === undefined || (x.seat !== posto && x.a !== posto)) return
+    const altro = x.a !== undefined && prese.get(x.seat === posto ? x.a : x.seat)
+    if (altro) attore.verso(Math.sign(altro.m.elements[12] - at[0]) * Math.min(1, 0.35 + Math.abs(altro.m.elements[12] - at[0]) * 0.12), st.current.t, 2.6)
+    if (x.seat === posto) attore.parla(st.current.t, Math.min(2.4, 0.7 + x.text.length * 0.05))
+  }), [posto, attore, at[0]]) // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     if (!prova) return
     attore.fai(prova.cosa, st.current.t, prova.per ?? (prova.cosa === GIOCA ? 0.6 : 1.5))
@@ -486,6 +495,22 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
       const e = c.passo * c.passo * (3 - 2 * c.passo)
       f.z = f.x >= GIOCA || f.y >= GIOCA ? THREE.MathUtils.smoothstep(e, 0.4, 0.6) : c.passo
       f.w = lato && at[0] > 0 ? 1 : 0
+      // il vizio: a mani vuote l'oggetto è sempre in mano; con le carte ogni tanto le posa e se lo gode un attimo
+      const quieto = n < GIOCA && f.x < GIOCA && c.gioca < 0 && c.mossa < 0 && !umore && !assente && !(posto !== undefined && posto >= 90 && posto < 100)
+      if (carte > 0) {
+        if (!quieto || active || lite) me.fino = -1
+        else if (t > me.prossimo && me.fino < 0) Object.assign(me, { fino: t + 4.6, prossimo: t + 20 + Math.random() * 22 })
+        if (me.fino > 0 && t > me.fino) me.fino = -1
+      } else me.fino = -1
+      const pausa = me.fino > 0
+      me.libero = quieto && (pausa ? h.posa > 0.7 : carte === 0) ? me.libero + dt : 0
+      const inMano = me.libero > (pausa ? 0 : 0.5)
+      if (inMano && me.vis < 0.05) me.da = t
+      me.vis += ((inMano ? 1 : 0) - me.vis) * (1 - Math.exp(-dt * (inMano ? 7 : 16)))
+      if (!lite) me.t += inMano ? dt : 0
+      const bevi = (t - me.da) % 9.5
+      me.sorso += ((inMano && !lite && SI_BEVE.has(vizio) && bevi > 1 && bevi < 2.7 ? 1 : 0) - me.sorso) * (1 - Math.exp(-dt * 5))
+      const alzo = me.sorso * 0.11
       const da = maniDi(f.x, vivo), a = maniDi(f.y, vivo)
       const vaga = lite ? 0 : 1
       const mx = mo.manoX.verso(onda3(t * 1.3, c.fase * 3) * 0.008 * vaga, dt), my = mo.manoY.verso((onda3(t * 1.6, c.fase * 5) * 0.007 + (p.tira > 0 ? 0.01 : 0)) * vaga, dt)
@@ -497,8 +522,8 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
         // di lato non c'è il disegno del braccio teso: la mano si allunga da sola
         const tesa = lato && c.gioca >= 0 && i === 0 ? Math.sin(Math.min(1, c.gioca) * Math.PI) : 0
         const ex = mx + tesa * 0.05, ey = my - tesa * 0.05
-        u.mani.value[i].set(da[i][0] + dx * e, da[i][1] + dy * e, dx * e + ex, dy * e + ey)
-        u.mani.value[2 + i].set(a[i][0] - dx * (1 - e), a[i][1] - dy * (1 - e), -dx * (1 - e) + ex, -dy * (1 - e) + ey)
+        u.mani.value[i].set(da[i][0] + dx * e, da[i][1] + dy * e + alzo, dx * e + ex, dy * e + ey + alzo)
+        u.mani.value[2 + i].set(a[i][0] - dx * (1 - e), a[i][1] - dy * (1 - e) + alzo, -dx * (1 - e) + ex, -dy * (1 - e) + ey + alzo)
       }
       sporge = p.sporge + (c.gioca >= 0 ? Math.sin(Math.min(1, c.gioca) * Math.PI) * 0.4 : 0)
       piega = p.gira * 0.3 + (c.salto >= 0 || c.scossa >= 0 ? (piega - c.sguardo) * 0.7 : 0)
@@ -509,7 +534,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
       if (g.current) {
         const sp = f.w > 0.5 ? -1 : 1
         const g0 = ditaDi(f.x, vivo), g1 = ditaDi(f.y, vivo)
-        const gu = g0[0] + (g1[0] - g0[0]) * e + mx * 0.8, gv = g0[1] + (g1[1] - g0[1]) * e + my * 0.8
+        const gu = g0[0] + (g1[0] - g0[0]) * e + mx * 0.8, gv = g0[1] + (g1[1] - g0[1]) * e + my * 0.8 + alzo
         g.current.updateWorldMatrix(true, false)
         h.m.copy(g.current.matrixWorld)
         const schiaccia = 1 - u.schiaccia.value
@@ -518,7 +543,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
         h.apri = mo.apri.verso(p.apri, dt)
         if (p.tira > 0.05) h.alzata = p.alzata
         h.alza = Math.max(0, mo.tira.verso(p.tira, dt))
-        h.posa = Math.max(0, mo.posa.verso(n >= ESULTA ? 1 : 0, dt))
+        h.posa = Math.max(0, mo.posa.verso(n >= ESULTA || pausa ? 1 : 0, dt))
         const mano = maniDi(lato ? 6 : GIOCA, vivo)[0]
         h.palma.set((mano[0] - 0.5 + (lato ? 0.05 : 0.02)) * sp * ALTO_VIVO, (mano[1] - (lato ? 0.05 : 0.03)) * ALTO_VIVO, lato ? 0.5 : 0.34).applyMatrix4(h.m)
       }
@@ -547,7 +572,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
     // le molle portano ogni parte dove l'attore vuole, con un filo di ondeggiare che non si ripete
     const w = onda3(t, c.fase * 7) * vaga, w2 = onda3(t * 0.8, c.fase * 11 + 3) * vaga
     u.occhi.value.set(mo.ox.verso(p.ox, dt), mo.oy.verso(p.oy, dt), mo.cs.verso(p.cs, dt), mo.cd.verso(p.cd, dt))
-    u.testa.value.set(mo.gira.verso(p.gira + w * 0.2, dt), mo.alza.verso(p.alza + w2 * 0.18, dt), mo.inclina.verso(p.inclina + w * 0.035 - p.gira * 0.05, dt), mo.spalle.verso(p.spalle, dt))
+    u.testa.value.set(mo.gira.verso(p.gira + w * 0.2, dt), mo.alza.verso(p.alza + w2 * 0.18 + me.sorso * 0.35, dt), mo.inclina.verso(p.inclina + w * 0.035 - p.gira * 0.05, dt), mo.spalle.verso(p.spalle, dt))
     u.busto.value = mo.busto.verso(w2 * 0.13 + p.gira * 0.12, dt)
     const k = 1 - Math.exp(-dt * 9)
     u.piega.value += (piega - u.piega.value) * k * (c.scossa >= 0 || c.salto >= 0 ? 1 : 0.35)
@@ -572,7 +597,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
     }
     if (anello.current) anello.current.rotation.z = -t * 1.4
     // chi è di turno sta in piena luce, gli altri un passo indietro
-    const em = assente ? 0.25 : active ? 1.04 : 0.93
+    const em = assente ? 0.25 : lontano ? 0.74 : active ? 1.04 : 0.93
     luci.forza.value += (em - luci.forza.value) * k
     if (alone.current) {
       const o = inFiamme ? 0.95 + Math.sin(t * 17) * 0.12 : active ? 0.62 + Math.sin(t * 3) * 0.1 : 0.2
@@ -619,6 +644,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
             <planeGeometry args={[L, L, 10, 14]} />
           </mesh>
         )}
+        {tex && maschera && matMani && <InMano vizio={vizio} presa={presa} m={me} />}
         {hat && cappello && hr && (
           <group ref={testa}>
             <mesh

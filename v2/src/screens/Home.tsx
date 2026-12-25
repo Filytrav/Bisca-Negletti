@@ -14,6 +14,7 @@ import { totalsOf, useStats } from '../core/stats'
 import { tombolaOpen } from '../core/themed'
 import { weekChallenges, weekDaysLeft, weeklyCount } from '../core/weekly'
 import { firebaseEnabled } from '../online/config'
+import { useApertura } from '../tre/apertura'
 import { useSala } from '../tre/bisca'
 import { CarteCompagnia, Compagnia, Giostra, giostra } from '../tre/menu'
 import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
@@ -63,6 +64,7 @@ export default function Home() {
     if (latest && latest > APP_VERSION) reloadFor(latest)
   }, [latest])
   const nickname = useSettings((s) => s.nickname)
+  const apre = useApertura((s) => s.in)
   const [askName, setAskName] = useState(!nickname)
   const [q, setQ] = useSearchParams()
   const stanza: Stanza = q.has('giochi') ? 'giochi' : q.has('crew') ? 'crew' : 'titolo'
@@ -91,7 +93,7 @@ export default function Home() {
         {stanza === 'giochi' && <Giochi key="g" vai={vai} poteri={q.get('giochi') === 'poteri'} />}
         {stanza === 'crew' && <Crew key="c" vai={vai} />}
       </AnimatePresence>
-      <WelcomeModal open={askName} onClose={() => setAskName(false)} />
+      <WelcomeModal open={askName && !apre} onClose={() => setAskName(false)} />
     </div>
   )
 }

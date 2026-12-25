@@ -1,0 +1,141 @@
+import { useFrame } from '@react-three/fiber'
+import { useMemo, useRef, useState } from 'react'
+import * as THREE from 'three'
+import { DON_FICHES } from '../ui/DonFiches'
+import { useSettings } from '../core/settings'
+import { useEndSeats } from '../play/common'
+import { useSala } from './bisca'
+import { GattoInScena } from './gatto'
+import { bustoDi, Personaggio } from './giocatori'
+import { Boccale } from './momenti/oggetti'
+import { suono } from './momenti/suoni'
+import { PAVIMENTO } from './risorse'
+import { useVista } from './scena'
+
+/** Dietro al bancone c'è sempre qualcuno: asciuga i bicchieri, va avanti e indietro, fa scivolare un boccale. Ogni tanto passa il gatto. */
+const PIANO = PAVIMENTO + 2.9
+/** il bancone sta in fondo: chi ci lavora si vede tra le teste di chi gioca */
+const DIETRO = -14.35, DAVANTI = -12.75
+
+const FA_IL_BANCO = [
+  { name: DON_FICHES, avatar: 'don-fiches' },
+  { name: 'Zia Cautela', avatar: 'bot-prudente' },
+  { name: 'Nonna Ping', avatar: 'bot-medio' },
+  { name: 'Don Frottola', avatar: 'bot-bugiardo' },
+  { name: 'Prof. Glitch', avatar: 'bot-difficile' },
+  { name: 'Cugino All-In', avatar: 'bot-spericolato' },
+  { name: 'Zio Lag', avatar: 'bot-facile' },
+]
+/** dove si ferma: col telefono dritto si vede solo il pezzo di banco in mezzo */
+const POSTI = [[-7.2, -4.4, 4.4, 7.2], [-2.6, 0, 0, 2.6]]
+/** al Blackjack e alla Tombola Don Fiches è al tavolo: al bancone ci va qualcun altro */
+const COL_DON = new Set(['blackjack', 'tombola'])
+
+export function Barista() {
+  const modo = useSala((s) => s.modo)
+  const { seats, game } = useEndSeats()
+  const lite = useSettings((s) => s.lite)
+  const tavolo = modo === 'tavolo'
+  const stretto = useVista((v) => v.aspect < 0.86)
+  const chi = useMemo(() => {
+    const giu = new Set(tavolo ? seats.map((x) => bustoDi(x).id) : [])
+    if (tavolo && game && COL_DON.has(game)) giu.add('don-fiches')
+    return FA_IL_BANCO.find((x) => !giu.has(x.avatar)) ?? FA_IL_BANCO[0]
+  }, [tavolo, seats, game])
+  const seat = useMemo(() => ({ ...chi, kind: 'bot' as const }), [chi])
+  const g = useRef<THREE.Group>(null), birra = useRef<THREE.Group>(null)
+  const st = useRef({ x: 0, meta: 0, prossimo: 6, lancio: -1, t: 0, da: 0, a: 0, passo: 0 })
+  useFrame((_, dt0) => {
+    const c = st.current, dt = Math.min(dt0, 0.05)
+    c.t += dt
+    const o = g.current
+    if (!o) return
+    if (!lite && c.t > c.prossimo && c.lancio < 0) {
+      c.prossimo = c.t + 9 + Math.random() * 11
+      if (Math.random() < 0.45) {
+        // un boccale scivola sul legno fino a chi l'ha ordinato
+        const v = c.x < 0 ? 1 : -1
+        Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: c.x + v * (5.5 + Math.random() * 3) })
+        if (useSala.getState().modo === 'menu') suono('scivola')
+      } else c.meta = POSTI[stretto ? 1 : 0][Math.floor(Math.random() * 4)]
+    }
+    const d = c.meta - c.x
+    const v = Math.sign(d) * Math.min(Math.abs(d) * 1.8, 1.7)
+    c.x += v * dt
+    c.passo += Math.abs(v) * dt
+    // cammina: ondeggia un po', come chi fa due passi dietro al banco
+    o.position.set(c.x, Math.abs(Math.sin(c.passo * 2.6)) * 0.09, 0)
+    o.rotation.z = Math.sin(c.passo * 2.6) * 0.018 * Math.min(1, Math.abs(v))
+    const b = birra.current
+    if (!b) return
+    b.visible = c.lancio >= 0
+    if (!b.visible) return
+    const q = c.t - c.lancio, k = Math.min(1, q / 1.3), e = 1 - (1 - k) ** 2.6
+    b.position.x = c.da + (c.a - c.da) * e
+    b.rotation.set(0, e * 5, k < 1 ? 0 : Math.sin(q * 15) * 0.1 * Math.exp(-(q - 1.3) * 5))
+    b.scale.setScalar(0.62 * Math.min(1, q / 0.15) * Math.min(1, Math.max(0, (13 - q) / 0.4)))
+    if (q > 13) c.lancio = -1
+  })
+  if (modo === 'pagina' || modo === 'giochi') return null
+  return (
+    <>
+      <group ref={g}><Personaggio key={chi.avatar} seat={seat} at={[0, PIANO - 0.5, DIETRO]} yaw={0} s={1.5} vizio="bicchiere" lontano /></group>
+      <group ref={birra} position={[0, PIANO, DAVANTI]} visible={false}><Boccale /></group>
+      {!lite && <GattoSulBanco />}
+    </>
+  )
+}
+
+const VISTO = 'bisca-v2:gatto'
+/** si fa vedere di rado: una volta ogni tanto, e mai due volte nella stessa mezz'ora (anche tra una partita e l'altra) */
+export const tornaIlGatto = (minuti = 30) => {
+  try {
+    return Date.now() - Number(localStorage.getItem(VISTO) ?? 0) > minuti * 60000
+  } catch {
+    return false
+  }
+}
+export const vistoIlGatto = () => {
+  try {
+    localStorage.setItem(VISTO, String(Date.now()))
+  } catch {
+    /* niente */
+  }
+}
+/** cammina sul bancone, si siede, guarda chi gioca, miagola e se ne va */
+function GattoSulBanco() {
+  const [quando] = useState(() => 50 + Math.random() * 150)
+  const p = useRef({ da: -1, verso: 1 as 1 | -1, muto: false, fatto: false })
+  return (
+    <GattoInScena
+      s={1.05}
+      muovi={(k, o, t) => {
+        const c = p.current
+        if (c.fatto) return false
+        if (c.da < 0) {
+          if (t < quando) return false
+          if (!tornaIlGatto()) return ((c.fatto = true), false)
+          vistoIlGatto()
+          Object.assign(c, { da: t, verso: Math.random() < 0.5 ? 1 : -1 })
+        }
+        const q = t - c.da, V = 1.5, META = 13 / V, FERMO = 8, seduto = q > META && q < META + FERMO
+        const strada = q < META ? q : Math.max(META, q - FERMO)
+        k.verso = c.verso
+        k.va = seduto ? 0 : 1
+        k.siede = seduto ? 1 : 0
+        const m = q - META
+        k.bocca = m > 2 && m < 2.7 ? Math.sin(((m - 2) / 0.7) * Math.PI) : 0
+        k.zampa = m > 4.6 && m < 6 ? Math.abs(Math.sin((m - 4.6) * 4.5)) * 0.8 : 0
+        k.ox = Math.sin(q * 0.7) * 0.8 * k.verso
+        k.oy = seduto ? -0.5 : 0
+        if (m > 2 && !c.muto) {
+          c.muto = true
+          suono('gatto')
+        }
+        o.position.set(c.verso * (-16 + strada * V), PIANO, DAVANTI + 0.1)
+        if (q > 32 / V + FERMO) c.fatto = true
+        return true
+      }}
+    />
+  )
+}

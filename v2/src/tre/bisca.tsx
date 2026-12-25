@@ -4,7 +4,8 @@ import * as THREE from 'three'
 import { create } from 'zustand'
 import { useSettings, type Theme } from '../core/settings'
 import { isXmas } from '../core/natale'
-import { fedele, formaTonda, texAlone, usePittura, useTex, type Fedele } from './risorse'
+import { Barista } from './bancone'
+import { PAVIMENTO, fedele, formaTonda, texAlone, usePittura, useTex, type Fedele } from './risorse'
 import type { Qualita } from './scena'
 
 /** Colori della sala per ogni tema: cambiano luci, neon e pareti, non gli oggetti dei giocatori. */
@@ -39,7 +40,7 @@ export const useTinte = () => TINTE[useSettings((s) => s.theme)] ?? TINTE.soft
 /** quanto è accesa la sala: in partita la luce si stringe sul tavolo */
 export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean }>(() => ({ modo: 'menu', mare: false }))
 
-export const PAVIMENTO = -3.4
+export { PAVIMENTO }
 const MURO_Z = -17
 
 export function Bisca({ q }: { q: Qualita }) {
@@ -70,6 +71,7 @@ export function Bisca({ q }: { q: Qualita }) {
       <Neon t={t} />
       <Bancone t={t} q={q} />
       <Banco t={t} />
+      <Barista />
       <Lampadario t={t} />
       {isXmas() && <Lucine q={q} />}
     </>

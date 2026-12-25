@@ -1,6 +1,9 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
 
+/** altezza del pavimento della sala (il piano del tavolo è a zero) */
+export const PAVIMENTO = -3.4
+
 /** Immagini e forme condivise: ogni file si carica una volta sola. */
 const BASE = import.meta.env.BASE_URL
 const loader = new THREE.TextureLoader()

@@ -7,6 +7,8 @@ import { sfx, thump } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { suono } from '../tre/momenti/suoni'
 import { bustoDi } from '../tre/giocatori'
+import { rivale, useConti } from '../core/conti'
+import { Conto } from './Conto'
 import { conMomenti } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
 
@@ -40,6 +42,7 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
     fine.current = window.setTimeout(onDone, ESCE * f)
   }
   const fine = useRef(0)
+  const [conto] = useState(() => (cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, cfg.seed, useConti.getState().c) : null))
   useEffect(() => {
     fatto.current = false
     const t1 = setTimeout(() => {
@@ -83,6 +86,7 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
         <b>{GAME_NAMES[cfg.game].name}</b>
         {solo && <small>Tutti contro tutti</small>}
       </div>
+      {conto && <div className="saloon-conto"><Conto chi={conto.chi} n={conto.n} className="lavagnetta-largo" /></div>}
       <motion.span
         className="saloon-vs"
         initial={{ scale: 3.4, opacity: 0, rotate: -24 }}

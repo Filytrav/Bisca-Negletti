@@ -6,14 +6,18 @@ import type { GameId } from '../core/engine'
 import { useSettings } from '../core/settings'
 import { sfx } from '../core/fx'
 import { MOODS, moodOf, talkAt, talkKind, type TalkKind } from '../core/moods'
+import { chiSiede, rivale, useConti } from '../core/conti'
+import { dialogoAt, fraseConto } from '../core/dialoghi'
 import { chiCommenta, commentoAt, voceAt } from '../core/voci'
+import { facce, useEndOpen } from './common'
+import { useFermo, usePausa } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
 
 /** ultima frase detta da un bot con un carattere */
-export const useBotTalk = create<{ seat: number; text: string; key: string } | { key: null }>(() => ({ key: null }))
+export const useBotTalk = create<{ seat: number; text: string; key: string; /** a chi lo dice, se parla con un altro bot */ a?: number } | { key: null }>(() => ({ key: null }))
 
 const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
-  if (cfg.mode === 'replay') return
+  if (cfg.mode === 'replay' || Date.now() < parlano) return
   const chi = cfg.seats[seat]
   if (chi?.kind !== 'bot') return
   const mood = moodOf(cfg.game, chi.mood, cfg.seed, seat)
@@ -22,15 +26,40 @@ const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
   if (text) dice(seat, text, `${cfg.seed}-${at}`)
 }
 let ultima = 0
-const dice = (seat: number, text: string, key: string) => {
+const dice = (seat: number, text: string, key: string, a?: number) => {
   if (!useSettings.getState().frasi) return
   ultima = Date.now()
-  useBotTalk.setState({ seat, text, key })
+  useBotTalk.setState({ seat, text, key, a })
+}
+
+/** fino a quando due bot stanno chiacchierando tra loro: gli altri li lasciano finire */
+let parlano = 0
+let turni: ReturnType<typeof setTimeout>[] = []
+const zitti = () => {
+  turni.forEach(clearTimeout)
+  turni = []
+  parlano = 0
+}
+/** una battuta alla volta; se comincia un momento forte o finisce la partita, il discorso cade lì */
+function chiacchiera(cfg: MatchConfig, { posti, d }: NonNullable<ReturnType<typeof dialogoAt>>, at: number) {
+  zitti()
+  let t = 500
+  const poi = (f: () => void, ms: number) => turni.push(setTimeout(() => (useFermo.getState().fermo || usePausa.getState().aperta || useEndOpen.getState().open ? zitti() : f()), ms))
+  d.b.forEach((testo, i) => {
+    poi(() => dice(posti[i % 2], testo, `${cfg.seed}-d${at}-${i}`, posti[(i + 1) % 2]), t)
+    t += 1500 + testo.length * 38
+  })
+  if (d.fine) poi(() => {
+    const ultimo = posti[(d.b.length - 1) % 2], altro = posti[d.b.length % 2]
+    facce([cfg.seats[ultimo]], () => true)
+    facce([cfg.seats[altro]], () => d.fine === 'ride')
+  }, t - 700)
+  parlano = Date.now() + t
 }
 
 /** presa grossa: uno dei bot la commenta, contento o no. Mai due frasi una sull'altra. */
 export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => boolean) {
-  if (cfg.mode === 'replay' || Date.now() - ultima < 5000) return
+  if (cfg.mode === 'replay' || Date.now() - ultima < 5000 || Date.now() < parlano) return
   const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' && x.level ? [i] : []))
   if (!bot.length) return
   const p = chiCommenta(bot, cfg.seed, at)
@@ -43,10 +72,17 @@ export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => bool
 }
 
 /** dopo una mossa: il bot che l'ha fatta ogni tanto dice qualcosa (uguale per tutti online) */
-export const talkAfterMove = (cfg: MatchConfig, seat: number, move: unknown, at: number) => speak(cfg, seat, talkKind(cfg.game, move), at)
+export function talkAfterMove(cfg: MatchConfig, seat: number, move: unknown, at: number) {
+  const d = cfg.mode !== 'replay' && useSettings.getState().frasi && Date.now() >= parlano ? dialogoAt(cfg.seats.map((x, i) => chiSiede(cfg.game, x, cfg.seed, i)), cfg.seed, at) : null
+  if (d) chiacchiera(cfg, d, at)
+  else speak(cfg, seat, talkKind(cfg.game, move), at)
+}
 
 /** a inizio partita saluta un bot: prima chi ha un carattere */
 export const talkAtStart = (cfg: MatchConfig) => {
+  // chi ha un conto in sospeso con te se lo ricorda
+  const r = cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, cfg.seed, useConti.getState().c) : null
+  if (r) return dice(r.i, fraseConto(r.chi, r.n, cfg.seed), `${cfg.seed}-conto`)
   const seat = cfg.seats.findIndex((x, i) => x.kind === 'bot' && moodOf(cfg.game, x.mood, cfg.seed, i))
   const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' ? [i] : []))
   if (seat >= 0) speak(cfg, seat, 'inizio', 0)
@@ -85,7 +121,10 @@ export function BotTalk() {
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [talk.key])
-  useEffect(() => () => useBotTalk.setState({ key: null }), [])
+  useEffect(() => () => {
+    zitti()
+    useBotTalk.setState({ key: null })
+  }, [])
   const right = !!bubble && (bubble.fianco || bubble.x > window.innerWidth / 2)
   return (
     <AnimatePresence>
