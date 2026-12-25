@@ -1,5 +1,5 @@
 import { tintaPosto } from '../core/tinta'
-import { usePezzi } from '../core/pezzi'
+import { PEZZI } from '../core/pezzi'
 import { SIGN_INFO } from '../games/briscola/signs'
 import clsx from 'clsx'
 import { LayoutGroup, motion } from 'motion/react'
@@ -37,7 +37,7 @@ export default function Rules() {
             aria-selected={game === g}
             data-rules-tab={game === g ? 'on' : undefined}
             onClick={() => navigate(`/regole/${g}`, { replace: true })}
-            className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', game === g ? 'neon-btn' : 'border border-neon-blue/40 bg-night-900/60 text-muted hover:text-text')}
+            className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', game === g ? 'tasto' : 'border border-filo/40 bg-fondo-900/60 text-muted hover:text-text')}
           >
             {GAME_NAMES[g].classic}
           </button>
@@ -82,7 +82,7 @@ function PowerRules({ game }: { game: GameId }) {
       <List
         items={POWER_RULES[game].map(([name, text]) => (
           <>
-            <b className="text-neon-gold">{name}</b>: {text}
+            <b className="text-oro">{name}</b>: {text}
           </>
         ))}
       />
@@ -96,7 +96,7 @@ function PowerRules({ game }: { game: GameId }) {
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
     <section className="mb-8">
-      <h2 className="mb-3 font-display text-xl neon-text">{title}</h2>
+      <h2 className="mb-3 font-display text-xl insegna">{title}</h2>
       {children}
     </section>
   )
@@ -107,7 +107,7 @@ function List({ items }: { items: React.ReactNode[] }) {
     <ul className="space-y-2">
       {items.map((t, i) => (
         <li key={i} className="flex gap-2.5 text-[15px] leading-relaxed">
-          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-neon-pink" />
+          <span className="mt-2 h-1.5 w-1.5 shrink-0 rounded-full bg-suo" />
           <span>{t}</span>
         </li>
       ))}
@@ -130,7 +130,7 @@ function CardRow({ cards, labels }: { cards: CardId[]; labels?: string[] }) {
       {cards.map((c, i) => (
         <div key={c} className="flex flex-col items-center gap-1">
           <CardView card={c} width={46} />
-          {labels && <span className="font-tech text-[10px] text-neon-gold">{labels[i]}</span>}
+          {labels && <span className="font-cifre text-[10px] text-oro">{labels[i]}</span>}
         </div>
       ))}
     </div>
@@ -175,7 +175,7 @@ function BriscolaRules() {
         <Panel>
           <p className="mb-3 text-sm text-muted">Dalla più forte alla più debole:</p>
           <CardRow cards={['B1', 'B3', 'B10', 'B9', 'B8', 'B7', 'B6', 'B5', 'B4', 'B2']} labels={['11', '10', '4', '3', '2', '0', '0', '0', '0', '0']} />
-          <p className="mt-4 text-sm">In tutto il mazzo vale <b className="text-neon-gold">120 punti</b>: vince chi ne fa più di 60. Con 60 a 60 è pareggio.</p>
+          <p className="mt-4 text-sm">In tutto il mazzo vale <b className="text-oro">120 punti</b>: vince chi ne fa più di 60. Con 60 a 60 è pareggio.</p>
         </Panel>
       </Section>
       <Section title="In 4: i segnali al compagno">
@@ -184,7 +184,7 @@ function BriscolaRules() {
           <List
             items={Object.values(SIGN_INFO).map((x) => (
               <>
-                <span className="text-3xl leading-none">{x.face}</span> <b className="text-neon-gold">{x.name}</b> ({x.gesture}): {x.text}.
+                <span className="text-3xl leading-none">{x.face}</span> <b className="text-oro">{x.name}</b> ({x.gesture}): {x.text}.
               </>
             ))}
           />
@@ -238,16 +238,16 @@ function ScopaRules() {
         <Panel>
           <List
             items={[
-              <><b className="text-neon-cyan">Carte</b>: 1 punto a chi ne ha prese di più (più di 20).</>,
-              <><b className="text-neon-cyan">Denari</b>: 1 punto a chi ha più carte di Denari (più di 5).</>,
-              <><b className="text-neon-cyan">Settebello</b>: 1 punto a chi prende il 7 di Denari.</>,
-              <><b className="text-neon-cyan">Primiera</b>: 1 punto a chi ha la combinazione migliore (la carta più alta per ogni seme, contata come sotto).</>,
-              <><b className="text-neon-cyan">Scope</b>: 1 punto per ogni scopa.</>,
+              <><b className="text-mio">Carte</b>: 1 punto a chi ne ha prese di più (più di 20).</>,
+              <><b className="text-mio">Denari</b>: 1 punto a chi ha più carte di Denari (più di 5).</>,
+              <><b className="text-mio">Settebello</b>: 1 punto a chi prende il 7 di Denari.</>,
+              <><b className="text-mio">Primiera</b>: 1 punto a chi ha la combinazione migliore (la carta più alta per ogni seme, contata come sotto).</>,
+              <><b className="text-mio">Scope</b>: 1 punto per ogni scopa.</>,
             ]}
           />
           <p className="mb-2 mt-4 text-sm text-muted">Valori della primiera:</p>
           <CardRow cards={['C7', 'C6', 'C1', 'C5', 'C4', 'C3', 'C2', 'C10']} labels={['21', '18', '16', '15', '14', '13', '12', '10']} />
-          <p className="mt-4 text-sm">In caso di parità su una voce il punto non va a nessuno. Si gioca fino a <b className="text-neon-gold">11</b> o <b className="text-neon-gold">21</b> punti.</p>
+          <p className="mt-4 text-sm">In caso di parità su una voce il punto non va a nessuno. Si gioca fino a <b className="text-oro">11</b> o <b className="text-oro">21</b> punti.</p>
         </Panel>
       </Section>
       <Section title="Varianti">
@@ -309,10 +309,10 @@ function TressetteRules() {
           <CardRow cards={['S3', 'S2', 'S1', 'S10', 'S9', 'S8', 'S7', 'S6', 'S5', 'S4']} labels={['1/3', '1/3', '1', '1/3', '1/3', '1/3', '0', '0', '0', '0']} />
           <List
             items={[
-              <>L’<b className="text-neon-cyan">Asso</b> vale 1 punto. <b className="text-neon-cyan">Tre, Due e figure</b> valgono un terzo di punto. Le altre carte zero.</>,
-              <>Chi prende l’<b className="text-neon-cyan">ultima mano</b> guadagna 1 punto in più.</>,
+              <>L’<b className="text-mio">Asso</b> vale 1 punto. <b className="text-mio">Tre, Due e figure</b> valgono un terzo di punto. Le altre carte zero.</>,
+              <>Chi prende l’<b className="text-mio">ultima mano</b> guadagna 1 punto in più.</>,
               'A fine smazzata si contano i punti: i terzi che avanzano (1/3 o 2/3) non valgono niente.',
-              <>In una smazzata ci sono <b className="text-neon-gold">11 punti</b>. Si gioca a <b className="text-neon-gold">11</b>, <b className="text-neon-gold">21</b> o <b className="text-neon-gold">31</b>: vince chi ci arriva per primo a fine smazzata.</>,
+              <>In una smazzata ci sono <b className="text-oro">11 punti</b>. Si gioca a <b className="text-oro">11</b>, <b className="text-oro">21</b> o <b className="text-oro">31</b>: vince chi ci arriva per primo a fine smazzata.</>,
             ]}
           />
           <p className="mt-3 text-xs text-muted">Qui si gioca senza accusi (napoletana e buongioco) e senza segnali al compagno.</p>
@@ -444,7 +444,7 @@ function SetteMezzoRules() {
                   'Dall’Asso al 7 valgono il loro numero. Fante, Cavallo e Re valgono mezzo punto.',
                   'Se il banco sballa paga tutti quelli che non hanno sballato.',
                   'Altrimenti vince chi ha il punteggio più alto. A pari punteggio vince il banco.',
-                  <><b className="text-neon-gold">Sette e mezzo reale</b> (7 e mezzo con due sole carte) è pagato doppio. Vale anche per il banco: se perdi contro il suo reale paghi il doppio.</>,
+                  <><b className="text-oro">Sette e mezzo reale</b> (7 e mezzo con due sole carte) è pagato doppio. Vale anche per il banco: se perdi contro il suo reale paghi il doppio.</>,
                   'Il banco gira dopo ogni mano. La partita finisce dopo i giri scelti o quando qualcuno resta senza fiches: vince chi ne ha di più.',
                 ]}
               />
@@ -519,7 +519,7 @@ function DamaRules() {
                 ]}
               />
               <Panel className="mt-4">
-                <p className="mb-2 text-sm font-semibold text-neon-cyan">Se ci sono più prese possibili si sceglie, in ordine:</p>
+                <p className="mb-2 text-sm font-semibold text-mio">Se ci sono più prese possibili si sceglie, in ordine:</p>
                 <ol className="list-decimal space-y-1 pl-5 text-sm">
                   <li>quella che mangia più pezzi;</li>
                   <li>a parità, quella fatta con la dama;</li>
@@ -547,7 +547,7 @@ const F4_SEQ: [number, number][] = [[3, 0], [4, 1], [4, 0], [5, 1], [5, 0], [6, 
 const F4_CAPTIONS = ['Si lascia cadere un gettone in una colonna: scende fino in fondo.', 'A turno, un gettone a testa.', 'Vale in orizzontale, in verticale e in diagonale.', 'Quattro in fila: FORZA 4!']
 
 function Forza4Demo() {
-  const { colori } = usePezzi()
+  const { colori } = PEZZI
   const [n, setN] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setN((x) => (x >= F4_SEQ.length + 3 ? 0 : x + 1)), 900)
@@ -562,9 +562,9 @@ function Forza4Demo() {
   const cell = 40
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="relative rounded-2xl border-2 border-neon-purple bg-night-950/70 p-2 shadow-[0_0_20px_color-mix(in_srgb,var(--viola)_40%,transparent)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
+      <div className="relative rounded-2xl border-2 border-terzo bg-fondo-950/70 p-2 shadow-[0_0_20px_color-mix(in_srgb,var(--terzo)_40%,transparent)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
         {Array.from({ length: 42 }, (_, i) => (
-          <span key={i} className="absolute rounded-full border border-neon-purple/40" style={{ left: 8 + (i % 7) * cell + 3, top: 8 + Math.floor(i / 7) * cell + 3, width: cell - 6, height: cell - 6 }} />
+          <span key={i} className="absolute rounded-full border border-terzo/40" style={{ left: 8 + (i % 7) * cell + 3, top: 8 + Math.floor(i / 7) * cell + 3, width: cell - 6, height: cell - 6 }} />
         ))}
         {discs.map((d, i) => (
           <motion.span
@@ -576,7 +576,7 @@ function Forza4Demo() {
               width: cell - 8,
               height: cell - 8,
               background: colori[d.pl],
-              boxShadow: done && d.pl === 0 && win.has(`${d.c},${d.r}`) ? '0 0 0 3px #ffd166, 0 0 16px #ffd166' : `0 0 8px ${colori[d.pl]}66`,
+              boxShadow: done && d.pl === 0 && win.has(`${d.c},${d.r}`) ? '0 0 0 3px var(--oro), 0 0 16px var(--oro)' : `0 0 8px ${colori[d.pl]}66`,
             }}
             initial={{ y: -(d.r + 1) * cell }}
             animate={{ y: 0 }}
@@ -631,7 +631,7 @@ function DadiDemo() {
   }, [])
   const st = DADI_STEPS[i]
   return (
-    <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
+    <div className="panno flex flex-col items-center gap-3 rounded-3xl p-4">
       <div className="flex w-full justify-around">
         {DADI_HANDS.map((h, p) => (
           <div key={p} className="flex flex-col items-center">
@@ -639,7 +639,7 @@ function DadiDemo() {
             {st.reveal && (
               <div className="-mt-5 flex gap-0.5">
                 {h.map((d, k) => (
-                  <Die key={k} v={d} size={18} color={tintaPosto(p)} hit={d === 4 || d === 1} dim={!(d === 4 || d === 1)} />
+                  <Die key={k} v={d} size={18} hit={d === 4 || d === 1} dim={!(d === 4 || d === 1)} />
                 ))}
               </div>
             )}
@@ -648,7 +648,7 @@ function DadiDemo() {
       </div>
       <div className="flex h-16 items-center">
         {st.bid && (
-          <motion.div key={st.bid.join()} initial={{ scale: 0.6 }} animate={{ scale: 1 }} className="flex items-center gap-2 rounded-2xl border-2 border-neon-pink bg-night-950/80 px-4 py-1">
+          <motion.div key={st.bid.join()} initial={{ scale: 0.6 }} animate={{ scale: 1 }} className="flex items-center gap-2 rounded-2xl border-2 border-suo bg-fondo-950/80 px-4 py-1">
             <span className="font-display text-3xl">{st.bid[0]}</span>
             <span className="text-muted">×</span>
             <Die v={st.bid[1]} size={36} />
@@ -697,7 +697,7 @@ function BugieDemo() {
   }, [])
   const caps = ['Esce la carta del tavolo: in questo giro si dicono solo Re.', 'Zio Lag posa 2 carte coperte: “Due Re!”', 'Nonna Ping non ci crede: “Bugiardo!”', 'Si girano: un Re e una Donna. Zio Lag mentiva e perde un gettone.']
   return (
-    <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
+    <div className="panno flex flex-col items-center gap-3 rounded-3xl p-4">
       <div className="flex h-36 items-center gap-6">
         <FrenchCard figure="K" suit="d" width={54} highlight="gold" style={{ rotate: -6 }} />
         <div className="relative h-28 w-24">
@@ -713,7 +713,7 @@ function BugieDemo() {
           )}
         </div>
       </div>
-      {i === 2 && <span className="font-display text-2xl text-neon-pink">BUGIARDO!</span>}
+      {i === 2 && <span className="font-display text-2xl text-suo">BUGIARDO!</span>}
       <p className="min-h-[2.5rem] text-center text-sm text-muted">{caps[i]}</p>
     </div>
   )
@@ -767,7 +767,7 @@ function RubaDemo() {
   const herPile: CardId[] = i < 3 ? ['C1', 'S7'] : []
   return (
     <LayoutGroup>
-      <div className="neon-table flex flex-col items-center gap-3 rounded-3xl p-4">
+      <div className="panno flex flex-col items-center gap-3 rounded-3xl p-4">
         <div className="flex items-end gap-2">
           <span className="text-xs text-muted">Nonna Ping</span>
           <div className="relative" style={{ width: W, height: W * 1.6 }}>
@@ -789,7 +789,7 @@ function RubaDemo() {
           </div>
           <span className="text-xs text-muted">Tu</span>
         </div>
-        {i === 3 && <motion.span className="font-display text-xl text-neon-gold" initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }}>RUBATO!</motion.span>}
+        {i === 3 && <motion.span className="font-display text-xl text-oro" initial={{ scale: 0 }} animate={{ scale: [0, 1.3, 1] }}>RUBATO!</motion.span>}
         <p className="min-h-[2.5rem] text-center text-sm text-muted">{RUBA_STEPS[i]}</p>
       </div>
     </LayoutGroup>
@@ -845,15 +845,15 @@ function ChiamataDemo() {
     [88, 52],
   ]
   return (
-    <div className="neon-table relative h-64 rounded-3xl">
+    <div className="panno relative h-64 rounded-3xl">
       {CH_NAMES.map((nm, p) => (
         <div key={nm} className="absolute flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${pos[p][0]}%`, top: `${pos[p][1]}%` }}>
-          <span className={clsx('rounded-full border px-2 py-0.5 text-xs', p === 2 && i >= 2 ? 'border-neon-gold text-neon-gold' : st.reveal && p === 4 ? 'border-neon-pink text-neon-pink' : 'border-white/20 text-muted')}>
+          <span className={clsx('rounded-full border px-2 py-0.5 text-xs', p === 2 && i >= 2 ? 'border-oro text-oro' : st.reveal && p === 4 ? 'border-suo text-suo' : 'border-white/20 text-muted')}>
             {p === 2 && i >= 2 ? '👑 ' : ''}
             {nm}
           </span>
           {st.bids[p] && (
-            <motion.span key={`${i}-${p}`} className={clsx('mt-1 rounded-full px-2 py-0.5 font-display text-xs', st.bids[p] === 'Passo' ? 'bg-white/10 text-muted' : 'bg-neon-gold/20 text-neon-gold')} initial={{ scale: 0 }} animate={{ scale: 1 }}>
+            <motion.span key={`${i}-${p}`} className={clsx('mt-1 rounded-full px-2 py-0.5 font-display text-xs', st.bids[p] === 'Passo' ? 'bg-white/10 text-muted' : 'bg-oro/20 text-oro')} initial={{ scale: 0 }} animate={{ scale: 1 }}>
               {st.bids[p]}
             </motion.span>
           )}
@@ -864,7 +864,7 @@ function ChiamataDemo() {
         {st.reveal && (
           <motion.div className="flex flex-col items-center" initial={{ x: 80, y: 0, opacity: 0 }} animate={{ x: 0, opacity: 1 }}>
             <CardView card="C10" width={48} highlight="pink" />
-            <span className="mt-1 whitespace-nowrap font-display text-xs text-neon-pink">Il compagno è Marco!</span>
+            <span className="mt-1 whitespace-nowrap font-display text-xs text-suo">Il compagno è Marco!</span>
           </motion.div>
         )}
       </div>
@@ -929,7 +929,7 @@ function NavaleDemo() {
             <motion.span
               key={k}
               className="absolute rounded-full"
-              style={{ left: 4 + c * cell + cell * 0.2, top: 4 + r * cell + cell * 0.2, width: cell * 0.6, height: cell * 0.6, background: sh.hit ? 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)' : 'color-mix(in srgb,var(--mio) 70%,transparent)', boxShadow: sh.hit ? '0 0 10px #ff5d3b' : undefined }}
+              style={{ left: 4 + c * cell + cell * 0.2, top: 4 + r * cell + cell * 0.2, width: cell * 0.6, height: cell * 0.6, background: sh.hit ? 'radial-gradient(circle, var(--oro), #ff5d3b 60%, #8a1a10)' : 'color-mix(in srgb,var(--mio) 70%,transparent)', boxShadow: sh.hit ? '0 0 10px #ff5d3b' : undefined }}
               initial={{ scale: 0, y: -40 }}
               animate={{ scale: sh.hit ? [0, 1.8, 1] : [0, 1], y: 0 }}
               transition={{ duration: 0.5 }}

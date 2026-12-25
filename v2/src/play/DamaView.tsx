@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import { conMomenti, usePausa } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -7,7 +7,7 @@ import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { sfx, vibrate } from '../core/fx'
-import { speedFactor, useSettings } from '../core/settings'
+import { speedFactor } from '../core/settings'
 import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, retreatTo, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff } from './common'
 import { clutch } from './Clutch'
@@ -19,7 +19,7 @@ import { Ancora } from '../tre/ancore'
 import { useTappeto } from '../tre/bisca'
 import { onda, scintille } from '../tre/effetti'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
-import { usePezzi } from '../core/pezzi'
+import { PEZZI } from '../core/pezzi'
 import { Disco, type TipoDisco } from '../tre/pezzi'
 import { catena, SALTO } from '../tre/momenti/tavolo'
 import { riquadro, type V3 } from '../tre/scena'
@@ -64,13 +64,13 @@ function CrownDrop() {
   return (
     <div className="relative flex h-14 w-14 items-center justify-center">
       <motion.div initial={{ y: -120, opacity: 0, rotate: -25, scale: 1.6 }} animate={{ y: [-120, -14, -22, -14], opacity: [0, 1, 1, 0], rotate: 0, scale: 1 }} transition={{ duration: 1.2, times: [0, 0.45, 0.6, 1] }}>
-        <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: '#ffd166', fill: '#ffd16688', filter: 'drop-shadow(0 0 8px #ffd166)' }} />
+        <Crown className="h-8 w-8 sm:h-10 sm:w-10" style={{ color: ORO, fill: 'color-mix(in srgb, var(--oro) 53%, transparent)', filter: 'drop-shadow(0 0 8px var(--oro))' }} />
       </motion.div>
-      <motion.span className="absolute inset-0 rounded-full border-4 border-neon-gold" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.5], opacity: [0, 1, 0] }} transition={{ delay: 0.5, duration: 0.6 }} />
+      <motion.span className="absolute inset-0 rounded-full border-4 border-oro" initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: [0.6, 1.5], opacity: [0, 1, 0] }} transition={{ delay: 0.5, duration: 0.6 }} />
       {/* (F) lampo quando la corona tocca la pedina, con raggi dorati */}
-      <motion.span className="absolute -inset-[60%] rounded-full" style={{ background: 'radial-gradient(circle, #fffbe6 0%, #ffd166aa 30%, transparent 65%)' }} initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: [0, 1, 0], scale: [0.3, 1.2, 1.5] }} transition={{ delay: 0.52, duration: 0.55 }} />
+      <motion.span className="absolute -inset-[60%] rounded-full" style={{ background: 'radial-gradient(circle, #fffbe6 0%, color-mix(in srgb, var(--oro) 67%, transparent) 30%, transparent 65%)' }} initial={{ opacity: 0, scale: 0.3 }} animate={{ opacity: [0, 1, 0], scale: [0.3, 1.2, 1.5] }} transition={{ delay: 0.52, duration: 0.55 }} />
       {Array.from({ length: 8 }, (_, i) => (
-        <motion.span key={i} className="absolute left-1/2 top-1/2 h-[3px] w-[70%] origin-left rounded-full bg-gradient-to-r from-neon-gold to-transparent" style={{ rotate: `${i * 45}deg` }} initial={{ scaleX: 0, opacity: 0 }} animate={{ scaleX: [0, 1.4], opacity: [0, 1, 0] }} transition={{ delay: 0.55, duration: 0.6 }} />
+        <motion.span key={i} className="absolute left-1/2 top-1/2 h-[3px] w-[70%] origin-left rounded-full bg-gradient-to-r from-oro to-transparent" style={{ rotate: `${i * 45}deg` }} initial={{ scaleX: 0, opacity: 0 }} animate={{ scaleX: [0, 1.4], opacity: [0, 1, 0] }} transition={{ delay: 0.55, duration: 0.6 }} />
       ))}
     </div>
   )
@@ -99,7 +99,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
 
   const m = useMatch<DamaState, DamaAnyMove>(cfg, movesForMatch, flag !== null)
   const s = m.state
-  const nomi = usePezzi()
+  const nomi = PEZZI
   const pieces = usePieces(s)
   // pedine mangiate da ciascuno: 12 meno quelle dell'avversario ancora in gioco
   const alive = [s.board.filter((v) => v > 0).length, s.board.filter((v) => v < 0).length]
@@ -255,7 +255,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
           const p = casaRef.current(sq)
           scintille([p[0], p[1] + 0.3, p[2]], moverWhite ? tinta('suo') : tinta('mio'), 16, 1)
           if (lunga) return
-          onda([p[0], p[1] + 0.05, p[2]], '#ffd166', 1.3)
+          onda([p[0], p[1] + 0.05, p[2]], ORO, 1.3)
           shake(0.16)
         }, (i + 0.5) * passo * f),
       ),
@@ -393,7 +393,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                 {(meta || lastPath.includes(sq)) && (
                   <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
                     <planeGeometry args={[0.98, 0.98]} />
-                    <meshBasicMaterial color={meta ? tinta('mio') : tinta('viola')} transparent opacity={meta ? 0.3 : 0.28} depthWrite={false} />
+                    <meshBasicMaterial color={meta ? tinta('mio') : tinta('terzo')} transparent opacity={meta ? 0.3 : 0.28} depthWrite={false} />
                   </mesh>
                 )}
                 {meta && <Meta />}
@@ -408,18 +408,18 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
             const mossa = !!s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
             return (
               <Pedina key={p.id} percorso={mossa ? lastPath.map(casa) : [casa(p.sq)]} k={`${s.moveCount}`} passo={passoDi(s.lastMove?.captures.length ?? 0)} mangia={!!s.lastMove?.captures.length} scelta={sel === p.sq || swapA === p.sq} viva={attivo(p) && (mustCapture || !!power)} onClick={() => clickSquare(p.sq)}>
-                <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? '#ffd166' : attivo(p) && canPlay ? (p.v > 0 ? tinta('mio') : tinta('suo')) : null} />
+                <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? ORO : attivo(p) && canPlay ? (p.v > 0 ? tinta('mio') : tinta('suo')) : null} />
                 {Math.abs(p.v) === 2 && <group position-y={0.2}><Disco tipo={p.v > 0 ? 'dama-ciano' : 'dama-magenta'} r={0.43} h={0.2} /></group>}
                 {s.frozen?.sq === p.sq && (
                   <mesh position-y={0.25}>
                     <icosahedronGeometry args={[0.52, 0]} />
-                    <meshStandardMaterial color="#bff9ff" transparent opacity={0.42} roughness={0.1} metalness={0.1} emissive="#7fe9ff" emissiveIntensity={0.35} />
+                    <meshStandardMaterial color="#bff9ff" transparent opacity={0.42} roughness={0.1} metalness={0.1} emissive="#ffd98a" emissiveIntensity={0.35} />
                   </mesh>
                 )}
                 {armored.has(p.sq) && (
                   <mesh position-y={0.12} rotation-x={Math.PI / 2}>
                     <torusGeometry args={[0.47, 0.06, 8, 32]} />
-                    <meshBasicMaterial color="#ffd166" toneMapped={false} />
+                    <meshBasicMaterial color={ORO} toneMapped={false} />
                   </mesh>
                 )}
               </Pedina>
@@ -435,11 +435,11 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       }
     >
       <TastiNascosti mosse={!canPlay ? [] : [...pieces.filter(attivo).map((p) => ({ id: `p${p.sq}`, testo: `Pedina ${p.sq}`, at: casa(p.sq), fai: () => clickSquare(p.sq) })), ...[...arrivi].map((sq) => ({ id: `c${sq}`, testo: `Muovi alla casa ${sq}`, at: casa(sq), fai: () => clickSquare(sq) }))]} />
-      {(s.armor ?? []).map((x) => <Ancora key={x.sq} at={[casa(x.sq)[0] + 0.35, 0.6, casa(x.sq)[2] - 0.3]} className="pointer-events-none"><span className="flex items-center rounded-full bg-neon-gold px-1.5 text-xs font-bold text-night-950"><Shield size={11} /> {x.left}</span></Ancora>)}
+      {(s.armor ?? []).map((x) => <Ancora key={x.sq} at={[casa(x.sq)[0] + 0.35, 0.6, casa(x.sq)[2] - 0.3]} className="pointer-events-none"><span className="flex items-center rounded-full bg-oro px-1.5 text-xs font-bold text-fondo-950"><Shield size={11} /> {x.left}</span></Ancora>)}
       {crownDrop && <Ancora key={crownDrop.key} at={casa(crownDrop.sq)} className="pointer-events-none z-30"><CrownDrop /></Ancora>}
       <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-neon-cyan' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         {s.powers && (
           <PowerBar
             powers={[
@@ -478,9 +478,7 @@ const CASE = (() => {
   return { chiare, scure }
 })()
 function Damiera() {
-  const theme = useSettings((x) => x.theme)
   const tp = useTappeto()
-  const legno = theme === 'bar'
   const metti = (l: number[]) => (im: THREE.InstancedMesh | null) => {
     if (!im) return
     const o = new THREE.Object3D()
@@ -506,11 +504,11 @@ function Damiera() {
       ))}
       <instancedMesh ref={metti(CASE.chiare)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />
-        <meshStandardMaterial color={legno ? '#e0b987' : theme === 'light' ? '#f3efff' : '#857cc0'} roughness={0.5} />
+        <meshStandardMaterial color={'#e0b987'} roughness={0.5} />
       </instancedMesh>
       <instancedMesh ref={metti(CASE.scure)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />
-        <meshStandardMaterial color={legno ? '#5b3218' : theme === 'light' ? '#6a5fb0' : '#241c5a'} roughness={0.45} />
+        <meshStandardMaterial color={'#5b3218'} roughness={0.45} />
       </instancedMesh>
     </group>
   )
@@ -572,7 +570,7 @@ function Clock({ ms, total, active, color }: { ms: number; total: number; active
   const low = s <= 30
   const c = low ? '#ff2b5e' : color === 'cyan' ? tinta('mio') : tinta('suo')
   return (
-    <motion.span className={clsx('tabular inline-flex items-center gap-1 rounded-full border-2 px-1.5 font-tech text-[12px]', !active && 'opacity-60')} style={{ borderColor: c, color: c }} animate={active && low ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}>
+    <motion.span className={clsx('tabular inline-flex items-center gap-1 rounded-full border-2 px-1.5 font-cifre text-[12px]', !active && 'opacity-60')} style={{ borderColor: c, color: c }} animate={active && low ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}>
       <i className="h-1.5 w-7 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full" style={{ width: `${(ms / total) * 100}%`, background: c }} /></i>
       {text}
     </motion.span>

@@ -250,7 +250,7 @@ export function Cerimonia({ nome, gara, coppa, titolo, onChiudi, chiudi = 'Tabel
       {ora !== 9 && (
         <>
           <div className={clsx('pointer-events-none absolute top-[max(0.9rem,env(safe-area-inset-top))] z-20', corto ? 'left-5 w-[30%]' : 'inset-x-0 px-4 text-center')}>
-            <p className="truncate font-tech text-xs uppercase tracking-[0.25em] text-white/80 [text-shadow:0_1px_4px_#000]">{nome}</p>
+            <p className="truncate font-cifre text-xs uppercase tracking-[0.25em] text-white/80 [text-shadow:0_1px_4px_#000]">{nome}</p>
             {chiaro
               ? <h1 className={clsx('premi-titolo mt-1 font-display leading-none', titolo.length > 18 ? 'text-3xl sm:text-5xl' : 'text-4xl sm:text-6xl', '[@media(max-height:480px)]:text-3xl')}><Lettere t={titolo} /></h1>
               : <motion.h1 key={ora} className="mt-1 font-display text-2xl text-white [text-shadow:0_2px_8px_#000] sm:text-4xl" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>{ora === 1.5 ? 'E vince…' : (POSTI[ora] ?? 'La premiazione')}</motion.h1>}

@@ -88,7 +88,7 @@ export function Scuoti({ alto, online, premi, setPremi, fine, at }: { alto: numb
         lascia()
       }}
     >
-      <span className="consiglio mt-[120px] !px-5 !py-2 text-center font-display text-lg text-neon-gold">{premi ? 'Lascia per sbattere!' : 'Tieni premuto e scuoti!'}</span>
+      <span className="consiglio mt-[120px] !px-5 !py-2 text-center font-display text-lg text-oro">{premi ? 'Lascia per sbattere!' : 'Tieni premuto e scuoti!'}</span>
     </button>
   )
 }

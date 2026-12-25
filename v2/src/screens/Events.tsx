@@ -49,12 +49,12 @@ export function Countdown({ to, big }: { to: number; big?: boolean }) {
   const m = Math.floor((left % 3600000) / 60000)
   const s = Math.floor((left % 60000) / 1000)
   const parts: [number, string][] = d ? [[d, 'g'], [h, 'h'], [m, 'm']] : [[h, 'h'], [m, 'm'], [s, 's']]
-  if (!left) return <span className={clsx('font-display text-neon-pink', big ? 'text-2xl' : 'text-sm')}>Si parte!</span>
+  if (!left) return <span className={clsx('font-display text-suo', big ? 'text-2xl' : 'text-sm')}>Si parte!</span>
   return (
     <span className={clsx('inline-flex items-baseline gap-1 font-display tabular', big ? 'text-3xl' : 'text-sm')}>
       {parts.map(([v, u]) => (
         <span key={u}>
-          <span className="text-neon-cyan">{String(v).padStart(2, '0')}</span>
+          <span className="text-mio">{String(v).padStart(2, '0')}</span>
           <span className={clsx('text-muted', big ? 'text-sm' : 'text-[10px]')}>{u}</span>
         </span>
       ))}
@@ -139,15 +139,15 @@ export function XmasCupLine() {
   if (!list) return <p className="mt-1 text-sm text-muted">Cerco la data…</p>
   if (!cup) return <p className="mt-1 text-sm text-muted">Data in arrivo: quando è fissata la trovi qui e tra gli Eventi.</p>
   return (
-    <button onClick={() => navigate(`/evento/${cup.id}`)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-3 py-2 text-left">
+    <button onClick={() => navigate(`/evento/${cup.id}`)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-oro/50 bg-oro/10 px-3 py-2 text-left">
       <div className="min-w-0 flex-1">
         <p className="truncate font-display">{cup.name}</p>
         <p className="text-xs text-muted">
           {fmtDate(cup.startAt)} · {Object.keys(cup.participants ?? {}).length}/{cup.maxPlayers} iscritti
         </p>
-        {cup.status === 'open' ? <Countdown to={cup.startAt} /> : <p className="text-xs text-neon-pink">In corso</p>}
+        {cup.status === 'open' ? <Countdown to={cup.startAt} /> : <p className="text-xs text-suo">In corso</p>}
       </div>
-      <span className="shrink-0 text-sm text-neon-cyan">Apri</span>
+      <span className="shrink-0 text-sm text-mio">Apri</span>
     </button>
   )
 }
@@ -183,10 +183,10 @@ function EventCard({ e, uid, now, index }: { e: NegEvent; uid: string | null; no
   const joined = !!uid && !!e.participants?.[uid]
   return (
     <motion.div initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.05 }}>
-      <Link to={`/evento/${e.id}`} className={clsx('neon-panel flex items-center gap-3 rounded-3xl p-4 transition hover:-translate-y-0.5', e.status === 'running' && 'neon-panel-pink')}>
+      <Link to={`/evento/${e.id}`} className={clsx('pannello flex items-center gap-3 rounded-3xl p-4 transition hover:-translate-y-0.5', e.status === 'running' && 'pannello-acceso')}>
         <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={56} kind={eventCup(e.prize)} />
         <div className="min-w-0 flex-1">
-          <p className={clsx('font-tech text-[10px] uppercase tracking-widest', e.status === 'running' ? 'text-neon-pink' : e.status === 'done' ? 'text-muted' : 'text-neon-gold')}>{statusOf(e, now)}</p>
+          <p className={clsx('font-cifre text-[10px] uppercase tracking-widest', e.status === 'running' ? 'text-suo' : e.status === 'done' ? 'text-muted' : 'text-oro')}>{statusOf(e, now)}</p>
           <h2 className="truncate font-display text-lg">{e.name}</h2>
           <p className="truncate text-xs text-muted">
             {fmtDate(e.startAt)} · {n}/{e.maxPlayers} iscritti{joined ? ' · ci sei' : ''}
@@ -218,7 +218,7 @@ export function TourLine() {
       <span className="min-w-0 flex-1">
         <span className="block truncate font-display text-sm leading-tight">{next.name}</span>
         {live ? (
-          <span className="block text-[11px] text-neon-pink">Il torneo è iniziato</span>
+          <span className="block text-[11px] text-suo">Il torneo è iniziato</span>
         ) : (
           <span className="flex items-center gap-1.5 text-[11px] text-muted">
             <Countdown to={next.startAt} /> · {count(next)}/{next.maxPlayers}
@@ -226,7 +226,7 @@ export function TourLine() {
           </span>
         )}
       </span>
-      <span className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', live ? 'bg-neon-pink text-night-950' : joined(next) ? 'bg-neon-cyan/15 text-neon-cyan' : 'bg-neon-gold text-night-950')}>{live ? 'Entra' : joined(next) ? '✓ Iscritto' : 'Iscriviti'}</span>
+      <span className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', live ? 'bg-suo text-fondo-950' : joined(next) ? 'bg-mio/15 text-mio' : 'bg-oro text-fondo-950')}>{live ? 'Entra' : joined(next) ? '✓ Iscritto' : 'Iscriviti'}</span>
     </button>
   )
 }
@@ -283,16 +283,16 @@ export function EventCreate() {
     <Screen title="Nuovo evento" back="/eventi">
       <Panel>
         <label className="block">
-          <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome</span>
-          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Coppa del Venerdì" className="h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none" />
+          <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Nome</span>
+          <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Coppa del Venerdì" className="h-12 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-mio focus:outline-none" />
         </label>
         <div className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
           <label className="block">
-            <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Quando</span>
-            <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="h-12 rounded-xl border border-neon-blue/50 bg-night-950/70 px-3 text-base text-text [color-scheme:dark] focus:border-neon-cyan focus:outline-none" />
+            <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Quando</span>
+            <input type="datetime-local" value={when} onChange={(e) => setWhen(e.target.value)} className="h-12 rounded-xl border border-filo/50 bg-fondo-950/70 px-3 text-base text-text [color-scheme:dark] focus:border-mio focus:outline-none" />
           </label>
           <div>
-            <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Posti</span>
+            <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Posti</span>
             <Seg options={[[2, '2'], [4, '4'], [8, '8'], [16, '16']]} value={maxPlayers} onChange={(v) => setMax(v as number)} />
           </div>
         </div>
@@ -304,7 +304,7 @@ export function EventCreate() {
       </div>
 
       <Panel className="mt-6">
-        <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Premio</h2>
+        <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">Premio</h2>
         {isXmas() && (
           <div className="mb-4">
             <Seg
@@ -327,14 +327,14 @@ export function EventCreate() {
           </PrizeEditor>
         )}
         <PrizeBox className={natale ? '' : 'mt-5'} prize={natale ? { color: 'oro', emblem: 'logo', natale: true } : { ...prize, frame }} avatar={avatar} />
-        {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
+        {error && <p className="mt-4 text-sm text-suo">{error}</p>}
       </Panel>
       <StickySpacer />
       <StickyBar
         summary={
           <>
             <span className="font-semibold text-text">{maxPlayers} posti</span> · {Object.values(counts).reduce((a, b) => a + (b ?? 0), 0)} partite a sfida
-            {error && <span className="block text-neon-pink">{error}</span>}
+            {error && <span className="block text-suo">{error}</span>}
           </>
         }
       >
@@ -447,8 +447,8 @@ export function EventPage() {
         <motion.div initial={{ scale: 0.6, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 13 }}>
           <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={130} kind={eventCup(e.prize)} />
         </motion.div>
-        <p className="mt-2 font-tech text-[11px] uppercase tracking-widest text-neon-gold">{statusOf(e, now)}</p>
-        <h1 className="font-display text-3xl neon-text">{e.name}</h1>
+        <p className="mt-2 font-cifre text-[11px] uppercase tracking-widest text-oro">{statusOf(e, now)}</p>
+        <h1 className="font-display text-3xl insegna">{e.name}</h1>
         <p className="text-sm text-muted">
           {fmtDate(e.startAt)} · organizza {e.createdByName}
         </p>
@@ -461,7 +461,7 @@ export function EventPage() {
 
       {e.status === 'done' && champ && (
         <Panel className="mb-6 text-center">
-          <Crown size={28} className="mx-auto text-neon-gold" />
+          <Crown size={28} className="mx-auto text-oro" />
           <p className="font-display text-2xl">{champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ)}`}</p>
           {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: coppa e cornice sono nel Profilo, il retro in Impostazioni.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
           {podio.length > 1 && conPremi() && <Button className="mx-auto mt-3" icon={<TrophyIcon size={18} />} onClick={() => setPremi(true)}>Guarda la premiazione</Button>}
@@ -469,10 +469,10 @@ export function EventPage() {
       )}
 
       {mine && (
-        <motion.div className="neon-panel neon-panel-pink mb-6 flex items-center gap-3 rounded-3xl p-4" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-          <Swords size={28} className="shrink-0 text-neon-pink" />
+        <motion.div className="pannello pannello-acceso mb-6 flex items-center gap-3 rounded-3xl p-4" initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <Swords size={28} className="shrink-0 text-suo" />
           <div className="min-w-0 flex-1">
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-pink">La tua sfida · {roundName(mine.round, Math.log2(e.size!))}</p>
+            <p className="font-cifre text-[10px] uppercase tracking-widest text-suo">La tua sfida · {roundName(mine.round, Math.log2(e.size!))}</p>
             <p className="truncate font-display text-lg">Tu contro {nameOf(mine.opp)}</p>
           </div>
           <Button onClick={play} disabled={busy}>
@@ -489,10 +489,10 @@ export function EventPage() {
 
       <Panel className="mt-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="flex items-center gap-2 font-tech text-[11px] uppercase tracking-widest text-muted">
+          <h2 className="flex items-center gap-2 font-cifre text-[11px] uppercase tracking-widest text-muted">
             <Users size={14} /> Iscritti
           </h2>
-          <span className="font-tech text-xs text-neon-cyan">
+          <span className="font-cifre text-xs text-mio">
             {players.length}/{e.maxPlayers}
           </span>
         </div>
@@ -523,11 +523,11 @@ export function EventPage() {
           </div>
         )}
         {due && players.length < 2 && <p className="mt-3 text-sm text-muted">Serve almeno un altro iscritto per partire.</p>}
-        {error && <p className="mt-3 text-sm text-neon-pink">{error}</p>}
+        {error && <p className="mt-3 text-sm text-suo">{error}</p>}
       </Panel>
 
       <Panel className="mt-6">
-        <h2 className="mb-3 flex items-center gap-2 font-tech text-[11px] uppercase tracking-widest text-muted">
+        <h2 className="mb-3 flex items-center gap-2 font-cifre text-[11px] uppercase tracking-widest text-muted">
           <TrophyIcon size={14} /> Scaletta di ogni sfida
         </h2>
         <ul className="space-y-2">
@@ -536,7 +536,7 @@ export function EventPage() {
               <img src={coverUrl(m.game)} alt="" className="h-7 w-9 rounded-md object-cover" />
               <span className="text-sm">
                 {i + 1}. {GAME_NAMES[m.game].classic}
-                {describeOpts(m.game, m.opts) && <span className="ml-1.5 text-xs text-neon-cyan">{describeOpts(m.game, m.opts)}</span>}
+                {describeOpts(m.game, m.opts) && <span className="ml-1.5 text-xs text-mio">{describeOpts(m.game, m.opts)}</span>}
               </span>
             </li>
           ))}
@@ -556,18 +556,18 @@ function BracketView({ e, uid, nameOf }: { e: NegEvent; uid: string | null; name
       <div className="flex min-w-max gap-4">
         {Array.from({ length: R }, (_, r) => (
           <div key={r} className="flex w-44 flex-col justify-around gap-3">
-            <p className="text-center font-tech text-[10px] uppercase tracking-widest text-muted">{roundName(r, R)}</p>
+            <p className="text-center font-cifre text-[10px] uppercase tracking-widest text-muted">{roundName(r, R)}</p>
             {Array.from({ length: e.size! / 2 ** (r + 1) }, (_, i) => {
               const m = e.bracket![bKey(r, i)]
               return (
-                <div key={i} className={clsx('rounded-2xl border bg-night-900/60 p-2 text-sm', (m.a === uid || m.b === uid) && m.winner === undefined ? 'border-neon-pink/70' : 'border-white/10')}>
+                <div key={i} className={clsx('rounded-2xl border bg-fondo-900/60 p-2 text-sm', (m.a === uid || m.b === uid) && m.winner === undefined ? 'border-suo/70' : 'border-white/10')}>
                   {[m.a, m.b].map((p, k) => (
-                    <p key={k} className={clsx('flex items-center justify-between gap-2 truncate px-1', m.winner !== undefined && m.winner === p ? 'font-semibold text-neon-gold' : m.winner !== undefined ? 'text-muted line-through' : '', p === uid && 'text-neon-cyan')}>
+                    <p key={k} className={clsx('flex items-center justify-between gap-2 truncate px-1', m.winner !== undefined && m.winner === p ? 'font-semibold text-oro' : m.winner !== undefined ? 'text-muted line-through' : '', p === uid && 'text-mio')}>
                       <span className="truncate">{p === uid ? 'Tu' : nameOf(p)}</span>
                       {m.scores && m.winner !== undefined && p !== null && <span className="tabular text-xs">{m.scores[k]}</span>}
                     </p>
                   ))}
-                  {m.room && m.winner === undefined && <p className="mt-1 text-center text-[10px] text-neon-pink">in gioco · {m.room}</p>}
+                  {m.room && m.winner === undefined && <p className="mt-1 text-center text-[10px] text-suo">in gioco · {m.room}</p>}
                 </div>
               )
             })}

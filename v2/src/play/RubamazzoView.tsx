@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -134,12 +134,12 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, deal.intro ? [] : s.hands[p])
     if (!deal.intro) T.mia(mia, mano, (c) => {
       const prende = canPlay && optionsFor(s, c).some((o) => o.kind !== 'none')
-      return { alza: choose?.card === c ? 26 : 0, luce: prende ? '#ffd166' : null, onTap: canPlay ? () => play(c) : undefined }
+      return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, onTap: canPlay ? () => play(c) : undefined }
     })
     const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 3.3 : 2) : palco.w - 6.4, palco.alto ? palco.d * 0.4 : palco.d - 1.8, palco.alto ? 1.45 : 1.7, 0.2, 3)
     s.table.forEach((c, i) => {
       const [x, z] = gr.at(i)
-      T.metti(c, { su: true, p: [x, 0.02, z + (palco.alto ? 0.1 : 0.2)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? '#ffd166' : null, attesa: deal.dealing ? i * 90 : 0 })
+      T.metti(c, { su: true, p: [x, 0.02, z + (palco.alto ? 0.1 : 0.2)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
     })
   }
 
@@ -177,10 +177,10 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       <Comandi mano={mano.alta}>
         <AnimatePresence>
           {choose && (
-            <motion.div className="neon-panel flex w-full max-w-sm flex-col gap-2 rounded-2xl p-3" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
+            <motion.div className="pannello flex w-full max-w-sm flex-col gap-2 rounded-2xl p-3" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 40, opacity: 0 }}>
               <p className="text-center text-sm text-muted">Cosa fai con questa carta?</p>
               {choose.options.map((o, i) => (
-                <button key={i} data-mossa onClick={() => m.submit({ card: choose.card, take: o })} className="neon-btn rounded-xl px-4 py-2 font-semibold">
+                <button key={i} data-mossa onClick={() => m.submit({ card: choose.card, take: o })} className="tasto rounded-xl px-4 py-2 font-semibold">
                   {o.kind === 'steal' ? `Ruba a ${cfg.seats[o.from].name} (${s.piles[o.from].length} carte)` : o.kind === 'table' ? 'Prendi dal tavolo' : 'Lasciala in tavola'}
                 </button>
               ))}

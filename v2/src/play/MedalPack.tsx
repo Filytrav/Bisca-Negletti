@@ -37,12 +37,12 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
   return (
     <motion.button ref={box} onClick={open} className="mx-auto mt-4 flex flex-col items-center gap-2" initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1, type: 'spring', stiffness: 260, damping: 16 }}>
       <motion.span
-        className="relative block h-44 w-[7.1rem] drop-shadow-[0_0_16px_color-mix(in_srgb,var(--viola)_90%,transparent)]"
+        className="relative block h-44 w-[7.1rem] drop-shadow-[0_0_16px_color-mix(in_srgb,var(--terzo)_90%,transparent)]"
         animate={step === 'wait' ? { rotate: [0, -4, 4, -3, 0], y: [0, -5, 0] } : step === 'shake' ? { rotate: [0, -6, 7, -9, 9, -6, 0], scale: [1, 1.04, 1.08, 1.12] } : { rotate: 0, scale: 1.12 }}
         transition={step === 'wait' ? { duration: 0.9, repeat: Infinity, repeatDelay: 1.1 } : { duration: step === 'shake' ? 0.6 : 0.2 }}
       >
         {torn && (
-          <motion.span className="absolute -top-20 left-1/2 h-32 w-40" style={{ x: '-50%', transformOrigin: '50% 100%', background: 'radial-gradient(ellipse at 50% 100%, #fff 0%, #ffd166 30%, transparent 70%)' }} initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: [0, 1, 0.85] }} transition={{ duration: 0.35 }} />
+          <motion.span className="absolute -top-20 left-1/2 h-32 w-40" style={{ x: '-50%', transformOrigin: '50% 100%', background: 'radial-gradient(ellipse at 50% 100%, #fff 0%, var(--oro) 30%, transparent 70%)' }} initial={{ scaleY: 0, opacity: 0 }} animate={{ scaleY: 1, opacity: [0, 1, 0.85] }} transition={{ duration: 0.35 }} />
         )}
         <motion.span className="absolute inset-0" style={{ clipPath: `polygon(${RAGGED}, 100% 100%, 0% 100%)` }} animate={torn ? { y: [0, 0, 60], opacity: [1, 1, 0] } : {}} transition={{ duration: 0.9, times: [0, 0.55, 1] }}>
           <Art />
@@ -52,7 +52,7 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
         </motion.span>
       </motion.span>
       <motion.span className="flex flex-col" animate={{ opacity: torn ? 0 : 1 }}>
-        <span className="font-display text-base text-neon-gold">{count === 1 ? 'Hai una sorpresa' : `Hai ${count} sorprese`}</span>
+        <span className="font-display text-base text-oro">{count === 1 ? 'Hai una sorpresa' : `Hai ${count} sorprese`}</span>
         <span className="text-sm text-text">Tocca il pacchetto per aprirlo</span>
       </motion.span>
     </motion.button>

@@ -71,7 +71,7 @@ export function MuroRicordi() {
             </div>
             <p className="text-center text-sm text-muted">{GAME_NAMES[aperta.g].classic} con {aperta.con.join(', ')}<br />{giorno(aperta.t)}</p>
             <div className="flex flex-wrap justify-center gap-2">
-              {rivedi && <Link to={`/replay/${encodeURIComponent(aperta.id)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-neon-gold px-5 text-sm font-semibold text-neon-gold"><Play size={15} /> Rivedi la partita</Link>}
+              {rivedi && <Link to={`/replay/${encodeURIComponent(aperta.id)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-oro px-5 text-sm font-semibold text-oro"><Play size={15} /> Rivedi la partita</Link>}
               <Button size="sm" variant="ghost" onClick={() => { stacca(aperta.id); setAperta(null) }}>Stacca la foto</Button>
             </div>
           </div>

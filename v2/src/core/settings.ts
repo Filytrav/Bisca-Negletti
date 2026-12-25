@@ -1,17 +1,14 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type Theme = 'soft' | 'neon' | 'bar' | 'light'
-export const THEMES: [Theme, string][] = [['bar', 'Sera da bar'], ['soft', 'Neon leggero'], ['neon', 'Neon pieno'], ['light', 'Chiaro']]
-
 export type CardStyleSetting = 'pop' | 'retro'
 export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
 
 export type ArtLayout = 'full' | 'frame'
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
-/** negletti = retro illustrato, logo = logo del Discord, neon = disegnato dal codice, deck = retro del mazzo scelto */
-export type CardBack = 'neon' | 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
+/** negletti = retro illustrato, logo = l'insegna, deck = retro del mazzo scelto */
+export type CardBack = 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
@@ -24,7 +21,6 @@ export interface Friend {
 interface SettingsState {
   nickname: string
   avatar: number
-  theme: Theme
   cardStyle: CardStyleSetting
   artLayout: ArtLayout
   animSpeed: AnimSpeed
@@ -70,7 +66,7 @@ function slowDevice() {
 }
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'theme', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -83,7 +79,7 @@ export function mergeSettings(local: Times, remote: Record<string, unknown> & Ti
   const keys = SYNCED.filter((k) => k in remote && (all || theirs[k] > mine[k]))
   if (!keys.length) return null
   return {
-    ...Object.fromEntries(keys.map((k) => [k, remote[k]])),
+    ...Object.fromEntries(keys.map((k) => [k, k === 'cardBack' && remote[k] === 'neon' ? 'negletti' : remote[k]])),
     at: { ...mine, ...Object.fromEntries(keys.map((k) => [k, theirs[k]])) },
     updatedAt: Math.max(remote.updatedAt ?? 0, local.updatedAt ?? 0),
   }
@@ -98,7 +94,6 @@ export const useSettings = create<SettingsState>()(
       hat: null,
       snow: true,
       table: null,
-      theme: 'bar',
       cardStyle: 'pop',
       artLayout: 'full',
       animSpeed: 'normale',
@@ -122,7 +117,16 @@ export const useSettings = create<SettingsState>()(
           return { ...patch, updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
         }),
     }),
-    { name: 'bisca-negletti:settings', version: 6, migrate: (s) => ({ friends: [], theme: 'soft', cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...(s as object), cardBack: 'negletti', deckId: 'negletti' }) as unknown as SettingsState },
+    {
+      name: 'bisca-negletti:settings',
+      version: 7,
+      migrate: (vecchio, v) => {
+        // dalla 7 c'è un aspetto solo: chi aveva un altro tema o il retro Neon si ritrova quello di tutti
+        const { theme: _via, ...s } = vecchio as Record<string, unknown>
+        const base = { friends: [], cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...s }
+        return { ...base, ...(v < 6 || s.cardBack === 'neon' ? { cardBack: 'negletti' } : {}), ...(v < 6 || s.deckId === 'neon' ? { deckId: 'negletti' } : {}) } as unknown as SettingsState
+      },
+    },
   ),
 )
 

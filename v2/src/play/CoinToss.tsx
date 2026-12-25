@@ -72,7 +72,7 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
         <Moneta lancia={flipping} faccia={face} />
       </InScena>
       <div className="flex flex-col items-center gap-3">
-      <p className="font-display text-4xl neon-text sm:text-5xl">Chi inizia?</p>
+      <p className="font-display text-4xl insegna sm:text-5xl">Chi inizia?</p>
       {subtitle && <p className="-mt-1 text-center text-sm text-muted">{subtitle}</p>}
 
       {choose ? (
@@ -83,7 +83,7 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
             <div key={i} className="flex items-center gap-2">
               <Avatar name={cfg.seats[i].name} avatar={cfg.seats[i].avatar} bot={cfg.seats[i].kind === 'bot'} size={32} />
               <span>
-                <b className={i === 0 ? 'text-neon-gold' : 'text-neon-cyan'}>{i === 0 ? 'Testa' : 'Croce'}</b> · {label(i)}
+                <b className={i === 0 ? 'text-oro' : 'text-mio'}>{i === 0 ? 'Testa' : 'Croce'}</b> · {label(i)}
               </span>
             </div>
           ))}

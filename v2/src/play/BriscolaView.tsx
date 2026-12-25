@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import { avvicina, riquadro, type V3 } from '../tre/scena'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
@@ -238,7 +238,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!trickKey || !s.lastTrick) return
     const mie = teamOf(s.lastTrick.winner, n) === myTeam
     const pts = s.lastTrick.points
-    const t = setTimeout(() => (pts ? contaPunti(palco.prese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), tinta('viola'), 5, 0.5)), 420 * speedFactor())
+    const t = setTimeout(() => (pts ? contaPunti(palco.prese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), tinta('terzo'), 5, 0.5)), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trickKey])
@@ -253,7 +253,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     const D = s.deck.length
     s.deck.forEach((c, i) => {
       const sfondo = c === s.briscolaCard
-      if (sfondo) metti(c, { su: true, p: [palco.mazzo[0] + S * 0.62, 0.012, palco.mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? '#ffd166' : null, attesa: 500 })
+      if (sfondo) metti(c, { su: true, p: [palco.mazzo[0] + S * 0.62, 0.012, palco.mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? ORO : null, attesa: 500 })
       else metti(c, { su: false, p: [palco.mazzo[0], pila(D - i), palco.mazzo[2]], rot: ((i * 7) % 5) - 2, s: S, attesa: 200 })
     })
     for (let p = 0; p < n; p++) {
@@ -265,7 +265,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           const m2 = mano.posto(i + (mano ? 0 : 0) + (mia.length - mn.length) / 2)
           metti(c, {
             ...m2, su: !cfg.spectator, q: cfg.spectator ? m2.q.clone().multiply(GIRATA) : m2.q, mano: true, attesa,
-            luce: canPlay ? (swapPick ? '#ffd166' : null) : null,
+            luce: canPlay ? (swapPick ? ORO : null) : null,
             onTap: canPlay ? () => {
               if (swapPick) {
                 m.submit({ t: swapPick, card: c })
@@ -275,7 +275,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
           })
         } else {
           const v = manoDi(o, i, mn.length, peeked.has(c))
-          metti(c, { ...v, su: peeked.has(c), attesa, luce: peeked.has(c) ? '#ffd166' : null })
+          metti(c, { ...v, su: peeked.has(c), attesa, luce: peeked.has(c) ? ORO : null })
         }
       })
     }
@@ -369,12 +369,12 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         {s.signs && (
           <div className="relative z-10 flex h-12 items-center justify-center gap-1.5 px-3" aria-live="polite">
             {signNote ? (
-              <p className="rounded-full border border-neon-gold/60 bg-night-950/90 px-3 py-1.5 text-center text-xs font-semibold text-neon-gold">{signNote}</p>
+              <p className="rounded-full border border-oro/60 bg-fondo-950/90 px-3 py-1.5 text-center text-xs font-semibold text-oro">{signNote}</p>
             ) : canPlay && availableSigns(s).length ? (
               <>
                 <span className="text-xs text-muted">Segnala:</span>
                 {availableSigns(s).map(({ sign }) => (
-                  <button key={sign} onClick={() => m.submit({ t: 'sign', sign })} aria-label={`Segnala al compagno: ${SIGN_INFO[sign].text}`} className="flex min-h-10 items-center gap-1 rounded-xl border border-neon-blue/50 bg-night-900/80 px-3 text-sm font-semibold text-neon-cyan">
+                  <button key={sign} onClick={() => m.submit({ t: 'sign', sign })} aria-label={`Segnala al compagno: ${SIGN_INFO[sign].text}`} className="flex min-h-10 items-center gap-1 rounded-xl border border-filo/50 bg-fondo-900/80 px-3 text-sm font-semibold text-mio">
                     <span aria-hidden className="-my-1 text-2xl leading-none">{SIGN_INFO[sign].face}</span> {SIGN_INFO[sign].name}
                   </button>
                 ))}

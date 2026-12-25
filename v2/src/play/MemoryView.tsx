@@ -1,4 +1,4 @@
-import { tinta, tintaPosto } from '../core/tinta'
+import { ORO, tinta, tintaPosto } from '../core/tinta'
 import clsx from 'clsx'
 import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -220,7 +220,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       da: [0, 3, -palco.d / 2 - 2],
       attesa: s.moveCount === 0 ? i * 22 : 0,
       spenta: owner !== null && !(s.last?.match && (s.last.a === i || s.last.b === i)),
-      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? tinta('suo') : owner !== null ? tintaPosto(owner) : i === s.open || i === s.open2 ? tinta('mio') : null,
+      luce: segnate.has(i) ? ORO : peek.includes(i) ? tinta('suo') : owner !== null ? tintaPosto(owner) : i === s.open || i === s.open2 ? tinta('mio') : null,
       onTap: canPlay && covered(s, i) ? () => flip(i) : undefined,
       etichetta: `Carta ${i + 1}`,
     }
@@ -239,19 +239,19 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
       mano={barra}
-      info={(p) => <>coppie{punti(p)}{s.powers && <span className="ml-1 text-neon-gold">⚡{s.energy![p]}</span>}</>}
+      info={(p) => <>coppie{punti(p)}{s.powers && <span className="ml-1 text-oro">⚡{s.energy![p]}</span>}</>}
       me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={<>coppie{punti(viewer)}</>} />}
       barra={<span className="chip"><span className="text-muted">Rimaste</span> <b className="tabular">{pairs - s.scores.reduce((a, b) => a + b, 0)}</b></span>}
     >
       <Carte carte={carte} />
       {s.lock && s.taken[s.lock.i] === null && (
-        <Ancora at={posto(s.lock.i)} className="pointer-events-none"><span className={clsx('block rounded-full bg-neon-gold p-1.5 text-night-950', !isLocked(s, s.lock.i) && 'opacity-60')}><Lock size={16} /></span></Ancora>
+        <Ancora at={posto(s.lock.i)} className="pointer-events-none"><span className={clsx('block rounded-full bg-oro p-1.5 text-fondo-950', !isLocked(s, s.lock.i) && 'opacity-60')}><Lock size={16} /></span></Ancora>
       )}
       <Stamp text={stamp?.text ?? ''} show={!!stamp} color={stamp?.color ?? 'gold'} />
       <TurnBanner show={m.canAct && !m.over && s.moveCount < 2} />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {pick && <p className="consiglio text-neon-gold">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
-        {!pick && m.canAct && typeof s.open2 === 'number' && <p className="consiglio text-neon-gold">Gira la terza carta!</p>}
+        {pick && <p className="consiglio text-oro">{pick.t === 'peek' ? 'Tocca la carta da guardare' : pick.t === 'lock' ? 'Tocca la carta da bloccare' : pick.a === null ? 'Tocca la prima carta da scambiare' : 'Tocca la seconda carta'}</p>}
+        {!pick && m.canAct && typeof s.open2 === 'number' && <p className="consiglio text-oro">Gira la terza carta!</p>}
         {!pick && !m.over && !s.powers && <p className="consiglio text-muted">{m.canAct ? 'Tocca a te: gira due carte' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         {s.powers && (
           <PowerBar

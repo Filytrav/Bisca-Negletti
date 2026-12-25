@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { Eye, Lock, Magnet, Star, Undo2 } from 'lucide-react'
@@ -223,7 +223,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, [...hand(p)].sort((x, y) => Number(peeked.has(x)) - Number(peeked.has(y))), (c) => ({ vista: peeked.has(c) }))
     T.mia(sortHand(hand(viewer)), mano, (c) => {
       const sel = selected === c || magnet?.give === c
-      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? '#ffd166' : sel ? tinta('suo') : null, onTap: canPlay ? () => play(c) : undefined }
+      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? ORO : sel ? tinta('suo') : null, onTap: canPlay ? () => play(c) : undefined }
     }, mia.length)
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]
@@ -245,7 +245,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       const bloccata = s.lock?.card === c
       const onTap = mossa ? undefined : magnet?.give && !(bloccata && lockedFor(s)) ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : pick === 'lock' ? () => m.submit({ t: 'lock', card: c }) : undefined
       if (bloccata) segno = [x + gr.s * 0.42, 0.1, z + zc - gr.s * 0.7]
-      T.metti(c, { su: true, p: [x, presa ? 0.34 : 0.02, z + zc], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, onTap, luce: mossa ? tinta('suo') : presa || onTap || bloccata ? '#ffd166' : opz ? tinta('mio') : null, peso: mossa ? weightOf(heavy) || 0.0001 : undefined, attesa: deal.dealing ? i * 90 : 0 })
+      T.metti(c, { su: true, p: [x, presa ? 0.34 : 0.02, z + zc], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, onTap, luce: mossa ? tinta('suo') : presa || onTap || bloccata ? ORO : opz ? tinta('mio') : null, peso: mossa ? weightOf(heavy) || 0.0001 : undefined, attesa: deal.dealing ? i * 90 : 0 })
     })
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), captureTeam === t ? capture : [])
     // fatta scopa: ogni carta parte quando la scopa la tocca
@@ -272,12 +272,12 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           {s.variant !== 'classica' && <span className="chip chip-oro max-sm:hidden">{s.variant === 'scopone' ? 'SCOPONE' : "D'ASSI"}</span>}
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-tech text-xs text-muted sm:inline">a {s.target}</span>
+          <span className="hidden font-cifre text-xs text-muted sm:inline">a {s.target}</span>
         </>
       }
     >
       <Carte carte={T.tutte} />
-      {segno && <Ancora at={segno} className="pointer-events-none"><motion.span className="block rounded-full bg-neon-gold p-1.5 text-night-950" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={16} /></motion.span></Ancora>}
+      {segno && <Ancora at={segno} className="pointer-events-none"><motion.span className="block rounded-full bg-oro p-1.5 text-fondo-950" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}><Lock size={16} /></motion.span></Ancora>}
       {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (fitto ? 0.3 : palco.alto ? -0.35 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {!deal.intro && [0, 1].map((t) => {
         const mie = t === myTeam
@@ -286,7 +286,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
           <Ancora key={t} at={[x, 0.1, z + 0.86]} className="pointer-events-none">
             <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>
               {cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {s.taken[t].length}
-              {s.scope[t] > 0 && <b className="ml-1 text-neon-gold">S×{s.scope[t]}</b>}
+              {s.scope[t] > 0 && <b className="ml-1 text-oro">S×{s.scope[t]}</b>}
             </span>
           </Ancora>
         )
@@ -300,7 +300,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
             <motion.div className="pointer-events-auto flex max-w-full gap-2 overflow-x-auto px-3 pb-2" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
               <span className="consiglio self-center whitespace-nowrap">Cosa prendi?</span>
               {options.map((o, i) => (
-                <button key={i} data-mossa aria-label={`Prendi ${o.take.map((c) => nomeCarta(c)).join(' e ')}`} onClick={() => (setSelected(null), m.submit(o))} className="neon-panel flex shrink-0 gap-1 rounded-xl p-1.5">
+                <button key={i} data-mossa aria-label={`Prendi ${o.take.map((c) => nomeCarta(c)).join(' e ')}`} onClick={() => (setSelected(null), m.submit(o))} className="pannello flex shrink-0 gap-1 rounded-xl p-1.5">
                   {o.take.map((c) => (
                     <CardView key={c} card={c} width={38} />
                   ))}
@@ -390,7 +390,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
                   </motion.div>
                 ))}
                 {k > 0 && !cards.length && (
-                  <motion.p key={voice} className={clsx('flex h-full items-center justify-center font-display text-2xl', bd[t].points[voice] > 0 ? 'text-neon-gold' : 'text-muted')} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
+                  <motion.p key={voice} className={clsx('flex h-full items-center justify-center font-display text-2xl', bd[t].points[voice] > 0 ? 'text-oro' : 'text-muted')} initial={{ scale: 1.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.25 }}>
                     {voice === 'scope' ? (bd[t].scope === 1 ? '1 scopa' : `${bd[t].scope} scope`) : '–'}
                   </motion.p>
                 )}
@@ -404,7 +404,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
           <tr className="text-muted">
             <th className="text-left font-normal" />
             {order.map((t) => (
-              <th key={t} className={clsx('w-[36%] px-2 pb-1 text-right align-bottom font-semibold leading-tight break-words', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{names[t]}</th>
+              <th key={t} className={clsx('w-[36%] px-2 pb-1 text-right align-bottom font-semibold leading-tight break-words', t === myTeam ? 'text-mio' : 'text-suo')}>{names[t]}</th>
             ))}
           </tr>
         </thead>
@@ -415,7 +415,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
               {order.map((t) => (
                 <td key={t} className="px-2 py-1 text-right tabular">
                   {val(bd[t])}
-                  {bd[t].points[key] > 0 && <span className="ml-1.5 text-neon-gold">+{bd[t].points[key]}</span>}
+                  {bd[t].points[key] > 0 && <span className="ml-1.5 text-oro">+{bd[t].points[key]}</span>}
                 </td>
               ))}
             </tr>
@@ -423,7 +423,7 @@ function Breakdown({ bd, taken, myTeam, names, compact, onDone }: { bd: TeamBrea
           <tr className="border-t border-white/20 font-display">
             <td className="py-1.5">Punti</td>
             {order.map((t) => (
-              <td key={t} className={clsx('px-2 text-right', compact ? 'text-sm' : 'text-lg', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>
+              <td key={t} className={clsx('px-2 text-right', compact ? 'text-sm' : 'text-lg', t === myTeam ? 'text-mio' : 'text-suo')}>
                 <Cerchiato si={!compact && k === rows.length && bd[t].points.total > bd[1 - t].points.total}><Roll value={rows.slice(0, k).reduce((sum, [, , key]) => sum + bd[t].points[key], 0)} /></Cerchiato>
               </td>
             ))}
@@ -439,7 +439,7 @@ function RoundSummary({ r, myTeam, names, totals, gate, counted, onCounted }: { 
     <RoundOverlay>
         <Breakdown bd={r.breakdown} taken={r.taken} myTeam={myTeam} names={names} onDone={onCounted} />
         <motion.p className="mt-3 text-center text-sm text-muted" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
-          Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span>
+          Totale: <span className="text-mio">{totals[myTeam]}</span> – <span className="text-suo">{totals[1 - myTeam]}</span>
         </motion.p>
         <GateButton gate={gate} gesso />
       </RoundOverlay>

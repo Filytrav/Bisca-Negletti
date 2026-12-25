@@ -8,7 +8,7 @@ import { Modal } from '../ui/Modal'
 
 type Tab = 'new' | 'login' | 'guest'
 
-const input = 'h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none'
+const input = 'h-12 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-mio focus:outline-none'
 
 /**
  * Prima schermata: crea l'account (nick + password) o entra, senza passare dal profilo.
@@ -62,9 +62,9 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
         {tab === 'guest' && 'Giochi subito con un nick. I progressi restano solo su questo dispositivo, l’account lo puoi creare dopo dal Profilo.'}
       </p>
       {tabs.length > 1 && (
-        <div className="mt-3 flex gap-1 rounded-2xl bg-night-950/70 p-1">
+        <div className="mt-3 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
           {tabs.map(([k, l]) => (
-            <button key={k} type="button" onClick={() => { setTab(k); setError(null) }} className={clsx('flex-1 rounded-xl py-2 text-xs font-semibold transition sm:text-sm', tab === k ? 'bg-neon-cyan/20 text-neon-cyan' : 'text-muted')}>
+            <button key={k} type="button" onClick={() => { setTab(k); setError(null) }} className={clsx('flex-1 rounded-xl py-2 text-xs font-semibold transition sm:text-sm', tab === k ? 'bg-mio/20 text-mio' : 'text-muted')}>
               {l}
             </button>
           ))}
@@ -92,7 +92,7 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
           {busy ? 'Attendi…' : tab === 'new' ? 'Crea account e gioca' : tab === 'login' ? 'Entra' : 'Gioca'}
         </Button>
         {tab === 'new' && <p className="text-center text-[11px] text-muted">Non serve l’email. Ricordati la password: non si può recuperare.</p>}
-        {error && <p className="text-center text-sm text-neon-pink">{error}</p>}
+        {error && <p className="text-center text-sm text-suo">{error}</p>}
       </form>
     </Modal>
   )

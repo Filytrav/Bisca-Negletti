@@ -154,7 +154,7 @@ export function GameView(props: GameViewProps) {
   return (
     <>
     {porte}
-    <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
+    <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-filo/30 border-t-suo" /></div>}>
       <VoliDiPunti />
       <>
         <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
@@ -196,21 +196,21 @@ function PowersIntro({ game, picks }: { game: GameId; picks?: string[] }) {
   return (
     <AnimatePresence>
       {open && (
-        <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-night-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+        <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-fondo-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
           <motion.div className="power-panel w-full max-w-md rounded-3xl p-5" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
-            <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Sala dei poteri · prima partita</p>
+            <p className="font-cifre text-xs uppercase tracking-widest text-oro">Sala dei poteri · prima partita</p>
             <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
             <p className="mt-2 text-sm text-muted">
-              Sotto il tavolo c’è la barra dell’<b className="text-neon-gold">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
+              Sotto il tavolo c’è la barra dell’<b className="text-oro">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
             </p>
             <ul className="mt-3 space-y-1.5">
               {(POWER_INFO[game] ?? []).filter((p) => !picks || picks.includes(p.id)).map((p) => (
-                <li key={p.id} className="rounded-xl bg-night-950/60 px-3 py-2 text-sm">
-                  <b className="text-neon-cyan">{p.name} ⚡{p.cost}</b> <span className="text-muted">{p.text}</span>
+                <li key={p.id} className="rounded-xl bg-fondo-950/60 px-3 py-2 text-sm">
+                  <b className="text-mio">{p.name} ⚡{p.cost}</b> <span className="text-muted">{p.text}</span>
                 </li>
               ))}
             </ul>
-            <button onClick={close} className="neon-btn mt-4 w-full rounded-2xl py-3 font-display text-lg">
+            <button onClick={close} className="tasto mt-4 w-full rounded-2xl py-3 font-display text-lg">
               Ho capito, si gioca!
             </button>
           </motion.div>

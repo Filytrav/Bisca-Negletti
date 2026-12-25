@@ -66,14 +66,14 @@ export default function ReportButton() {
   return createPortal(
     <div data-report onKeyDown={(e) => e.stopPropagation()}>
       <button onClick={tap} disabled={busy} aria-label="Segnala un problema in questa schermata" className="fixed left-0 top-[42%] z-[95] flex h-12 w-10 items-center">
-        <span className={`flex h-10 w-6 items-center justify-center rounded-r-xl border border-l-0 border-neon-gold/60 bg-night-950/80 text-neon-gold ${busy ? 'animate-pulse' : 'opacity-70'}`}>
+        <span className={`flex h-10 w-6 items-center justify-center rounded-r-xl border border-l-0 border-oro/60 bg-fondo-950/80 text-oro ${busy ? 'animate-pulse' : 'opacity-70'}`}>
           <Flag size={13} />
         </span>
       </button>
       <AnimatePresence>
         {(entry || msg) && (
           // in alto: sul telefono la tastiera copre la parte bassa
-          <motion.div className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[96] mx-auto max-w-sm rounded-2xl border border-neon-gold/60 bg-night-950 p-3 text-text shadow-lg" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -30, opacity: 0 }}>
+          <motion.div className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[96] mx-auto max-w-sm rounded-2xl border border-oro/60 bg-fondo-950 p-3 text-text shadow-lg" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -30, opacity: 0 }}>
             <div className="flex items-start justify-between gap-2">
               <p role="status" className="text-sm font-semibold">{msg ? TEXT[msg] : 'Salvo la schermata…'}</p>
               <button onClick={close} aria-label="Chiudi" className="-m-1 p-1 text-muted">
@@ -100,7 +100,7 @@ export default function ReportButton() {
                       clearTimeout(timer.current)
                       setNote(e.target.value)
                     }}
-                    className="mt-1 block w-full resize-none rounded-xl border border-white/20 bg-night-900 px-3 py-2 text-base text-text placeholder:text-muted/50 focus:border-neon-gold focus:outline-none"
+                    className="mt-1 block w-full resize-none rounded-xl border border-white/20 bg-fondo-900 px-3 py-2 text-base text-text placeholder:text-muted/50 focus:border-oro focus:outline-none"
                   />
                 </label>
                 <div className="mt-2 flex items-center justify-between">

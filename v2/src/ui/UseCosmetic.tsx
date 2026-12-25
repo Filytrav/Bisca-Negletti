@@ -8,7 +8,7 @@ export function UseCosmetic({ c, className }: { c: Cosmetic; className?: string 
   const on = useSettings((s) => (c.kind === 'back' ? s.cardBack : s.table) === c.id)
   const set = useSettings((s) => s.set)
   return (
-    <Button size="sm" variant={on ? 'ghost' : 'neon'} className={className} disabled={on} icon={on ? <Check size={14} /> : undefined} onClick={() => set(c.kind === 'back' ? { cardBack: c.id as CardBack } : { table: c.id })}>
+    <Button size="sm" variant={on ? 'ghost' : 'pieno'} className={className} disabled={on} icon={on ? <Check size={14} /> : undefined} onClick={() => set(c.kind === 'back' ? { cardBack: c.id as CardBack } : { table: c.id })}>
       {on ? 'In uso' : 'Usa'}
     </Button>
   )

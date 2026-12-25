@@ -1,6 +1,5 @@
 import clsx from 'clsx'
-import { figuraPezzo, pezziDi } from '../core/pezzi'
-import { useSettings } from '../core/settings'
+import { figuraPezzo, PEZZI } from '../core/pezzi'
 import { Play } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -65,14 +64,14 @@ export default function CoachScreen() {
           <div className="flex items-center gap-3">
             <Avatar name={BOTS.difficile.name} avatar="bot-difficile" size={52} bot />
             <div className="min-w-0 flex-1">
-              <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">{BOTS.difficile.name}</p>
+              <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">{BOTS.difficile.name}</p>
               {failed ? (
                 <p className="text-sm">Non sono riuscito a rivedere questa partita.</p>
               ) : !report ? (
                 <>
                   <p className="text-sm">Rivedo le tue mosse…</p>
                   <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10" role="progressbar" aria-label="Analisi" aria-valuenow={Math.round(done * 100)} aria-valuemin={0} aria-valuemax={100}>
-                    <div className="h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink transition-[width] duration-300" style={{ width: `${Math.round(done * 100)}%` }} />
+                    <div className="h-full rounded-full bg-gradient-to-r from-filo to-suo transition-[width] duration-300" style={{ width: `${Math.round(done * 100)}%` }} />
                   </div>
                 </>
               ) : (
@@ -87,7 +86,7 @@ export default function CoachScreen() {
             <Panel>
               <div data-coach-moment className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 className="shrink-0 font-display text-lg">Mossa {m.at + 1}</h2>
-                <span className="text-right text-xs font-semibold text-neon-pink">{m.cost}</span>
+                <span className="text-right text-xs font-semibold text-suo">{m.cost}</span>
               </div>
               <Scene r={r} m={m} />
               <p className="mt-3 text-sm">{m.text}</p>
@@ -127,8 +126,8 @@ function Scene({ r, m }: { r: Replay; m: CoachMoment }) {
 function Legend() {
   return (
     <p className="mt-2 flex justify-center gap-5 text-xs">
-      <span className="flex items-center gap-1.5 text-neon-pink"><i className="h-2.5 w-2.5 rounded-full bg-neon-pink" /> Tu</span>
-      <span className="flex items-center gap-1.5 text-neon-cyan"><i className="h-2.5 w-2.5 rounded-full bg-neon-cyan" /> Professore</span>
+      <span className="flex items-center gap-1.5 text-suo"><i className="h-2.5 w-2.5 rounded-full bg-suo" /> Tu</span>
+      <span className="flex items-center gap-1.5 text-mio"><i className="h-2.5 w-2.5 rounded-full bg-mio" /> Professore</span>
     </p>
   )
 }
@@ -162,7 +161,7 @@ function CardScene({ r, m }: { r: Replay; m: CoachMoment }) {
         {sortHand(s.hands[r.mySeat]).map((c) => (
           <div key={c} className="flex flex-col items-center gap-1">
             <CardView card={c} width={46} dim={c !== mine && c !== best} highlight={c === best ? 'blue' : c === mine ? 'pink' : undefined} />
-            <span className={clsx('h-3 text-[10px] font-semibold leading-3', c === best ? 'text-neon-cyan' : 'text-neon-pink')}>{c === best && c === mine ? 'Stessa' : c === best ? 'Meglio' : c === mine ? 'Tu' : ''}</span>
+            <span className={clsx('h-3 text-[10px] font-semibold leading-3', c === best ? 'text-mio' : 'text-suo')}>{c === best && c === mine ? 'Stessa' : c === best ? 'Meglio' : c === mine ? 'Tu' : ''}</span>
           </div>
         ))}
       </div>
@@ -170,7 +169,7 @@ function CardScene({ r, m }: { r: Replay; m: CoachMoment }) {
   )
 }
 
-const PIECE = (v: number) => figuraPezzo(useSettings.getState().theme, v > 0 ? 0 : 1, Math.abs(v) === 2)
+const PIECE = (v: number) => figuraPezzo(v > 0 ? 0 : 1, Math.abs(v) === 2)
 
 function DamaScene({ m }: { m: CoachMoment }) {
   const s = m.state as DamaState
@@ -183,9 +182,9 @@ function DamaScene({ m }: { m: CoachMoment }) {
   const line = (x: unknown) => (x as DamaMove).path.map((sq) => xy(sq).join(',')).join(' ')
   return (
     <>
-      <svg viewBox="0 0 8 8" className="mx-auto block w-full max-w-[300px] rounded-xl border border-neon-blue/50" role="img" aria-label="La scacchiera prima della tua mossa">
+      <svg viewBox="0 0 8 8" className="mx-auto block w-full max-w-[300px] rounded-xl border border-filo/50" role="img" aria-label="La scacchiera prima della tua mossa">
         <defs>
-          {(['var(--color-neon-pink)', 'var(--color-neon-cyan)'] as const).map((c, i) => (
+          {(['var(--color-suo)', 'var(--color-mio)'] as const).map((c, i) => (
             <marker key={c} id={`freccia-${i}`} viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.2" markerHeight="3.2" orient="auto">
               <path d="M0,0 L10,5 L0,10 z" fill={c} />
             </marker>
@@ -199,8 +198,8 @@ function DamaScene({ m }: { m: CoachMoment }) {
           const [x, y] = xy(sq)
           return <image key={sq} href={PIECE(v)} x={x - 0.42} y={y - 0.42} width={0.84} height={0.84} />
         })}
-        <polyline points={line(m.played)} fill="none" stroke="var(--color-neon-pink)" strokeWidth={0.13} strokeLinejoin="round" markerEnd="url(#freccia-0)" />
-        <polyline points={line(m.best)} fill="none" stroke="var(--color-neon-cyan)" strokeWidth={0.13} strokeLinejoin="round" markerEnd="url(#freccia-1)" />
+        <polyline points={line(m.played)} fill="none" stroke="var(--color-suo)" strokeWidth={0.13} strokeLinejoin="round" markerEnd="url(#freccia-0)" />
+        <polyline points={line(m.best)} fill="none" stroke="var(--color-mio)" strokeWidth={0.13} strokeLinejoin="round" markerEnd="url(#freccia-1)" />
       </svg>
       <Legend />
     </>
@@ -214,17 +213,17 @@ function Forza4Scene({ m }: { m: CoachMoment }) {
   const best = spot(m.best)
   return (
     <>
-      <div className="mx-auto grid max-w-[300px] grid-cols-7 gap-1 rounded-2xl border border-neon-purple/70 bg-night-950/60 p-2" role="img" aria-label="La griglia prima della tua mossa">
+      <div className="mx-auto grid max-w-[300px] grid-cols-7 gap-1 rounded-2xl border border-terzo/70 bg-fondo-950/60 p-2" role="img" aria-label="La griglia prima della tua mossa">
         {Array.from({ length: ROWS * COLS }, (_, i) => (
           <span
             key={i}
-            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-neon-cyan bg-neon-cyan/15 text-[10px] font-bold text-neon-cyan' : i === mine ? 'border-dashed border-neon-pink bg-neon-pink/15 text-[10px] font-bold text-neon-pink' : 'border-white/10')}
+            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-mio bg-mio/15 text-[10px] font-bold text-mio' : i === mine ? 'border-dashed border-suo bg-suo/15 text-[10px] font-bold text-suo' : 'border-white/10')}
           >
             {s.board[i] === 1 || s.board[i] === 2 ? <img src={PIECE(s.board[i] === 1 ? 1 : -1)} alt="" className="h-full w-full" /> : i === best ? 'Sì' : i === mine ? 'Tu' : null}
           </span>
         ))}
       </div>
-      <p className="mt-2 text-center text-xs text-muted">Giocavi con i gettoni <b className={s.turn === 0 ? 'text-neon-cyan' : 'text-neon-pink'}>{pezziDi(useSettings.getState().theme).nomi[s.turn].toLowerCase()}</b></p>
+      <p className="mt-2 text-center text-xs text-muted">Giocavi con i gettoni <b className={s.turn === 0 ? 'text-mio' : 'text-suo'}>{PEZZI.nomi[s.turn].toLowerCase()}</b></p>
       <Legend />
     </>
   )

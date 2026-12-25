@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFrame } from '@react-three/fiber'
@@ -161,7 +161,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [29, 40], largo: [13, 7], alto: [7.6, 8.4] })
   const ruolo = (i: number) => {
     const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
-    return <span className={clsx('font-tech uppercase', r === 'indovino' ? 'text-neon-gold' : r === 'suggeritore' ? 'text-neon-cyan' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
+    return <span className={clsx('font-cifre uppercase', r === 'indovino' ? 'text-oro' : r === 'suggeritore' ? 'text-mio' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
   }
   const intero = s.phase === 'gioco' || s.phase === 'prenotato' ? Math.max(0, Math.min(1, left / Math.max(1, massimo.current))) : 1
   const bottone: V3 = corto ? [palco.w * 0.37, 0, palco.d * 0.2] : [0, 0, palco.d * (palco.alto ? 0.3 : 0.27)]
@@ -203,14 +203,14 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
                     {counting ? 'Pronti…' : showWord ? s.word : typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}
                   </motion.p>
                 </AnimatePresence>
-                {s.double && <span className="absolute right-2 top-1 rounded-full bg-neon-gold px-2 py-0.5 font-display text-xs text-night-950">×2</span>}
+                {s.double && <span className="absolute right-2 top-1 rounded-full bg-oro px-2 py-0.5 font-display text-xs text-fondo-950">×2</span>}
               </div>
               {typed && !counting && <Clues s={s} now={now} bot={bot} names={names} />}
             </div>
           </Ancora>
           <Ancora at={[bottone[0], 0.75, bottone[2]]} className="pointer-events-none z-20">
             <div className="text-center font-display text-white drop-shadow-[0_2px_0_#000]">
-              <p className={clsx('tabular text-4xl leading-none', urgent && 'text-neon-gold')}>{counting ? Math.ceil((s.runFrom - now) / 1000) : sec}</p>
+              <p className={clsx('tabular text-4xl leading-none', urgent && 'text-oro')}>{counting ? Math.ceil((s.runFrom - now) / 1000) : sec}</p>
               {prenota && <p className="text-sm">PRENOTO</p>}
             </div>
           </Ancora>
@@ -220,8 +220,8 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
 
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-3 pb-[max(0.6rem,env(safe-area-inset-bottom))]">
         {s.phase === 'pronti' && next ? (
-          <motion.div key={`p-${s.manches.length}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="neon-panel w-full max-w-md rounded-3xl p-4 text-center">
-            <p className="font-tech text-xs uppercase tracking-widest text-muted">{next.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + 1, total)} di ${total}`}{!s.coop ? ` · Squadra ${next.team + 1}` : ''}</p>
+          <motion.div key={`p-${s.manches.length}`} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }} className="pannello w-full max-w-md rounded-3xl p-4 text-center">
+            <p className="font-cifre text-xs uppercase tracking-widest text-muted">{next.spareggio ? 'Spareggio · 15 secondi, una parola' : `Manche ${Math.min(played + 1, total)} di ${total}`}{!s.coop ? ` · Squadra ${next.team + 1}` : ''}</p>
             <p className="font-display text-xl">Indovina {names[next.guesser]}</p>
             <p className="mt-1 text-sm text-muted">
               {viewer === null
@@ -234,10 +234,10 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
             </p>
             {s.manches.length > 0 && <p className="mt-1 text-xs text-muted">Ultima manche: {current(s)?.parole.filter((p) => p.esito === 'giusta').length ?? 0} parole indovinate.</p>}
             <div className="mt-3 flex gap-2">
-              {isMyTeam(next.team) && <button data-mossa="via" onClick={() => push({ t: 'via' })} className="neon-btn flex-1 rounded-2xl py-3 font-display text-lg">Via!</button>}
+              {isMyTeam(next.team) && <button data-mossa="via" onClick={() => push({ t: 'via' })} className="tasto flex-1 rounded-2xl py-3 font-display text-lg">Via!</button>}
               {canDouble && isMyTeam(next.team) && !next.spareggio && <DoubleBtn left={s.doubles[next.team]} onClick={() => push({ t: 'raddoppio' })} />}
             </div>
-            {s.double && <p className="mt-2 text-sm text-neon-gold">La prima parola vale doppio!</p>}
+            {s.double && <p className="mt-2 text-sm text-oro">La prima parola vale doppio!</p>}
           </motion.div>
         ) : s.phase !== 'fine' ? (
           <>
@@ -253,7 +253,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
                 {(role === 'suggeritore' || role === 'tavolo') && (
                   <div className="flex w-full gap-2">
                     {!man?.spareggio && (
-                      <button data-mossa="passo" disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-neon-blue/60 bg-night-950/85 py-2.5 font-display text-neon-cyan disabled:opacity-40">
+                      <button data-mossa="passo" disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-filo/60 bg-fondo-950/85 py-2.5 font-display text-mio disabled:opacity-40">
                         Passo ({s.passes})
                       </button>
                     )}
@@ -261,7 +261,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
                   </div>
                 )}
                 {!s.coop && (role === 'avversario' || role === 'tavolo') && (
-                  <button disabled={counting} onClick={() => push({ t: 'irregolare' })} className="w-full rounded-2xl border-2 border-neon-pink/70 bg-night-950/85 py-2.5 font-display text-neon-pink disabled:opacity-40">
+                  <button disabled={counting} onClick={() => push({ t: 'irregolare' })} className="w-full rounded-2xl border-2 border-suo/70 bg-fondo-950/85 py-2.5 font-display text-suo disabled:opacity-40">
                     Irregolare! <span className="text-xs text-muted">(-1 punto)</span>
                   </button>
                 )}
@@ -307,8 +307,8 @@ function Pulsantone({ at, s, resta, acceso, urgente, premuto, onClick }: { at: V
   return (
     <group position={at} scale={s}>
       <instancedMesh ref={im} args={[undefined, undefined, spicchi]}><boxGeometry args={[0.1, 0.06, 0.24]} /><meshBasicMaterial toneMapped={false} /></instancedMesh>
-      <mesh position-y={0.16} castShadow><cylinderGeometry args={[1.16, 1.24, 0.32, 40]} /><meshStandardMaterial color="#2c2358" roughness={0.35} metalness={0.5} /></mesh>
-      <mesh position-y={0.33} rotation-x={Math.PI / 2}><torusGeometry args={[1.06, 0.05, 8, 48]} /><meshBasicMaterial color="#ffd166" toneMapped={false} /></mesh>
+      <mesh position-y={0.16} castShadow><cylinderGeometry args={[1.16, 1.24, 0.32, 40]} /><meshStandardMaterial color="#5a3520" roughness={0.35} metalness={0.5} /></mesh>
+      <mesh position-y={0.33} rotation-x={Math.PI / 2}><torusGeometry args={[1.06, 0.05, 8, 48]} /><meshBasicMaterial color={ORO} toneMapped={false} /></mesh>
       <group ref={testa} position-y={0.38} onClick={onClick && ((e) => { e.stopPropagation(); onClick() })}>
         <mesh castShadow><cylinderGeometry args={[0.92, 0.94, 0.3, 40]} /><meshStandardMaterial color="#7a0a20" roughness={0.3} /></mesh>
         <mesh position-y={0.14} scale={[1, 0.34, 1]} castShadow><sphereGeometry args={[0.92, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial ref={m} color="#c4122f" emissive="#ff1f45" roughness={0.22} /></mesh>
@@ -325,7 +325,7 @@ function nextPlan(s: IntesaState) {
 
 function DoubleBtn({ left, onClick }: { left: number; onClick: () => void }) {
   return (
-    <button onClick={onClick} className="flex-1 rounded-2xl border-2 border-neon-gold/70 bg-night-950/85 px-3 py-2.5 font-display text-neon-gold">
+    <button onClick={onClick} className="flex-1 rounded-2xl border-2 border-oro/70 bg-fondo-950/85 px-3 py-2.5 font-display text-oro">
       Raddoppio ({left})
     </button>
   )
@@ -337,14 +337,14 @@ function Judge({ role, guesser, left, onJudge }: { role: string; guesser: string
     <div className="w-full max-w-md text-center">
       <p className="font-display text-lg">Prenotato! Risponde {guesser}</p>
       <div className="mx-auto mt-2 h-1.5 w-40 overflow-hidden rounded-full bg-white/10">
-        <div className="h-full bg-neon-gold transition-[width] duration-150" style={{ width: `${Math.max(0, left / GIUDIZIO_MS) * 100}%` }} />
+        <div className="h-full bg-oro transition-[width] duration-150" style={{ width: `${Math.max(0, left / GIUDIZIO_MS) * 100}%` }} />
       </div>
       {judge ? (
         <div className="mt-3 flex gap-2">
-          <button onClick={() => onJudge(true)} className="neon-btn flex-1 rounded-2xl py-3 font-display text-lg">
+          <button onClick={() => onJudge(true)} className="tasto flex-1 rounded-2xl py-3 font-display text-lg">
             Giusta
           </button>
-          <button onClick={() => onJudge(false)} className="flex-1 rounded-2xl border border-neon-pink/70 py-3 font-display text-lg text-neon-pink">
+          <button onClick={() => onJudge(false)} className="flex-1 rounded-2xl border border-suo/70 py-3 font-display text-lg text-suo">
             Sbagliata
           </button>
         </div>
@@ -360,7 +360,7 @@ function Riepilogo({ s, names }: { s: IntesaState; names: string[] }) {
     <div className="max-h-48 space-y-1.5 overflow-y-auto text-left text-sm">
       {s.manches.map((m, i) => (
         <p key={i}>
-          <b className="text-neon-cyan">{m.spareggio ? 'Spareggio' : s.coop ? `Manche ${i + 1}` : `Sq. ${m.team + 1}`}</b> · {names[m.guesser]}: {m.parole.filter((p) => p.esito === 'giusta').map((p) => p.w).join(', ') || 'nessuna'}
+          <b className="text-mio">{m.spareggio ? 'Spareggio' : s.coop ? `Manche ${i + 1}` : `Sq. ${m.team + 1}`}</b> · {names[m.guesser]}: {m.parole.filter((p) => p.esito === 'giusta').map((p) => p.w).join(', ') || 'nessuna'}
           {!m.spareggio && <span className="text-muted"> ({m.punti > 0 ? '+' : ''}{m.punti})</span>}
         </p>
       ))}
@@ -375,7 +375,7 @@ function Clues({ s, now, bot, names }: { s: IntesaState; now: number; bot: boole
     <div className="flex min-h-9 w-full flex-wrap justify-center gap-1.5">
       <AnimatePresence>
         {list.map((c, i) => (
-          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-night-950/90 font-semibold', list.length > 5 ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', i % 2 ? 'border-neon-pink/60 text-neon-pink' : 'border-neon-blue/60 text-neon-cyan')} title={names[c.by]}>
+          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-fondo-950/90 font-semibold', list.length > 5 ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', i % 2 ? 'border-suo/60 text-suo' : 'border-filo/60 text-mio')} title={names[c.by]}>
             {c.w}
           </motion.span>
         ))}
@@ -423,7 +423,7 @@ function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: 
   const turnLeft = Math.max(0, INDIZIO_MS - (now - Math.max(s.clueFrom, s.runFrom)))
   return (
     <div className="flex w-full max-w-md flex-col items-center gap-2 [@media(max-height:480px)]:max-w-[48vw]">
-      {booked && <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-neon-gold" style={{ width: `${(Math.max(0, RISPOSTA_MS - (now - (s.bookedAt ?? now))) / RISPOSTA_MS) * 100}%` }} /></div>}
+      {booked && <div className="h-1.5 w-40 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-oro" style={{ width: `${(Math.max(0, RISPOSTA_MS - (now - (s.bookedAt ?? now))) / RISPOSTA_MS) * 100}%` }} /></div>}
       {(guesser || myClue) && !counting ? (
         <form
           className="flex w-full gap-2"
@@ -445,20 +445,20 @@ function Typed({ s, role, viewer, bot, counting, names, now, push, canDouble }: 
             }}
             placeholder={guesser ? 'Scrivi la risposta…' : 'Il tuo indizio (una parola)'}
             aria-label={guesser ? 'Risposta' : 'Indizio'}
-            className={clsx('min-w-0 flex-1 rounded-2xl border bg-night-950/80 px-4 py-3 text-lg outline-none', bad ? 'border-neon-pink' : 'border-neon-blue/60 focus:border-neon-cyan')}
+            className={clsx('min-w-0 flex-1 rounded-2xl border bg-fondo-950/80 px-4 py-3 text-lg outline-none', bad ? 'border-suo' : 'border-filo/60 focus:border-mio')}
           />
-          <button type="submit" className="neon-btn rounded-2xl px-4 font-display">
+          <button type="submit" className="tasto rounded-2xl px-4 font-display">
             {guesser ? 'Rispondi' : 'Invia'}
           </button>
         </form>
       ) : (
         <p className="text-sm text-muted">{booked ? `${names[man.guesser]} sta scrivendo la risposta…` : counting ? '' : `Tocca a ${names[diTurno(s)] ?? '…'} scrivere l’indizio (${Math.ceil(turnLeft / 1000)} s)`}</p>
       )}
-      {bad && <p className="text-xs text-neon-pink">Una parola sola, e senza pezzi della parola segreta.</p>}
+      {bad && <p className="text-xs text-suo">Una parola sola, e senza pezzi della parola segreta.</p>}
       {myClue && !counting && <p className="text-xs text-muted">Tocca a te: {Math.ceil(turnLeft / 1000)} secondi</p>}
       {!booked && !man.spareggio && (bot ? guesser : !guesser && role === 'suggeritore') && (
         <div className="flex w-full gap-2">
-          <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-neon-blue/60 bg-night-950/85 py-2.5 font-display text-neon-cyan disabled:opacity-40">
+          <button disabled={counting || s.passes <= 0} onClick={() => push({ t: 'passo' })} className="flex-1 rounded-2xl border-2 border-filo/60 bg-fondo-950/85 py-2.5 font-display text-mio disabled:opacity-40">
             Passo ({s.passes})
           </button>
           {canDouble && <DoubleBtn left={s.doubles[man.team]} onClick={() => push({ t: 'raddoppio' })} />}
@@ -478,7 +478,7 @@ function Record({ score, daily }: { score: number; daily: boolean }) {
   return (
     <p className="mb-2 text-center font-display text-lg">
       {score} {Math.abs(score) === 1 ? 'punto' : 'punti'}{daily ? ' nella Sfida del giorno' : ''} ·{' '}
-      {score > prev ? <span className="text-neon-gold">nuovo record!</span> : <span className="text-muted">record {prev}</span>}
+      {score > prev ? <span className="text-oro">nuovo record!</span> : <span className="text-muted">record {prev}</span>}
     </p>
   )
 }

@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { motion } from 'motion/react'
 import { useSettings } from '../core/settings'
 
@@ -5,7 +6,7 @@ import { useSettings } from '../core/settings'
  * Vetrina dei pop-up del profilo: l'oggetto (medaglia, coppa, cornice, retro, tavolo) entra girando,
  * grande, con raggi di luce che ruotano dietro. Spento = grigio e fermo.
  */
-export function Showcase({ children, color = '#ffd166', locked, size = 170 }: { children: React.ReactNode; color?: string; locked?: boolean; size?: number }) {
+export function Showcase({ children, color = ORO, locked, size = 170 }: { children: React.ReactNode; color?: string; locked?: boolean; size?: number }) {
   const lite = useSettings((s) => s.lite)
   return (
     <div className="relative mx-auto flex items-center justify-center" style={{ width: size + 60, height: size + 40 }}>

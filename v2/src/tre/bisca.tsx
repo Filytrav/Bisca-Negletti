@@ -1,41 +1,14 @@
+import { ORO } from '../core/tinta'
 import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { create } from 'zustand'
-import { useSettings, type Theme } from '../core/settings'
+import { useSettings } from '../core/settings'
+import { SALA, TAVOLI, TAVOLO, type Sala } from '../tema'
 import { isXmas } from '../core/natale'
 import { Barista } from './bancone'
 import { PAVIMENTO, fedele, formaTonda, texAlone, usePittura, useTex, type Fedele } from './risorse'
 import type { Qualita } from './scena'
-
-/** Colori della sala per ogni tema: cambiano luci, neon e pareti, non gli oggetti dei giocatori. */
-export interface Tinte {
-  buio: string
-  lampada: string
-  a: string
-  b: string
-  c: string
-  muro: string
-  legno: string
-  /** luce calda: lampada sul panno e bordo del banco */
-  caldo: string
-  forza: number
-  /** luce d'ambiente, cuscini degli sgabelli, sedie dei giocatori, cornici delle copertine */
-  aria: string
-  cuscini: [string, string]
-  sedia: string
-  cornice: string
-  /** insegna di un colore solo (ottone acceso) invece dei neon rosa e blu */
-  ottone?: string
-}
-const NEON = { aria: '#b9b4ff', cuscini: ['#4d1d3f', '#1c2a5e'] as [string, string], sedia: '#33264f', cornice: '#1d1638' }
-const TINTE: Record<Theme, Tinte> = {
-  soft: { buio: '#0a0b1c', lampada: '#ffd9a8', a: '#ff4fc0', b: '#4fd6ff', c: '#a45bff', muro: '#3a2f5c', legno: '#5a3426', caldo: '#ffb45c', forza: 1, ...NEON },
-  neon: { buio: '#07061a', lampada: '#ffc7ee', a: '#ff2bd6', b: '#3ff0ff', c: '#9b30ff', muro: '#332a68', legno: '#38224a', caldo: '#ff9ad8', forza: 1.35, ...NEON },
-  bar: { buio: '#120b08', lampada: '#ffc37a', a: '#ff7a3c', b: '#ffcf6a', c: '#e0566b', muro: '#5a3a2a', legno: '#5a3520', caldo: '#ffb45c', forza: 1.05, aria: '#ffd9b0', cuscini: ['#6b1f1c', '#23452f'], sedia: '#4a2a1a', cornice: '#3a2114', ottone: '#ffb04a' },
-  light: { buio: '#39406c', lampada: '#fff4e2', a: '#ff5fc4', b: '#5ab8ff', c: '#a678ff', muro: '#8f8bc0', legno: '#8d6248', caldo: '#ffd9a0', forza: 1.5, ...NEON },
-}
-export const useTinte = () => TINTE[useSettings((s) => s.theme)] ?? TINTE.soft
 
 /** quanto è accesa la sala: in partita la luce si stringe sul tavolo */
 export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean; /** si lancia la moneta: il tavolo c'è già, la partita no */ moneta?: boolean }>(() => ({ modo: 'menu', mare: false }))
@@ -44,7 +17,7 @@ export { PAVIMENTO }
 const MURO_Z = -17
 
 export function Bisca({ q }: { q: Qualita }) {
-  const t = useTinte()
+  const t = SALA
   const modo = useSala((s) => s.modo)
   const lampada = useRef<THREE.SpotLight>(null)
   const sala = useRef<THREE.AmbientLight>(null)
@@ -62,7 +35,7 @@ export function Bisca({ q }: { q: Qualita }) {
       <color attach="background" args={[t.buio]} />
       <fog attach="fog" args={[t.buio, 16, 52]} />
       <ambientLight ref={sala} color={t.aria} intensity={0.8} />
-      <hemisphereLight args={[t.ottone ? '#ffe9cf' : '#cfd4ff', t.legno, 0.7]} />
+      <hemisphereLight args={['#ffe9cf', t.legno, 0.7]} />
       <spotLight ref={lampada} position={[0, 11.5, 1.5]} angle={0.85} penumbra={0.75} decay={1.6} color={t.lampada} intensity={420} castShadow={q === 'alta'} shadow-mapSize={[1024, 1024]} shadow-bias={-0.0006} shadow-normalBias={0.02} shadow-radius={5} />
       <pointLight position={[-10, 4, -7]} color={t.a} intensity={62 * t.forza} distance={26} decay={1.7} />
       <pointLight position={[10, 4, -7]} color={t.b} intensity={62 * t.forza} distance={26} decay={1.7} />
@@ -78,7 +51,7 @@ export function Bisca({ q }: { q: Qualita }) {
   )
 }
 
-function Stanza({ t, q }: { t: Tinte; q: Qualita }) {
+function Stanza({ t, q }: { t: Sala; q: Qualita }) {
   const assi = usePittura(1024, 1024, (g) => {
     g.fillStyle = '#8a8a8a'
     g.fillRect(0, 0, 1024, 1024)
@@ -160,7 +133,7 @@ function Pozza({ x, z, c, s, o }: { x: number; z: number; c: string; s: number; 
 }
 
 /** insegna: il nostro logo acceso sul muro, con lo sfarfallio dei neon veri */
-function Insegna({ t }: { t: Tinte }) {
+function Insegna({ t }: { t: Sala }) {
   const logo = useTex('v2/insegna.webp')
   const m = useRef<THREE.MeshBasicMaterial>(null)
   const al = useRef<THREE.MeshBasicMaterial>(null)
@@ -208,7 +181,7 @@ const SEMI: { k: string; c: [number, number][][]; aperti?: boolean }[] = [
   { k: 'spada', c: [[[0, 1.5], [0.2, 1.1], [0.2, -0.5], [0.75, -0.55], [0.75, -0.75], [0.14, -0.75], [0.14, -1.3], [-0.14, -1.3], [-0.14, -0.75], [-0.75, -0.75], [-0.75, -0.55], [-0.2, -0.5], [-0.2, 1.1]]] },
   { k: 'bastone', c: [[[-0.3, 1.35], [0.25, 1.4], [0.42, 0.9], [0.3, 0.2], [0.62, 0.35], [0.3, 0], [0.22, -1.3], [-0.22, -1.3], [-0.3, -0.2], [-0.6, -0.05], [-0.32, -0.45], [-0.4, 0.8]]] },
 ]
-function Neon({ t }: { t: Tinte }) {
+function Neon({ t }: { t: Sala }) {
   const geo = useMemo(() => SEMI.map((s) => s.c.map((c) => new THREE.TubeGeometry(linea(c), 90, 0.075, 6, true))), [])
   const posti: [number, number, number, string][] = [[-13.6, 7.4, 0, t.a], [-8.6, 8.4, 0.12, t.c], [8.6, 8.4, -0.1, t.b], [13.6, 7.4, 0, t.a]]
   return (
@@ -231,14 +204,14 @@ function Neon({ t }: { t: Tinte }) {
 }
 
 /** bancone con le bottiglie, dietro a tutto */
-function Bancone({ t, q }: { t: Tinte; q: Qualita }) {
+function Bancone({ t, q }: { t: Sala; q: Qualita }) {
   const corpo = useRef<THREE.InstancedMesh>(null)
   const collo = useRef<THREE.InstancedMesh>(null)
   const N = q === 'alta' ? 46 : 26
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
     const col = new THREE.Color()
-    const C = [t.a, t.b, t.c, '#ffd166', '#4dff88', '#ff8a3d']
+    const C = [t.a, t.b, t.c, ORO, '#5f8f4a', '#2f6f66']
     for (let i = 0; i < N; i++) {
       const lato = i % 2 ? 1 : -1
       const k = i >> 1
@@ -328,7 +301,7 @@ function Sgabello({ p, colore, filo }: { p: [number, number, number]; colore: st
 }
 
 /** banco del bar davanti al muro: in partita è lo sfondo dietro agli avversari */
-function Banco({ t }: { t: Tinte }) {
+function Banco({ t }: { t: Sala }) {
   const luci = useRef<THREE.InstancedMesh>(null)
   const N = 27
   useLayoutEffect(() => {
@@ -369,7 +342,7 @@ function Banco({ t }: { t: Tinte }) {
 }
 
 /** paralume sopra il tavolo: si vede dal menu, in partita sta sopra l'inquadratura */
-function Lampadario({ t }: { t: Tinte }) {
+function Lampadario({ t }: { t: Sala }) {
   const g = useRef<THREE.Group>(null)
   const modo = useSala((s) => s.modo)
   useFrame(({ clock }, dt) => {
@@ -388,11 +361,11 @@ function Lampadario({ t }: { t: Tinte }) {
       </mesh>
       <mesh position-y={-7.5}>
         <cylinderGeometry args={[0.45, 2.3, 1.25, 36, 1, true]} />
-        <meshStandardMaterial color="#8f1f3c" side={THREE.DoubleSide} roughness={0.4} emissive={t.lampada} emissiveIntensity={0.12} />
+        <meshStandardMaterial color="#1f5a41" side={THREE.DoubleSide} roughness={0.4} emissive={t.lampada} emissiveIntensity={0.12} />
       </mesh>
       <mesh position-y={-8.1} rotation-x={Math.PI / 2}>
         <torusGeometry args={[2.3, 0.05, 6, 48]} />
-        <meshBasicMaterial color="#ffd166" toneMapped={false} />
+        <meshBasicMaterial color={ORO} toneMapped={false} />
       </mesh>
       <mesh position-y={-7.75}>
         <sphereGeometry args={[0.5, 16, 12]} />
@@ -410,7 +383,7 @@ function Lampadario({ t }: { t: Tinte }) {
 function Lucine({ q }: { q: Qualita }) {
   const N = q === 'alta' ? 90 : 48
   const m = useRef<THREE.InstancedMesh>(null)
-  const C = useMemo(() => ['#ff3b5c', '#ffd166', '#4dff88', '#3fb8ff', '#ff7ae0'].map((c) => new THREE.Color(c)), [])
+  const C = useMemo(() => ['#e8452f', ORO, '#6fb35a', '#ffe6b0', '#e8853a'].map((c) => new THREE.Color(c)), [])
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
     for (let i = 0; i < N; i++) {
@@ -440,38 +413,26 @@ function Lucine({ q }: { q: Qualita }) {
 }
 
 /* ---------------- Il tavolo ---------------- */
-const TAPPETI: Record<string, { largo: string; alto?: string; bordo: string; filo: string; /** abbassa i tappeti troppo chiari sotto la lampada */ tinta?: string }> = {
-  soft: { largo: 'neon-wide', alto: 'neon', bordo: '#2a1a44', filo: '#8f5bff' },
-  neon: { largo: 'neon-wide', alto: 'neon', bordo: '#24104a', filo: '#ff2bd6' },
-  bar: { largo: 'bar-wide', alto: 'bar', bordo: '#5a3018', filo: '#ffb347' },
-  light: { largo: 'light-wide', alto: 'light', bordo: '#a5764e', filo: '#7b9bff', tinta: '#a9a3b8' },
-  velluto: { largo: 'velluto', bordo: '#4a1420', filo: '#e0b03c' },
-  pixel: { largo: 'pixel', bordo: '#101c30', filo: '#4dff88' },
-  spazio: { largo: 'spazio', bordo: '#23273a', filo: '#7ff0ff' },
-  salaoro: { largo: 'salaoro', bordo: '#3a2810', filo: '#ffd166' },
-  baita: { largo: 'baita-wide', alto: 'baita', bordo: '#5c2c18', filo: '#ff5a4d' },
-}
-/** tavolo in uso: quello sbloccato e scelto, se no quello del tema */
+/** tavolo in uso: quello sbloccato e scelto, se no quello di tutti i giorni */
 export function useTappeto() {
-  const theme = useSettings((s) => s.theme)
   const table = useSettings((s) => s.table)
-  return TAPPETI[table ?? ''] ?? TAPPETI[theme] ?? TAPPETI.soft
+  return TAVOLI[table ?? ''] ?? TAVOLO
 }
 
 export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
   const tp = useTappeto()
-  const { caldo } = useTinte()
+  const { caldo } = SALA
   const alto = d > w
   const img = alto && tp.alto ? tp.alto : tp.largo
   const tex = useTex(`art/tables/${img}.webp`)
   const gira = alto && !tp.alto
   const panno = useMemo(() => {
     const m = new THREE.MeshLambertMaterial({ map: tex, toneMapped: false })
-    const f: Fedele = { ombra: { value: 0.3 }, forza: { value: tp.tinta ? 0.7 : 1.08 }, tinta: { value: 0.25 } }
+    const f: Fedele = { ombra: { value: 0.3 }, forza: { value: 1.08 }, tinta: { value: 0.25 } }
     m.onBeforeCompile = (sh) => fedele(sh, f)
     m.customProgramCacheKey = () => 'panno-v3'
     return m
-  }, [tex, tp.tinta])
+  }, [tex])
   useLayoutEffect(() => () => panno.dispose(), [panno])
   const moquette = usePittura(w > d ? 1024 : 704, w > d ? 704 : 1024, (g, W, H) => {
     // riquadri e rombi, come le moquette dei casinò: resta in ombra, dà un pavimento alla scena
@@ -508,10 +469,10 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
   return (
     <group rotation-x={-Math.PI / 2}>
       <mesh geometry={piano} rotation-z={gira ? Math.PI / 2 : 0} receiveShadow>
-        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#141a3c'} roughness={0.95} /> : <primitive object={panno} attach="material" />}
+        {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#17402f'} roughness={0.95} /> : <primitive object={panno} attach="material" />}
       </mesh>
       {/* cerchio di luce calda della lampada: le carte si staccano dal panno */}
-      {!liscio && !tp.tinta && (
+      {!liscio && (
         <mesh position-z={0.004}>
           <planeGeometry args={[w * 0.98, d * 0.98]} />
           <meshBasicMaterial map={texAlone()} color={caldo} transparent opacity={0.27} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} />

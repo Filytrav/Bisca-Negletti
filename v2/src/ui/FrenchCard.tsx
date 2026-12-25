@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
 
@@ -9,7 +10,7 @@ export const FRENCH_SUITS: FrenchSuit[] = ['h', 'd', 'c', 's']
 export const SUIT_SYMBOL: Record<FrenchSuit, string> = { h: '♥', d: '♦', c: '♣', s: '♠' }
 export const SUIT_NAME: Record<FrenchSuit, string> = { h: 'cuori', d: 'quadri', c: 'fiori', s: 'picche' }
 /** colori delle figure illustrate: cuori rosa, quadri oro, fiori verde, picche azzurro */
-export const FRENCH_COLOR: Record<FrenchSuit, string> = { h: '#ff3d7f', d: '#ffd166', c: '#3dff8a', s: '#3fb8ff' }
+export const FRENCH_COLOR: Record<FrenchSuit, string> = { h: '#ff3d7f', d: ORO, c: '#3dff8a', s: '#3fb8ff' }
 const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: 'Re' }
 
 /**
@@ -19,7 +20,7 @@ const FIGURE_NAME: Record<FrenchFigure, string> = { J: 'Fante', Q: 'Donna', K: '
 export const FRENCH_DECK_VERSION = 2
 export const frenchFaceUrl = (f: FrenchFigure, s: FrenchSuit) => `${import.meta.env.BASE_URL}decks/francese/${f}-${s}.webp?v=${FRENCH_DECK_VERSION}`
 
-const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: '#ffd166' }
+const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: ORO }
 
 interface Props extends Omit<HTMLMotionProps<'div'>, 'children'> {
   figure: FrenchFigure
@@ -35,7 +36,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, className, sty
   const glow = highlight ? `0 0 0 2px ${HL[highlight]}, 0 0 18px ${HL[highlight]}, var(--shadow-card)` : 'var(--shadow-card)'
   return (
     <motion.div
-      className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none overflow-hidden rounded-[10%/6.25%] bg-night-950', className)}
+      className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none overflow-hidden rounded-[10%/6.25%] bg-fondo-950', className)}
       style={{ width, height, boxShadow: glow, ...style }}
       role="img"
       aria-label={`${FIGURE_NAME[figure]} di ${SUIT_NAME[suit]}`}
@@ -92,7 +93,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, className, st
   )
   return (
     <motion.div
-      className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none overflow-hidden rounded-[10%/6.25%] bg-night-950', className)}
+      className={clsx(!className?.includes('absolute') && 'relative', 'shrink-0 select-none overflow-hidden rounded-[10%/6.25%] bg-fondo-950', className)}
       style={{ width, height, boxShadow: glow, ...style }}
       role="img"
       aria-label={`${RANK_NAME[rank]} di ${SUIT_NAME[suit]}`}

@@ -139,7 +139,7 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
               exit={{ y: -70, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 320, damping: 22 }}
             >
-              <div className={clsx('relative rounded-2xl border border-neon-cyan/70 bg-night-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-neon-blue)]', right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{b.emoji.slice(2)}</div>
+              <div className={clsx('relative rounded-2xl border border-mio/70 bg-fondo-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-filo)]', right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{b.emoji.slice(2)}</div>
             </motion.div>
           ) : (
             <motion.div
@@ -159,8 +159,8 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
       <div className="pointer-events-none fixed right-3 top-20 z-40 flex max-w-[75vw] flex-col items-end gap-1.5">
         <AnimatePresence>
           {loose.map((b) => (
-            <motion.div key={b.key} className="flex items-center gap-2 rounded-2xl border border-neon-blue/40 bg-night-900/90 px-3 py-1.5 text-sm" initial={{ x: 40, opacity: 0, scale: 0.7 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
-              <span className="flex items-center gap-1 text-xs font-semibold text-neon-cyan">{b.guest && <Eye size={12} aria-label="guarda" />}{b.name}</span>
+            <motion.div key={b.key} className="flex items-center gap-2 rounded-2xl border border-filo/40 bg-fondo-900/90 px-3 py-1.5 text-sm" initial={{ x: 40, opacity: 0, scale: 0.7 }} animate={{ x: 0, opacity: 1, scale: 1 }} exit={{ x: 40, opacity: 0 }} transition={{ type: 'spring', stiffness: 320, damping: 24 }}>
+              <span className="flex items-center gap-1 text-xs font-semibold text-mio">{b.guest && <Eye size={12} aria-label="guarda" />}{b.name}</span>
               {isText(b.emoji) ? <span>{b.emoji.slice(2)}</span> : <ReactionIcon r={b.emoji} size={44} />}
             </motion.div>
           ))}
@@ -213,7 +213,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
       }
       if (!p) {
         // il tuo avatar non è sul tavolo (telefono, giochi di carte): angolo del tavolo appena sopra la tua mano
-        const table = document.querySelector('.neon-table') as HTMLElement | null
+        const table = document.querySelector('.panno') as HTMLElement | null
         const r = table?.getBoundingClientRect()
         if (r && r.width > 0) p = { x: r.left + 34, y: r.bottom - 34 }
       }
@@ -257,18 +257,18 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
           <>
             <motion.div className="fixed inset-0 z-40" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setOpen(false)} />
             <motion.div
-              className="fixed z-50 rounded-3xl border border-neon-pink/50 bg-night-900/95 p-2 shadow-[var(--shadow-neon-pink)] backdrop-blur"
+              className="fixed z-50 rounded-3xl border border-suo/50 bg-fondo-900/95 p-2 shadow-[var(--shadow-suo)] backdrop-blur"
               style={{ left, width: W, ...(above ? { bottom: Math.max(8, window.innerHeight - y + 30) } : { top: y + (slot ? 24 : 30) }) }}
               initial={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.6, y: above ? 20 : -20 }}
               transition={{ type: 'spring', stiffness: 400, damping: 26 }}
             >
-              <div className="mb-2 flex gap-1 rounded-2xl bg-night-950/70 p-1">
+              <div className="mb-2 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
                 {tabs.map(([k, l]) => (
-                  <button key={k} onClick={() => setTab(k)} className={clsx('relative flex-1 rounded-xl py-1.5 text-xs font-semibold transition', tab === k ? 'bg-neon-pink/25 text-neon-pink' : 'text-muted')}>
+                  <button key={k} onClick={() => setTab(k)} className={clsx('relative flex-1 rounded-xl py-1.5 text-xs font-semibold transition', tab === k ? 'bg-suo/25 text-suo' : 'text-muted')}>
                     {l}
-                    {k === 'chat' && unread > 0 && tab !== 'chat' && <span className="absolute right-1 top-0.5 h-2 w-2 rounded-full bg-neon-pink" />}
+                    {k === 'chat' && unread > 0 && tab !== 'chat' && <span className="absolute right-1 top-0.5 h-2 w-2 rounded-full bg-suo" />}
                   </button>
                 ))}
               </div>
@@ -285,7 +285,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
               {tab === 'frasi' && (
                 <div className="grid max-h-[46vh] grid-cols-2 gap-1.5 overflow-y-auto">
                   {PHRASES.map((ph, i) => (
-                    <motion.button key={ph} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.02 } }} whileTap={{ scale: 0.92 }} onClick={() => send(`t:${ph}`)} className="rounded-xl border border-neon-blue/40 bg-night-950/60 px-2 py-2 text-left text-xs font-semibold leading-tight hover:border-neon-cyan">
+                    <motion.button key={ph} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.02 } }} whileTap={{ scale: 0.92 }} onClick={() => send(`t:${ph}`)} className="rounded-xl border border-filo/40 bg-fondo-950/60 px-2 py-2 text-left text-xs font-semibold leading-tight hover:border-mio">
                       {ph}
                     </motion.button>
                   ))}
@@ -298,8 +298,8 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                     {log.map((m) => {
                       const mine = m.uid === myUid
                       return (
-                        <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-neon-pink/25' : 'self-start rounded-bl-sm bg-neon-blue/20')}>
-                          {!mine && <p className="flex items-center gap-1 text-[10px] font-semibold text-neon-cyan">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
+                        <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-suo/25' : 'self-start rounded-bl-sm bg-filo/20')}>
+                          {!mine && <p className="flex items-center gap-1 text-[10px] font-semibold text-mio">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
                           <p className="break-words">{m.emoji.slice(2)}</p>
                         </div>
                       )
@@ -312,15 +312,15 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       submitText()
                     }}
                   >
-                    <input value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder="Scrivi ai Negletti…" className="h-10 min-w-0 flex-1 rounded-xl border border-neon-blue/50 bg-night-950/70 px-3 text-sm text-text focus:border-neon-cyan focus:outline-none" />
-                    <button type="submit" aria-label="Invia" className="flex h-10 w-10 items-center justify-center rounded-xl bg-neon-pink/80 text-white disabled:opacity-40" disabled={!text.trim()}>
+                    <input value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder="Scrivi ai Negletti…" className="h-10 min-w-0 flex-1 rounded-xl border border-filo/50 bg-fondo-950/70 px-3 text-sm text-text focus:border-mio focus:outline-none" />
+                    <button type="submit" aria-label="Invia" className="flex h-10 w-10 items-center justify-center rounded-xl bg-suo/80 text-white disabled:opacity-40" disabled={!text.trim()}>
                       <Send size={16} />
                     </button>
                   </form>
                 </div>
               )}
               {onMute && (
-                <button onClick={() => onMute(!muted)} aria-pressed={muted} className={clsx('mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold', muted ? 'border-neon-pink/60 text-neon-pink' : 'border-white/15 text-muted')}>
+                <button onClick={() => onMute(!muted)} aria-pressed={muted} className={clsx('mt-2 flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border px-3 text-xs font-semibold', muted ? 'border-suo/60 text-suo' : 'border-white/15 text-muted')}>
                   {muted ? <Eye size={14} /> : <EyeOff size={14} />} {muted ? 'Fai parlare chi guarda' : 'Silenzia chi guarda'}
                 </button>
               )}
@@ -333,12 +333,12 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
           <motion.button
             onClick={() => setOpen(!open)}
             aria-label="Chat e reazioni"
-            className="relative z-50 flex h-9 w-9 items-center justify-center rounded-full border border-neon-pink bg-night-900/90 text-neon-pink shadow-[var(--shadow-neon-pink)]"
+            className="relative z-50 flex h-9 w-9 items-center justify-center rounded-full border border-suo bg-fondo-900/90 text-suo shadow-[var(--shadow-suo)]"
             animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: unread > 0 ? [1, 1.12, 1] : 1 }}
             transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 1.6 } }}
           >
             {unread > 0 ? <MessageCircle size={18} /> : <SmilePlus size={19} />}
-            {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-neon-pink px-1 text-[10px] font-bold text-white">{unread}</span>}
+            {unread > 0 && <span className="absolute -right-1.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[10px] font-bold text-white">{unread}</span>}
           </motion.button>,
           slot,
         )
@@ -346,13 +346,13 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
         <motion.button
           onClick={() => setOpen(!open)}
           aria-label="Chat e reazioni"
-          className="fixed z-50 flex h-12 w-12 items-center justify-center rounded-full border-2 border-neon-pink bg-night-900/95 text-neon-pink shadow-[var(--shadow-neon-pink)]"
+          className="fixed z-50 flex h-12 w-12 items-center justify-center rounded-full border-2 border-suo bg-fondo-900/95 text-suo shadow-[var(--shadow-suo)]"
           style={{ left: x - 24, top: y - 24 }}
           animate={open ? { rotate: 15, scale: 1.1 } : { rotate: 0, scale: [1, 1.08, 1] }}
           transition={open ? { duration: 0.2 } : { scale: { repeat: Infinity, duration: 2.4 } }}
         >
           {unread > 0 ? <MessageCircle size={22} /> : <SmilePlus size={24} />}
-          {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-neon-pink px-1 text-[11px] font-bold text-white">{unread}</span>}
+          {unread > 0 && <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-suo px-1 text-[11px] font-bold text-white">{unread}</span>}
         </motion.button>
       )}
     </>

@@ -1,10 +1,11 @@
+import { SALA } from '../../tema'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Colpo } from '../../core/moviola'
 import { sfx, thump } from '../../core/fx'
 import { shake } from '../../play/shake'
 import type { Seat } from '../../play/useMatch'
-import { Tavolo, useTinte } from '../bisca'
+import { Tavolo } from '../bisca'
 import { distesa, Tutte, type CartaSpec } from '../carte'
 import { onda, scintille } from '../effetti'
 import { Personaggio } from '../giocatori'
@@ -26,7 +27,7 @@ const daSopra = (alto: boolean): Vista => ({ pos: [0, alto ? 8.4 : 6, alto ? 9 :
 const diLato = (alto: boolean, k: number): Vista => ({ pos: [(alto ? -2.9 : -4.6) * k, 2.3 + (alto ? 1.1 : 0.5) * k, (alto ? 9.4 : 5.4) * k], look: [alto ? 0.3 : 0.25, alto ? 1.15 : 0.95, -0.7], fov: 36 })
 
 function Colpone({ c, chi, altri }: { c: Colpo; chi: Seat; altri: Seat[] }) {
-  const alto = useAlto(), { lampada } = useTinte(), [W, D] = alto ? [7, 8.6] : [11.5, 7]
+  const alto = useAlto(), { lampada } = SALA, [W, D] = alto ? [7, 8.6] : [11.5, 7]
   const S = alto ? 1.25 : 1.5, passoMax = alto ? 1.25 : 1.75
   const g = useRef<THREE.Group>(null), caduta = useRef(0)
   const steso = useMemo(() => distesa(-6, true), []), dritto = useMemo(() => new THREE.Quaternion().setFromEuler(new THREE.Euler(0.12, 0.3, 0.32)), [])
@@ -98,7 +99,7 @@ function Pellicola({ titolo, chi }: { titolo: string; chi: string }) {
       )}
       {p >= 3 && (
         <div className="absolute inset-x-0 bottom-[max(3%,0.9rem)] flex justify-center px-4">
-          <p className="timbro scritta-momento rounded-2xl border-4 border-neon-gold bg-night-950/90 px-5 py-1.5 text-center font-display text-2xl text-neon-gold sm:text-4xl">{titolo}<small className="block font-sans text-sm text-text sm:text-base">{chi}</small></p>
+          <p className="timbro scritta-momento rounded-2xl border-4 border-oro bg-fondo-950/90 px-5 py-1.5 text-center font-display text-2xl text-oro sm:text-4xl">{titolo}<small className="block font-sans text-sm text-text sm:text-base">{chi}</small></p>
         </div>
       )}
     </>

@@ -2,7 +2,7 @@ import { motion, type HTMLMotionProps } from 'motion/react'
 import clsx from 'clsx'
 import { sfx } from '../core/fx'
 
-type Variant = 'neon' | 'outline' | 'ghost' | 'danger'
+type Variant = 'pieno' | 'outline' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
@@ -13,10 +13,10 @@ interface ButtonProps extends Omit<HTMLMotionProps<'button'>, 'children'> {
 }
 
 const VARIANTS: Record<Variant, string> = {
-  neon: 'neon-btn font-display tracking-wide',
-  outline: 'border-2 border-neon-cyan/70 text-neon-cyan bg-night-900/60 shadow-[0_0_12px_color-mix(in_srgb,var(--mio)_35%,transparent)] font-display tracking-wide',
+  pieno: 'tasto font-display tracking-wide',
+  outline: 'border-2 border-[var(--bordo-su)] text-text bg-[var(--legno-notte)]/80 shadow-[0_3px_0_rgb(0_0_0/0.4)] font-display tracking-wide',
   ghost: 'bg-white/5 text-text border border-white/15 hover:bg-white/10',
-  danger: 'bg-[#ff2b5e] text-white font-semibold shadow-[0_0_12px_rgb(255_43_94/0.5)]',
+  danger: 'bg-[#c43d2c] text-white font-semibold shadow-[0_4px_0_#7a1c12,0_8px_14px_rgb(0_0_0/0.4)]',
 }
 
 const SIZES: Record<Size, string> = {
@@ -25,7 +25,7 @@ const SIZES: Record<Size, string> = {
   lg: 'h-14 px-7 text-lg gap-2.5 rounded-2xl',
 }
 
-export function Button({ variant = 'neon', size = 'md', icon, className, children, disabled, onClick, ...rest }: ButtonProps) {
+export function Button({ variant = 'pieno', size = 'md', icon, className, children, disabled, onClick, ...rest }: ButtonProps) {
   return (
     <motion.button
       whileHover={disabled ? undefined : { y: -2 }}

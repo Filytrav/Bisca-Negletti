@@ -1,7 +1,7 @@
+import { ORO } from '../core/tinta'
 import * as THREE from 'three'
-import { disegnaPezzo, usePezzi } from '../core/pezzi'
-import { useSettings } from '../core/settings'
-import { pittura, useTex } from './risorse'
+import { disegnaPezzo, PEZZI } from '../core/pezzi'
+import { pittura } from './risorse'
 import { useQualita } from './scena'
 
 /** Pedine e gettoni: un disco spesso con la nostra illustrazione sopra (e sotto). */
@@ -35,10 +35,10 @@ function forma(r: number, h: number) {
   return g
 }
 
-const bar = new Map<TipoDisco, THREE.Texture>()
-function facciaBar(tipo: TipoDisco) {
-  let t = bar.get(tipo)
-  if (!t) bar.set(tipo, (t = pittura(256, 256, (g) => disegnaPezzo(g, 256, tipo.endsWith('magenta') ? 1 : 0, tipo.startsWith('dama')))))
+const facce = new Map<TipoDisco, THREE.Texture>()
+function facciaDi(tipo: TipoDisco) {
+  let t = facce.get(tipo)
+  if (!t) facce.set(tipo, (t = pittura(256, 256, (g) => disegnaPezzo(g, 256, tipo.endsWith('magenta') ? 1 : 0, tipo.startsWith('dama')))))
   return t
 }
 
@@ -46,20 +46,17 @@ function facciaBar(tipo: TipoDisco) {
 export function Disco({ tipo, r = 0.42, h = 0.2, luce, spento }: { tipo: TipoDisco; r?: number; h?: number; luce?: string | null; spento?: boolean }) {
   const q = useQualita()
   const speciale = tipo === 'jolly' || tipo === 'muro'
-  // nella Sera da bar sono gettoni d'avorio e rossi
-  const daBar = useSettings((s) => s.theme) === 'bar' && !speciale
-  const { lati } = usePezzi()
+  const { lati } = PEZZI
   const lato = speciale ? LATO[tipo] : lati[tipo.endsWith('magenta') ? 1 : 0]
-  const disegno = useTex(speciale || daBar ? null : `pieces/${tipo.startsWith('dama') ? tipo : `pedina-${tipo}`}.webp`)
-  const img = daBar ? facciaBar(tipo) : disegno
+  const img = speciale ? null : facciaDi(tipo)
   const geo = forma(r, h)
-  const e = daBar ? (spento ? 0.02 : luce ? 0.3 : 0.12) : spento ? 0.05 : luce ? 0.75 : 0.42
+  const e = spento ? 0.02 : luce ? 0.3 : 0.12
   const faccia = (su: boolean) => (
     <mesh geometry={geo.t} position-y={su ? h + 0.002 : -0.002} rotation-x={su ? -Math.PI / 2 : Math.PI / 2}>
       {img ? (
         <meshStandardMaterial key="i" map={img} emissiveMap={img} emissive="#fff" emissiveIntensity={e} transparent alphaTest={0.4} roughness={0.35} color={spento ? '#777' : '#fff'} />
       ) : (
-        <meshStandardMaterial key="c" color={tipo === 'jolly' ? '#ffd166' : '#8b94ab'} emissive={tipo === 'jolly' ? '#ffd166' : '#000'} emissiveIntensity={0.3} roughness={0.5} />
+        <meshStandardMaterial key="c" color={tipo === 'jolly' ? ORO : '#8b94ab'} emissive={tipo === 'jolly' ? ORO : '#000'} emissiveIntensity={0.3} roughness={0.5} />
       )}
     </mesh>
   )

@@ -14,7 +14,7 @@ const dayBefore = (date: string) => new Date(at(date).getTime() - 86_400_000).to
 /** Foglio di calendario con mese, numero e giorno; small = quello accanto alla sfida */
 export function CalendarPage({ date, small }: { date: string; small?: boolean }) {
   return (
-    <div className={clsx('overflow-hidden bg-[#f6f1e4] text-center text-[#1a1230]', small ? 'w-14 rounded-xl' : 'w-48 rounded-2xl shadow-[0_10px_26px_rgb(0_0_0/0.6)]')}>
+    <div className={clsx('overflow-hidden bg-[#f6f1e4] text-center text-[#2b1a10]', small ? 'w-14 rounded-xl' : 'w-48 rounded-2xl shadow-[0_10px_26px_rgb(0_0_0/0.6)]')}>
       <p className={clsx('bg-[#d61f69] font-display uppercase text-white', small ? 'py-0.5 text-[11px]' : 'py-2 text-xl')}>{say(date, { month: small ? 'short' : 'long' })}</p>
       <p className={clsx('font-display leading-none', small ? 'py-1.5 text-2xl' : 'pb-1 pt-4 text-8xl')}>{Number(date.slice(8))}</p>
       {!small && <p className="pb-4 text-lg font-semibold">{say(date, { weekday: 'long' })}</p>}
@@ -48,7 +48,7 @@ export function CalendarTear({ date, game, skip }: { date: string; game: string;
   return createPortal(
     <AnimatePresence>
       {open && (
-        <motion.button className="fixed inset-0 z-50 flex w-full flex-col items-center justify-center gap-8 overflow-hidden bg-night-950/90 backdrop-blur-sm" aria-label="Chiudi il calendario" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+        <motion.button className="fixed inset-0 z-50 flex w-full flex-col items-center justify-center gap-8 overflow-hidden bg-fondo-950/90 backdrop-blur-sm" aria-label="Chiudi il calendario" onClick={() => setOpen(false)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
           <span className="relative block">
             <motion.span className="block" animate={{ scale: [1, 1.1, 1] }} transition={{ delay: 1.75 * f, duration: 0.45 * f }}>
               <CalendarPage date={date} />
@@ -66,7 +66,7 @@ export function CalendarTear({ date, game, skip }: { date: string; game: string;
           </span>
           <motion.span className="px-6 text-center" initial={{ y: 24, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.9 * f, type: 'spring', stiffness: 260, damping: 18 }}>
             <span className="block text-base text-muted">Oggi si gioca a</span>
-            <span className="block font-display text-3xl neon-text">{game}</span>
+            <span className="block font-display text-3xl insegna">{game}</span>
           </motion.span>
         </motion.button>
       )}

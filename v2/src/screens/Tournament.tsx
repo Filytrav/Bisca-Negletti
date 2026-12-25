@@ -6,7 +6,7 @@ import { Bot, Globe, Minus, Plus, Shuffle, SlidersHorizontal, Smartphone, Zap } 
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
-import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameResult } from '../core/engine'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
@@ -54,7 +54,7 @@ export default function TournamentSetup() {
   const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
   /** regole scelte per ogni gioco (partono da quelle da torneo) */
   const [gameOpts, setGameOpts] = useState<TourOpts>({})
-  const tourName = name.trim() || 'Torneo dei Negletti'
+  const tourName = name.trim() || `Torneo ${BRAND.dei}`
   const [mode, setMode] = useState<Mode>('bot')
   /** quanti giocatori (2–4) */
   const [players, setPlayers] = useState(2)
@@ -112,26 +112,26 @@ export default function TournamentSetup() {
       <p className="-mt-4 mb-6 text-muted">Una sfida su più giochi, da 2 a 4 giocatori. Chi fa più punti torneo diventa il Re della Bisca.</p>
 
       <div className="mb-6">
-        <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
+        <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
         <Seg options={TOUR_SIZES.map((n): [number, string] => [n, `${n}`])} value={players} onChange={(v) => changePlayers(Number(v))} />
         {players > 2 && <p className="mt-2 text-xs text-muted">{players === 4 ? 'In quattro Briscola, Scopa e Tressette si giocano a coppie (tu col giocatore di fronte): i compagni prendono gli stessi punti. ' : ''}Dama, Forza 4 e Battaglia navale restano solo per il torneo a due.</p>}
       </div>
 
       <label className="mb-6 block">
-        <span className="mb-2 block font-tech text-[11px] uppercase tracking-widest text-muted">Nome del torneo</span>
-        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder="Torneo dei Negletti" className="h-12 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-neon-cyan focus:outline-none" />
+        <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Nome del torneo</span>
+        <input value={name} onChange={(e) => setName(e.target.value)} maxLength={40} placeholder={`Torneo ${BRAND.dei}`} className="h-12 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-base text-text placeholder:text-muted/50 focus:border-mio focus:outline-none" />
       </label>
 
       <ScalettaEditor players={players} counts={counts} setCounts={setCounts} gameOpts={gameOpts} setGameOpts={setGameOpts} shuffled={shuffled} setShuffled={setShuffled} />
 
       <Panel className="mt-6">
-        <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">La coppa in palio</h2>
+        <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">La coppa in palio</h2>
         <PrizeEditor value={prize} onChange={setPrize} />
         <PrizeBox quick className="mt-5" prize={prize} />
       </Panel>
 
       <Panel className="mt-6">
-        <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Avversario</h2>
+        <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">Avversario</h2>
         <div className="flex flex-wrap gap-2">
           {modes.map((m) => (
             <button
@@ -139,7 +139,7 @@ export default function TournamentSetup() {
               disabled={m.disabled}
               onClick={() => setMode(m.id)}
               aria-pressed={mode === m.id}
-              className={clsx('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition disabled:opacity-40', mode === m.id ? 'border-neon-pink bg-neon-pink/10 text-text shadow-[var(--shadow-neon-pink)]' : 'border-white/15 text-muted')}
+              className={clsx('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition disabled:opacity-40', mode === m.id ? 'border-suo bg-suo/10 text-text shadow-[var(--shadow-suo)]' : 'border-white/15 text-muted')}
             >
               {m.icon} {m.title}
             </button>
@@ -152,7 +152,7 @@ export default function TournamentSetup() {
                 key={l}
                 onClick={() => setLevel(l)}
                 aria-pressed={level === l}
-                className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-neon-pink bg-neon-pink/10' : 'border-white/15 bg-night-950/40')}
+                className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-suo bg-suo/10' : 'border-white/15 bg-fondo-950/40')}
               >
                 <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={30} bot />
                 <span className="text-sm font-semibold">{BOTS[l].name}</span>
@@ -162,12 +162,12 @@ export default function TournamentSetup() {
         )}
         {mode === 'bot' && (
           <div className="mt-4">
-            <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">Carattere</p>
+            <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">Carattere</p>
             <MoodPicker moods={ALL_MOODS} value={mood} onChange={setMood} />
           </div>
         )}
         {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: {players > 2 ? 'gli amici entrano' : 'l’amico entra'} con il codice, oppure ci metti {players > 2 ? 'dei bot' : 'un bot'}.</p>}
-        {error && <p className="mt-3 text-sm text-neon-pink">{error}</p>}
+        {error && <p className="mt-3 text-sm text-suo">{error}</p>}
       </Panel>
       <p className="mt-4 text-center text-xs text-muted">Vittoria 3 punti, pareggio 1, sconfitta 0. Vittoria schiacciante +1. A pari punti contano le partite vinte, poi chi ha vinto l’ultima.</p>
       <StickySpacer />
@@ -287,7 +287,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
     })
   return (
     <>
-      <h2 className="mb-3 font-tech text-[11px] uppercase tracking-widest text-muted">Scaletta pronta</h2>
+      <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">Scaletta pronta</h2>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {presets.map((p, i) => (
           <motion.button
@@ -297,7 +297,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className={clsx('neon-panel rounded-2xl p-4 text-left transition', preset === p.id && 'neon-panel-pink shadow-[0_0_24px_color-mix(in_srgb,var(--suo)_40%,transparent)]')}
+            className={clsx('pannello rounded-2xl p-4 text-left transition', preset === p.id && 'pannello-acceso shadow-[0_0_24px_color-mix(in_srgb,var(--suo)_40%,transparent)]')}
           >
             <p className="font-display text-lg">{p.name}</p>
             <p className="text-sm text-muted">{p.text}</p>
@@ -307,8 +307,8 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
 
       <Panel className="mt-6">
         <div className="mb-3 flex items-center justify-between">
-          <h2 className="font-tech text-[11px] uppercase tracking-widest text-muted">La tua scaletta</h2>
-          <span className="font-tech text-xs text-neon-cyan">{total} partite</span>
+          <h2 className="font-cifre text-[11px] uppercase tracking-widest text-muted">La tua scaletta</h2>
+          <span className="font-cifre text-xs text-mio">{total} partite</span>
         </div>
         <ul className="divide-y divide-white/10">
           {keys.map((g) => {
@@ -323,23 +323,23 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
               <div className="flex items-center gap-3">
               <img src={coverUrl(game)} alt="" loading="lazy" className="h-9 w-12 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
-                <p className={clsx('font-semibold', power && 'text-neon-gold')}>{power && '⚡ '}{GAME_NAMES[game].classic}</p>
+                <p className={clsx('font-semibold', power && 'text-oro')}>{power && '⚡ '}{GAME_NAMES[game].classic}</p>
                 <p className="flex items-center gap-1 text-[11px] text-muted">
-                  <Zap size={10} className="text-neon-gold" /> {BONUS_TEXT[game]}
+                  <Zap size={10} className="text-oro" /> {BONUS_TEXT[game]}
                 </p>
-                {info && <p className="text-[11px] text-neon-cyan">{info}</p>}
+                {info && <p className="text-[11px] text-mio">{info}</p>}
               </div>
               {fields.length > 0 && (
-                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('flex h-10 w-10 items-center justify-center rounded-full border transition', openOpts === g ? 'border-neon-cyan bg-neon-cyan/15 text-neon-cyan' : 'border-white/15 text-muted')}>
+                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('flex h-10 w-10 items-center justify-center rounded-full border transition', openOpts === g ? 'border-mio bg-mio/15 text-mio' : 'border-white/15 text-muted')}>
                   <SlidersHorizontal size={18} />
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-neon-blue/50 text-neon-cyan disabled:opacity-30">
+                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-filo/50 text-mio disabled:opacity-30">
                   <Minus size={18} />
                 </button>
                 <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
-                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-neon-pink/50 text-neon-pink disabled:opacity-30">
+                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-suo/50 text-suo disabled:opacity-30">
                   <Plus size={18} />
                 </button>
               </div>
@@ -348,7 +348,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
                 <div className="flex flex-col gap-4">
                   {fields.map((f) => (
                     <div key={f.key}>
-                      <p className="mb-1.5 font-tech text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
+                      <p className="mb-1.5 font-cifre text-[10px] uppercase tracking-widest text-muted">{f.label}</p>
                       <Seg options={f.choices} value={optsOf(g)[f.key] as string | number} onChange={(v) => setGameOpts((o) => ({ ...o, [g]: { ...(o[g] ?? {}), [f.key]: v } }))} />
                     </div>
                   ))}
@@ -358,7 +358,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             )
           })}
         </ul>
-        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-neon-pink bg-neon-pink/10 text-neon-pink' : 'border-white/15 text-muted')}>
+        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-suo bg-suo/10 text-suo' : 'border-white/15 text-muted')}>
           <Shuffle size={16} /> Ordine a sorpresa
         </button>
       </Panel>

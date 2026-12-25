@@ -1,7 +1,7 @@
 import { mergeDetail, type FaceOffDetail } from './faceoff'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { GAME_NAMES } from './brand'
+import { BRAND, GAME_NAMES } from './brand'
 import { GAME_IDS, type GameId } from './engine'
 import { isXmas, XMAS_CHALLENGES, xmasCount } from './natale'
 import { announceWeekly, announceXmas } from './nataleUi'
@@ -42,7 +42,7 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
 
 /** medaglie di Natale 2026 (a tempo) */
 export const XMAS_ACHIEVEMENTS: Achievement[] = [
-  { id: 'natale-albero', title: 'Albero completo', text: 'Vinci tutte e 12 le sfide dell’Albero dei Negletti', limited: 'natale' },
+  { id: 'natale-albero', title: 'Albero completo', text: `Vinci tutte e 12 le sfide dell’Albero ${BRAND.dei}`, limited: 'natale' },
   { id: 'natale-re', title: 'Re del Natale', text: 'Vinci la Coppa di Natale', limited: 'natale' },
   { id: 'natale-2026', title: 'Natale 2026', text: 'Apri il gioco il 25 dicembre 2026 e scarta il regalo', limited: 'natale' },
 ]

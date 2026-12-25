@@ -1,5 +1,5 @@
+import { ORO } from '../core/tinta'
 import { useFrame } from '@react-three/fiber'
-import { useTinte } from './bisca'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { speedFactor } from '../core/settings'
@@ -9,7 +9,7 @@ import { usePittura } from './risorse'
 import type { V3 } from './scena'
 
 /** Pezzi della Tombola: cartelle con i segnalini, tabellone, gabbia delle palline, pallina estratta. */
-const FONT = '"Russo One", "Chakra Petch", sans-serif'
+const FONT = '"Lilita One", sans-serif'
 
 /** misure del disegno della cartella */
 const CW = 930, CH = 330, C0 = 24, CX = 98, CY = 94
@@ -57,7 +57,7 @@ export function CartellaTre({ at, w, s, card, drawn, last, win, attesa }: { at: 
     <group ref={g} scale={s}>
       <mesh position-y={0.06} castShadow receiveShadow>
         <boxGeometry args={[w, 0.12, h]} />
-        <meshStandardMaterial color={win ? '#ffd166' : '#b8862f'} emissive={win ? '#ffb020' : '#000'} emissiveIntensity={win ? 0.6 : 0} />
+        <meshStandardMaterial color={win ? ORO : '#b8862f'} emissive={win ? '#ffb020' : '#000'} emissiveIntensity={win ? 0.6 : 0} />
       </mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.125} receiveShadow>
         <planeGeometry args={[w - 0.06, h - 0.06]} />
@@ -86,7 +86,7 @@ function Segno({ at, r, fresco }: { at: V3; r: number; fresco: boolean }) {
     if (!fatto.current && k >= 1) {
       fatto.current = true
       const w = o.getWorldPosition(new THREE.Vector3())
-      scintille([w.x, w.y + 0.1, w.z], '#ffd166', 12, 0.7)
+      scintille([w.x, w.y + 0.1, w.z], ORO, 12, 0.7)
       onda([w.x, w.y + 0.03, w.z], '#ff5d5d', r * 2.2)
     }
   })
@@ -107,10 +107,9 @@ function Segno({ at, r, fresco }: { at: V3; r: number; fresco: boolean }) {
 export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: number[] }) {
   const W = 800, H = 720
   const last = drawn[drawn.length - 1]
-  const bar = !!useTinte().ottone
   const tex = usePittura(W, H, (g) => {
     const usciti = new Set(drawn)
-    g.fillStyle = bar ? '#24140a' : '#171136'
+    g.fillStyle = '#24140a'
     g.fillRect(0, 0, W, H)
     g.textAlign = 'center'
     g.textBaseline = 'middle'
@@ -118,19 +117,19 @@ export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: numbe
     for (let i = 0; i < 90; i++) {
       const x = (i % 10) * 80, y = Math.floor(i / 10) * 80
       const si = usciti.has(i + 1)
-      g.fillStyle = i + 1 === last ? '#ffd166' : si ? '#d8342f' : bar ? '#4a2f1c' : '#2b2260'
+      g.fillStyle = i + 1 === last ? ORO : si ? '#d8342f' : '#4a2f1c'
       g.beginPath()
       g.roundRect(x + 5, y + 5, 70, 70, 12)
       g.fill()
-      g.fillStyle = i + 1 === last ? '#1a0b08' : si ? '#fff' : bar ? '#d9b98c' : '#8d84cf'
+      g.fillStyle = i + 1 === last ? '#1a0b08' : si ? '#fff' : '#d9b98c'
       g.fillText(String(i + 1), x + 40, y + 43)
     }
-  }, [drawn.length, bar])
+  }, [drawn.length])
   const h = w * 0.9
   return (
     <group position={at}>
-      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><meshStandardMaterial color={bar ? '#6b3f20' : '#3a2a86'} roughness={0.4} metalness={0.3} /></mesh>
-      <mesh rotation-x={-Math.PI / 2} position-y={0.146}><planeGeometry args={[w, h]} /><meshBasicMaterial map={tex} toneMapped={false} color={bar ? '#fff0dc' : '#d8d4ff'} /></mesh>
+      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><meshStandardMaterial color={'#6b3f20'} roughness={0.4} metalness={0.3} /></mesh>
+      <mesh rotation-x={-Math.PI / 2} position-y={0.146}><planeGeometry args={[w, h]} /><meshBasicMaterial map={tex} toneMapped={false} color={'#fff0dc'} /></mesh>
     </group>
   )
 }
@@ -228,7 +227,7 @@ export function Pallina({ n, da, a, r }: { n: number; da: V3; a: V3; r: number }
     o.rotation.set(-d - (1 - e) * 7, 0, (1 - e) * 5)
     if (!tocco.current && k > 0.55) {
       tocco.current = true
-      onda([o.position.x, 0.04, o.position.z], '#ffd166', r * 1.7)
+      onda([o.position.x, 0.04, o.position.z], ORO, r * 1.7)
     }
   })
   return (

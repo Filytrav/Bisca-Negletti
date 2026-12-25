@@ -1,10 +1,11 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bomb, Move, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
-import { speedFactor, useSettings } from '../core/settings'
+import { speedFactor } from '../core/settings'
 import { berths, untouched, crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState } from '../games/navale/engine'
 import { Button } from '../ui/Button'
 import { HOT, useHotSeats } from './hot'
@@ -43,8 +44,6 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   const m = useMatch<NavaleState, NavaleMove>(cfg, remoteMoves)
   const s = m.state
   const f = speedFactor()
-  // nel bar il mare nemico è vino scuro con le righe di rame, non viola al neon
-  const bar = useSettings((x) => x.theme) === 'bar'
   const local = cfg.mode === 'local'
 
   // passa il telefono: il cambio di giocatore arriva dopo aver visto l'esito del proprio colpo
@@ -368,7 +367,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           {/* la mia flotta */}
           <Mare
             vasca={vMia}
-            colore="#3ff0ff"
+            colore={tinta('mio')}
             fondo="#04304e"
             attiva={placing || moving || power === 'shield'}
             onCasella={moving && myTurn ? fire : power === 'shield' ? (i) => {
@@ -382,27 +381,27 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             {!gioco
               ? placing && (
                 <>
-                  {draft.map((cells, k) => (drag?.k === k && drag.preview ? null : <Nave key={k} cells={cells} colore="#3ff0ff" scelta={sel === k} />))}
-                  {drag?.preview && <Nave key={`g${drag.k}`} cells={drag.preview} colore="#3ff0ff" stato={fits(drag.k, drag.preview) ? 'ok' : 'bad'} />}
+                  {draft.map((cells, k) => (drag?.k === k && drag.preview ? null : <Nave key={k} cells={cells} colore={tinta('mio')} scelta={sel === k} />))}
+                  {drag?.preview && <Nave key={`g${drag.k}`} cells={drag.preview} colore={tinta('mio')} stato={fits(drag.k, drag.preview) ? 'ok' : 'bad'} />}
                 </>
               )
-              : myShips?.map((cells, k) => ((hideMine && !sunkOfMine.has(k)) || (moving && mv?.ship === k && mv.cells) ? null : <Nave key={`${k}-${cells[0]}-${cells[1]}`} cells={cells} sunk={sunkOfMine.has(k)} fra={sinking(enemy, k)} colore="#3ff0ff" scelta={(power === 'shield' && !sunkOfMine.has(k)) || (moving && (mv ? mv.ship === k : untouched(s, viewer, k)))} />))}
-            {moving && mv?.cells && <Nave key={`g${mv.cells.join()}`} cells={mv.cells} colore="#3ff0ff" stato="ok" />}
+              : myShips?.map((cells, k) => ((hideMine && !sunkOfMine.has(k)) || (moving && mv?.ship === k && mv.cells) ? null : <Nave key={`${k}-${cells[0]}-${cells[1]}`} cells={cells} sunk={sunkOfMine.has(k)} fra={sinking(enemy, k)} colore={tinta('mio')} scelta={(power === 'shield' && !sunkOfMine.has(k)) || (moving && (mv ? mv.ship === k : untouched(s, viewer, k)))} />))}
+            {moving && mv?.cells && <Nave key={`g${mv.cells.join()}`} cells={mv.cells} colore={tinta('mio')} stato="ok" />}
             {!hideMine && conScudo != null && myShips?.[conScudo] && <Bolla cells={myShips[conScudo]} />}
             {gioco && marks(enemy)}
             {torpedoRun(enemy)}
             {/* l'avversario sta mirando: radar che gira sulla tua flotta */}
-            {gioco && !m.over && m.current === enemy && <Fascio at={[0, 0.2, 0]} r={4.9} c="#ff2bd6" />}
+            {gioco && !m.over && m.current === enemy && <Fascio at={[0, 0.2, 0]} r={4.9} c={tinta('suo')} />}
           </Mare>
           {/* acque nemiche */}
-          <Mare vasca={vSua} colore={bar ? '#e08a5a' : '#ff4fd0'} fondo={bar ? '#2c1a1c' : '#23124f'} attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
-            {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Nave key={k} cells={cells} sunk={sunkOfEnemy.has(k)} fra={sinking(viewer, k)} colore="#ff2bd6" /> : null))}
+          <Mare vasca={vSua} colore={'#e08a5a'} fondo={'#2c1a1c'} attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
+            {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Nave key={k} cells={cells} sunk={sunkOfEnemy.has(k)} fra={sinking(viewer, k)} colore={tinta('suo')} /> : null))}
             {gioco && marks(viewer)}
             {torpedoRun(viewer)}
             {radar.map((r) => (
               <group key={r.k}>
                 <Angoli da={r.da} a={r.a} o={r.live || power === 'radar' ? 0.95 : 0.5} />
-                {r.live && <Fascio at={caselle(r.cell)} r={1.45} c="#3ff0ff" />}
+                {r.live && <Fascio at={caselle(r.cell)} r={1.45} c={tinta('mio')} />}
               </group>
             ))}
             {preview.map((c) => <Velo key={c} i={c} />)}
@@ -412,7 +411,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
           {gioco && FLEET.map((len, k) => {
             const gia = enemyShips ? [...sunkOfEnemy].filter((x) => enemyShips[x].length === len).length : 0
             const prima = FLEET.slice(0, k).filter((x) => x === len).length
-            return <group key={k} position={[LISTA.at[0], 0.02, LISTA.at[2] + k * LISTA.passo]} scale={LISTA.s}><Modello len={len} colore="#ff2bd6" spenta={prima < gia} /></group>
+            return <group key={k} position={[LISTA.at[0], 0.02, LISTA.at[2] + k * LISTA.passo]} scale={LISTA.s}><Modello len={len} colore={tinta('suo')} spenta={prima < gia} /></group>
           })}
         </>
       }
@@ -422,7 +421,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         <Ancora key={`${r.k}${r.live}`} at={mondo(vSua, r.cell, 0.4)} className="pointer-events-none">
           {r.live
             ? <motion.span className="block font-display text-5xl text-white" style={{ textShadow: '0 0 4px #04222e, 0 0 14px var(--mio)' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.35, 1], opacity: 1 }} transition={{ delay: 0.9 * f, duration: 0.4 }}>{r.count}</motion.span>
-            : <span className={clsx('flex h-5 min-w-5 items-center justify-center rounded-full border bg-[#04222e]/90 px-1 font-display text-xs leading-none', r.left ? 'border-neon-cyan text-neon-cyan' : 'border-white/30 text-white/70')}>{r.left}</span>}
+            : <span className={clsx('flex h-5 min-w-5 items-center justify-center rounded-full border bg-[#04222e]/90 px-1 font-display text-xs leading-none', r.left ? 'border-mio text-mio' : 'border-white/30 text-white/70')}>{r.left}</span>}
         </Ancora>
       ))}
       <div className="pointer-events-none fixed inset-0 z-30">
@@ -433,13 +432,13 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         {myTurn && power === 'torpedo' && (
           <div className="flex gap-2" role="group" aria-label="Direzione del siluro">
             {([['row', '↔ Riga, da sinistra'], ['col', '↕ Colonna, dall’alto']] as const).map(([d, label]) => (
-              <button key={d} onClick={() => setTorpedoDir(d)} aria-pressed={torpedoDir === d} className={clsx('min-h-10 rounded-xl border bg-night-950/85 px-3 text-xs font-semibold transition', torpedoDir === d ? 'border-neon-cyan text-neon-cyan' : 'border-white/15 text-muted')}>
+              <button key={d} onClick={() => setTorpedoDir(d)} aria-pressed={torpedoDir === d} className={clsx('min-h-10 rounded-xl border bg-fondo-950/85 px-3 text-xs font-semibold transition', torpedoDir === d ? 'border-mio text-mio' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}
           </div>
         )}
-        {consiglio && <p className={clsx('consiglio', myTurn ? 'text-neon-cyan' : 'text-muted')}>{consiglio}</p>}
+        {consiglio && <p className={clsx('consiglio', myTurn ? 'text-mio' : 'text-muted')}>{consiglio}</p>}
         {placing && (
           <div className="flex flex-wrap justify-center gap-2">
             <Button size="sm" variant="ghost" icon={<Shuffle size={16} />} onClick={() => { setSel(null); setDraft(randomFleet(createRng(Math.floor(Math.random() * 1e9)))) }}>Rimescola</Button>

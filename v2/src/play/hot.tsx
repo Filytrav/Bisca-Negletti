@@ -75,7 +75,7 @@ export function HotLabel({ seat }: { seat: number }) {
   const on = useHot((x) => x.seats.includes(seat))
   return on ? (
     <span ref={place} className={`pointer-events-none absolute left-1/2 z-10 flex -translate-x-1/2 ${up ? 'bottom-full mb-6' : 'top-full mt-2'}`}>
-    <motion.span className="whitespace-nowrap rounded-lg bg-night-950/85 px-2 py-0.5 font-display text-base text-[#ffb347]" style={{ textShadow: '0 0 4px #000, 0 0 12px #ff5a2b' }} aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.4, 1.2, 1.2], opacity: [0, 1, 1, 0], y: [0, 0, 0, -8] }} transition={{ duration: 1.8, times: [0, 0.15, 0.75, 1] }}>
+    <motion.span className="whitespace-nowrap rounded-lg bg-fondo-950/85 px-2 py-0.5 font-display text-base text-[#ffb347]" style={{ textShadow: '0 0 4px #000, 0 0 12px #ff5a2b' }} aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.4, 1.2, 1.2], opacity: [0, 1, 1, 0], y: [0, 0, 0, -8] }} transition={{ duration: 1.8, times: [0, 0.15, 0.75, 1] }}>
       In fiamme!
     </motion.span>
     </span>

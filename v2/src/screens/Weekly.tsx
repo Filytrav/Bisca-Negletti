@@ -45,7 +45,7 @@ export function ReplayLastCard() {
     }
   }
   return (
-    <div className="neon-panel flex items-center gap-3 rounded-3xl p-3">
+    <div className="pannello flex items-center gap-3 rounded-3xl p-3">
       <span className="text-2xl" aria-hidden>🔁</span>
       <div className="min-w-0 flex-1">
         <h3 className="truncate font-display text-base leading-tight">{name}</h3>
@@ -64,7 +64,7 @@ export function GuidedCard() {
   const t = totalsOf(useStats())
   if (loadLast() || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
   return (
-    <motion.div className="neon-panel flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+    <motion.div className="pannello flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
       <span className="text-3xl" aria-hidden>🎓</span>
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>
@@ -86,23 +86,23 @@ export function WeeklyCard() {
   const left = weekDaysLeft()
   const full = weeksFull(t)
   return (
-    <motion.div className="neon-panel rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+    <motion.div className="pannello rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
       <div className="mb-2 flex items-baseline justify-between gap-2">
         <h3 className="font-display text-base leading-tight sm:text-lg">Sfide della settimana</h3>
-        <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-cyan">{n === 3 ? 'Fatte!' : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-mio">{n === 3 ? 'Fatte!' : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
       </div>
       <ul className="space-y-1.5">
         {list.map((c) => {
           const ok = weeklyDone(t, c.id)
           return (
-            <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60')}>
+            <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-oro/50 bg-oro/10' : 'border-white/10 bg-fondo-900/60')}>
               <span className="w-9 shrink-0 text-center text-xl" aria-hidden>{c.icon}</span>
               <span className="min-w-0 flex-1">
-                <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-neon-gold')}>{c.title}</span>
+                <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-oro')}>{c.title}</span>
                 <span className="block text-[11px] leading-snug text-muted">{c.text}</span>
               </span>
               {ok ? (
-                <span className="shrink-0 rounded-full bg-neon-gold p-1 text-night-950" aria-label="Fatta">
+                <span className="shrink-0 rounded-full bg-oro p-1 text-fondo-950" aria-label="Fatta">
                   <Check size={14} />
                 </span>
               ) : (
@@ -132,7 +132,7 @@ export function ThemedCard() {
   const won = n >= e.need
   const left = eventDaysLeft(e)
   return (
-    <motion.div className="neon-panel rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--suo) 55%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+    <motion.div className="pannello rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--suo) 55%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
       <div className="mb-2 flex items-center gap-3">
         <span className="pt-3">
           <Avatar name="Tu" avatar={`${avatar.split('~')[0]}~~${e.accessory.id}`} size={46} />
@@ -141,20 +141,20 @@ export function ThemedCard() {
           <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>
           <p className="text-[11px] text-muted">{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
         </div>
-        <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-pink">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
       </div>
       <ul className="space-y-1.5">
         {e.challenges.map((c) => {
           const ok = themedDone(t, e, c.id)
           return (
-            <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60')}>
+            <li key={c.id} className={clsx('flex items-center gap-2 rounded-2xl border px-2.5 py-1.5', ok ? 'border-oro/50 bg-oro/10' : 'border-white/10 bg-fondo-900/60')}>
               <span className="w-9 shrink-0 text-center text-xl" aria-hidden>{c.icon}</span>
               <span className="min-w-0 flex-1">
-                <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-neon-gold')}>{c.title}</span>
+                <span className={clsx('block text-sm font-semibold leading-tight', ok && 'text-oro')}>{c.title}</span>
                 <span className="block text-[11px] leading-snug text-muted">{c.text}</span>
               </span>
               {ok ? (
-                <span className="shrink-0 rounded-full bg-neon-gold p-1 text-night-950" aria-label="Fatta">
+                <span className="shrink-0 rounded-full bg-oro p-1 text-fondo-950" aria-label="Fatta">
                   <Check size={14} />
                 </span>
               ) : (
@@ -197,7 +197,7 @@ export default function WeeklyToast() {
               useWeeklyNews.setState({ news: [] })
               navigate('/sfide')
             }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(34_211_238/0.3)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-mio/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(34_211_238/0.3)]"
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}
@@ -205,9 +205,9 @@ export default function WeeklyToast() {
           >
             <span className="text-3xl" aria-hidden>{c.icon}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-cyan">{ev ? `${ev.name} · ${n}/${ev.challenges.length}` : `Sfida della settimana · ${n}/3`}</span>
+              <span className="block font-cifre text-[10px] uppercase tracking-widest text-mio">{ev ? `${ev.name} · ${n}/${ev.challenges.length}` : `Sfida della settimana · ${n}/3`}</span>
               <span className="block truncate font-display">{c.title}</span>
-              {ev ? n === ev.need && <span className="block text-xs text-neon-gold">Hai vinto: {ev.accessory.name}</span> : n === 3 && <span className="block text-xs text-neon-gold">Settimana piena!</span>}
+              {ev ? n === ev.need && <span className="block text-xs text-oro">Hai vinto: {ev.accessory.name}</span> : n === 3 && <span className="block text-xs text-oro">Settimana piena!</span>}
             </span>
           </motion.button>
         )}
@@ -237,13 +237,13 @@ export function ChampionCard() {
   if (!champ) return null
   return (
     <>
-      <motion.button onClick={() => setPeek(true)} className="neon-panel flex items-center gap-3 rounded-3xl border-neon-gold/50 p-3 text-left" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(#ffd166, var(--suo), var(--mio), #ffd166)', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
+      <motion.button onClick={() => setPeek(true)} className="pannello flex items-center gap-3 rounded-3xl border-oro/50 p-3 text-left" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+        <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(var(--oro), var(--suo), var(--mio), var(--oro))', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
           <Avatar name={champ.name} avatar={champ.avatar} size={46} />
-          <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />
+          <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-oro drop-shadow-[0_0_6px_var(--oro)]" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-gold">Campione della settimana</span>
+          <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Campione della settimana</span>
           <span className="block truncate font-display text-lg leading-tight">{champ.name}</span>
           <span className="block text-[11px] text-muted">{champ.wins} vittorie online la settimana scorsa</span>
         </span>

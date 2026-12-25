@@ -28,8 +28,7 @@ const PAL_RETRO: Record<Suit, Pal> = {
   B: { main: '#4f7a3a', dark: '#2d4a20', light: '#a9c98f', tint: '#e8e6cf', ink: '#355225' },
 }
 
-export type CardStyle = 'flat' | 'neon' | 'pop' | 'retro'
-const NEON_C: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#a66bff' }
+export type CardStyle = 'flat' | 'pop' | 'retro'
 
 const GOLD = '#f0b429'
 const GOLD_D = '#a8730a'
@@ -224,16 +223,15 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat', art, full
   const rank = rankOf(card)
   const p = variant === 'retro' ? PAL_RETRO[suit] : PAL[suit]
   if (art && full) return <FullArtFace card={card} art={art} variant={variant} p={p} />
-  const dark = variant === 'neon'
-  const paper = dark ? '#0c0e24' : variant === 'retro' ? '#f2e7cf' : variant === 'pop' ? '#ffffff' : '#faf6ec'
+  const paper = variant === 'retro' ? '#f2e7cf' : variant === 'pop' ? '#ffffff' : '#faf6ec'
   const font = variant === 'retro' ? 'Georgia, serif' : 'Russo One, sans-serif'
-  const ink = dark ? NEON_C[suit] : p.ink
+  const ink = p.ink
   const clip = `arch-${card}`
   const isFigure = rank >= 8
   const title = rank === 8 ? 'FANTE' : rank === 9 ? 'CAVALLO' : rank === 10 ? 'RE' : null
 
   return (
-    <svg viewBox="0 0 100 160" className={`h-full w-full rounded-[inherit] v-${variant}`} style={{ ['--c' as string]: NEON_C[suit] }}>
+    <svg viewBox="0 0 100 160" className={`h-full w-full rounded-[inherit] v-${variant}`}>
       <defs>
         <clipPath id={clip}>
           <path d="M20 140 V62 C20 41 80 41 80 62 V140 Z" />
@@ -247,9 +245,9 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat', art, full
         </radialGradient>
       </defs>
       <g className="frame">
-        <rect x="0.6" y="0.6" width="98.8" height="158.8" rx="9" fill={paper} stroke={dark ? NEON_C[suit] : '#d8d1c2'} strokeWidth="1.2" />
+        <rect x="0.6" y="0.6" width="98.8" height="158.8" rx="9" fill={paper} stroke="#d8d1c2" strokeWidth="1.2" />
         {variant === 'pop' && <rect x="5" y="5" width="90" height="150" rx="6" fill={`url(#dots-${card})`} />}
-        <rect x="5" y="5" width="90" height="150" rx="6" fill={dark ? 'none' : `url(#rg-${card})`} stroke={dark ? NEON_C[suit] : p.main} strokeOpacity={dark ? 0.35 : 0.45} strokeWidth="1" />
+        <rect x="5" y="5" width="90" height="150" rx="6" fill={`url(#rg-${card})`} stroke={p.main} strokeOpacity={0.45} strokeWidth="1" />
         {variant === 'retro' && <rect x="7.5" y="7.5" width="85" height="145" rx="4" fill="none" stroke={p.dark} strokeOpacity="0.6" strokeWidth="0.6" strokeDasharray="0.1 1.6" strokeLinecap="round" />}
       </g>
 
@@ -342,7 +340,7 @@ function Ribbon({ y, text, p, cx = 50 }: { y: number; text: string; p: Pal; cx?:
       <path d={`M${cx - w / 2 - 5} ${y - 4} L${cx - w / 2} ${y - 4} L${cx - w / 2} ${y + 5} L${cx - w / 2 - 5} ${y + 5} L${cx - w / 2 - 2} ${y + 0.5} Z`} fill={p.dark} />
       <path d={`M${cx + w / 2 + 5} ${y - 4} L${cx + w / 2} ${y - 4} L${cx + w / 2} ${y + 5} L${cx + w / 2 + 5} ${y + 5} L${cx + w / 2 + 2} ${y + 0.5} Z`} fill={p.dark} />
       <rect x={cx - w / 2} y={y - 6} width={w} height="10" rx="1.5" fill={p.main} />
-      <text x={cx} y={y + 1.7} textAnchor="middle" fontSize="6" letterSpacing="0.8" fontFamily="Orbitron, sans-serif" fontWeight="800" fill="#fff">{text}</text>
+      <text x={cx} y={y + 1.7} textAnchor="middle" fontSize="6" letterSpacing="0.8" fontFamily="Russo One, sans-serif" fontWeight="800" fill="#fff">{text}</text>
     </g>
   )
 }

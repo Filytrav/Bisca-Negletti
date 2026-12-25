@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
@@ -32,7 +32,7 @@ function Lives({ n, size = 13 }: { n: number; size?: number }) {
   return (
     <span className="inline-flex gap-0.5">
       {Array.from({ length: START_LIVES }, (_, i) => (
-        <img key={i} src={GETTONE} alt="" width={size * 1.4} height={size * 1.4} className={i < n ? 'drop-shadow-[0_0_4px_#ffd166]' : 'opacity-25 grayscale'} />
+        <img key={i} src={GETTONE} alt="" width={size * 1.4} height={size * 1.4} className={i < n ? 'drop-shadow-[0_0_4px_var(--oro)]' : 'opacity-25 grayscale'} />
       ))}
     </span>
   )
@@ -194,21 +194,21 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const carta: V3 = palco.alto ? [-1.75, 0, -0.6] : [-2.3, 0, 0.3]
   const G = palco.alto ? 1.5 : 1.75
   const faccia = (c: number) => (s.kinds[c] === 'J' ? 'jolly' : `${FIG[s.kinds[c] as Exclude<Kind, 'J'>]}-${FRENCH_SUITS[c % 4]}`)
-  T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, luce: '#ffd166', da: [0, 0, 0] })
+  T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, luce: ORO, da: [0, 0, 0] })
   if (dealing) T.mescola(s.kinds.map((_, i) => `b${i}`), () => undefined)
   else {
     sotto.forEach((c, i) => T.metti(`b${c}`, { faccia: faccia(c), su: false, p: [centro[0] + Math.sin(c * 5) * 0.12, 0.01 + i * 0.016, centro[2] + Math.cos(c * 3) * 0.12], rot: ((c * 53) % 50) - 25, s: G * 0.88 }))
     ultime.forEach((c, i) => {
       const k = i - (ultime.length - 1) / 2
       const vera = s.kinds[c] === table || s.kinds[c] === 'J'
-      T.metti(`b${c}`, { faccia: faccia(c), su: aperto, p: aperto ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? '#ffd166' : tinta('suo')) : tinta('suo') })
+      T.metti(`b${c}`, { faccia: faccia(c), su: aperto, p: aperto ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? ORO : tinta('suo')) : tinta('suo') })
     })
     if (!shown) {
       for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, s.hands[p].map((c) => `b${c}`), () => ({ faccia: undefined }))
       T.mia(hand.map((c) => `b${c}`), mano, (id, i) => {
         const c = hand[i]
         const on = sel.includes(c)
-        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? '#ffd166' : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
+        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
       })
     }
   }
@@ -241,7 +241,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       <Ancora at={corto ? [palco.w * 0.27, 0.1, 0.4] : [palco.alto ? 0 : centro[0], 0.1, centro[2] + G * (palco.alto ? 1.75 : 1.2)]} className="z-30">
         <div className="flex flex-col items-center gap-2">
           {shown && aperto ? (
-            <motion.p className="whitespace-nowrap rounded-full bg-neon-gold px-4 py-1 text-center font-display text-sm text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
+            <motion.p className="whitespace-nowrap rounded-full bg-oro px-4 py-1 text-center font-display text-sm text-fondo-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
               {names[shown.loser]} {shown.loser === viewer && !cfg.spectator ? 'perdi' : 'perde'} un gettone
             </motion.p>
           ) : s.lastPlay ? (
@@ -270,7 +270,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         )}
         {!meOut && !myTurn && !m.over && !busy && <p className="consiglio text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
       </div>
-      {myTurn && !canPlay && <Comandi mano={mano.alta}><p className="consiglio text-neon-pink">Nessuno ha più carte: devi andare a vedere</p></Comandi>}
+      {myTurn && !canPlay && <Comandi mano={mano.alta}><p className="consiglio text-suo">Nessuno ha più carte: devi andare a vedere</p></Comandi>}
       <AnimatePresence>{handoff.needCover && <HandoffCover name={cfg.seats[m.current].name} onReady={handoff.confirm} />}</AnimatePresence>
       <EndModal open={m.over && !shown} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </Partita>

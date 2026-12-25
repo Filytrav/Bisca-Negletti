@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { Check, Lock } from 'lucide-react'
 import { createPortal } from 'react-dom'
@@ -9,7 +10,7 @@ import { Modal } from '../ui/Modal'
 import { Showcase } from '../ui/Showcase'
 
 const TIER_NAME: Record<Tier, string> = { bronzo: 'Bronzo', argento: 'Argento', oro: 'Oro', platino: 'Platino' }
-const TIER_COLOR: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: '#ffd166', platino: '#3ff0ff' }
+const TIER_COLOR: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: ORO, platino: '#f3ead8' }
 const day = (t: number) => (t > 1 ? new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : null)
 
 /**
@@ -38,7 +39,7 @@ export function MedalProgress({ id, totals, got, className }: { id: string; tota
     <div className={clsx('w-full', className)}>
       {!got && (
         <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
-          <div className="h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink" style={{ width: `${Math.max(3, r * 100)}%` }} />
+          <div className="h-full rounded-full bg-gradient-to-r from-filo to-suo" style={{ width: `${Math.max(3, r * 100)}%` }} />
         </div>
       )}
       <p className="mt-1 text-[11px] text-muted">{text}</p>
@@ -69,7 +70,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
           </Showcase>
           <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
             {a.tier && (
-              <span className="rounded-full border px-2 py-0.5 font-tech text-[10px] uppercase tracking-widest" style={{ borderColor: `${color}99`, color }}>
+              <span className="rounded-full border px-2 py-0.5 font-cifre text-[10px] uppercase tracking-widest" style={{ borderColor: `${color}99`, color }}>
                 {TIER_NAME[a.tier]}
               </span>
             )}
@@ -80,21 +81,21 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
           </div>
           <h3 className="mt-2 font-display text-2xl" style={{ color: got ? color : undefined }}>{a.title}</h3>
           <p className="mt-1 text-sm text-muted">{a.text}</p>
-          <p className={clsx('mt-3 flex items-center gap-1.5 text-sm font-semibold', got ? 'text-neon-cyan' : 'text-muted')}>
+          <p className={clsx('mt-3 flex items-center gap-1.5 text-sm font-semibold', got ? 'text-mio' : 'text-muted')}>
             {got ? <Check size={16} /> : <Lock size={14} />}
             {got ? `Ottenuta${day(got) ? ` il ${day(got)}` : ''}` : 'Ancora da ottenere'}
           </p>
           {t && <MedalProgress id={a.id} totals={t} got={!!got} className="mt-2 max-w-[16rem] text-center" />}
-          {a.tier === 'platino' && a.game && <p className="mt-1 text-xs text-neon-pink">{got ? `Hai sbloccato la cornice ${GAME_NAMES[a.game].classic}: la trovi in Cornice.` : `Sblocca anche la cornice ${GAME_NAMES[a.game].classic}.`}</p>}
+          {a.tier === 'platino' && a.game && <p className="mt-1 text-xs text-suo">{got ? `Hai sbloccato la cornice ${GAME_NAMES[a.game].classic}: la trovi in Cornice.` : `Sblocca anche la cornice ${GAME_NAMES[a.game].classic}.`}</p>}
 
           {siblings.length > 0 && (
-            <div className="mt-4 w-full rounded-2xl bg-night-950/50 p-3">
-              <p className="mb-2 font-tech text-[10px] uppercase tracking-widest text-muted">
+            <div className="mt-4 w-full rounded-2xl bg-fondo-950/50 p-3">
+              <p className="mb-2 font-cifre text-[10px] uppercase tracking-widest text-muted">
                 {GAME_NAMES[a.game!].classic} · {have}/{siblings.length - 1} verso il platino
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {siblings.map((m) => (
-                  <button key={m.id} onClick={() => onPick?.(m.id)} disabled={!onPick} aria-label={m.title} className={clsx('rounded-full p-0.5 transition', m.id === a.id && 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900')}>
+                  <button key={m.id} onClick={() => onPick?.(m.id)} disabled={!onPick} aria-label={m.title} className={clsx('rounded-full p-0.5 transition', m.id === a.id && 'ring-2 ring-suo ring-offset-2 ring-offset-fondo-900')}>
                     <Medal id={m.id} size={m.tier === 'platino' ? 46 : 38} locked={!u[m.id]} />
                   </button>
                 ))}

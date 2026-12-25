@@ -55,7 +55,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
   const cardH = cardWidth * 1.6
 
   return (
-    <figure className="neon-table relative overflow-hidden rounded-2xl">
+    <figure className="panno relative overflow-hidden rounded-2xl">
       <div className="relative" style={{ height }}>
         {board && <Board {...board} />}
         <AnimatePresence>
@@ -83,7 +83,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
           {f.badge && (
             <motion.span
               key={f.badge + i}
-              className="absolute right-3 top-3 z-10 rounded-full border-2 border-neon-gold bg-night-900/90 px-3 py-1 font-display text-sm text-neon-gold"
+              className="absolute right-3 top-3 z-10 rounded-full border-2 border-oro bg-fondo-900/90 px-3 py-1 font-display text-sm text-oro"
               initial={{ scale: 2, opacity: 0, rotate: -12 }}
               animate={{ scale: 1, opacity: 1, rotate: -6 }}
               exit={{ opacity: 0 }}
@@ -95,7 +95,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
         </AnimatePresence>
       </div>
       <figcaption className="flex min-h-20 shrink-0 items-center gap-3 border-t border-white/10 px-3 py-2">
-        <button onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pausa' : 'Riproduci'} className="shrink-0 rounded-full border border-neon-blue/50 p-1.5 text-neon-cyan">
+        <button onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pausa' : 'Riproduci'} className="shrink-0 rounded-full border border-filo/50 p-1.5 text-mio">
           {playing ? <Pause size={14} /> : <Play size={14} />}
         </button>
         <AnimatePresence mode="wait">
@@ -105,7 +105,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
         </AnimatePresence>
         <div className="flex shrink-0 gap-1" aria-hidden>
           {frames.map((_, k) => (
-            <button key={k} onClick={() => (setI(k), setPlaying(false))} className={clsx('h-1.5 rounded-full transition-all', k === i ? 'w-4 bg-neon-pink' : 'w-1.5 bg-white/25')} />
+            <button key={k} onClick={() => (setI(k), setPlaying(false))} className={clsx('h-1.5 rounded-full transition-all', k === i ? 'w-4 bg-suo' : 'w-1.5 bg-white/25')} />
           ))}
         </div>
       </figcaption>
@@ -115,7 +115,7 @@ export function Storyboard({ frames, height = 260, board, cardWidth = 54, ms = 1
 
 function Board({ size, cell }: { size: number; cell: number }) {
   return (
-    <div className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-md border-2 border-neon-purple" style={{ gridTemplateColumns: `repeat(${size}, ${cell}px)` }}>
+    <div className="absolute left-1/2 top-1/2 grid -translate-x-1/2 -translate-y-1/2 overflow-hidden rounded-md border-2 border-terzo" style={{ gridTemplateColumns: `repeat(${size}, ${cell}px)` }}>
       {Array.from({ length: size * size }, (_, k) => {
         const r = Math.floor(k / size)
         const c = k % size
@@ -126,10 +126,9 @@ function Board({ size, cell }: { size: number; cell: number }) {
 }
 
 function Piece({ color, king, size, hl }: { color: 'cyan' | 'pink'; king?: boolean; size: number; hl: boolean }) {
-  const tema = useSettings((x) => x.theme)
   return (
     <img
-      src={figuraPezzo(tema, color === 'cyan' ? 0 : 1, !!king)}
+      src={figuraPezzo(color === 'cyan' ? 0 : 1, !!king)}
       alt=""
       className="block max-w-none rounded-full"
       style={{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, boxShadow: hl ? '0 0 0 3px var(--oro), 0 0 16px var(--oro)' : '0 3px 5px rgb(0 0 0 / .5)' }}

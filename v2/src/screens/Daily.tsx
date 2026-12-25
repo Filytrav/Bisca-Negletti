@@ -89,15 +89,15 @@ export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del gi
   return (
     <>
       {intro && <CalendarTear date={ch.date} game={GAME_NAMES[ch.game].classic} skip={!!attempt} />}
-      <motion.div className="neon-panel neon-panel-pink relative overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
+      <motion.div className="pannello pannello-acceso relative overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.25 }}>
         <img src={coverUrl(ch.game)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-25" />
-        <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/40" />
+        <div className="absolute inset-0 bg-gradient-to-r from-fondo-950 via-fondo-950/85 to-fondo-950/40" />
         <div className="relative flex items-center gap-3">
           <motion.div className="shrink-0 rounded-xl shadow-[0_0_14px_rgb(255_209_102/0.4)]" animate={attempt?.done ? {} : { rotate: [0, -4, 4, 0] }} transition={{ repeat: Infinity, duration: 3 }}>
             <CalendarPage date={ch.date} small />
           </motion.div>
           <div className="min-w-0 flex-1">
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Sfida del giorno</p>
+            <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">Sfida del giorno</p>
             <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[ch.game].classic} {ch.game === 'intesa' ? '· 60 secondi' : 'contro il Professore'}</p>
             <p className="line-clamp-2 text-xs text-muted">
               {attempt?.done
@@ -116,7 +116,7 @@ export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del gi
               </Button>
             )}
             {firebaseEnabled && (
-              <button className="text-xs text-neon-cyan underline-offset-2 hover:underline" onClick={() => setBoard(true)}>
+              <button className="text-xs text-mio underline-offset-2 hover:underline" onClick={() => setBoard(true)}>
                 Classifica
               </button>
             )}
@@ -155,11 +155,11 @@ function DailyBoardModal({ open, onClose, date, label }: { open: boolean; onClos
       {list?.length === 0 && <p className="py-6 text-center text-muted">Nessuno l’ha ancora giocata: fatti sotto.</p>}
       <ol className="max-h-[60vh] space-y-1.5 overflow-y-auto">
         {list?.map((e, i) => (
-          <motion.li key={e.uid} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', e.uid === me ? 'bg-neon-cyan/15' : 'bg-night-950/50')}>
-            <span className={clsx('w-6 text-center font-display', i === 0 ? 'text-neon-gold' : 'text-muted')}>{i + 1}</span>
+          <motion.li key={e.uid} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} className={clsx('flex items-center gap-3 rounded-xl px-3 py-2', e.uid === me ? 'bg-mio/15' : 'bg-fondo-950/50')}>
+            <span className={clsx('w-6 text-center font-display', i === 0 ? 'text-oro' : 'text-muted')}>{i + 1}</span>
             <Avatar name={e.name} avatar={e.avatar} size={32} />
             <span className="min-w-0 flex-1 truncate">{e.name}</span>
-            <span className={clsx('text-xs', e.won ? 'text-neon-cyan' : 'text-neon-pink')}>{e.won ? 'vinta' : 'persa'}</span>
+            <span className={clsx('text-xs', e.won ? 'text-mio' : 'text-suo')}>{e.won ? 'vinta' : 'persa'}</span>
             <span className="tabular w-16 text-right font-display">
               {e.score} <span className="text-[10px] text-muted">{label}</span>
             </span>

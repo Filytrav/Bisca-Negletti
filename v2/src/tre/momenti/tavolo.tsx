@@ -1,9 +1,9 @@
+import { SALA } from '../../tema'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { sfx, thump } from '../../core/fx'
 import { shake } from '../../play/shake'
 import type { Seat } from '../../play/useMatch'
-import { useTinte } from '../bisca'
 import { onda, scintille } from '../effetti'
 import { PilaFiches } from '../gettoni'
 import { Personaggio } from '../giocatori'
@@ -106,7 +106,7 @@ export function lampada(chi: Seat, dice: string, fine: () => void) {
 }
 const vistaLampada = (alto: boolean, k: number): Vista => ({ pos: [0, 2.35, (alto ? 7.6 : 5.7) * k], look: [0, alto ? 1.95 : 1.85, 0], fov: 34 })
 function Lampada({ chi }: { chi: Seat }) {
-  const alto = useAlto(), { legno, muro } = useTinte()
+  const alto = useAlto(), { legno, muro } = SALA
   const lamp = useRef<THREE.Group>(null), gocce = useRef<THREE.InstancedMesh>(null)
   const o = useMemo(() => new THREE.Object3D(), [])
   const p = usePassi([330, 700, 1150, 1800], (k) => {
@@ -262,7 +262,7 @@ function Catena({ salti, mangiate, tipi, pila }: { salti: V3[]; mangiate: V3[]; 
 }
 function Contatore({ n }: { n: number }) {
   const p = usePassi(Array.from({ length: n }, (_, i) => (i + 1) * SALTO))
-  return p > 0 ? <div className="absolute inset-x-0 top-[16%] text-center"><b key={p} className="conta inline-block font-display text-neon-gold" style={{ fontSize: `${36 + p * 13}px`, animation: 'posa .22s cubic-bezier(.2,.9,.3,1.6)', rotate: '-5deg' }}>x{p}</b></div> : null
+  return p > 0 ? <div className="absolute inset-x-0 top-[16%] text-center"><b key={p} className="conta inline-block font-display text-oro" style={{ fontSize: `${36 + p * 13}px`, animation: 'posa .22s cubic-bezier(.2,.9,.3,1.6)', rotate: '-5deg' }}>x{p}</b></div> : null
 }
 
 /* ================= Intesa: la clessidra ================= */
@@ -326,7 +326,7 @@ function Conto({ chi }: { chi: string }) {
   const p = usePassi([...COLPI.map((x) => x * 1000)])
   return (
     <>
-      {p > 0 && p < 3 && <div className="absolute inset-x-0 top-[24%] text-center"><b key={p} className="conta inline-block font-display text-5xl text-neon-gold" style={{ animation: 'posa .2s ease-out' }}>{p === 1 ? 'E uno…' : 'e due…'}</b></div>}
+      {p > 0 && p < 3 && <div className="absolute inset-x-0 top-[24%] text-center"><b key={p} className="conta inline-block font-display text-5xl text-oro" style={{ animation: 'posa .2s ease-out' }}>{p === 1 ? 'E uno…' : 'e due…'}</b></div>}
       <Scritta testo="AGGIUDICATO!" sotto={chi} dopo={COLPI[2] * 1000 + 40} dura={1300} />
     </>
   )

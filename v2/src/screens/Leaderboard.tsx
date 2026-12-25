@@ -111,7 +111,7 @@ export default function Leaderboard() {
                 role="tab"
                 aria-selected={tab === id}
                 onClick={() => setTab(id)}
-                className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', tab === id ? 'neon-btn' : 'border border-neon-blue/40 bg-night-900/60 text-muted hover:text-text')}
+                className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', tab === id ? 'tasto' : 'border border-filo/40 bg-fondo-900/60 text-muted hover:text-text')}
               >
                 {label}
               </button>
@@ -129,7 +129,7 @@ export default function Leaderboard() {
           )}
           {tab === 'generale' && <p className="-mt-2 mb-4 text-xs text-muted">Vittorie online in tutti i giochi; a parità conta la percentuale.</p>}
           <Panel>
-            {error && <p className="text-sm text-neon-pink">{error}</p>}
+            {error && <p className="text-sm text-suo">{error}</p>}
             {!rows && !error && <p className="text-muted">Carico…</p>}
             {rows && rows.length === 0 && (
               <p className="text-muted">
@@ -138,16 +138,16 @@ export default function Leaderboard() {
             )}
             <ol className="divide-y divide-white/10">
               {rows?.map((r, i) => (
-                <motion.li key={r.uid} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} onClick={() => setPeek(r.uid)} className={clsx('flex cursor-pointer items-center gap-3 py-3 transition hover:bg-white/5', r.uid === me && 'rounded-xl bg-neon-blue/10 px-2')}>
+                <motion.li key={r.uid} initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.03 }} onClick={() => setPeek(r.uid)} className={clsx('flex cursor-pointer items-center gap-3 py-3 transition hover:bg-white/5', r.uid === me && 'rounded-xl bg-filo/10 px-2')}>
                   <span className="w-7 text-center font-display text-lg">
-                    {i === 0 ? <Crown size={20} className="mx-auto text-neon-gold drop-shadow-[0_0_6px_#ffd166]" /> : i < 3 ? <Medal size={18} className="mx-auto text-neon-cyan" /> : <span className="text-muted">{i + 1}</span>}
+                    {i === 0 ? <Crown size={20} className="mx-auto text-oro drop-shadow-[0_0_6px_var(--oro)]" /> : i < 3 ? <Medal size={18} className="mx-auto text-mio" /> : <span className="text-muted">{i + 1}</span>}
                   </span>
                   <Avatar name={r.name} avatar={r.avatar} size={38} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate font-semibold">{r.name}{r.title && <span className="ml-1.5 font-tech text-[10px] uppercase tracking-wider text-neon-gold">{r.title}</span>}</p>
+                    <p className="truncate font-semibold">{r.name}{r.title && <span className="ml-1.5 font-cifre text-[10px] uppercase tracking-wider text-oro">{r.title}</span>}</p>
                     {r.sub && <p className="text-xs text-muted">{r.sub}</p>}
                   </div>
-                  <span className="tabular font-display text-lg text-neon-cyan">{tab === 'h2h' && r.value > 0 ? `+${r.value}` : r.value}</span>
+                  <span className="tabular font-display text-lg text-mio">{tab === 'h2h' && r.value > 0 ? `+${r.value}` : r.value}</span>
                 </motion.li>
               ))}
             </ol>
@@ -176,8 +176,8 @@ export function LocalStats() {
                 ['Vinte', `${pct}%`],
                 ['Serie top', st.bestStreak],
               ].map(([k, v]) => (
-                <div key={k as string} className="rounded-xl bg-night-950/50 p-2">
-                  <p className="tabular font-display text-xl text-neon-cyan">{v}</p>
+                <div key={k as string} className="rounded-xl bg-fondo-950/50 p-2">
+                  <p className="tabular font-display text-xl text-mio">{v}</p>
                   <p className="text-[10px] text-muted">{k}</p>
                 </div>
               ))}
@@ -191,7 +191,7 @@ export function LocalStats() {
 
 function Chip({ on, onClick, children }: { on: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={clsx('whitespace-nowrap rounded-lg border px-3 py-1 text-xs transition', on ? 'border-neon-pink/70 bg-neon-pink/20 text-neon-pink' : 'border-transparent text-muted hover:text-text')}>
+    <button onClick={onClick} className={clsx('whitespace-nowrap rounded-lg border px-3 py-1 text-xs transition', on ? 'border-suo/70 bg-suo/20 text-suo' : 'border-transparent text-muted hover:text-text')}>
       {children}
     </button>
   )

@@ -3,7 +3,7 @@ import { Eye, Play } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { GAME_NAMES } from '../core/brand'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import { clearSaved, loadSaved } from '../core/savedGame'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { Button } from '../ui/Button'
@@ -41,7 +41,7 @@ export function JoinModal({ open, onClose }: { open: boolean; onClose: () => voi
         onChange={(e) => setCode(e.target.value)}
         onKeyDown={(e) => e.key === 'Enter' && clean.length === 6 && navigate(`/stanza/${clean}`)}
         placeholder="CODICE"
-        className="h-14 w-full rounded-xl border border-neon-pink/60 bg-night-950/70 text-center font-tech text-2xl tracking-[0.5em] text-neon-pink placeholder:text-muted/40 focus:outline-none"
+        className="h-14 w-full rounded-xl border border-suo/60 bg-fondo-950/70 text-center font-cifre text-2xl tracking-[0.5em] text-suo placeholder:text-muted/40 focus:outline-none"
       />
     </Modal>
   )
@@ -82,9 +82,9 @@ export function LiveButton() {
   const count = rooms?.length ?? 0
   return (
     <>
-      <button onClick={() => setOpen(true)} aria-label={count ? `Guarda: ${count} ${count === 1 ? 'partita' : 'partite'} in corso` : 'Guarda le partite in corso'} className="flex min-h-9 items-center gap-1.5 rounded-full border border-neon-blue/40 px-3 text-xs font-semibold text-neon-cyan">
+      <button onClick={() => setOpen(true)} aria-label={count ? `Guarda: ${count} ${count === 1 ? 'partita' : 'partite'} in corso` : 'Guarda le partite in corso'} className="flex min-h-9 items-center gap-1.5 rounded-full border border-filo/40 px-3 text-xs font-semibold text-mio">
         <Eye size={14} /> Guarda
-        {count > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-neon-pink px-1 text-[10px] font-bold text-white">{count}</span>}
+        {count > 0 && <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-suo px-1 text-[10px] font-bold text-white">{count}</span>}
       </button>
       <Modal open={open} onClose={() => setOpen(false)} title="Partite in corso">
         {!rooms ? (
@@ -96,12 +96,12 @@ export function LiveButton() {
             {rooms.map((r) => {
               const min = r.startedAt ? Math.max(0, Math.round((now - r.startedAt) / 60_000)) : null
               return (
-                <li key={r.code} className="flex items-center gap-3 rounded-2xl border border-neon-blue/30 bg-night-900/60 p-2">
+                <li key={r.code} className="flex items-center gap-3 rounded-2xl border border-filo/30 bg-fondo-900/60 p-2">
                   <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-semibold">{r.poteri && '⚡ '}{GAME_NAMES[r.game].classic}</p>
                     <p className="line-clamp-2 text-xs text-muted">{r.names.join(', ')}</p>
-                    <p className="text-[11px] text-neon-cyan">{[r.step, min === null ? null : min < 1 ? 'appena iniziata' : `da ${min} min`].filter(Boolean).join(' · ')}</p>
+                    <p className="text-[11px] text-mio">{[r.step, min === null ? null : min < 1 ? 'appena iniziata' : `da ${min} min`].filter(Boolean).join(' · ')}</p>
                   </div>
                   <Button size="sm" onClick={() => navigate(`/stanza/${r.code}`)}>Guarda</Button>
                 </li>
@@ -141,7 +141,7 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
   return (
     <Modal open={open} onClose={onClose} title="Stanze pubbliche">
       {error ? (
-        <p className="text-sm text-neon-pink">{error}</p>
+        <p className="text-sm text-suo">{error}</p>
       ) : !rooms ? (
         <p className="text-muted">Cerco stanze aperte…</p>
       ) : rooms.length === 0 ? (
@@ -149,12 +149,12 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
       ) : (
         <ul className="space-y-2">
           {rooms.map((r, i) => (
-            <motion.li key={r.code} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-center gap-3 rounded-2xl border border-neon-blue/30 bg-night-900/60 p-2">
+            <motion.li key={r.code} initial={{ opacity: 0, x: -12 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className="flex items-center gap-3 rounded-2xl border border-filo/30 bg-fondo-900/60 p-2">
               <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate font-semibold">
-                  {r.tour ? 'Torneo dei Negletti' : GAME_NAMES[r.game].name}
-                  {r.poteri && <span className="shrink-0 rounded-full bg-neon-gold px-1.5 py-0.5 font-tech text-[10px] font-bold text-night-950">⚡ POTERI</span>}
+                  {r.tour ? `Torneo ${BRAND.dei}` : GAME_NAMES[r.game].name}
+                  {r.poteri && <span className="shrink-0 rounded-full bg-oro px-1.5 py-0.5 font-cifre text-[10px] font-bold text-fondo-950">⚡ POTERI</span>}
                 </p>
                 <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>
               </div>
@@ -196,11 +196,11 @@ function RoomResumeBanner({ onAlive }: { onAlive?: (on: boolean) => void }) {
   useEffect(() => onAlive?.(shown), [shown, onAlive])
   if (!last || !alive) return null
   return (
-    <motion.div className="neon-panel neon-panel-pink relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+    <motion.div className="pannello pannello-acceso relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
       <img src={coverUrl(last.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
       <div className="min-w-0 flex-1">
-        <p className="flex items-center gap-1.5 font-tech text-[10px] uppercase tracking-widest text-neon-pink">
-          <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Stanza aperta
+        <p className="flex items-center gap-1.5 font-cifre text-[10px] uppercase tracking-widest text-suo">
+          <span className="h-2 w-2 animate-pulse rounded-full bg-suo" /> Stanza aperta
         </p>
         <p className="line-clamp-2 font-display leading-tight">{last.label}</p>
         <p className="line-clamp-2 text-xs text-muted">Stanza {last.code} · ti stanno aspettando</p>
@@ -233,10 +233,10 @@ function ResumeBanner({ onDrop }: { onDrop?: () => void }) {
   const ago = Math.max(1, Math.round((Date.now() - saved.t) / 60_000))
   return (
     <AnimatePresence>
-      <motion.div className="neon-panel relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
+      <motion.div className="pannello relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
         <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
         <div className="min-w-0 flex-1">
-          <p className="font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Partita in sospeso</p>
+          <p className="font-cifre text-[10px] uppercase tracking-widest text-mio">Partita in sospeso</p>
           <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[g].classic}</p>
           <p className="line-clamp-2 text-xs text-muted">
             {who} · {ago < 60 ? `${ago} min fa` : ago < 1440 ? `${Math.round(ago / 60)} h fa` : `${Math.round(ago / 1440)} g fa`}

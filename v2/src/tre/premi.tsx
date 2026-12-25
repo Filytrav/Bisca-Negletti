@@ -1,9 +1,11 @@
+import { ORO } from '../core/tinta'
+import { SALA } from '../tema'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { useSettings } from '../core/settings'
 import type { Seat } from '../play/useMatch'
-import { PAVIMENTO, useTinte } from './bisca'
+import { PAVIMENTO } from './bisca'
 import { onda, scintille } from './effetti'
 import { Personaggio } from './giocatori'
 import { Molla, type Umore } from './recita'
@@ -70,7 +72,7 @@ export function vistaPremi(g: Gradino[], w: number, h: number, o: { su?: number;
 
 /** un gradino di legno col filo acceso: sale da sotto con chi ci sta sopra */
 function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; null = ancora giù */ da: number | null; spento: boolean }) {
-  const t = useTinte()
+  const t = SALA
   const lite = useSettings((s) => s.lite)
   const gr = useRef<THREE.Group>(null)
   const st = useRef({ t: 0, m: new Molla(1.25, 0.62), su: false })
@@ -78,18 +80,18 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
   const numero = usePittura(256, 256, (c) => {
     c.clearRect(0, 0, 256, 256)
     if (!g.numero) return
-    c.font = '190px "Russo One", sans-serif'
+    c.font = '190px "Lilita One", sans-serif'
     c.textAlign = 'center'
     c.textBaseline = 'middle'
     c.lineWidth = 12
     c.strokeStyle = 'rgba(0,0,0,.55)'
     c.strokeText(String(g.numero), 128, 138)
-    c.fillStyle = ['#fff', '#ffd166', '#dfe6f2', '#e39a5c'][g.numero] ?? '#fff'
+    c.fillStyle = ['#fff', ORO, '#dfe6f2', '#e39a5c'][g.numero] ?? '#fff'
     c.fillText(String(g.numero), 128, 138)
   }, [g.numero])
   const piano = useMemo(() => piastra(g.largo - 0.08, 1.9, 0.16), [g.largo])
   useEffect(() => () => piano.dispose(), [piano])
-  const filo = g.oro ? '#ffd166' : t.a
+  const filo = g.oro ? ORO : t.a
   useFrame((_, dt0) => {
     const c = st.current, o = gr.current
     if (!o) return
@@ -100,8 +102,8 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
     if (parte && !c.su) {
       c.su = true
       if (g.oro) setTimeout(() => {
-        scintille([g.x, g.y + 0.2, g.z + 0.9], '#ffd166', 26, 1.3)
-        onda([g.x, g.y, g.z], '#ffd166', 2.4)
+        scintille([g.x, g.y + 0.2, g.z + 0.9], ORO, 26, 1.3)
+        onda([g.x, g.y, g.z], ORO, 2.4)
       }, 330)
     }
     const giu = -(alta + 5.5 * g.s)
@@ -179,7 +181,7 @@ function Faro({ x0, verso, fermo, colore, fase }: { x0: number; verso: V3; fermo
 }
 
 export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[]; /** quando sale ognuno (secondi dal montaggio); null = non ancora */ tempi: (number | null)[]; /** riflettori puntati su chi vince */ fermo: boolean; /** nessuno recita ancora */ spento: (i: number) => boolean }) {
-  const t = useTinte()
+  const t = SALA
   const re = gradini.filter((g) => g.oro)
   const cx = re.reduce((a, g) => a + g.x, 0) / Math.max(1, re.length)
   const luce = useRef<THREE.PointLight>(null)

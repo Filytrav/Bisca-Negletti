@@ -62,18 +62,18 @@ export function PointTally({ sides, fmt = String, onDone }: { sides: TallySide[]
         const total = rows[t].filter((c) => c.card).length
         const wins = k === n && totals[t] === best && totals.filter((v) => v === best).length === 1
         return (
-          <div key={t} className={clsx('rounded-2xl border px-3 py-2 [@media(max-height:700px)]:py-1 transition-shadow duration-300', x.tone === 'blue' ? 'border-neon-cyan/50 bg-neon-blue/10' : 'border-neon-pink/50 bg-neon-pink/10', wins && 'shadow-[0_0_22px_rgb(255_209_102/0.45)]')}>
+          <div key={t} className={clsx('rounded-2xl border px-3 py-2 [@media(max-height:700px)]:py-1 transition-shadow duration-300', x.tone === 'blue' ? 'border-mio/50 bg-filo/10' : 'border-suo/50 bg-suo/10', wins && 'shadow-[0_0_22px_rgb(255_209_102/0.45)]')}>
             <div className="flex items-center justify-between gap-3">
               <span className="min-w-0 truncate text-left text-sm font-semibold">{x.name}</span>
               <span className="flex items-center gap-2 font-display">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {last && (
-                    <motion.span key={k} className="whitespace-nowrap text-sm text-neon-gold" initial={{ y: 12, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.16 }}>
+                    <motion.span key={k} className="whitespace-nowrap text-sm text-oro" initial={{ y: 12, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.16 }}>
                       {last.label ? `${last.label} ` : ''}{last.v < 0 ? '−' : '+'}{fmt(Math.abs(last.v))}
                     </motion.span>
                   )}
                 </AnimatePresence>
-                <motion.span key={`t${totals[t]}`} className={clsx('tabular min-w-[2ch] whitespace-nowrap text-right', fmt === String ? 'text-3xl' : 'text-xl', x.tone === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')} initial={{ scale: 1 + Math.min(0.5, 0.15 + (last?.v ?? 0) * 0.03) }} animate={{ scale: 1 }} transition={{ duration: 0.18 }}>
+                <motion.span key={`t${totals[t]}`} className={clsx('tabular min-w-[2ch] whitespace-nowrap text-right', fmt === String ? 'text-3xl' : 'text-xl', x.tone === 'blue' ? 'text-mio' : 'text-suo')} initial={{ scale: 1 + Math.min(0.5, 0.15 + (last?.v ?? 0) * 0.03) }} animate={{ scale: 1 }} transition={{ duration: 0.18 }}>
                   {fmt(totals[t])}
                 </motion.span>
               </span>

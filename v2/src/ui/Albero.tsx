@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { XMAS_ART, XMAS_CHALLENGES } from '../core/natale'
@@ -8,13 +9,13 @@ const SPOTS: [number, number][] = [
   [50, 46], [35, 51], [65, 51], [24, 57.5], [76, 57.5],
   [50, 67], [33, 71], [67, 71], [50, 57.5],
 ]
-const COLORS = ['#ff2bd6', '#3ff0ff', '#ffd166', '#7dff9b', '#ff4d6d', '#c9a8ff']
+const COLORS = ['#d2452f', '#f0deb4', ORO, '#6fb35a', '#e0862a', '#8fb7bd']
 
 /**
  * Albero dei Negletti: ogni sfida vinta appende una pallina; con tutte e 12 si accende la stella.
  * Con onPick le palline (e i ganci vuoti) si toccano per vedere la sfida.
  */
-export function NeonTree({ done, width, onPick, picked }: { done: (id: string) => boolean; width: number; onPick?: (id: string) => void; picked?: string | null }) {
+export function Albero({ done, width, onPick, picked }: { done: (id: string) => boolean; width: number; onPick?: (id: string) => void; picked?: string | null }) {
   const full = XMAS_CHALLENGES.every((c) => done(c.id))
   const ball = width * 0.085
   const img = { width: '100%', height: '100%' }
@@ -29,7 +30,7 @@ export function NeonTree({ done, width, onPick, picked }: { done: (id: string) =
         const inner = ok ? (
           <motion.span className="xmas-ball block rounded-full" style={{ width: ball, height: ball, ['--c' as string]: COLORS[i % COLORS.length] }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 320, damping: 12, delay: 0.15 + i * 0.05 }} />
         ) : (
-          <span className="block rounded-full border border-dashed border-white/40 bg-night-950/60" style={{ width: ball * 0.8, height: ball * 0.8 }} />
+          <span className="block rounded-full border border-dashed border-white/40 bg-fondo-950/60" style={{ width: ball * 0.8, height: ball * 0.8 }} />
         )
         const style = { left: `${SPOTS[i][0]}%`, top: `${SPOTS[i][1]}%` }
         return onPick ? (

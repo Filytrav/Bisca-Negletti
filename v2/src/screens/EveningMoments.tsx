@@ -28,10 +28,10 @@ export function EveningMoments({ title, headline, moments, names, wins }: { titl
     <section className="mt-8" aria-label="Momenti della serata">
       {moments.length > 0 && (
         <>
-          <h2 className="text-center font-display text-xl text-neon-gold">Momenti della serata</h2>
+          <h2 className="text-center font-display text-xl text-oro">Momenti della serata</h2>
           <ol className="mt-3 space-y-2">
             {moments.map((m, i) => (
-              <motion.li key={`${m.idx}-${m.k}-${m.s.join()}`} className="flex items-center gap-3 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2.5" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.15 }}>
+              <motion.li key={`${m.idx}-${m.k}-${m.s.join()}`} className="flex items-center gap-3 rounded-2xl border border-oro/40 bg-oro/5 px-3 py-2.5" initial={{ opacity: 0, x: -14 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.3 + i * 0.15 }}>
                 <img src={coverUrl(m.game)} alt={GAME_NAMES[m.game].classic} className="h-11 w-14 rounded-lg object-cover" />
                 <div className="min-w-0 flex-1">
                   <p className="font-semibold">{MOMENTS[m.k].title}</p>

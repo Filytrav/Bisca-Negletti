@@ -20,7 +20,7 @@ export default function ReplayList() {
   const list = useMemo(loadReplays, [])
   return (
     <Screen title="Replay" back="/profilo?scheda=statistiche">
-      {list.length > 0 && <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.{list.some(canCoach) && <> Con <GraduationCap size={15} className="inline text-neon-gold" aria-label="il cappello" /> l’allenatore ti dice dove potevi fare meglio.</>}</p>}
+      {list.length > 0 && <p className="-mt-4 mb-5 text-muted">{list.length === 1 ? 'L’ultima partita finita' : `Le ultime ${list.length} partite finite`} su questo dispositivo: rivedile mossa per mossa.{list.some(canCoach) && <> Con <GraduationCap size={15} className="inline text-oro" aria-label="il cappello" /> l’allenatore ti dice dove potevi fare meglio.</>}</p>}
       {!list.length && <Vuoto chi="zio" tasto="Gioca" a="/?giochi">Ancora niente. Gioca una partita e la ritrovi qui, da rivedere mossa per mossa.</Vuoto>}
       <div className="space-y-2">
         {list.map((r, i) => (
@@ -36,7 +36,7 @@ export function ReplayRow({ r, index = 0 }: { r: Replay; index?: number }) {
   const draw = r.winners.length !== 1
   return (
     <motion.div className="flex items-stretch gap-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.03 }}>
-      <Link to={`/replay/${encodeURIComponent(r.id)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-night-900/60 p-2.5 transition hover:border-neon-cyan/60">
+      <Link to={`/replay/${encodeURIComponent(r.id)}`} className="flex min-w-0 flex-1 items-center gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 p-2.5 transition hover:border-mio/60">
         <img src={coverUrl(r.game)} alt="" className="h-10 w-14 rounded-lg object-cover" />
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-semibold">
@@ -46,11 +46,11 @@ export function ReplayRow({ r, index = 0 }: { r: Replay; index?: number }) {
             {when(r.at)} · {r.moves.length} mosse{r.online ? ' · online' : ''}
           </p>
         </div>
-        <span className={clsx('shrink-0 rounded-full px-2 py-0.5 font-tech text-[11px]', draw ? 'bg-white/10 text-muted' : won ? 'bg-neon-cyan/15 text-neon-cyan' : 'bg-neon-pink/15 text-neon-pink')}>{draw ? 'Pari' : won ? 'Vinta' : 'Persa'}</span>
-        <Play size={18} className={clsx('shrink-0 text-neon-cyan', canCoach(r) && 'max-sm:hidden')} />
+        <span className={clsx('shrink-0 rounded-full px-2 py-0.5 font-cifre text-[11px]', draw ? 'bg-white/10 text-muted' : won ? 'bg-mio/15 text-mio' : 'bg-suo/15 text-suo')}>{draw ? 'Pari' : won ? 'Vinta' : 'Persa'}</span>
+        <Play size={18} className={clsx('shrink-0 text-mio', canCoach(r) && 'max-sm:hidden')} />
       </Link>
       {canCoach(r) && (
-        <Link to={`/allenatore/${encodeURIComponent(r.id)}`} aria-label={`Allenatore: ${GAME_NAMES[r.game].classic}, ${when(r.at)}`} title="Allenatore" className="flex w-11 shrink-0 items-center justify-center rounded-2xl border border-neon-gold/40 bg-night-900/60 text-neon-gold transition hover:border-neon-gold">
+        <Link to={`/allenatore/${encodeURIComponent(r.id)}`} aria-label={`Allenatore: ${GAME_NAMES[r.game].classic}, ${when(r.at)}`} title="Allenatore" className="flex w-11 shrink-0 items-center justify-center rounded-2xl border border-oro/40 bg-fondo-900/60 text-oro transition hover:border-oro">
           <GraduationCap size={20} />
         </Link>
       )}
@@ -124,23 +124,23 @@ export function ReplayPlayer() {
       <GameView key={run} cfg={cfg} remoteMoves={moves} />
       {/* comandi del replay */}
       <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[46] flex justify-center pb-[max(0.75rem,env(safe-area-inset-bottom))]">
-        <motion.div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-neon-cyan/50 bg-night-950/92 px-2 py-1.5 shadow-[0_0_20px_color-mix(in_srgb,var(--mio)_30%,transparent)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-          <span className="flex items-center gap-1.5 pl-2 pr-1 font-tech text-[10px] uppercase tracking-widest text-neon-pink">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-neon-pink" /> Replay
+        <motion.div className="pointer-events-auto flex items-center gap-1.5 rounded-full border border-mio/50 bg-fondo-950/92 px-2 py-1.5 shadow-[0_0_20px_color-mix(in_srgb,var(--mio)_30%,transparent)]" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
+          <span className="flex items-center gap-1.5 pl-2 pr-1 font-cifre text-[10px] uppercase tracking-widest text-suo">
+            <span className="h-2 w-2 animate-pulse rounded-full bg-suo" /> Replay
           </span>
           <button onClick={restart} aria-label="Ricomincia" className="rounded-full p-2 text-muted hover:text-text">
             <RotateCcw size={18} />
           </button>
-          <button onClick={() => (done ? restart() : setPlaying((p) => !p))} aria-label={playing && !done ? 'Pausa' : 'Riproduci'} className="rounded-full bg-neon-cyan/15 p-2 text-neon-cyan">
+          <button onClick={() => (done ? restart() : setPlaying((p) => !p))} aria-label={playing && !done ? 'Pausa' : 'Riproduci'} className="rounded-full bg-mio/15 p-2 text-mio">
             {playing && !done ? <Pause size={20} /> : <Play size={20} />}
           </button>
           <button onClick={() => !busy && fed < r.moves.length && applied >= fed && setFed((f) => f + 1)} disabled={fed >= r.moves.length} aria-label="Mossa successiva" className="rounded-full p-2 text-muted hover:text-text disabled:opacity-30">
             <SkipForward size={18} />
           </button>
-          <button onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label="Velocità" className="min-w-[3rem] rounded-full px-2 py-1 font-tech text-xs text-neon-gold">
+          <button onClick={() => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length])} aria-label="Velocità" className="min-w-[3rem] rounded-full px-2 py-1 font-cifre text-xs text-oro">
             {speed}×
           </button>
-          <span className="tabular px-1 font-tech text-[11px] text-muted">
+          <span className="tabular px-1 font-cifre text-[11px] text-muted">
             {Math.min(applied, r.moves.length)}/{r.moves.length}
           </span>
           <button onClick={() => navigate(-1)} aria-label="Esci dal replay" className="rounded-full p-2 text-muted hover:text-text">
@@ -150,13 +150,13 @@ export function ReplayPlayer() {
       </div>
       {done && (
         <motion.div className="pointer-events-none fixed inset-x-0 bottom-[calc(env(safe-area-inset-bottom)+5rem)] z-[46] flex justify-center" initial={{ opacity: 0, scale: 0.8 }} animate={{ opacity: 1, scale: 1 }}>
-          <div className="rounded-3xl border border-neon-gold/60 bg-night-950/90 px-6 py-4 text-center">
-            <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">Fine replay</p>
+          <div className="rounded-3xl border border-oro/60 bg-fondo-950/90 px-6 py-4 text-center">
+            <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">Fine replay</p>
             <div className="mt-2 flex items-center justify-center gap-4">
               {r.scores.map((sc, i) => (
                 <div key={i} className="flex flex-col items-center">
                   <Avatar name={r.seats[i]?.name ?? ''} avatar={r.seats[i]?.avatar} size={36} />
-                  <span className={clsx('font-display text-2xl', r.winners.includes(i) ? 'text-neon-gold' : 'text-muted')}>{sc}</span>
+                  <span className={clsx('font-display text-2xl', r.winners.includes(i) ? 'text-oro' : 'text-muted')}>{sc}</span>
                 </div>
               ))}
             </div>

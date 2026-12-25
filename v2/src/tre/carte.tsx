@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -346,7 +347,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     } else {
       if (v.dur) {
         // arrivata: un'onda se il colpo era pesante
-        if (v.peso > 0.01) onda([tP.x, tP.y, tP.z], '#ffd166', 1.2 + v.peso * 1.6)
+        if (v.peso > 0.01) onda([tP.x, tP.y, tP.z], ORO, 1.2 + v.peso * 1.6)
         v.dur = 0
       }
       // tra le dita non deve restare indietro
@@ -454,7 +455,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
           <mesh geometry={COSTA} material={mats.k} />
         </group>
         <mesh ref={luce} geometry={ALONE} position-z={c.su ? -0.02 : 0.02} rotation-y={c.su ? 0 : Math.PI} visible={false}>
-          <meshBasicMaterial map={cornice()} color={c.luce ?? '#3ff0ff'} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} side={THREE.DoubleSide} />
+          <meshBasicMaterial map={cornice()} color={c.luce ?? ORO} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       </group>
     </group>

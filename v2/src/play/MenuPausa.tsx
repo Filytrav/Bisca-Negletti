@@ -38,7 +38,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
         </div>
       )}
       {pagina !== 'menu' && pagina !== 'esci' && (
-        <button onClick={() => setPagina('menu')} className="mb-3 flex min-h-11 items-center gap-1 text-sm font-semibold text-neon-cyan">
+        <button onClick={() => setPagina('menu')} className="mb-3 flex min-h-11 items-center gap-1 text-sm font-semibold text-mio">
           <ChevronLeft size={18} /> Torna al menu
         </button>
       )}
@@ -63,7 +63,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
 
 function Voce({ icona, primo, onClick, children }: { icona?: React.ReactNode; primo?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`${primo ? 'neon-btn' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 font-display text-base`}>
+    <button onClick={onClick} className={`${primo ? 'tasto' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 font-display text-base`}>
       {icona}
       {children}
     </button>

@@ -1,4 +1,4 @@
-import { tintaPosto } from '../core/tinta'
+import { ORO, tintaPosto } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Ban, Dices, Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
@@ -246,7 +246,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     if (p === viewer && !hideMine) {
       const sm = palco.alto ? 1.35 : 1.45
       return dice.map((d, i) => (
-        <Dado key={`${p}-${i}`} v={d} at={[(i - (dice.length - 1) / 2) * 0.86 * sm * (palco.alto && dice.length > 5 ? 0.82 : 1), 0, z[2]]} s={sm} tiro={`${s.round}-${rolling}-${reroller === p}`} da={[-2.5, 2.4, z[2] - 1]} ritardo={rolling ? 350 + i * 70 : i * 60} seme={s.round * 7 + i * 13} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={aperto && !giusto(d)} />
+        <Dado key={`${p}-${i}`} v={d} at={[(i - (dice.length - 1) / 2) * 0.86 * sm * (palco.alto && dice.length > 5 ? 0.82 : 1), 0, z[2]]} s={sm} tiro={`${s.round}-${rolling}-${reroller === p}`} da={[-2.5, 2.4, z[2] - 1]} ritardo={rolling ? 350 + i * 70 : i * 60} seme={s.round * 7 + i * 13} colore={colore(p)} luce={giusto(d) ? ORO : null} spento={aperto && !giusto(d)} />
       ))
     }
     return (
@@ -255,10 +255,10 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         {aperto && dice.map((d, i) => {
           const col = Math.min(3, dice.length)
           const r = Math.floor(i / 3)
-          return <Dado key={i} v={d} at={[z[0] + ((i % 3) - (Math.min(col, dice.length - r * 3) - 1) / 2) * 0.72 * sd, 0, z[2] + r * 0.74 * sd]} s={sd} seme={i * 11 + p} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={!giusto(d)} />
+          return <Dado key={i} v={d} at={[z[0] + ((i % 3) - (Math.min(col, dice.length - r * 3) - 1) / 2) * 0.72 * sd, 0, z[2] + r * 0.74 * sd]} s={sd} seme={i * 11 + p} colore={colore(p)} luce={giusto(d) ? ORO : null} spento={!giusto(d)} />
         })}
         {/* dadi visti con l'Occhiata */}
-        {!shown && isMe(viewer, viewer) && !handoff.needCover && (s.peeks ?? []).filter((x) => x.by === viewer && x.p === p).map((x, i) => <Dado key={`v${x.i}`} v={s.dice[p][x.i]} at={[z[0] - Math.sign(z[0] || 1) * (1.15 + i * 0.6), 0, z[2] + 0.2]} s={sd} luce="#ffd166" tiro={x.i} />)}
+        {!shown && isMe(viewer, viewer) && !handoff.needCover && (s.peeks ?? []).filter((x) => x.by === viewer && x.p === p).map((x, i) => <Dado key={`v${x.i}`} v={s.dice[p][x.i]} at={[z[0] - Math.sign(z[0] || 1) * (1.15 + i * 0.6), 0, z[2] + 0.2]} s={sd} luce={ORO} tiro={x.i} />)}
       </group>
     )
   })
@@ -272,7 +272,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     const r = Math.floor(i / perFila)
     const inR = Math.min(perFila, nb - r * perFila)
     const ok = shown && aperto && i < shown.count
-    return <Dado key={i} v={bid.v} at={[((i % perFila) - (inR - 1) / 2) * 0.8 * sb, 0, zb + (r - (righe - 1) / 2) * 0.8 * sb]} s={sb} seme={i * 3 + bid.v} tiro={`${bid.q}-${bid.v}-${bid.by}`} da={[zona(bid.by)[0], 1.2, zona(bid.by)[2]]} ritardo={i * 30} colore={colore(bid.by)} luce={shown ? (ok ? '#ffd166' : null) : null} spento={!!shown && !ok} />
+    return <Dado key={i} v={bid.v} at={[((i % perFila) - (inR - 1) / 2) * 0.8 * sb, 0, zb + (r - (righe - 1) / 2) * 0.8 * sb]} s={sb} seme={i * 3 + bid.v} tiro={`${bid.q}-${bid.v}-${bid.by}`} da={[zona(bid.by)[0], 1.2, zona(bid.by)[2]]} ritardo={i * 30} colore={colore(bid.by)} luce={shown ? (ok ? ORO : null) : null} spento={!!shown && !ok} />
   })
 
   return (
@@ -287,7 +287,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
       mano={barra}
-      info={(p) => <>{s.count[p] === 0 && !(shown && shown.dice[p].length) ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} ${s.count[p] === 1 && !s.extra?.[p] ? 'dado' : 'dadi'}`}{s.powers && ` ⚡${s.energy![p]}`}{!shown && s.chute?.[p] && <Umbrella size={12} className="ml-1 inline text-neon-gold" />}</>}
+      info={(p) => <>{s.count[p] === 0 && !(shown && shown.dice[p].length) ? 'fuori' : `${s.count[p]}${s.extra?.[p] ? '+1' : ''} ${s.count[p] === 1 && !s.extra?.[p] ? 'dado' : 'dadi'}`}{s.powers && ` ⚡${s.energy![p]}`}{!shown && s.chute?.[p] && <Umbrella size={12} className="ml-1 inline text-oro" />}</>}
       extra={(p) => {
         const lb = !shown ? lastBidOf(p) : null
         return (
@@ -295,7 +295,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
             {shown && shown.caller === p && <Shout key={calls} className="bottom-full left-1/2 -translate-x-1/2" />}
             {lb && (
               <motion.span key={`${lb.q}-${lb.v}`} initial={{ scale: 0 }} animate={{ scale: 1 }} className="chip absolute -right-4 -top-5 !gap-0.5 !px-1.5 !py-0 font-display !text-xs" style={{ borderColor: colore(p) }}>
-                {lb.q}×<Die v={lb.v} size={14} color={colore(p)} />
+                {lb.q}×<Die v={lb.v} size={14} />
               </motion.span>
             )}
           </>
@@ -329,7 +329,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
         {shown && aperto && (
-            <motion.p className="max-w-[88vw] rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
+            <motion.p className="max-w-[88vw] rounded-2xl bg-oro px-4 py-1 text-center font-display text-sm text-balance text-fondo-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
               {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
             </motion.p>
         )}
@@ -354,15 +354,15 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         {meOut ? <p className="consiglio text-muted">{cfg.spectator ? `${cfg.seats[viewer].name} è fuori` : 'Sei fuori: goditi lo spettacolo'}</p> : myTurn ? (
           <>
             <div className="flex items-center gap-2">
-              <div className="flex items-center gap-1 rounded-2xl border border-neon-blue/50 bg-night-900 p-1">
-                <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-3 text-neon-cyan active:scale-90"><Minus size={16} /></button>
+              <div className="flex items-center gap-1 rounded-2xl border border-filo/50 bg-fondo-900 p-1">
+                <button aria-label="Meno" onClick={() => setQ(Math.max(1, q - 1))} className="rounded-xl p-3 text-mio active:scale-90"><Minus size={16} /></button>
                 <span className="w-8 text-center font-display text-2xl tabular">{q}</span>
-                <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-3 text-neon-cyan active:scale-90"><Plus size={16} /></button>
+                <button aria-label="Più" onClick={() => setQ(Math.min(total, q + 1))} className="rounded-xl p-3 text-mio active:scale-90"><Plus size={16} /></button>
               </div>
               <span className="text-muted">×</span>
               <div className="flex gap-1">
                 {[2, 3, 4, 5, 6].map((x) => (
-                  <button key={x} aria-label={`Valore ${x}`} onClick={() => setV(x)} className={clsx('rounded-lg p-0.5 transition', v === x ? 'ring-2 ring-neon-pink' : 'opacity-70')}>
+                  <button key={x} aria-label={`Valore ${x}`} onClick={() => setV(x)} className={clsx('rounded-lg p-0.5 transition', v === x ? 'ring-2 ring-suo' : 'opacity-70')}>
                     <Die v={x} size={30} />
                   </button>
                 ))}

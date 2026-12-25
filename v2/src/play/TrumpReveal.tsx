@@ -16,7 +16,7 @@ export function TrumpReveal({ show, suit }: { show: boolean; suit: Suit }) {
       {show && (
         <motion.div className="pointer-events-none absolute z-20 h-0 w-0" initial={corner} animate={{ left: '50%', top: '46%', scale: 1, opacity: 1 }} exit={{ ...corner, transition: { duration: 0.45, ease: 'easeIn' } }} transition={{ type: 'spring', stiffness: 170, damping: 17 }}>
           <div className="absolute flex w-60 -translate-x-1/2 -translate-y-1/2 flex-col items-center gap-3">
-            <div className="relative flex h-44 w-44 items-center justify-center rounded-full bg-night-950/85 medaglione" style={{ ['--sc' as string]: c }}>
+            <div className="relative flex h-44 w-44 items-center justify-center rounded-full bg-fondo-950/85 medaglione" style={{ ['--sc' as string]: c }}>
               <motion.span className="absolute inset-0 rounded-full" style={{ border: `2px solid ${c}` }} animate={{ scale: [1, 1.7], opacity: [0.9, 0] }} transition={{ duration: 0.9, repeat: Infinity }} />
               {/* lo stesso disegno dell'asso, non un simbolo a parte */}
               <span className="absolute inset-0 overflow-hidden rounded-full">

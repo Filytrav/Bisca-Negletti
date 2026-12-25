@@ -1,15 +1,9 @@
-import { useSettings } from './settings'
+import { PEDINE } from '../tema'
 
-/**
- * Pedine della Dama e gettoni di Forza 4. Nella Sera da bar sono d'avorio e di bachelite rossa, negli altri temi restano
- * ciano e magenta. Il primo della coppia è sempre chi muove per primo.
- */
-const BAR = { nomi: ['Avorio', 'Rosso'], colori: ['#f0deb4', '#d2452f'], lati: ['#c9a874', '#7a1c12'] }
-const NEON = { nomi: ['Ciano', 'Magenta'], colori: ['#3ff0ff', '#ff2bd6'], lati: ['#24507e', '#4b2a6e'] }
-export const pezziDi = (tema: string) => (tema === 'bar' ? BAR : NEON)
-export const usePezzi = () => pezziDi(useSettings((s) => s.theme))
+/** Pedine della Dama e gettoni di Forza 4: i nomi e i colori li dà il tema. Il primo della coppia è sempre chi muove per primo. */
+export const PEZZI = PEDINE
 
-/** la faccia del gettone da bar: due cerchi incisi e la N; la dama ha la corona */
+/** la faccia del gettone: due cerchi incisi e la N; la dama ha la corona */
 export function disegnaPezzo(g: CanvasRenderingContext2D, lato: number, chi: 0 | 1, dama: boolean) {
   const k = lato / 256
   const [fondo, bordo, segno] = chi ? ['#b0301f', '#ffc765', '#ffd98a'] : ['#f0deb4', '#a8713f', '#7d4120']
@@ -66,8 +60,7 @@ export function disegnaPezzo(g: CanvasRenderingContext2D, lato: number, chi: 0 |
 }
 const fatti = new Map<string, string>()
 /** la stessa faccia come immagine, per le pagine */
-export function figuraPezzo(tema: string, chi: 0 | 1, dama: boolean) {
-  if (tema !== 'bar') return `${import.meta.env.BASE_URL}pieces/${dama ? 'dama' : 'pedina'}-${chi ? 'magenta' : 'ciano'}.webp`
+export function figuraPezzo(chi: 0 | 1, dama: boolean) {
   const k = `${chi}${dama}`
   let u = fatti.get(k)
   if (!u) {

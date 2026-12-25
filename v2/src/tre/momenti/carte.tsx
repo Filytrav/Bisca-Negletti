@@ -1,3 +1,4 @@
+import { SALA } from '../../tema'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { Suit } from '../../core/cards'
@@ -5,7 +6,6 @@ import { sfx, thump } from '../../core/fx'
 import { DUELLO_MS } from '../../play/pausa'
 import { shake } from '../../play/shake'
 import type { Seat } from '../../play/useMatch'
-import { useTinte } from '../bisca'
 import { onda, scintille } from '../effetti'
 import { Personaggio } from '../giocatori'
 import { usePittura } from '../risorse'
@@ -296,7 +296,7 @@ const occhiDi = (i: number, k: number, alto: boolean): Vista => {
   return { pos: [x + (i ? -0.35 : 0.35) * k, y + 0.05, (alto ? 6.6 : 3.9) * k], look: [x, y - (alto ? 0.05 : 0.02), 0], fov: 34 }
 }
 function Duello({ chi }: { chi: Duellante[] }) {
-  const alto = useAlto(), { lampada } = useTinte()
+  const alto = useAlto(), { lampada } = SALA
   const p = usePassi([30, SGUARDO, SGUARDO * 2], (k) => {
     if (k > 2) return
     suono('campana')
@@ -417,7 +417,7 @@ export function brindisi(chi: Seat[], fine: () => void) {
   })
 }
 function Brindisi({ chi }: { chi: Seat[] }) {
-  const alto = useAlto(), { legno, sedia, lampada } = useTinte()
+  const alto = useAlto(), { legno, sedia, lampada } = SALA
   const a = useRef<THREE.Group>(null), b = useRef<THREE.Group>(null)
   const URTO = 1.2
   const p = usePassi([350, URTO * 1000], (k) => {

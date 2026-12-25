@@ -389,7 +389,7 @@ export function MoviolaSopra() {
   return (
     <div className="pointer-events-none absolute inset-2 z-20 rounded-2xl border-4" style={{ borderColor: '#fff3d6aa' }}>
       <b className="absolute left-3 top-12 flex items-center gap-2 font-display text-xl" style={{ color: '#fff3d6', textShadow: '0 2px 6px #000' }}><i className="h-3.5 w-3.5 animate-pulse rounded-full" style={{ background: '#e0412c' }} />{p === 1 ? '◀◀' : 'MOVIOLA'}</b>
-      <span className="absolute right-3 top-12 font-tech text-sm" style={{ color: '#fff3d6', textShadow: '0 2px 6px #000' }}>al rallentatore</span>
+      <span className="absolute right-3 top-12 font-cifre text-sm" style={{ color: '#fff3d6', textShadow: '0 2px 6px #000' }}>al rallentatore</span>
     </div>
   )
 }

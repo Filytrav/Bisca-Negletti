@@ -170,7 +170,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         </div>
         <div className="hidden empty:hidden lg:block"><NearMini /></div>
       </div>
-      <p className="mt-2 text-center font-tech text-[10px] tracking-widest text-white/50 lg:text-left">
+      <p className="mt-2 text-center font-cifre text-[10px] tracking-widest text-white/50 lg:text-left">
         v2 · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
       </p>
     </motion.div>
@@ -337,15 +337,15 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       <div className="z-10 flex flex-col items-center gap-3 px-3">
         <AnimatePresence mode="wait">
           <motion.div key={`${g.id}${conPoteri}`} className="text-center" initial={{ opacity: 0, y: 10, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>
-            <h2 className="font-display text-3xl leading-tight neon-text sm:text-5xl">{GAME_NAMES[g.id].classic}</h2>
-            <p className={clsx('mt-1 text-sm sm:text-base', conPoteri ? 'text-neon-gold' : 'text-white/85')}>{conPoteri ? POTERI[g.id] : GAME_NAMES[g.id].tagline}</p>
+            <h2 className="font-display text-3xl leading-tight insegna sm:text-5xl">{GAME_NAMES[g.id].classic}</h2>
+            <p className={clsx('mt-1 text-sm sm:text-base', conPoteri ? 'text-oro' : 'text-white/85')}>{conPoteri ? POTERI[g.id] : GAME_NAMES[g.id].tagline}</p>
           </motion.div>
         </AnimatePresence>
         <div className="flex w-full max-w-md items-stretch justify-center gap-2">
           <Link to={`/regole/${g.id}`} aria-label={`Regole di ${GAME_NAMES[g.id].classic}`} className="tasto-lato"><BookOpen size={18} /> Regole</Link>
-          <button onClick={gioca} aria-label={`Gioca a ${GAME_NAMES[g.id].name}`} className="neon-btn min-w-0 flex-1 rounded-2xl px-6 py-3 font-display text-2xl">Gioca</button>
+          <button onClick={gioca} aria-label={`Gioca a ${GAME_NAMES[g.id].name}`} className="tasto min-w-0 flex-1 rounded-2xl px-6 py-3 font-display text-2xl">Gioca</button>
           {POWER_GAMES.includes(g.id) && !conPoteri ? (
-            <button onClick={() => parti(`/poteri/${g.id}`)} aria-label={`${GAME_NAMES[g.id].classic} coi poteri`} className="tasto-lato !border-neon-gold !text-neon-gold"><Zap size={18} /> Poteri</button>
+            <button onClick={() => parti(`/poteri/${g.id}`)} aria-label={`${GAME_NAMES[g.id].classic} coi poteri`} className="tasto-lato !border-oro !text-oro"><Zap size={18} /> Poteri</button>
           ) : (
             <span className="tasto-lato !border-transparent !bg-transparent !shadow-none"><Users size={18} /> {g.players}</span>
           )}
@@ -372,7 +372,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
     <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
       <header className="flex items-center gap-3">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
-        <h2 className="font-display text-2xl neon-text sm:text-4xl">Con la crew</h2>
+        <h2 className="font-display text-2xl insegna sm:text-4xl">Con la crew</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
       <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">

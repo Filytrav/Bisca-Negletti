@@ -139,7 +139,7 @@ export function BotTalk() {
           exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
           transition={{ type: 'spring', stiffness: 320, damping: 22 }}
         >
-          <div className={clsx('rounded-2xl border border-neon-pink/70 bg-night-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-neon-pink)]', bubble.below ? (right ? 'rounded-tr-sm' : 'rounded-tl-sm') : right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{bubble.text}</div>
+          <div className={clsx('rounded-2xl border border-suo/70 bg-fondo-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-suo)]', bubble.below ? (right ? 'rounded-tr-sm' : 'rounded-tl-sm') : right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{bubble.text}</div>
         </motion.div>
       )}
     </AnimatePresence>
@@ -159,7 +159,7 @@ export function MoodReveal({ seats, game, seed, won }: { seats: Seat[]; game: Ga
     <div className="mt-3 text-center text-sm text-muted" data-mood-reveal>
       {surprise.length > 0 ? (
         surprise.map((b) => (
-          <p key={b.i}>{b.x.name.replace(' (?)', '')} era <b className="text-neon-gold">{MOODS[b.mood].label.toLowerCase()} {MOODS[b.mood].emoji}</b></p>
+          <p key={b.i}>{b.x.name.replace(' (?)', '')} era <b className="text-oro">{MOODS[b.mood].label.toLowerCase()} {MOODS[b.mood].emoji}</b></p>
         ))
       ) : (
         <p>{x.name}: <i>“{talkAt(mood, won(i) ? 'vince' : 'perde', seed, 1)}”</i></p>

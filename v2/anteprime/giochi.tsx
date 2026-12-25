@@ -355,7 +355,7 @@ export function Catena() {
 }
 export function Contatore() {
   const p = usePassi([1400, 2200, 3000, 4300])
-  return p > 0 && p < 4 ? <div className="pointer-events-none absolute inset-x-0 top-[17%] text-center"><b key={p} className="conta inline-block font-display text-neon-gold" style={{ fontSize: `${38 + p * 16}px`, animation: 'posa .25s cubic-bezier(.2,.9,.3,1.6)', rotate: '-5deg' }}>x{p}</b></div> : null
+  return p > 0 && p < 4 ? <div className="pointer-events-none absolute inset-x-0 top-[17%] text-center"><b key={p} className="conta inline-block font-display text-oro" style={{ fontSize: `${38 + p * 16}px`, animation: 'posa .25s cubic-bezier(.2,.9,.3,1.6)', rotate: '-5deg' }}>x{p}</b></div> : null
 }
 
 /* ---------- 19. si svuota la griglia ---------- */

@@ -1,0 +1,64 @@
+/* I colori della Sera da bar. Un altro tema è un altro file come questo: il resto del CSS usa solo questi nomi. */
+@theme static {
+  /* fondi, dal più scuro: ombre, riquadri dentro ai pannelli, righe */
+  --color-fondo-950: #150d09;
+  --color-fondo-900: #20140d;
+  --color-fondo-800: #33211a;
+  --color-fondo-700: #4b3022;
+  /* accenti: filo = ottone dei bordi, mio = vetro di bottiglia (quello che va bene a me), suo = terracotta (l'avversario), oro = punti e premi */
+  --color-filo: #d9a441;
+  --color-mio: #93d6b0;
+  --color-suo: #f07a55;
+  --color-terzo: #c08a55;
+  --color-oro: #ffc765;
+  --color-text: #f8ecd9;
+  --color-muted: #c4a98c;
+
+  --font-display: "Lilita One", "Arial Black", system-ui, sans-serif;
+  --font-cifre: "Rubik Variable", "Rubik", system-ui, sans-serif;
+  --font-sans: "Rubik Variable", "Rubik", system-ui, sans-serif;
+
+  --shadow-filo: 0 0 0 1px rgb(217 164 65 / 0.6);
+  --shadow-suo: 0 0 0 1px rgb(240 122 85 / 0.6);
+  --shadow-card: 0 10px 24px -8px rgb(0 0 0 / 0.8);
+}
+:root {
+  color-scheme: dark;
+  /* gli stessi accenti, coi nomi corti usati nei giochi */
+  --mio: var(--color-mio);
+  --suo: var(--color-suo);
+  --terzo: var(--color-terzo);
+  --oro: var(--color-oro);
+  /* legno: buio = la sala spenta, notte = il più scuro dei pannelli, bordo e bordo-su = le cornici */
+  --buio: #120b08;
+  --legno-notte: #2a1a10;
+  --legno: #4b3022;
+  --bordo: #8a5a34;
+  --bordo-su: #a8713f;
+  --crema: #fff0d2;
+  --inchiostro: #2a1408;
+  /* spessore dei tasti e delle insegne */
+  --tasto-su: #ffc765;
+  --tasto-giu: #e08a1e;
+  --tasto-lato: #8a4d0b;
+  --ombra-1: #b8481c;
+  --ombra-2: #5a2a0c;
+  /* i tasti del menu */
+  --v-rosa: #cf3f2e;
+  --v-blu: #2c7f78;
+  --v-verde: #5b8f3a;
+  --v-oro: #d9932a;
+  --v-viola: #8a5236;
+  /* il panno senza illustrazione */
+  --panno-1: #1e6a4f;
+  --panno-2: #0f4433;
+  --panno-3: #0a2e23;
+  /* le case della damiera e la griglia di Forza 4 */
+  --casa-scura: #5a3a22;
+  --casa-chiara: #e8d5ae;
+  /* i semi del mazzo dei Negletti nelle scritte */
+  --seme-c: #f0846c;
+  --seme-d: #ffc765;
+  --seme-s: #9cc9d6;
+  --seme-b: #a9c47a;
+}

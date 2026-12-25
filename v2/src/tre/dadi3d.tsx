@@ -19,18 +19,18 @@ const PUNTI: Record<number, [number, number][]> = {
 const FACCE = [3, 4, 1, 6, 2, 5]
 const GEO = new RoundedBoxGeometry(0.62, 0.62, 0.62, 4, 0.1)
 const cache = new Map<string, THREE.Texture>()
-function faccia(v: number, bar: boolean) {
-  const k = `${v}${bar}`
+function faccia(v: number) {
+  const k = `${v}`
   let t = cache.get(k)
   if (!t) {
     t = pittura(128, 128, (g) => {
       const f = g.createRadialGradient(48, 40, 4, 64, 64, 96)
-      f.addColorStop(0, bar ? '#fffaf0' : '#ffffff')
-      f.addColorStop(1, bar ? '#dcc8a6' : '#cfd3ee')
+      f.addColorStop(0, '#fffaf0')
+      f.addColorStop(1, '#dcc8a6')
       g.fillStyle = f
       g.fillRect(0, 0, 128, 128)
       for (const [x, y] of PUNTI[v]) {
-        g.fillStyle = v === 1 ? '#e0249f' : '#1b1640'
+        g.fillStyle = v === 1 ? '#a3262e' : '#2b1f19'
         g.beginPath()
         g.arc(x * 1.28, y * 1.28, v === 1 ? 19 : 12.5, 0, 7)
         g.fill()
@@ -49,12 +49,11 @@ const giro = (a: THREE.Vector3, r: number) => new THREE.Quaternion().setFromAxis
 const SU: Record<number, THREE.Quaternion> = { 1: giro(X, 0), 6: giro(X, Math.PI), 2: giro(X, -Math.PI / 2), 5: giro(X, Math.PI / 2), 3: giro(Z, Math.PI / 2), 4: giro(Z, -Math.PI / 2) }
 
 export function Dado({ at, v, s = 1, tiro, da, ritardo = 0, luce, spento, colore, seme = 0 }: { at: V3; v: number; s?: number; /** cambia a ogni lancio */ tiro?: string | number; da?: V3; ritardo?: number; luce?: string | null; spento?: boolean; /** tinta del giocatore */ colore?: string; seme?: number }) {
-  const bar = useSettings((x) => x.theme) === 'bar'
   const q = useQualita()
   const g = useRef<THREE.Group>(null)
   const al = useRef<THREE.Mesh>(null)
   const t = useRef(1)
-  const mats = useMemo(() => FACCE.map((f) => new THREE.MeshStandardMaterial({ map: faccia(f, bar), roughness: 0.32, metalness: 0.05 })), [bar])
+  const mats = useMemo(() => FACCE.map((f) => new THREE.MeshStandardMaterial({ map: faccia(f), roughness: 0.32, metalness: 0.05 })), [])
   useEffect(() => () => mats.forEach((m) => m.dispose()), [mats])
   useEffect(() => {
     for (const m of mats) {
@@ -110,7 +109,6 @@ const ANELLO = new THREE.TorusGeometry(0.585, 0.03, 8, 40)
 
 /** bicchiere capovolto sopra i dadi: si scuote, sbatte e si alza */
 export function Bicchiere({ at, colore, s = 1, alzato, scuote }: { at: V3; colore: string; s?: number; alzato?: boolean; scuote?: boolean }) {
-  const bar = useSettings((x) => x.theme) === 'bar'
   const q = useQualita()
   const g = useRef<THREE.Group>(null)
   useFrame((st, dt) => {
@@ -128,7 +126,7 @@ export function Bicchiere({ at, colore, s = 1, alzato, scuote }: { at: V3; color
   return (
     <group ref={g} position={at} scale={s}>
       <mesh geometry={BICCHIERE} castShadow={q === 'alta'}>
-        <meshStandardMaterial color={bar ? '#7a4526' : new THREE.Color(colore).lerp(new THREE.Color('#1b1236'), 0.55)} roughness={0.38} metalness={0.15} side={THREE.DoubleSide} emissive={colore} emissiveIntensity={bar ? 0.04 : 0.12} />
+        <meshStandardMaterial color={'#7a4526'} roughness={0.38} metalness={0.15} side={THREE.DoubleSide} emissive={colore} emissiveIntensity={0.04} />
       </mesh>
       {[0.24, 0.72].map((y) => (
         <mesh key={y} geometry={ANELLO} position-y={y} rotation-x={Math.PI / 2} scale={y > 0.5 ? 0.94 : 1.04}>

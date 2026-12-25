@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import type { useMano } from './carte'
 import { GIRATA, manoDi, type CartaSpec } from './carte'
 import { pila, type Palco } from './palco'
@@ -39,7 +40,7 @@ export function disponi(palco: Palco, o: { n: number; viewer: number; spettatore
       const q = palco.posto(p)
       ids.forEach((c, i) => {
         const { vista, ...x } = f(c, i)
-        metti(c, { ...manoDi(q, i, ids.length, vista, s), su: !!vista, luce: vista ? '#ffd166' : null, attesa: o.dando ? (i * o.n + giro(p)) * 90 : 0, ...x })
+        metti(c, { ...manoDi(q, i, ids.length, vista, s), su: !!vista, luce: vista ? ORO : null, attesa: o.dando ? (i * o.n + giro(p)) * 90 : 0, ...x })
       })
     },
     /** mazzetto delle prese */

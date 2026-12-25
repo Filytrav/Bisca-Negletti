@@ -1,16 +1,17 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { burst, sfx, vibrate } from '../core/fx'
 import { hasPower } from '../core/picks'
-import { speedFactor, useSettings } from '../core/settings'
+import { speedFactor } from '../core/settings'
 import { ArrowUpFromLine, Bomb, BrickWall, Lock, Sparkles } from 'lucide-react'
 import { CENTER, centerClosed, COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS, WALL, type Forza4Move, type Forza4Power, type Forza4State } from '../games/forza4/engine'
 import { Ancora } from '../tre/ancore'
 import { useTappeto } from '../tre/bisca'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
-import { usePezzi } from '../core/pezzi'
+import { PEZZI } from '../core/pezzi'
 import { Disco } from '../tre/pezzi'
 import { formaTonda } from '../tre/risorse'
 import type { V3 } from '../tre/scena'
@@ -99,7 +100,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedKey])
 
-  const pezzi = usePezzi()
+  const pezzi = PEZZI
   const names = teamNames(cfg.seats, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
@@ -184,7 +185,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             const bersaglio = power === 'bomb' && d.v === 2 - me && canPlay
             return (
               <Cade key={`${cfg.seed}-${d.i}-${d.v}-${fell ? s.moveCount : 0}`} at={cella(d.r, d.c)} da={fresh ? GH + 0.6 : fell ? cella(d.r, d.c)[1] + (under ? -1 : 1) : null} su={!!under} vince={winAt} via={svuota ? d.i : null} onClick={bersaglio ? () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } : undefined}>
-                <Disco tipo={d.v === JOLLY ? 'jolly' : d.v === WALL ? 'muro' : tipi[d.v - 1]} r={0.45} h={0.24} luce={winAt >= 0 || bersaglio ? '#ffd166' : null} spento={!!s.line && winAt < 0} />
+                <Disco tipo={d.v === JOLLY ? 'jolly' : d.v === WALL ? 'muro' : tipi[d.v - 1]} r={0.45} h={0.24} luce={winAt >= 0 || bersaglio ? ORO : null} spento={!!s.line && winAt < 0} />
               </Cade>
             )
           })}
@@ -201,7 +202,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             </mesh>
           )}
           {/* colonna bloccata, o centro chiuso al primo gettone */}
-          {[...(s.blocked ? [{ c: s.blocked.col, k: '#ff3b3b' }] : []), ...(closed && canPlay ? [{ c: CENTER, k: '#ffd166' }] : [])].map((x) => (
+          {[...(s.blocked ? [{ c: s.blocked.col, k: '#ff3b3b' }] : []), ...(closed && canPlay ? [{ c: CENTER, k: ORO }] : [])].map((x) => (
             <mesh key={x.c + x.k} position={[x.c - 3, GH / 2, 0.24]}>
               <planeGeometry args={[0.98, GH - 0.5]} />
               <meshBasicMaterial color={x.k} transparent opacity={0.24} depthWrite={false} />
@@ -220,10 +221,10 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       }
     >
       <TastiNascosti mosse={power === 'bomb' ? discs.filter((d) => d.v === 2 - me && canPlay).map((d) => ({ id: d.i, testo: 'Fai saltare questo gettone', at: cella(d.r, d.c), fai: () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } })) : Array.from({ length: COLS }, (_, c) => c).filter((c) => canPlay && (power === 'block' ? !s.board[c] : legal.includes(c))).map((c) => ({ id: c, testo: `Colonna ${c + 1}`, at: [c - 3, GH + 0.3, 0.3] as V3, fai: () => play(c) }))} />
-      {(s.blocked || (closed && canPlay)) && <Ancora at={[(s.blocked?.col ?? CENTER) - 3, GH - 0.2, 0.4]} className="pointer-events-none"><span className="block rounded-full p-1.5 text-night-950" style={{ background: s.blocked ? '#ff6b6b' : '#ffd166' }}><Lock size={16} /></span></Ancora>}
+      {(s.blocked || (closed && canPlay)) && <Ancora at={[(s.blocked?.col ?? CENTER) - 3, GH - 0.2, 0.4]} className="pointer-events-none"><span className="block rounded-full p-1.5 text-fondo-950" style={{ background: s.blocked ? '#ff6b6b' : ORO }}><Lock size={16} /></span></Ancora>}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'gold'} />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {(suggerimento || !m.over) && <p className={clsx('consiglio', suggerimento ? 'text-neon-cyan' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
+        {(suggerimento || !m.over) && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? `Tocca a ${cfg.seats[m.current].name}…`}</p>}
         {s.powers && (
           <PowerBar
             powers={POWERS}
@@ -243,7 +244,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
 }
 
 const Colore = ({ p }: { p: number }) => {
-  const { nomi, colori } = usePezzi()
+  const { nomi, colori } = PEZZI
   return <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full" style={{ background: colori[p] }} />{nomi[p].toLowerCase()}</span>
 }
 
@@ -271,8 +272,7 @@ function Griglia({ aperta }: { aperta: boolean }) {
     if (sbarra.current) sbarra.current.position.x = liscia(t.current) * 7.6
   })
   const tp = useTappeto()
-  const bar = useSettings((x) => x.theme) === 'bar'
-  const c = bar ? '#8a4f22' : '#3a35c8'
+  const c = '#8a4f22'
   return (
     <group position={[0, GH / 2, 0]}>
       {[0.13, -0.26].map((z) => (

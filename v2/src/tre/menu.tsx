@@ -1,10 +1,12 @@
+import { ORO } from '../core/tinta'
+import { SALA } from '../tema'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { coverUrl } from '../core/art'
 import type { GameId } from '../core/engine'
 import { useSettings } from '../core/settings'
-import { Tavolo, useTinte } from './bisca'
+import { Tavolo } from './bisca'
 import { Carte, type CartaSpec } from './carte'
 import { Dado } from './dadi3d'
 import { gesto, Personaggio } from './giocatori'
@@ -97,8 +99,8 @@ function Copertina({ g, i, poteri, apri }: { g: GameId; i: number; poteri: boole
   const filo = useRef<THREE.MeshBasicMaterial>(null)
   const alone = useRef<THREE.MeshBasicMaterial>(null)
   const tex = useTex(coverUrl(g).replace(import.meta.env.BASE_URL, ''))
-  const t = useTinte()
-  const colore = useMemo(() => new THREE.Color(poteri ? '#ffd166' : i % 2 ? t.b : t.a), [poteri, i, t])
+  const t = SALA
+  const colore = useMemo(() => new THREE.Color(poteri ? ORO : i % 2 ? t.b : t.a), [poteri, i, t])
   const z = useRef(0)
   useFrame(({ clock, pointer }, dt) => {
     const m = o.current

@@ -1,3 +1,4 @@
+import { BRAND } from './brand'
 import { useEffect, useState } from 'react'
 import type { CardId } from './cards'
 
@@ -13,7 +14,7 @@ import type { CardId } from './cards'
  * }
  *
  * Suit: C Coppe, D Denari, S Spade, B Bastoni. Rank: 1-7, 8 Fante, 9 Cavallo, 10 Re.
- * "faces": "builtin" usa le carte Negletti disegnate dal codice, "builtin-neon" la versione neon.
+ * "faces": "builtin" usa le carte Negletti disegnate dal codice (con le illustrazioni di "art").
  * L'elenco dei mazzi disponibili è in public/decks/index.json.
  */
 export interface DeckManifest {
@@ -27,9 +28,7 @@ export interface DeckManifest {
 }
 
 const BASE = `${import.meta.env.BASE_URL}decks/`
-const BUILTIN: DeckManifest = { id: 'negletti', name: 'Negletti', faces: 'builtin', back: 'back-illustrato.webp', credits: 'Disegnato per la Bisca dei Negletti' }
-// mazzo neon originale, non elencato al momento
-export const BUILTIN_NEON: DeckManifest = { id: 'neon', name: 'Neon', faces: 'builtin-neon', credits: 'Disegnato per la Bisca dei Negletti' }
+const BUILTIN: DeckManifest = { id: 'negletti', name: 'Negletti', faces: 'builtin', back: 'back-illustrato.webp', credits: `Disegnato per la Bisca ${BRAND.dei}` }
 
 let cache: Promise<DeckManifest[]> | null = null
 
@@ -47,7 +46,7 @@ export function loadDecks(): Promise<DeckManifest[]> {
           ),
         )
         const list = loaded.filter((m): m is DeckManifest => !!m)
-        const rest = list.filter((d) => d.id !== BUILTIN.id && d.id !== BUILTIN_NEON.id)
+        const rest = list.filter((d) => d.id !== BUILTIN.id)
         return [list.find((d) => d.id === BUILTIN.id) ?? BUILTIN, ...rest]
       })
       .catch(() => [BUILTIN])

@@ -73,11 +73,11 @@ function when(t: number) {
   return new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'short' })
 }
 
-const OUT = { win: ['V', 'bg-neon-cyan/20 text-neon-cyan border-neon-cyan/60'], lose: ['S', 'bg-neon-pink/15 text-neon-pink border-neon-pink/50'], draw: ['P', 'bg-white/10 text-muted border-white/20'] } as const
+const OUT = { win: ['V', 'bg-mio/20 text-mio border-mio/60'], lose: ['S', 'bg-suo/15 text-suo border-suo/50'], draw: ['P', 'bg-white/10 text-muted border-white/20'] } as const
 
 function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolean }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+    <div className="flex items-center gap-3 rounded-xl bg-fondo-950/50 px-3 py-2">
       <span className={clsx('flex h-7 w-7 shrink-0 items-center justify-center rounded-lg border font-display text-sm', OUT[h.o][1])}>{OUT[h.o][0]}</span>
       {showGame && <img src={coverUrl(h.g)} alt="" className="h-8 w-10 shrink-0 rounded-md object-cover" />}
       <div className="min-w-0 flex-1">
@@ -89,9 +89,9 @@ function HistoryRow({ h, showGame = true }: { h: HistoryEntry; showGame?: boolea
       </div>
       {h.me !== undefined && (
         <span className="tabular font-display text-sm">
-          <span className={h.o === 'win' ? 'text-neon-cyan' : 'text-text'}>{h.me}</span>
+          <span className={h.o === 'win' ? 'text-mio' : 'text-text'}>{h.me}</span>
           <span className="text-muted"> – </span>
-          <span className={h.o === 'lose' ? 'text-neon-pink' : 'text-text'}>{h.opp}</span>
+          <span className={h.o === 'lose' ? 'text-suo' : 'text-text'}>{h.opp}</span>
         </span>
       )}
     </div>
@@ -107,14 +107,14 @@ function PowerStats({ all }: { all: StatsSnapshot }) {
   return (
     <div className="power-panel mt-4 rounded-3xl p-4">
       <div className="mb-2 flex items-end justify-between">
-        <h3 className="flex items-center gap-1.5 font-display text-lg text-neon-gold">⚡ Sala dei poteri</h3>
+        <h3 className="flex items-center gap-1.5 font-display text-lg text-oro">⚡ Sala dei poteri</h3>
         <p className="text-xs text-muted">
           {won}/{played} vinte · {all.powersUsed ?? 0} poteri usati
         </p>
       </div>
       <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
         {rows.map(({ g, p }) => (
-          <div key={g} className="flex items-center gap-2 rounded-xl bg-night-950/60 px-2 py-1.5">
+          <div key={g} className="flex items-center gap-2 rounded-xl bg-fondo-950/60 px-2 py-1.5">
             <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
             <div className="min-w-0">
               <p className="truncate text-xs font-semibold">{short(g)}</p>
@@ -148,11 +148,11 @@ export function ProfileStats() {
           <WinRing pct={pctOf(won, played)} size={92} stroke={9} />
           <div className="grid flex-1 grid-cols-3 gap-2 text-center">
             {[
-              ['Partite', played, 'text-neon-cyan'],
-              ['Vinte', won, 'text-neon-pink'],
-              ['Tornei', all.tournamentsWon ?? 0, 'text-neon-gold'],
+              ['Partite', played, 'text-mio'],
+              ['Vinte', won, 'text-suo'],
+              ['Tornei', all.tournamentsWon ?? 0, 'text-oro'],
             ].map(([k, v, c]) => (
-              <div key={k as string} className="rounded-xl bg-night-950/50 py-2">
+              <div key={k as string} className="rounded-xl bg-fondo-950/50 py-2">
                 <p className={clsx('tabular font-display text-2xl', c)}>{v}</p>
                 <p className="text-[10px] text-muted">{k}</p>
               </div>
@@ -160,14 +160,14 @@ export function ProfileStats() {
           </div>
         </div>
         <div className="mt-3 grid grid-cols-2 gap-2 text-sm">
-          <div className="flex items-center gap-2 rounded-xl bg-night-950/50 px-3 py-2">
-            <Flame size={18} className="text-neon-gold" />
+          <div className="flex items-center gap-2 rounded-xl bg-fondo-950/50 px-3 py-2">
+            <Flame size={18} className="text-oro" />
             <div>
               <p className="font-display">{all.streak} <span className="text-xs text-muted">di fila ora</span></p>
               <p className="text-[11px] text-muted">record {best}</p>
             </div>
           </div>
-          <div className="flex items-center gap-2 rounded-xl bg-night-950/50 px-3 py-2">
+          <div className="flex items-center gap-2 rounded-xl bg-fondo-950/50 px-3 py-2">
             {fav ? <img src={coverUrl(fav.g)} alt="" className="h-8 w-10 rounded-md object-cover" /> : <Trophy size={18} className="text-muted" />}
             <div className="min-w-0">
               <p className="truncate font-display">{fav ? short(fav.g) : '—'}</p>
@@ -177,8 +177,8 @@ export function ProfileStats() {
         </div>
       </Panel>
 
-      <Link to="/numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-neon-cyan/40 bg-night-950/50 px-4 py-2">
-        <BarChart3 size={18} className="text-neon-cyan" />
+      <Link to="/numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-mio/40 bg-fondo-950/50 px-4 py-2">
+        <BarChart3 size={18} className="text-mio" />
         <span className="min-w-0 flex-1 text-sm"><b>Numeri della Bisca</b> <span className="text-muted">· tutti i Negletti insieme</span></span>
         <ChevronRight size={18} className="text-muted" />
       </Link>
@@ -195,10 +195,10 @@ export function ProfileStats() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.03 }}
             whileTap={{ scale: 0.96 }}
-            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left max-[359px]:p-2', st.played ? 'border-neon-blue/50' : 'border-white/10 opacity-60')}
+            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left max-[359px]:p-2', st.played ? 'border-filo/50' : 'border-white/10 opacity-60')}
           >
             <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-            <div className="absolute inset-0 bg-gradient-to-t from-night-950 via-night-950/80 to-night-950/30" />
+            <div className="absolute inset-0 bg-gradient-to-t from-fondo-950 via-fondo-950/80 to-fondo-950/30" />
             <div className="relative flex items-center gap-2">
               <WinRing pct={pctOf(st.won, st.played)} size={44} stroke={5} />
               <div className="min-w-0">
@@ -238,39 +238,39 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
     <Modal open onClose={onClose} title={GAME_NAMES[game].name}>
       <div className="relative -mx-1 mb-4 overflow-hidden rounded-2xl">
         <img src={coverUrl(game)} alt="" className="h-28 w-full object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-t from-night-900 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-fondo-900 to-transparent" />
       </div>
       <div className="flex items-center gap-4">
         <WinRing pct={pctOf(st.won, st.played)} size={84} stroke={8} />
         <div className="flex-1 space-y-1.5 text-sm">
           <div className="flex h-3 overflow-hidden rounded-full bg-white/10">
-            {bar(st.won, 'bg-neon-cyan')}
+            {bar(st.won, 'bg-mio')}
             {bar(draws, 'bg-white/40')}
-            {bar(lost, 'bg-neon-pink')}
+            {bar(lost, 'bg-suo')}
           </div>
           <p className="flex justify-between text-xs">
-            <span className="text-neon-cyan">{st.won} vinte</span>
+            <span className="text-mio">{st.won} vinte</span>
             {draws > 0 && <span className="text-muted">{draws} pari</span>}
-            <span className="text-neon-pink">{lost} perse</span>
+            <span className="text-suo">{lost} perse</span>
           </p>
           <p className="text-xs text-muted">
-            Serie: <b className="text-text">{st.streak}</b> ora · record <b className="text-neon-gold">{st.bestStreak}</b>
+            Serie: <b className="text-text">{st.streak}</b> ora · record <b className="text-oro">{st.bestStreak}</b>
           </p>
         </div>
       </div>
       <div className="mt-4 grid grid-cols-2 gap-2 text-xs">
         {(['facile', 'medio', 'difficile'] as const).map((l) => (
-          <div key={l} className="flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+          <div key={l} className="flex items-center justify-between rounded-xl bg-fondo-950/50 px-3 py-2">
             <span className="flex items-center gap-1 text-muted"><Bot size={12} /> Bot {l}</span>
             <span className="tabular font-semibold">{pair(st.bots?.[l])}</span>
           </div>
         ))}
-        <div className="flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+        <div className="flex items-center justify-between rounded-xl bg-fondo-950/50 px-3 py-2">
           <span className="flex items-center gap-1 text-muted"><Globe size={12} /> Online</span>
           <span className="tabular font-semibold">{pair(st.online)}</span>
         </div>
         {!!st.time?.[0] && (
-          <div className="col-span-2 flex items-center justify-between rounded-xl bg-night-950/50 px-3 py-2">
+          <div className="col-span-2 flex items-center justify-between rounded-xl bg-fondo-950/50 px-3 py-2">
             <span className="text-muted">Durata media</span>
             <span className="tabular font-semibold">{durationText(st.time[1] / st.time[0])} · la più lunga {durationText(st.longest ?? 0)}</span>
           </div>
@@ -279,9 +279,9 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
       {(records.length > 0 || best) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {records.map(([k, v]) => (
-            <span key={k} className="rounded-full border border-neon-gold/40 bg-neon-gold/10 px-3 py-1 text-xs">{k}: <b>{v}</b></span>
+            <span key={k} className="rounded-full border border-oro/40 bg-oro/10 px-3 py-1 text-xs">{k}: <b>{v}</b></span>
           ))}
-          {best && <span className="rounded-full border border-neon-gold/40 bg-neon-gold/10 px-3 py-1 text-xs">Vittoria più larga: <b>{best.me}–{best.opp}</b></span>}
+          {best && <span className="rounded-full border border-oro/40 bg-oro/10 px-3 py-1 text-xs">Vittoria più larga: <b>{best.me}–{best.opp}</b></span>}
         </div>
       )}
       <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wider text-muted">Ultime partite</p>
@@ -326,23 +326,23 @@ function FaceOff({ uid, name, avatar, legacy }: { uid: string; name: string; ava
   )
   return (
     <>
-      <div className="flex items-center justify-around rounded-2xl bg-gradient-to-r from-neon-blue/15 via-transparent to-neon-pink/15 py-2.5 [@media(max-height:620px)]:py-1.5">
-        {side(myName, myAvatar, -40, 'text-neon-cyan')}
+      <div className="flex items-center justify-around rounded-2xl bg-gradient-to-r from-filo/15 via-transparent to-suo/15 py-2.5 [@media(max-height:620px)]:py-1.5">
+        {side(myName, myAvatar, -40, 'text-mio')}
         <motion.div initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.25, type: 'spring', stiffness: 300, damping: 14 }} className="shrink-0 text-center">
           <p className="tabular whitespace-nowrap font-display text-3xl">
-            {never ? <span className="text-neon-gold">VS</span> : <><span className="text-neon-cyan">{W}</span> – <span className="text-neon-pink">{L}</span></>}
+            {never ? <span className="text-oro">VS</span> : <><span className="text-mio">{W}</span> – <span className="text-suo">{L}</span></>}
           </p>
           {!never && <p className="text-[11px] text-muted">{W > L ? 'Sei avanti tu' : W < L ? 'Sei sotto' : 'Siete pari'}</p>}
         </motion.div>
-        {side(name, avatar, 40, 'text-neon-pink')}
+        {side(name, avatar, 40, 'text-suo')}
       </div>
       {never ? (
         <p className="mt-3 text-center text-sm text-muted">Non vi siete ancora sfidati online. Dalla prima partita qui trovi punteggio, colpi migliori e ultime sfide.</p>
       ) : (
         <>
-          <div role="tablist" aria-label="Testa a testa" className="mt-2 flex gap-1 rounded-xl bg-night-950/50 p-1">
+          <div role="tablist" aria-label="Testa a testa" className="mt-2 flex gap-1 rounded-xl bg-fondo-950/50 p-1">
             {DUEL_VIEWS.map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={clsx('min-h-9 flex-1 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition', view === id ? 'bg-neon-blue/25 text-text' : 'text-muted')}>
+              <button key={id} role="tab" aria-selected={view === id} onClick={() => setView(id)} className={clsx('min-h-9 flex-1 whitespace-nowrap rounded-lg px-1 text-xs font-semibold transition', view === id ? 'bg-filo/25 text-text' : 'text-muted')}>
                 {label}
               </button>
             ))}
@@ -370,30 +370,30 @@ function DuelScore({ games, d, name }: { games: [GameId, [number, number, number
   ]
   const run = currentRun(d?.last)
   const wide = [
-    { label: 'La tua più larga', x: d?.wide?.me, a: d?.wide?.me?.me, b: d?.wide?.me?.opp, color: 'text-neon-cyan' },
-    { label: 'La sua più larga', x: d?.wide?.opp, a: d?.wide?.opp?.opp, b: d?.wide?.opp?.me, color: 'text-neon-pink' },
+    { label: 'La tua più larga', x: d?.wide?.me, a: d?.wide?.me?.me, b: d?.wide?.me?.opp, color: 'text-mio' },
+    { label: 'La sua più larga', x: d?.wide?.opp, a: d?.wide?.opp?.opp, b: d?.wide?.opp?.me, color: 'text-suo' },
   ].filter((w) => w.x)
   return (
     <div className="space-y-2">
       {run && (
-        <p className="flex items-center justify-center gap-1.5 rounded-xl bg-night-950/50 px-3 py-1.5 text-sm">
-          <Flame size={16} className={clsx('shrink-0', run.o === 'win' ? 'text-neon-gold' : 'text-neon-pink')} />
+        <p className="flex items-center justify-center gap-1.5 rounded-xl bg-fondo-950/50 px-3 py-1.5 text-sm">
+          <Flame size={16} className={clsx('shrink-0', run.o === 'win' ? 'text-oro' : 'text-suo')} />
           <span className="min-w-0 truncate">{run.o === 'win' ? 'Hai vinto tu' : `Ha vinto ${name}`}</span>
           <b className="shrink-0">{run.n === 1 ? 'l’ultima' : run.n >= KEEP ? `le ultime ${KEEP} e oltre` : `le ultime ${run.n}`}</b>
         </p>
       )}
       {rows.length > 0 && (
-        <div className="space-y-1 rounded-xl bg-night-950/50 px-3 py-2">
+        <div className="space-y-1 rounded-xl bg-fondo-950/50 px-3 py-2">
           {rows.map((r) => (
             <div key={r.key} className="flex items-center gap-2 text-xs">
               {r.cover ? <img src={coverUrl(r.cover)} alt="" className="h-5 w-7 shrink-0 rounded object-cover" /> : <span className="w-7 shrink-0 text-center text-muted">+</span>}
               <span className="w-28 truncate">{r.label}</span>
               <div className="flex h-2 min-w-0 flex-1 overflow-hidden rounded-full bg-white/10">
-                <div className="bg-neon-cyan" style={{ width: `${(r.w / (r.w + r.l || 1)) * 100}%` }} />
-                <div className="bg-neon-pink" style={{ width: `${(r.l / (r.w + r.l || 1)) * 100}%` }} />
+                <div className="bg-mio" style={{ width: `${(r.w / (r.w + r.l || 1)) * 100}%` }} />
+                <div className="bg-suo" style={{ width: `${(r.l / (r.w + r.l || 1)) * 100}%` }} />
               </div>
               <span className="tabular shrink-0 whitespace-nowrap text-right">
-                <b className="text-neon-cyan">{r.w}</b>–<b className="text-neon-pink">{r.l}</b>
+                <b className="text-mio">{r.w}</b>–<b className="text-suo">{r.l}</b>
               </span>
             </div>
           ))}
@@ -402,7 +402,7 @@ function DuelScore({ games, d, name }: { games: [GameId, [number, number, number
       {wide.length > 0 && (
         <div className={clsx('grid gap-2 text-center', wide.length > 1 && 'grid-cols-2')}>
           {wide.map((w) => (
-            <div key={w.label} className="min-w-0 rounded-xl bg-night-950/50 px-2 py-1.5">
+            <div key={w.label} className="min-w-0 rounded-xl bg-fondo-950/50 px-2 py-1.5">
               <p className="text-[11px] leading-tight text-muted">{w.label}</p>
               <p className={clsx('tabular font-display text-lg leading-tight', w.color)}>{w.a} – {w.b}</p>
               <p className="truncate text-[11px] leading-tight text-text">{short(w.x!.g)}</p>
@@ -418,26 +418,26 @@ function DuelScore({ games, d, name }: { games: [GameId, [number, number, number
 function DuelShots({ d, name }: { d?: H2H; name: string }) {
   const card = topCard(d?.cards)
   const shots = [
-    { who: 'Tu', color: 'text-neon-cyan', list: topShots(d?.shots?.me) },
-    { who: name, color: 'text-neon-pink', list: topShots(d?.shots?.opp) },
+    { who: 'Tu', color: 'text-mio', list: topShots(d?.shots?.me) },
+    { who: name, color: 'text-suo', list: topShots(d?.shots?.opp) },
   ]
   if (!d?.last?.length) return <DuelEmpty />
   return (
     <div className="space-y-2">
       {card && (
-        <div className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-1.5">
+        <div className="flex items-center gap-3 rounded-xl bg-fondo-950/50 px-3 py-1.5">
           <CardView card={card.card} width={34} />
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold leading-tight">{cardName(card.card)}</p>
             <p className="text-[11px] leading-tight text-muted">
-              La tua carta migliore: <b className="whitespace-nowrap text-neon-gold">{card.points === 1 ? '1 punto' : `${card.points} punti`}</b> · {short(card.g)}
+              La tua carta migliore: <b className="whitespace-nowrap text-oro">{card.points === 1 ? '1 punto' : `${card.points} punti`}</b> · {short(card.g)}
             </p>
           </div>
         </div>
       )}
       <div className="grid grid-cols-2 gap-2">
         {shots.map((s, i) => (
-          <div key={i} className="min-w-0 rounded-xl bg-night-950/50 px-2.5 py-1.5">
+          <div key={i} className="min-w-0 rounded-xl bg-fondo-950/50 px-2.5 py-1.5">
             <p className={clsx('mb-0.5 truncate text-xs font-semibold', s.color)}>{s.who}</p>
             {s.list.length === 0 && <p className="text-xs text-muted">Ancora niente</p>}
             {s.list.map((x) => (
@@ -460,16 +460,16 @@ function DuelLast({ d }: { d?: H2H }) {
   return (
     <div className="space-y-1">
       {d.last.slice(0, 5).map((x, i) => (
-        <div key={`${x.t}-${i}`} className="flex items-center gap-2 rounded-xl bg-night-950/50 px-2.5 py-1.5">
+        <div key={`${x.t}-${i}`} className="flex items-center gap-2 rounded-xl bg-fondo-950/50 px-2.5 py-1.5">
           <span className={clsx('flex h-6 w-6 shrink-0 items-center justify-center rounded-lg border font-display text-xs', OUT[x.o][1])}>{OUT[x.o][0]}</span>
           <img src={coverUrl(x.g)} alt="" className="h-6 w-8 shrink-0 rounded object-cover" />
           <span className="min-w-0 flex-1 truncate text-sm font-semibold">{short(x.g)}</span>
           <span className="shrink-0 whitespace-nowrap text-[11px] text-muted">{when(x.t)}</span>
           {x.me !== undefined && (
             <span className="tabular shrink-0 whitespace-nowrap font-display text-sm">
-              <span className={x.o === 'win' ? 'text-neon-cyan' : 'text-text'}>{x.me}</span>
+              <span className={x.o === 'win' ? 'text-mio' : 'text-text'}>{x.me}</span>
               <span className="text-muted"> – </span>
-              <span className={x.o === 'lose' ? 'text-neon-pink' : 'text-text'}>{x.opp}</span>
+              <span className={x.o === 'lose' ? 'text-suo' : 'text-text'}>{x.opp}</span>
             </span>
           )}
         </div>
@@ -516,15 +516,15 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
           {tab !== 'contro' && <div className="flex items-center gap-4">
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
-              {p.crew && <p className="font-tech text-xs tracking-widest text-neon-cyan">CREW {p.crew}</p>}
-              {titleOf(p.won) && <p className="font-tech text-[11px] uppercase tracking-wider text-neon-gold">★ {titleOf(p.won)}</p>}
+              {p.crew && <p className="font-cifre text-xs tracking-widest text-mio">CREW {p.crew}</p>}
+              {titleOf(p.won) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titleOf(p.won)}</p>}
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />
           </div>}
-          <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 mb-2 flex gap-1 bg-night-900/95 px-1 py-1.5">
+          <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 mb-2 flex gap-1 bg-fondo-900/95 px-1 py-1.5">
             {FRIEND_TABS.filter(([id]) => id !== 'contro' || uid !== me).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 flex-auto whitespace-nowrap rounded-full border px-1 text-[11px] font-semibold tracking-tight transition min-[400px]:text-xs sm:text-[13px]', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text' : 'border-white/15 text-muted')}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 flex-auto whitespace-nowrap rounded-full border px-1 text-[11px] font-semibold tracking-tight transition min-[400px]:text-xs sm:text-[13px]', tab === id ? 'border-suo bg-suo/15 text-text' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}
@@ -533,8 +533,8 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
             <>
               <div className="grid grid-cols-4 gap-2 text-center">
                 {[[played, 'Partite'], [won, 'Vinte'], [medals, 'Medaglie'], [t?.tournamentsWon ?? 0, 'Tornei']].map(([v, l]) => (
-                  <div key={l} className="rounded-xl bg-night-950/50 py-2">
-                    <p className="font-display text-xl text-neon-cyan">{v}</p>
+                  <div key={l} className="rounded-xl bg-fondo-950/50 py-2">
+                    <p className="font-display text-xl text-mio">{v}</p>
                     <p className="text-[10px] text-muted">{l}</p>
                   </div>
                 ))}
@@ -548,13 +548,13 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
             <div className="space-y-1.5">
               {list.length === 0 && <p className="text-sm text-muted">Nessuna partita online.</p>}
               {list.map((g) => (
-                <div key={g} className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+                <div key={g} className="flex items-center gap-3 rounded-xl bg-fondo-950/50 px-3 py-2">
                   <img src={coverUrl(g)} alt="" className="h-8 w-10 rounded-md object-cover" />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{short(g)}</p>
                     <p className="text-[11px] text-muted">{p.won[g] ?? 0}/{p.played[g]} vinte · {pctOf(p.won[g] ?? 0, p.played[g])}%</p>
                   </div>
-                  <span className="tabular font-display text-sm text-neon-cyan">{p.elo[g] ?? 1000}</span>
+                  <span className="tabular font-display text-sm text-mio">{p.elo[g] ?? 1000}</span>
                 </div>
               ))}
             </div>
@@ -568,8 +568,8 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
                 [t ? THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
                 [t?.tournamentsWon ?? 0, 'Tornei vinti'],
               ].map(([v, l]) => (
-                <div key={l} className="rounded-xl bg-night-950/50 px-2 py-3">
-                  <p className="font-display text-2xl text-neon-cyan">{v}</p>
+                <div key={l} className="rounded-xl bg-fondo-950/50 px-2 py-3">
+                  <p className="font-display text-2xl text-mio">{v}</p>
                   <p className="text-[11px] text-muted">{l}</p>
                 </div>
               ))}
@@ -594,10 +594,10 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       {list.map((a, i) => {
         const ok = !!unlocked[a.id]
         return (
-          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-neon-gold/70 bg-neon-gold/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-night-950/40 opacity-60')}>
+          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.03 }} className={clsx('rounded-2xl border p-3 text-left', ok ? 'border-oro/70 bg-oro/10 shadow-[0_0_16px_rgb(255_209_102/0.25)]' : 'border-white/10 bg-fondo-950/40 opacity-60')}>
             <div className="flex items-center gap-2">
               <Medal id={a.id} size={44} locked={!ok} />
-              <p className={clsx('text-sm font-semibold', ok ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
+              <p className={clsx('text-sm font-semibold', ok ? 'text-oro' : 'text-text')}>{a.title}</p>
             </div>
             <p className="mt-1 text-xs text-muted">{a.text}</p>
             {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1.5" />}
@@ -610,9 +610,9 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
   return (
     <>
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-        <h2 className="font-display text-xl neon-text">Medaglie</h2>
+        <h2 className="font-display text-xl insegna">Medaglie</h2>
         <p className="text-sm text-muted">
-          {got}/{ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked)).length} · <span className="text-neon-cyan">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
+          {got}/{ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked)).length} · <span className="text-mio">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
         </p>
       </div>
 
@@ -621,7 +621,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
         {GAME_IDS.map((g) => (
           <button key={g} onClick={() => setMedal(PLATINUM[g].id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
             <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
-            <span className={clsx('w-full text-balance break-words text-center text-[10px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-neon-cyan' : 'text-muted')}>{short(g)}</span>
+            <span className={clsx('w-full text-balance break-words text-center text-[10px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-mio' : 'text-muted')}>{short(g)}</span>
           </button>
         ))}
       </div>
@@ -633,23 +633,23 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
           const plat = !!unlocked[PLATINUM[g].id]
           const isOpen = open === g
           return (
-            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-neon-cyan/70 shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_25%,transparent)]' : 'border-white/10')}>
+            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-mio/70 shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_25%,transparent)]' : 'border-white/10')}>
               <button onClick={() => setOpen(isOpen ? null : g)} className="relative flex w-full items-center gap-3 p-3 text-left">
                 <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
-                <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/60" />
+                <div className="absolute inset-0 bg-gradient-to-r from-fondo-950 via-fondo-950/85 to-fondo-950/60" />
                 <div className="relative flex min-w-0 flex-1 items-center gap-3">
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-display max-[359px]:text-sm">{short(g)}</p>
                     <div className="mt-1.5 flex items-center gap-2">
                       <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
-                        <motion.div className={clsx('h-full rounded-full', plat ? 'bg-gradient-to-r from-neon-cyan via-white to-neon-pink' : 'bg-gradient-to-r from-neon-blue to-neon-cyan')} initial={{ width: 0 }} animate={{ width: `${(n / list.length) * 100}%` }} transition={{ duration: 0.8 }} />
+                        <motion.div className={clsx('h-full rounded-full', plat ? 'bg-gradient-to-r from-mio via-white to-suo' : 'bg-gradient-to-r from-filo to-mio')} initial={{ width: 0 }} animate={{ width: `${(n / list.length) * 100}%` }} transition={{ duration: 0.8 }} />
                       </div>
                       <span className="tabular text-xs text-muted">{n}/{list.length}</span>
                     </div>
                   </div>
                   <div className="flex -space-x-2">
                     {list.map((a) => (
-                      <div key={a.id} className="rounded-full ring-2 ring-night-950">
+                      <div key={a.id} className="rounded-full ring-2 ring-fondo-950">
                         <Medal id={a.id} size={26} locked={!unlocked[a.id]} />
                       </div>
                     ))}
@@ -664,10 +664,10 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
                       {[...list, PLATINUM[g]].map((a, i) => {
                         const ok = !!unlocked[a.id]
                         return (
-                          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={clsx('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left', a.tier === 'platino' ? (ok ? 'bg-gradient-to-r from-neon-cyan/20 to-neon-pink/20' : 'bg-night-950/60') : ok ? 'bg-neon-gold/10' : 'bg-night-950/50')}>
+                          <motion.button key={a.id} onClick={() => setMedal(a.id)} initial={{ opacity: 0, x: -10 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: i * 0.04 }} className={clsx('flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left', a.tier === 'platino' ? (ok ? 'bg-gradient-to-r from-mio/20 to-suo/20' : 'bg-fondo-950/60') : ok ? 'bg-oro/10' : 'bg-fondo-950/50')}>
                             <Medal id={a.id} size={a.tier === 'platino' ? 52 : 44} locked={!ok} />
                             <div className="min-w-0 flex-1">
-                              <p className={clsx('text-sm font-semibold', ok ? (a.tier === 'platino' ? 'text-neon-cyan' : 'text-neon-gold') : 'text-text')}>{a.title}</p>
+                              <p className={clsx('text-sm font-semibold', ok ? (a.tier === 'platino' ? 'text-mio' : 'text-oro') : 'text-text')}>{a.title}</p>
                               <p className="text-xs text-muted">{a.text}</p>
                               {totals && !ok && <MedalProgress id={a.id} totals={totals} got={false} className="mt-1" />}
                             </div>
@@ -704,8 +704,8 @@ export function Rivals({ h2h }: { h2h: Profile['h2h'] }) {
   if (!vittima && !bestia) return null
   return (
     <div className="mt-2 grid grid-cols-2 gap-2 text-center">
-      {[['Vittima preferita', vittima, vittima && vittima.w === 1 ? '1 vinta' : `${vittima.w} vinte`, 'text-neon-cyan'], ['Bestia nera', bestia, bestia && bestia.l === 1 ? '1 persa' : `${bestia.l} perse`, 'text-neon-pink']].map(([label, h, sub, color]) => (
-        <div key={label as string} className="rounded-xl bg-night-950/50 px-2 py-2">
+      {[['Vittima preferita', vittima, vittima && vittima.w === 1 ? '1 vinta' : `${vittima.w} vinte`, 'text-mio'], ['Bestia nera', bestia, bestia && bestia.l === 1 ? '1 persa' : `${bestia.l} perse`, 'text-suo']].map(([label, h, sub, color]) => (
+        <div key={label as string} className="rounded-xl bg-fondo-950/50 px-2 py-2">
           <p className="text-[10px] text-muted">{label as string}</p>
           <p className={clsx('truncate font-display text-sm', color as string)}>{h ? (h as { name: string }).name : '—'}</p>
           {sub && <p className="text-[10px] text-muted">{sub as string}</p>}

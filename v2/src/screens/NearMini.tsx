@@ -23,14 +23,14 @@ export function NearMini() {
   if (!near.length) return null
   const bar = (r: number, cls: string) => (
     <span className={clsx('block overflow-hidden rounded-full bg-white/10', cls)}>
-      <span className="block h-full rounded-full bg-gradient-to-r from-neon-blue to-neon-pink" style={{ width: `${Math.round(r * 100)}%` }} />
+      <span className="block h-full rounded-full bg-gradient-to-r from-filo to-suo" style={{ width: `${Math.round(r * 100)}%` }} />
     </span>
   )
   return (
     <>
       {/* tutto il riquadro è un tasto: apre l'elenco, da lì si sceglie la medaglia */}
-      <motion.button type="button" onClick={() => setList(true)} aria-haspopup="dialog" aria-label="Medaglie quasi tue: apri l’elenco" className="flex w-full items-center gap-2 rounded-full border border-neon-gold/30 bg-neon-gold/5 px-3 py-1.5 text-left transition-colors hover:border-neon-gold/70 hover:bg-neon-gold/10" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
-        <span className="shrink-0 font-tech text-[10px] uppercase tracking-widest text-neon-gold">🏅 Quasi tue</span>
+      <motion.button type="button" onClick={() => setList(true)} aria-haspopup="dialog" aria-label="Medaglie quasi tue: apri l’elenco" className="flex w-full items-center gap-2 rounded-full border border-oro/30 bg-oro/5 px-3 py-1.5 text-left transition-colors hover:border-oro/70 hover:bg-oro/10" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }}>
+        <span className="shrink-0 font-cifre text-[10px] uppercase tracking-widest text-oro">🏅 Quasi tue</span>
         {near.slice(0, 3).map(({ a, p, r }) => (
           <span key={a.id} className="flex min-w-0 flex-1 items-center gap-1.5">
             <Medal id={a.id} size={26} locked />
@@ -44,14 +44,14 @@ export function NearMini() {
         <ul className="-mx-1 max-h-[60dvh] space-y-2 overflow-y-auto overscroll-contain px-1">
           {near.map(({ a, p, r }) => (
             <li key={a.id}>
-              <button type="button" onClick={() => setMedal(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-night-950/50 px-3 py-2 text-left transition hover:border-neon-gold/60">
+              <button type="button" onClick={() => setMedal(a.id)} className="flex w-full items-center gap-3 rounded-2xl border border-white/10 bg-fondo-950/50 px-3 py-2 text-left transition hover:border-oro/60">
                 <Medal id={a.id} size={44} locked />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-display leading-tight">{a.title}</span>
                   <span className="line-clamp-2 text-xs text-muted">{a.game ? `${GAME_NAMES[a.game].classic} · ` : ''}{a.text}</span>
                   {bar(r, 'mt-1.5 h-1.5')}
                 </span>
-                <span className="shrink-0 text-xs tabular-nums text-neon-gold">{p ? `${p.cur}/${p.goal}` : ''}</span>
+                <span className="shrink-0 text-xs tabular-nums text-oro">{p ? `${p.cur}/${p.goal}` : ''}</span>
               </button>
             </li>
           ))}

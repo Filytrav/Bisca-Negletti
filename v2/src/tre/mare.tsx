@@ -1,3 +1,5 @@
+import { EFFETTI } from '../tema'
+import { ORO } from '../core/tinta'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -132,9 +134,9 @@ function scafo(len: number, largo: number, alto: number) {
   scafi.set(k, g)
   return g
 }
-const CORPO = new THREE.MeshStandardMaterial({ color: '#7d8bc4', roughness: 0.45, metalness: 0.45 })
+const CORPO = new THREE.MeshStandardMaterial({ color: '#8f9a9c', roughness: 0.45, metalness: 0.45 })
 const PONTE = new THREE.MeshStandardMaterial({ color: '#c3cdf2', roughness: 0.5, metalness: 0.25 })
-const SCURO = new THREE.MeshStandardMaterial({ color: '#39406f', roughness: 0.5, metalness: 0.5 })
+const SCURO = new THREE.MeshStandardMaterial({ color: '#3f3a36', roughness: 0.5, metalness: 0.5 })
 const SPENTO = new THREE.MeshStandardMaterial({ color: '#262a48', roughness: 0.9 })
 
 function Torretta({ x, verso = 1, m }: { x: number; verso?: number; m: THREE.Material }) {
@@ -215,11 +217,11 @@ export function Nave({ cells, sunk, fra, colore, stato, scelta }: { cells: numbe
   })
   return (
     <group position={[(p[0] + q[0]) / 2, ACQUA, (p[2] + q[2]) / 2]} rotation-y={piana ? 0 : -Math.PI / 2}>
-      <group ref={g}><Modello len={len} colore={stato === 'bad' ? '#ff3b3b' : scelta ? '#ffd166' : colore} /></group>
+      <group ref={g}><Modello len={len} colore={stato === 'bad' ? '#ff3b3b' : scelta ? ORO : colore} /></group>
       {(stato || scelta) && (
         <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
           <planeGeometry args={[len - 0.06, 0.94]} />
-          <meshBasicMaterial color={stato === 'bad' ? '#ff3b3b' : '#ffd166'} transparent opacity={0.34} depthWrite={false} />
+          <meshBasicMaterial color={stato === 'bad' ? '#ff3b3b' : ORO} transparent opacity={0.34} depthWrite={false} />
         </mesh>
       )}
     </group>
@@ -282,13 +284,13 @@ export function Colpo({ shot, fresco, at, modo, relitto, relittoFra, verso }: { 
       const w = g.current!.getWorldPosition(new THREE.Vector3())
       const sc = g.current!.getWorldScale(new THREE.Vector3()).x
       if (shot.hit) {
-        scintille([w.x, w.y + 0.3, w.z], '#ffd166', grande ? 34 : 18, grande ? 1.5 : 1)
+        scintille([w.x, w.y + 0.3, w.z], ORO, grande ? 34 : 18, grande ? 1.5 : 1)
         scintille([w.x, w.y + 0.3, w.z], '#ff5d3b', 10, 0.8)
         onda([w.x, w.y + 0.08, w.z], '#ffb347', (grande ? 3.4 : 2) * sc)
       } else {
         scintille([w.x, w.y + 0.2, w.z], '#bff9ff', 12, 0.8)
-        onda([w.x, w.y + 0.06, w.z], '#3ff0ff', 1.5 * sc)
-        window.setTimeout(() => onda([w.x, w.y + 0.06, w.z], '#3ff0ff', 2.1 * sc), 160)
+        onda([w.x, w.y + 0.06, w.z], '#cfe8e0', 1.5 * sc)
+        window.setTimeout(() => onda([w.x, w.y + 0.06, w.z], '#cfe8e0', 2.1 * sc), 160)
       }
     }
     const q = s.t - at
@@ -322,7 +324,7 @@ export function Colpo({ shot, fresco, at, modo, relitto, relittoFra, verso }: { 
     <group ref={g} position={caselle(shot.cell)}>
       {fresco && (
         <group ref={missile}>
-          <mesh rotation-x={Math.PI / 2}><capsuleGeometry args={[0.1, 0.42, 4, 10]} /><meshStandardMaterial color="#fff" emissive="#ffd166" emissiveIntensity={0.7} /></mesh>
+          <mesh rotation-x={Math.PI / 2}><capsuleGeometry args={[0.1, 0.42, 4, 10]} /><meshStandardMaterial color="#fff" emissive={ORO} emissiveIntensity={0.7} /></mesh>
           <sprite position-z={-0.42} scale={[1.1, 1.1, 1]}><spriteMaterial map={texAlone()} color="#ff9a3b" transparent blending={THREE.AdditiveBlending} depthWrite={false} /></sprite>
         </group>
       )}
@@ -332,7 +334,7 @@ export function Colpo({ shot, fresco, at, modo, relitto, relittoFra, verso }: { 
         {shot.hit ? <Fiamma seme={shot.cell} /> : (
           <>
             <mesh position-y={0.04}><sphereGeometry args={[0.15, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshBasicMaterial color="#e8fdff" /></mesh>
-            <mesh rotation-x={-Math.PI / 2} position-y={0.02}><ringGeometry args={[0.2, 0.27, 24]} /><meshBasicMaterial color="#7fe9ff" transparent opacity={0.7} depthWrite={false} /></mesh>
+            <mesh rotation-x={-Math.PI / 2} position-y={0.02}><ringGeometry args={[0.2, 0.27, 24]} /><meshBasicMaterial color="#ffe2a8" transparent opacity={0.7} depthWrite={false} /></mesh>
           </>
         )}
       </group>
@@ -359,14 +361,14 @@ export function Siluro({ to, col, dura }: { to: number; col: boolean; dura: numb
   })
   return (
     <group ref={g} rotation-y={col ? -Math.PI / 2 : 0}>
-      <mesh rotation-z={Math.PI / 2}><capsuleGeometry args={[0.13, 0.6, 4, 12]} /><meshStandardMaterial color="#dfe9ff" metalness={0.6} roughness={0.25} emissive="#3ff0ff" emissiveIntensity={0.3} /></mesh>
+      <mesh rotation-z={Math.PI / 2}><capsuleGeometry args={[0.13, 0.6, 4, 12]} /><meshStandardMaterial color="#dfe9ff" metalness={0.6} roughness={0.25} emissive="#ffc765" emissiveIntensity={0.3} /></mesh>
       <mesh position={[-1.5, -0.02, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[2.4, 0.34]} /><meshBasicMaterial color="#d6fbff" transparent opacity={0.45} depthWrite={false} /></mesh>
     </group>
   )
 }
 
 /** velo colorato su una casella */
-export function Velo({ i, c = '#ffd166', o = 0.4 }: { i: number; c?: string; o?: number }) {
+export function Velo({ i, c = ORO, o = 0.4 }: { i: number; c?: string; o?: number }) {
   const p = caselle(i)
   return <mesh position={[p[0], p[1] + 0.014, p[2]]} rotation-x={-Math.PI / 2}><planeGeometry args={[0.95, 0.95]} /><meshBasicMaterial color={c} transparent opacity={o} depthWrite={false} toneMapped={false} /></mesh>
 }
@@ -386,7 +388,7 @@ export function Fascio({ at, r, c }: { at: V3; r: number; c: string }) {
 }
 
 /** quattro angolini attorno a un rettangolo di caselle */
-export function Angoli({ da, a, c = '#3ff0ff', o = 0.8 }: { da: number; a: number; c?: string; o?: number }) {
+export function Angoli({ da, a, c = EFFETTI.mio, o = 0.8 }: { da: number; a: number; c?: string; o?: number }) {
   const p = caselle(da), q = caselle(a)
   return ([[p[0] - 0.46, p[2] - 0.46, 1, 1], [q[0] + 0.46, p[2] - 0.46, -1, 1], [p[0] - 0.46, q[2] + 0.46, 1, -1], [q[0] + 0.46, q[2] + 0.46, -1, -1]] as const).map(([x, z, sx, sz], i) => (
     <group key={i} position={[x, ACQUA + 0.03, z]}>
@@ -404,5 +406,5 @@ export function Bolla({ cells }: { cells: number[] }) {
   const piana = ord.length > 1 && ord[1] - ord[0] === 1
   const L = ord.length / 2 + 0.12
   useFrame(({ clock }) => { m.current?.scale.set((piana ? L : 0.62) * (1 + Math.sin(clock.elapsedTime * 4) * 0.03), 0.75, piana ? 0.62 : L) })
-  return <mesh ref={m} position={[(p[0] + q[0]) / 2, ACQUA + 0.1, (p[2] + q[2]) / 2]}><sphereGeometry args={[1, 24, 14]} /><meshStandardMaterial color="#7ff4ff" emissive="#3ff0ff" emissiveIntensity={0.7} transparent opacity={0.28} depthWrite={false} /></mesh>
+  return <mesh ref={m} position={[(p[0] + q[0]) / 2, ACQUA + 0.1, (p[2] + q[2]) / 2]}><sphereGeometry args={[1, 24, 14]} /><meshStandardMaterial color="#ffe9c0" emissive="#ffc765" emissiveIntensity={0.7} transparent opacity={0.28} depthWrite={false} /></mesh>
 }

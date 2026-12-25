@@ -1,3 +1,4 @@
+import { BRAND } from '../core/brand'
 import clsx from 'clsx'
 import { Check, Gift, Lock, Play } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -13,7 +14,7 @@ import { Medal } from '../play/common'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { NeonTree } from '../ui/NeonTree'
+import { Albero } from '../ui/Albero'
 import { PrizeBox } from '../ui/PrizeBox'
 import { Panel, Screen } from '../ui/Screen'
 
@@ -41,7 +42,7 @@ export default function Natale() {
   }
   const left = xmasDaysLeft()
   return (
-    <Screen title="Natale dei Negletti" back="/">
+    <Screen title={`Natale ${BRAND.dei}`} back="/">
       <p className="-mt-4 mb-5 text-sm text-muted">
         {live ? `12 sfide, nell’ordine che vuoi. ${left === 1 ? 'Ultimo giorno!' : `Fino al 6 gennaio: ancora ${left} giorni.`}` : 'L’evento è finito. Quello che hai vinto resta tuo.'}
       </p>
@@ -52,27 +53,27 @@ export default function Natale() {
       )}
       <div className="grid gap-6 lg:grid-cols-[340px_minmax(0,1fr)]">
         <div className="flex flex-col items-center lg:sticky lg:top-4 lg:self-start">
-          <NeonTree done={(id) => xmasDone(t, id)} width={290} onPick={pick} picked={sel} />
+          <Albero done={(id) => xmasDone(t, id)} width={290} onPick={pick} picked={sel} />
           <p className="mt-1 font-display text-2xl">
-            <span className="text-neon-gold">{n}</span>/12 palline
+            <span className="text-oro">{n}</span>/12 palline
           </p>
           <p className="text-xs text-muted">{n === 12 ? 'Albero completo: la stella è accesa!' : 'Con tutte e 12 si accende la stella'}</p>
         </div>
         <div>
-          <h2 className="mb-2 font-display text-xl neon-text">Premi</h2>
+          <h2 className="mb-2 font-display text-xl insegna">Premi</h2>
           <ul className="mb-6 grid grid-cols-2 gap-2 sm:grid-cols-4">
             {XMAS_REWARDS.map((r) => {
               const ok = n >= r.at
               return (
-                <li key={r.id} className={clsx('flex flex-col items-center gap-1 rounded-2xl border p-2.5 text-center', ok ? 'border-neon-gold/70 bg-neon-gold/10' : 'border-white/10 bg-night-950/50')}>
+                <li key={r.id} className={clsx('flex flex-col items-center gap-1 rounded-2xl border p-2.5 text-center', ok ? 'border-oro/70 bg-oro/10' : 'border-white/10 bg-fondo-950/50')}>
                   <div className={clsx('flex h-20 items-center justify-center gap-1', !ok && 'opacity-60')}>
                     {r.kind === 'frame' && <Avatar name="Tu" avatar={`${avatar.split('~')[0]}~${r.id}`} size={46} />}
                     {r.kind === 'back' && <CardView faceUp={false} back={r.id as CardBack} width={46} />}
-                    {r.kind === 'table' && <div data-table-preview={r.id} className="table-swatch neon-table felt h-14 w-24 rounded-xl" />}
+                    {r.kind === 'table' && <div data-table-preview={r.id} className="table-swatch panno felt h-14 w-24 rounded-xl" />}
                     {r.at === 12 && <Medal id="natale-albero" size={46} />}
                   </div>
                   <span className="text-xs font-semibold leading-tight">{r.name}{r.at === 12 && ' e medaglia'}</span>
-                  <span className={clsx('flex items-center gap-1 text-[11px]', ok ? 'text-neon-cyan' : 'text-muted')}>
+                  <span className={clsx('flex items-center gap-1 text-[11px]', ok ? 'text-mio' : 'text-muted')}>
                     {ok ? <Check size={12} /> : <Lock size={11} />}
                     {ok ? `In ${r.where}` : `${r.at} ${r.at === 1 ? 'sfida' : 'sfide'}`}
                   </span>
@@ -81,19 +82,19 @@ export default function Natale() {
             })}
           </ul>
 
-          <h2 className="mb-2 font-display text-xl neon-text">Le 12 sfide</h2>
+          <h2 className="mb-2 font-display text-xl insegna">Le 12 sfide</h2>
           <ul ref={list} className="space-y-2">
             {XMAS_CHALLENGES.map((c) => {
               const ok = xmasDone(t, c.id)
               return (
-                <li key={c.id} data-c={c.id} className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition', ok ? 'border-neon-gold/50 bg-neon-gold/10' : 'border-white/10 bg-night-900/60', sel === c.id && 'ring-2 ring-neon-cyan')}>
+                <li key={c.id} data-c={c.id} className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5 transition', ok ? 'border-oro/50 bg-oro/10' : 'border-white/10 bg-fondo-900/60', sel === c.id && 'ring-2 ring-mio')}>
                   <span className="w-10 shrink-0 text-center text-2xl" aria-hidden>{c.icon}</span>
                   <div className="min-w-0 flex-1">
-                    <p className={clsx('font-display leading-tight', ok && 'text-neon-gold')}>{c.title}</p>
+                    <p className={clsx('font-display leading-tight', ok && 'text-oro')}>{c.title}</p>
                     <p className="text-xs text-muted">{c.text}</p>
                   </div>
                   {ok ? (
-                    <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="shrink-0 rounded-full bg-neon-gold p-1.5 text-night-950" aria-label="Fatta">
+                    <motion.span initial={{ scale: 0 }} animate={{ scale: 1 }} className="shrink-0 rounded-full bg-oro p-1.5 text-fondo-950" aria-label="Fatta">
                       <Check size={16} />
                     </motion.span>
                   ) : (
@@ -112,7 +113,7 @@ export default function Natale() {
 
       {live && (
         <Panel className="mt-8">
-          <h2 className="font-display text-xl neon-text">Coppa di Natale</h2>
+          <h2 className="font-display text-xl insegna">Coppa di Natale</h2>
           <Suspense fallback={<p className="mt-1 text-sm text-muted">Cerco la data…</p>}>
             <XmasCupLine />
           </Suspense>

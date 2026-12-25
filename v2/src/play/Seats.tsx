@@ -138,7 +138,7 @@ export function SeatGrid({
     // il tavolo ha la sua misura dal layout a colonna; la griglia lo riempie in posizione assoluta, così
     // la riga centrale ha sempre un'altezza vera (Safari su iPad la calcolava a zero e le carte giocate
     // venivano minuscole)
-    <div className={clsx('neon-table felt relative m-2 min-h-0 flex-1 overflow-hidden rounded-[2rem] sm:m-4', className)}>
+    <div className={clsx('panno felt relative m-2 min-h-0 flex-1 overflow-hidden rounded-[2rem] sm:m-4', className)}>
     <div
       className="absolute inset-0 grid p-2 sm:p-3"
       style={{ gridTemplateColumns: 'minmax(0,auto) minmax(0,1fr) minmax(0,auto)', gridTemplateRows: 'auto minmax(0,1fr) auto', gridTemplateAreas: '"tl top tr" "left center right" "bl me br"' }}
@@ -192,11 +192,11 @@ export function PileSlot({ w, count, tone, children, badge, label }: { w: number
     <div className="relative flex flex-col items-center" style={{ width: w + 6 }}>
       <div className="relative" style={{ width: w, height: w * 1.6 }}>
         {children}
-        {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-tech text-[10px] text-white', tone === 'blue' ? 'bg-neon-blue' : 'bg-neon-pink')}>{count}</span>}
+        {count > 0 && <span className={clsx('absolute -left-2 -top-2 z-10 rounded-full px-1.5 font-cifre text-[10px] text-white', tone === 'blue' ? 'bg-filo' : 'bg-suo')}>{count}</span>}
         {badge}
       </div>
       {/* sui tavoli bassi la scritta sta di fianco: sotto finirebbe dietro ai giocatori */}
-      {label && <span className={clsx('mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-night-950/75 px-1 font-tech text-[10px] uppercase tracking-wider text-text/75', /* un nome è più largo del mazzetto: si allinea a destra per non uscire dal tavolo */ label.length > 5 && 'self-end')}>{label}</span>}
+      {label && <span className={clsx('mt-0.5 [@media(min-aspect-ratio:1/1)]:absolute [@media(min-aspect-ratio:1/1)]:bottom-1 [@media(min-aspect-ratio:1/1)]:right-full [@media(min-aspect-ratio:1/1)]:mr-1.5 max-w-[5rem] truncate rounded bg-fondo-950/75 px-1 font-cifre text-[10px] uppercase tracking-wider text-text/75', /* un nome è più largo del mazzetto: si allinea a destra per non uscire dal tavolo */ label.length > 5 && 'self-end')}>{label}</span>}
     </div>
   )
 }

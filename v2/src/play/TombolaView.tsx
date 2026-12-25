@@ -183,7 +183,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
                 const w = winnersOf(i)
                 const done = w.length > 0
                 return (
-                  <span key={p} className={clsx('rounded-full border bg-night-950/85 px-2 py-1 text-xs font-semibold', done ? 'border-neon-gold text-neon-gold' : p === target ? 'border-neon-cyan text-neon-cyan shadow-[0_0_10px_#3ff0ff88]' : 'border-white/15 text-muted')}>
+                  <span key={p} className={clsx('rounded-full border bg-fondo-950/85 px-2 py-1 text-xs font-semibold', done ? 'border-oro text-oro' : p === target ? 'border-mio text-mio shadow-[0_0_10px_color-mix(in_srgb,var(--mio)_53%,transparent)]' : 'border-white/15 text-muted')}>
                     {PRIZE_NAME[p]}
                     {done ? ` · ${[...new Set(w.map(([pl]) => names[pl]))].join(', ')} +${s.won[i].amount}` : ''}
                   </span>
@@ -203,7 +203,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
       <Modal open={board} onClose={() => setBoard(false)} title="Tabellone">
         <div className="grid grid-cols-10 gap-1">
           {Array.from({ length: 90 }, (_, i) => i + 1).map((x) => (
-            <span key={x} title={SMORFIA[x]} className={clsx('flex aspect-square items-center justify-center rounded-md font-display text-xs', x === last ? 'bg-neon-gold text-night-950' : drawn.has(x) ? 'bg-[#c9302c] text-white' : 'bg-night-950/60 text-muted')}>
+            <span key={x} title={SMORFIA[x]} className={clsx('flex aspect-square items-center justify-center rounded-md font-display text-xs', x === last ? 'bg-oro text-fondo-950' : drawn.has(x) ? 'bg-[#c9302c] text-white' : 'bg-fondo-950/60 text-muted')}>
               {x}
             </span>
           ))}

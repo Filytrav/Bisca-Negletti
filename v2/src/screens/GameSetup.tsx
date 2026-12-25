@@ -123,7 +123,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
     <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back={powers ? "/?giochi=poteri" : "/?giochi"}>
       <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <div className="flex items-center gap-3 lg:sticky lg:top-4 lg:flex-col lg:items-stretch">
-        <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[#ff5fcb] object-cover shadow-[0_0_26px_color-mix(in_srgb,var(--suo)_45%,transparent)] sm:w-40 lg:w-full lg:rounded-3xl" />
+        <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[var(--bordo-su)] object-cover shadow-[0_0_26px_color-mix(in_srgb,var(--suo)_45%,transparent)] sm:w-40 lg:w-full lg:rounded-3xl" />
         <div className="min-w-0 flex-1 lg:text-center">
           <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
           <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>
@@ -147,7 +147,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
             aria-pressed={mode === m.id}
             className="modo"
           >
-            <span className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', mode === m.id ? 'neon-btn' : 'bg-black/30 text-neon-cyan')}>{m.icon}</span>
+            <span className={clsx('flex h-11 w-11 shrink-0 items-center justify-center rounded-xl', mode === m.id ? 'tasto' : 'bg-black/30 text-mio')}>{m.icon}</span>
             <span className="min-w-0">
               <span className="block font-display text-base leading-tight">{m.title}</span>
               <span className="mt-0.5 block text-xs leading-snug text-muted">{m.disabled ?? m.text}</span>
@@ -258,7 +258,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
                     key={l}
                     onClick={() => setLevel(l)}
                     aria-pressed={level === l}
-                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-neon-pink bg-neon-pink/10 shadow-[var(--shadow-neon-pink)]' : 'border-white/15 bg-night-950/40 hover:border-neon-blue/60')}
+                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-suo bg-suo/10 shadow-[var(--shadow-suo)]' : 'border-white/15 bg-fondo-950/40 hover:border-filo/60')}
                   >
                     <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={34} bot />
                     <span>
@@ -277,7 +277,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
             </Field>
           )}
         </div>
-        {error && <p className="mt-4 text-sm text-neon-pink">{error}</p>}
+        {error && <p className="mt-4 text-sm text-suo">{error}</p>}
       </Panel>
       </div>
       </div>
@@ -294,7 +294,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>
-      <p className="mb-2 font-tech text-[11px] uppercase tracking-widest text-muted">{label}</p>
+      <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">{label}</p>
       {children}
     </div>
   )
@@ -305,7 +305,7 @@ function PowersSetup({ game, local }: { game: GameId; local: boolean }) {
   const [picks, setPicks] = useMyPicks(game)
   return (
     <div className="power-panel mb-6 rounded-3xl p-4">
-      <p className="mb-1 flex items-center gap-2 font-display text-lg text-neon-gold">⚡ Scegli i tuoi 3 poteri</p>
+      <p className="mb-1 flex items-center gap-2 font-display text-lg text-oro">⚡ Scegli i tuoi 3 poteri</p>
       <p className="mb-3 text-sm text-muted">{local ? 'Anche il secondo giocatore sceglie i suoi, qui sotto.' : 'Anche l’avversario ne avrà 3.'}</p>
       <PowerPicker game={game} value={picks} onChange={setPicks} />
       {local && (

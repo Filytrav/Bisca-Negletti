@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Coins } from 'lucide-react'
@@ -33,9 +33,9 @@ function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideS
   const bust = t.total > 21
   const bj = !hideSecond && isBlackjack({ cards })
   return (
-    <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-lg' : 'text-xs', bust ? 'bg-neon-pink/20 text-neon-pink' : bj ? 'bg-neon-gold/25 text-neon-gold' : 'bg-night-950/75 text-neon-cyan')}>
+    <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-lg' : 'text-xs', bust ? 'bg-suo/20 text-suo' : bj ? 'bg-oro/25 text-oro' : 'bg-fondo-950/75 text-mio')}>
       {hideSecond ? `${t.total} + ?` : bj ? 'BJ' : t.soft && t.total < 21 ? `${t.total - 10}/${t.total}` : t.total}
-      {outcome && <span className={clsx('font-tech text-xs uppercase', outcome === 'win' || outcome === 'blackjack' ? 'text-neon-gold' : outcome === 'push' ? 'text-text' : 'text-neon-pink')}>{OUTCOME_TEXT[outcome]}</span>}
+      {outcome && <span className={clsx('font-cifre text-xs uppercase', outcome === 'win' || outcome === 'blackjack' ? 'text-oro' : outcome === 'push' ? 'text-text' : 'text-suo')}>{OUTCOME_TEXT[outcome]}</span>}
     </span>
   )
 }
@@ -271,7 +271,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       h.cards.forEach((c, i) => {
         const passo = Math.min(sc * 0.55, (palco.alto ? 1.5 : 2.2) / h.cards.length / hs.length)
         const o = result?.outcomes[p]?.[hi]
-        T.metti(c, { faccia: f3(c), su: true, p: [z[0] + (i - (h.cards.length - 1) / 2) * passo + (hi - (hs.length - 1) / 2) * sc * 1.3, 0.02 + i * 0.02, z[2]], s: sc * (hs.length > 1 ? 0.85 : 1), da: sabot, attesa: dealDelay(p, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21, luce: o === 'win' || o === 'blackjack' ? '#ffd166' : !shown && !dealing && m.current === p && s.sub === hi && hs.length > 1 ? '#3ff0ff' : null })
+        T.metti(c, { faccia: f3(c), su: true, p: [z[0] + (i - (h.cards.length - 1) / 2) * passo + (hi - (hs.length - 1) / 2) * sc * 1.3, 0.02 + i * 0.02, z[2]], s: sc * (hs.length > 1 ? 0.85 : 1), da: sabot, attesa: dealDelay(p, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21, luce: o === 'win' || o === 'blackjack' ? ORO : !shown && !dealing && m.current === p && s.sub === hi && hs.length > 1 ? '#3ff0ff' : null })
       }),
     )
   }
@@ -281,7 +281,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     const viva = !shown && myTurn && s.sub === hi && s.phase === 'play' && myHands.length > 1
     h.cards.forEach((c, i) => {
       const at = mano.posto(q++ + (mieCarte < 2 ? 0.5 : 0), viva ? 10 : 0)
-      T.metti(c, { faccia: f3(c), ...at, su: true, mano: true, da: sabot, attesa: dealDelay(viewer, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21 || (myTurn && myHands.length > 1 && !viva), luce: o === 'win' || o === 'blackjack' ? '#ffd166' : null })
+      T.metti(c, { faccia: f3(c), ...at, su: true, mano: true, da: sabot, attesa: dealDelay(viewer, hi, i) * 1000, spenta: o === 'bust' || o === 'lose' || totalOf(h.cards).total > 21 || (myTurn && myHands.length > 1 && !viva), luce: o === 'win' || o === 'blackjack' ? ORO : null })
     })
     q++
   })
@@ -301,8 +301,8 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
       mano={mano.alta}
-      info={(p) => <span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[p]}</span>}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<span className="inline-flex items-center gap-1 text-neon-gold"><Coins size={11} /> {s.chips[viewer]}</span>} />}
+      info={(p) => <span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[p]}</span>}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[viewer]}</span>} />}
       barra={
         <>
           <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
@@ -319,7 +319,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
             </mesh>
             <mesh position={[0, 0.5, 0]}>
               <boxGeometry args={[1.18, 0.05, 1.73]} />
-              <meshBasicMaterial color="#ffd166" toneMapped={false} />
+              <meshBasicMaterial color={ORO} toneMapped={false} />
             </mesh>
           </group>
           {cfg.seats.map((_, p) => handsOf(p).map((h, i) => {
@@ -331,7 +331,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       }
     >
       <Carte carte={T.tutte} />
-      <Ancora at={[0, 0.1, -palco.d / 2 + 0.2]}><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: '#ffd166' }}><b className="font-display text-[12px] text-neon-gold">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
+      <Ancora at={[0, 0.1, -palco.d / 2 + 0.2]}><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: ORO }}><b className="font-display text-[12px] text-oro">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
       {others.map((p) => {
         const hs = handsOf(p)
         const z = zona(p)
@@ -340,7 +340,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
           <Ancora key={p} at={[z[0], 0.1, z[2] + sc * 0.98]} className="pointer-events-none">
             <span className="flex flex-col items-center gap-0.5">
               {!dealing && hs.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[p]?.[i]} />)}
-              {!!d && <b className={clsx('conta font-display text-base', d > 0 ? 'text-neon-gold' : 'text-neon-pink')}>{d > 0 ? '+' : ''}{d}</b>}
+              {!!d && <b className={clsx('conta font-display text-base', d > 0 ? 'text-oro' : 'text-suo')}>{d > 0 ? '+' : ''}{d}</b>}
               {!hs.length && s.chips[p] < 5 && <span className="mazzetto border-white/30">Senza fiches</span>}
             </span>
           </Ancora>
@@ -354,7 +354,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       <TurnBanner show={betting} text="Punta!" low />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       {result && (
-        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta pointer-events-none absolute inset-x-0 top-[46%] z-30 text-center font-display text-3xl', result.delta[viewer] > 0 ? 'text-neon-gold' : result.delta[viewer] < 0 ? 'text-neon-pink' : 'text-text')}>
+        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta pointer-events-none absolute inset-x-0 top-[46%] z-30 text-center font-display text-3xl', result.delta[viewer] > 0 ? 'text-oro' : result.delta[viewer] < 0 ? 'text-suo' : 'text-text')}>
           {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
         </motion.p>
       )}
@@ -397,7 +397,7 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
           <button
             key={b}
             onClick={() => setA(b)}
-            className={clsx('flex h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-dashed px-2 font-display text-sm shadow-[0_3px_0_rgb(0_0_0/0.4)] transition active:translate-y-0.5', a === b ? 'border-white bg-neon-gold text-night-950' : 'border-white/60 bg-night-900 text-neon-gold')}
+            className={clsx('flex h-11 min-w-11 items-center justify-center rounded-full border-[3px] border-dashed px-2 font-display text-sm shadow-[0_3px_0_rgb(0_0_0/0.4)] transition active:translate-y-0.5', a === b ? 'border-white bg-oro text-fondo-950' : 'border-white/60 bg-fondo-900 text-oro')}
           >
             {i === all.length - 1 ? `Tutto ${b}` : b}
           </button>
@@ -412,7 +412,7 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
           max={chips}
           value={a}
           onChange={(e) => setA(clamp(Number(e.target.value) || 1))}
-          className="h-11 w-20 max-[359px]:w-14 rounded-xl border border-neon-gold/60 bg-night-950/70 text-center font-display text-lg text-neon-gold focus:outline-none"
+          className="h-11 w-20 max-[359px]:w-14 rounded-xl border border-oro/60 bg-fondo-950/70 text-center font-display text-lg text-oro focus:outline-none"
           aria-label="Fiches da puntare"
         />
         <Button className="max-[359px]:px-3" variant="outline" aria-label="Più" onClick={() => setA((x) => clamp(x + step))}>+</Button>

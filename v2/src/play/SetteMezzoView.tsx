@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Coins } from 'lucide-react'
@@ -155,9 +156,9 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       const z = zona(p)
       const sc = palco.alto ? (n > 3 ? 0.92 : 1.05) : 1.15
       const passo = Math.min(sc * 0.62, (palco.alto ? 1.7 : 2.6) / Math.max(1, cards.length))
-      cards.forEach((c, i) => T.metti(c, { su: !!shown || i > 0, p: [z[0] + (i - (cards.length - 1) / 2) * passo, 0.02 + i * 0.02, z[2]], rot: (i - (cards.length - 1) / 2) * -5, s: sc, da: mz, attesa: deal.dealing ? p * 90 : 0, luce: shown && shown.delta[p] > 0 ? '#ffd166' : null, spenta: statusOf(p) === 'bust' }))
+      cards.forEach((c, i) => T.metti(c, { su: !!shown || i > 0, p: [z[0] + (i - (cards.length - 1) / 2) * passo, 0.02 + i * 0.02, z[2]], rot: (i - (cards.length - 1) / 2) * -5, s: sc, da: mz, attesa: deal.dealing ? p * 90 : 0, luce: shown && shown.delta[p] > 0 ? ORO : null, spenta: statusOf(p) === 'bust' }))
     }
-    T.mia(myCards, mano, (_, i) => ({ su: !cfg.spectator || !!shown || i > 0, da: mz, luce: shown && shown.delta[viewer] > 0 ? '#ffd166' : myScore === 7.5 && !cfg.spectator ? '#ffd166' : null, spenta: statusOf(viewer) === 'bust', q: cfg.spectator && !shown && i === 0 ? mano.posto(0).q.clone().multiply(GIRATA) : mano.posto(i).q }))
+    T.mia(myCards, mano, (_, i) => ({ su: !cfg.spectator || !!shown || i > 0, da: mz, luce: shown && shown.delta[viewer] > 0 ? ORO : myScore === 7.5 && !cfg.spectator ? ORO : null, spenta: statusOf(viewer) === 'bust', q: cfg.spectator && !shown && i === 0 ? mano.posto(0).q.clone().multiply(GIRATA) : mano.posto(i).q }))
   }
   const voli = reveal
     ? reveal.delta.flatMap((d, p) => (p === reveal.banco || !d ? [] : [{ id: `${s.hand}-${p}`, da: puntata(d > 0 ? reveal.banco : p), a: puntata(d > 0 ? p : reveal.banco), n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }]))
@@ -181,8 +182,8 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
       mano={mano.alta}
-      info={(p) => <><Chips v={s.chips[p]} />{banco === p && <b className="ml-1 text-neon-gold">BANCO</b>}{statusOf(p) === 'stood' && !shown && ' · sta'}</>}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<><Chips v={s.chips[viewer]} />{banco === viewer && <b className="ml-1 text-neon-gold">BANCO</b>}</>} />}
+      info={(p) => <><Chips v={s.chips[p]} />{banco === p && <b className="ml-1 text-oro">BANCO</b>}{statusOf(p) === 'stood' && !shown && ' · sta'}</>}
+      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<><Chips v={s.chips[viewer]} />{banco === viewer && <b className="ml-1 text-oro">BANCO</b>}</>} />}
       barra={
         <>
           <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
@@ -242,7 +243,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
 
 function Chips({ v }: { v: number }) {
   return (
-    <span className="inline-flex items-center gap-1 text-neon-gold">
+    <span className="inline-flex items-center gap-1 text-oro">
       <Coins size={11} /> {v}
     </span>
   )
@@ -251,11 +252,11 @@ function Chips({ v }: { v: number }) {
 function ScorePill({ value, partial, bust, delta, big }: { value: number; partial?: boolean; bust?: boolean; delta?: number; big?: boolean }) {
   return (
     <div className="flex items-center gap-1.5">
-      <span className={clsx('rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-xl' : 'text-sm', bust ? 'bg-neon-pink/20 text-neon-pink line-through' : 'bg-night-950/70 text-neon-cyan')}>
+      <span className={clsx('rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-xl' : 'text-sm', bust ? 'bg-suo/20 text-suo line-through' : 'bg-fondo-950/70 text-mio')}>
         {partial ? (value ? `? + ${fmt(value)}` : '?') : fmt(value)}
       </span>
       {delta !== undefined && delta !== 0 && (
-        <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} className={clsx('rounded-full bg-night-950/80 px-2 font-display', big ? 'text-xl' : 'text-sm', delta > 0 ? 'text-neon-gold' : 'text-neon-pink')}>
+        <motion.span initial={{ scale: 0, y: 10 }} animate={{ scale: 1, y: 0 }} className={clsx('rounded-full bg-fondo-950/80 px-2 font-display', big ? 'text-xl' : 'text-sm', delta > 0 ? 'text-oro' : 'text-suo')}>
           {delta > 0 ? '+' : ''}
           {delta} <Coins size={big ? 14 : 10} className="inline" />
         </motion.span>
@@ -269,8 +270,8 @@ function HandResult({ r, viewer, names, watching }: { r: SHandResult; viewer: nu
   const text = watching ? 'Fine mano' : r.reale[viewer] && d > 0 ? 'Sette e mezzo reale!' : d > 0 ? 'Mano vinta' : d < 0 ? (r.bust[viewer] ? 'Sballato' : 'Mano persa') : viewer === r.banco ? 'Pari e patta' : 'Nessuna puntata'
   return (
     <motion.div className="pointer-events-none absolute inset-x-0 top-[38%] z-30 flex justify-center" initial={{ opacity: 0, scale: 0.7 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
-      <div className="consiglio !border-neon-gold !px-6 !py-3">
-        <p className={clsx('font-display text-xl leading-tight sm:text-2xl', d > 0 ? 'text-neon-gold' : d < 0 ? 'text-neon-pink' : 'text-text')}>{text}</p>
+      <div className="consiglio !border-oro !px-6 !py-3">
+        <p className={clsx('font-display text-xl leading-tight sm:text-2xl', d > 0 ? 'text-oro' : d < 0 ? 'text-suo' : 'text-text')}>{text}</p>
         <p className="mt-1 text-xs text-muted">
           Banco: {names[r.banco]} con {r.bust[r.banco] ? 'sballato' : fmt(r.totals[r.banco])}
         </p>

@@ -5,6 +5,7 @@ import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AvatarArt } from './NegFace'
 import { myAvatarId, useSettings } from '../core/settings'
+import { RITRATTI } from '../tema'
 import type { TrophyColor } from '../core/stats'
 import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
@@ -12,9 +13,6 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { HAT, XMAS_ART } from '../core/natale'
 import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
 
-const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
-/** gli stessi posti, coi colori del bar: velluto, panno, ottone, terracotta */
-const COLORI_BAR = ['#d9574a', '#4f9a94', '#c98a4b', '#7fb98a', '#ffc765', '#e8853a', '#a9c15c', '#d97b6c']
 
 /**
  * Avatar illustrati: le immagini in public/avatars/<id>.webp elencate in public/avatars/index.json
@@ -43,7 +41,7 @@ export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avata
 export function colorFor(name: string) {
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) | 0
-  return (useSettings.getState().theme === 'bar' ? COLORI_BAR : COLORS)[Math.abs(h) % COLORS.length]
+  return RITRATTI[Math.abs(h) % RITRATTI.length]
 }
 
 interface AvatarProps {
@@ -101,7 +99,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           // ognuno respira e "lampeggia" con il suo ritmo
           ['--alive-dur' as string]: `${4 + (seedOf(name) % 5)}s`,
           ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
-          background: `radial-gradient(circle at 35% 30%, ${c}66, #0a0a1f 75%)`,
+          background: `radial-gradient(circle at 35% 30%, ${c}66, var(--color-fondo-950) 75%)`,
           border: `2px solid ${c}`,
           boxShadow: `0 0 10px ${c}88, inset 0 0 10px ${c}55`,
           fontSize: size * 0.36,
@@ -114,7 +112,7 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
       {hat && ACCESSORIES[hat] && !offline && <AccessoryOn acc={ACCESSORIES[hat]} size={size} />}
       {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * 0.16, top: -size * 0.27, transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
       {bot && (
-        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-night-900 text-neon-cyan ring-2 ring-neon-cyan">
+        <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-fondo-900 text-mio ring-2 ring-mio">
           <Bot size={12} />
         </span>
       )}
@@ -157,11 +155,11 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
       <motion.span
         aria-hidden
         className="pointer-events-none absolute rounded-full"
-        style={{ inset: -t, background: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)` }}
+        style={{ inset: -t, background: 'conic-gradient(from 0deg, #fbf4e6, #b9c4c9, #ffffff, #d9b878, #fbf4e6, #8d989d, #fbf4e6)', WebkitMask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)`, mask: `radial-gradient(circle, transparent ${size / 2 + 0.5}px, #000 ${size / 2 + 1.5}px)` }}
         animate={{ rotate: 360 }}
         transition={{ duration: 8, repeat: Infinity, ease: 'linear' }}
       />
-      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#e5f6ff] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
+      {size >= 36 && <img src={coverUrl(game as GameId)} alt="" aria-hidden className="pointer-events-none absolute rounded-full border-2 border-[#fbf4e6] object-cover" style={{ width: size * 0.36, height: size * 0.36, left: size * 0.32, bottom: -size * 0.2, boxShadow: '0 0 6px #3ff0ff' }} />}
     </>
   )
 }

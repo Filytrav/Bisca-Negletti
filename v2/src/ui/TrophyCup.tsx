@@ -4,10 +4,11 @@ import type { Trophy, TrophyColor } from '../core/stats'
 
 /** colori delle coppe: chiaro, medio, scuro */
 export const TROPHY_COLORS: Record<TrophyColor, { name: string; c: [string, string, string] }> = {
-  oro: { name: 'Oro', c: ['#fff2b8', '#ffd166', '#a8740c'] },
-  argento: { name: 'Argento', c: ['#ffffff', '#cfd8e6', '#6f7d95'] },
+  oro: { name: 'Oro', c: ['#fff2b8', '#ffc765', '#a8740c'] },
+  argento: { name: 'Argento', c: ['#ffffff', '#dcd8cf', '#7d776d'] },
   bronzo: { name: 'Bronzo', c: ['#ffd9b8', '#e0955a', '#7a3f18'] },
-  neon: { name: 'Neon', c: ['#b9fbff', '#3ff0ff', '#ff2bd6'] },
+  // si chiamava Neon: il nome salvato resta quello, così chi ce l'ha non la perde
+  neon: { name: 'Rame', c: ['#ffd9b0', '#d97b4a', '#6e2a12'] },
   rubino: { name: 'Rubino', c: ['#ffc2cf', '#ff4d74', '#7d0b28'] },
   smeraldo: { name: 'Smeraldo', c: ['#c9ffe7', '#3ee6a0', '#0b6b47'] },
 }
@@ -86,14 +87,14 @@ function XmasCup({ plaque, place, size, shine, id }: { plaque: boolean; place?: 
       {plaque && (
         <>
           {place ? (
-            <text x={189} y={177} textAnchor="middle" dominantBaseline="central" fill="#7d1020" stroke="#fff" strokeWidth={3} paintOrder="stroke" fontFamily="Russo One, system-ui, sans-serif" fontSize={place > 9 ? 62 : 76}>
+            <text x={189} y={177} textAnchor="middle" dominantBaseline="central" fill="#7d1020" stroke="#fff" strokeWidth={3} paintOrder="stroke" fontFamily="Lilita One, system-ui, sans-serif" fontSize={place > 9 ? 62 : 76}>
               {place}°
             </text>
           ) : (
             <EmblemStar />
           )}
           <path id={`r${id}`} d="M 72 330 C 130 333 205 297 300 305" fill="none" />
-          <text fill="#fff" fontFamily="Russo One, system-ui, sans-serif" fontSize={27} letterSpacing={1}>
+          <text fill="#fff" fontFamily="Lilita One, system-ui, sans-serif" fontSize={27} letterSpacing={1}>
             <textPath href={`#r${id}`} startOffset="50%" textAnchor="middle">
               NATALE 2026
             </textPath>

@@ -4,7 +4,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { roomScene, setMusicScene } from '../core/music'
@@ -105,7 +105,7 @@ export default function Room() {
   useEffect(() => {
     if (room === null || room?.status === 'finished') return clearLastRoom(code)
     if (!room || !seatedHere) return
-    saveLastRoom({ code, game: room.game, label: room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`, at: Date.now() })
+    saveLastRoom({ code, game: room.game, label: room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`, at: Date.now() })
   }, [room?.status, room?.game, seatedHere, code, room === null])
 
   // uscendo dalla lobby: l'host rimasto solo chiude la stanza, gli altri liberano il posto
@@ -213,8 +213,8 @@ function VersionNotice({ ver, stale, block }: { ver: RoomVersions | null; stale:
       : 'Aggiorno il gioco alla versione nuova…'
     : `${ver.old.join(', ')} ${ver.old.length > 1 ? 'devono' : 'deve'} aggiornare il gioco: chiudere e riaprire la pagina. Con versioni diverse non si può giocare insieme.`
   return (
-    <div className={block ? 'fixed inset-0 z-[70] flex items-center justify-center bg-night-950/85 p-6' : 'pointer-events-none fixed inset-x-0 top-3 z-[70] flex justify-center px-3'}>
-      <p role="status" className="pointer-events-auto max-w-sm rounded-2xl border border-neon-gold bg-night-900 px-4 py-3 text-center text-sm text-neon-gold shadow-[0_0_14px_rgb(255_209_102/0.4)]">
+    <div className={block ? 'fixed inset-0 z-[70] flex items-center justify-center bg-fondo-950/85 p-6' : 'pointer-events-none fixed inset-x-0 top-3 z-[70] flex justify-center px-3'}>
+      <p role="status" className="pointer-events-auto max-w-sm rounded-2xl border border-oro bg-fondo-900 px-4 py-3 text-center text-sm text-oro shadow-[0_0_14px_rgb(255_209_102/0.4)]">
         {text}
       </p>
     </div>
@@ -276,7 +276,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       return `${who.length ? `\nAl tavolo: ${who.join(', ')}.` : ''}${free ? ` ${free === 1 ? 'Manca 1 posto' : `Mancano ${free} posti`}.` : ''}`
     })()}`
     if (inDiscord && (await invitaDiscord(text, room.code).catch(() => false))) return
-    if (navigator.share) await navigator.share({ title: 'Bisca dei Negletti', text, url: link }).catch(() => {})
+    if (navigator.share) await navigator.share({ title: `Bisca ${BRAND.dei}`, text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)
       setCopied(true)
@@ -294,7 +294,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [lobbySeat])
 
   return (
-    <Screen title={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : room.opts?.poteri ? `⚡ ${GAME_NAMES[room.game].classic} coi poteri` : GAME_NAMES[room.game].name} back="/">
+    <Screen title={room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : room.opts?.poteri ? `⚡ ${GAME_NAMES[room.game].classic} coi poteri` : GAME_NAMES[room.game].name} back="/">
       {room.playlist && (
         <p className="-mt-4 mb-4 text-sm text-muted">
           Serata: {room.playlist.seq.map((m) => GAME_NAMES[m.game].classic).join(' · ')}
@@ -312,8 +312,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       )}
       <Panel pink className="text-center sm:grid sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-8 sm:text-left">
         <div>
-        <p className="font-tech text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
-        <motion.p className="my-2 font-tech text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] sm:tracking-[0.3em] text-neon-pink glow-pink sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+        <p className="font-cifre text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
+        <motion.p className="my-2 font-cifre text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] sm:tracking-[0.3em] text-suo sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           {room.code}
         </motion.p>
         </div>
@@ -331,7 +331,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           >
             {copied ? 'Copiato!' : 'Copia link'}
           </Button>
-          <InviteFriends code={room.code} game={room.game} label={room.tour ? 'Torneo dei Negletti' : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} />
+          <InviteFriends code={room.code} game={room.game} label={room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} />
         </div>
       </Panel>
 
@@ -345,21 +345,21 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                     <Avatar name={s.name} avatar={s.avatar ?? (s.kind === 'bot' ? `bot-${s.level ?? 'medio'}` : undefined)} size={88} bot={s.kind === 'bot'} offline={s.kind === 'human' && !!s.uid && !room.presence[s.uid]} />
                   </button>
                   <p className="flex items-center gap-1 font-semibold">
-                    {s.uid === room.host && <Crown size={14} className="text-neon-gold" />}
+                    {s.uid === room.host && <Crown size={14} className="text-oro" />}
                     {s.name}
                     {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
                   </p>
-                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-tech text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
+                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-cifre text-[10px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
                   {isHost && s.uid !== uid && (
-                    <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-neon-pink hover:underline">
+                    <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-suo hover:underline">
                       <UserX size={12} /> Libera il posto
                     </button>
                   )}
                 </motion.div>
               ) : (
                 <motion.div key="empty" className="flex flex-col items-center gap-2" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                  <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-dashed border-neon-blue/50">
-                    <motion.span className="h-2 w-2 rounded-full bg-neon-cyan" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
+                  <div className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-dashed border-filo/50">
+                    <motion.span className="h-2 w-2 rounded-full bg-mio" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
                   </div>
                   <p className="text-sm text-muted">In attesa…</p>
                   {isHost && (
@@ -375,9 +375,9 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       </div>
 
       {isHost ? (
-        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-neon-blue/40 bg-night-900/60 px-4 py-3">
+        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">
           <span className="flex items-center gap-2 text-sm">
-            <Globe size={16} className="text-neon-cyan" />
+            <Globe size={16} className="text-mio" />
             <span>
               <b>Stanza pubblica</b>
               <span className="block text-xs text-muted">Chiunque la vede nell’elenco in Home e può entrare</span>
@@ -390,9 +390,9 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       )}
       {room.game !== 'intesa' &&
         (isHost ? (
-          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-night-900/60 px-4 py-3">
+          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
             <span className="flex items-center gap-2 text-sm">
-              <EyeOff size={16} className="text-neon-cyan" />
+              <EyeOff size={16} className="text-mio" />
               <span>
                 <b>Nessuno guarda</b>
                 <span className="block text-xs text-muted">Se è spento, la crew può seguire la partita a carte coperte</span>
@@ -414,7 +414,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
           <label className="flex items-center gap-2 text-sm text-muted">
             Livello bot
-            <select value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)} className="rounded-lg border border-neon-blue/50 bg-night-900 px-2 py-1 text-text">
+            <select value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)} className="rounded-lg border border-filo/50 bg-fondo-900 px-2 py-1 text-text">
               {(Object.keys(BOTS) as BotLevel[]).map((l) => (
                 <option key={l} value={l}>{BOTS[l].name} ({l})</option>
               ))}
@@ -423,7 +423,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           {moods && (
             <label className="flex items-center gap-2 text-sm text-muted">
               Carattere
-              <select value={botMood ?? ''} onChange={(e) => setBotMood((e.target.value || undefined) as MoodChoice | undefined)} className="rounded-lg border border-neon-blue/50 bg-night-900 px-2 py-1 text-text">
+              <select value={botMood ?? ''} onChange={(e) => setBotMood((e.target.value || undefined) as MoodChoice | undefined)} className="rounded-lg border border-filo/50 bg-fondo-900 px-2 py-1 text-text">
                 <option value="">Normale</option>
                 {moods.map((x) => (
                   <option key={x} value={x}>{MOODS[x].emoji} {MOODS[x].label}</option>
@@ -888,7 +888,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
 function WatchBoard({ room, points, done }: { room: RoomT; points: number[]; done: number }) {
   const total = (room.tour ?? room.playlist)!.seq.length
   return (
-    <Screen title={room.playlist?.name ?? 'Torneo dei Negletti'} back="/">
+    <Screen title={room.playlist?.name ?? `Torneo ${BRAND.dei}`} back="/">
       <Panel>
         <p className="mb-3 text-sm text-muted">{done >= total ? 'Finito! Ecco com’è andata.' : `Giocati ${done} di ${total}. Il prossimo sta per iniziare: resta qui.`}</p>
         <ul className="space-y-2">
@@ -898,7 +898,7 @@ function WatchBoard({ room, points, done }: { room: RoomT; points: number[]; don
             .map((x, i) => (
               <li key={i} className="flex justify-between gap-3">
                 <span className="truncate font-semibold">{x.name}</span>
-                <span className="font-display text-neon-cyan">{x.p} {room.tour ? (x.p === 1 ? 'punto' : 'punti') : x.p === 1 ? 'vittoria' : 'vittorie'}</span>
+                <span className="font-display text-mio">{x.p} {room.tour ? (x.p === 1 ? 'punto' : 'punti') : x.p === 1 ? 'vittoria' : 'vittorie'}</span>
               </li>
             ))}
         </ul>
@@ -917,7 +917,7 @@ function WatchNote() {
   if (!on) return null
   return (
     <div role="status" className="pointer-events-none fixed inset-x-0 bottom-[max(1rem,env(safe-area-inset-bottom))] z-40 flex justify-center px-3">
-      <span className="flex items-center gap-2 rounded-full border border-neon-cyan/60 bg-night-950/95 px-4 py-2 text-sm text-neon-cyan"><Eye size={16} /> Stai guardando a carte coperte</span>
+      <span className="flex items-center gap-2 rounded-full border border-mio/60 bg-fondo-950/95 px-4 py-2 text-sm text-mio"><Eye size={16} /> Stai guardando a carte coperte</span>
     </div>
   )
 }
@@ -941,7 +941,7 @@ function NetBanner() {
   if (!down) return null
   return (
     <div role="status" className="fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[80] flex justify-center px-3">
-      <span className="rounded-full border border-neon-pink/70 bg-night-900/95 px-4 py-1.5 text-sm text-neon-pink shadow-[var(--shadow-neon-pink)]">Connessione persa: mi ricollego da solo…</span>
+      <span className="rounded-full border border-suo/70 bg-fondo-900/95 px-4 py-1.5 text-sm text-suo shadow-[var(--shadow-suo)]">Connessione persa: mi ricollego da solo…</span>
     </div>
   )
 }

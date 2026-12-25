@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -49,9 +50,9 @@ export function ThrowIcon({ kind, size }: { kind: ThrowKind; size: number }) {
       )}
       {kind === 'ciabatta' && (
         <g transform="rotate(35 24 24)">
-          <path d="M24 2c8 0 11 7 10 15-1 7-1 12 0 18s-3 11-10 11-11-5-10-11 1-11 0-18C13 9 16 2 24 2z" fill="#2f7bff" stroke="#12327a" strokeWidth="2" />
+          <path d="M24 2c8 0 11 7 10 15-1 7-1 12 0 18s-3 11-10 11-11-5-10-11 1-11 0-18C13 9 16 2 24 2z" fill="#3f7f78" stroke="#1d3f3b" strokeWidth="2" />
           <path d="M24 9c5 0 7 5 6 11-1 6-1 11 0 15s-2 7-6 7-7-3-6-7 1-9 0-15c-1-6 1-11 6-11z" fill="#79aaff" />
-          <path d="M13 24c2-8 7-11 11-13 4 2 9 5 11 13" fill="none" stroke="#ffd166" strokeWidth="5" strokeLinecap="round" />
+          <path d="M13 24c2-8 7-11 11-13 4 2 9 5 11 13" fill="none" stroke={ORO} strokeWidth="5" strokeLinecap="round" />
         </g>
       )}
     </svg>
@@ -140,7 +141,7 @@ export function ThrowPicker({ uid, onThrow }: { uid: string | null; onThrow: (co
   const W = 186
   return createPortal(
     <motion.div
-      className="fixed z-50 flex justify-between rounded-2xl border border-neon-pink/60 bg-night-900/95 p-1.5 shadow-[var(--shadow-neon-pink)]"
+      className="fixed z-50 flex justify-between rounded-2xl border border-suo/60 bg-fondo-900/95 p-1.5 shadow-[var(--shadow-suo)]"
       style={{ width: W, left: Math.max(8, Math.min(window.innerWidth - W - 8, target.x - W / 2)), top: Math.min(window.innerHeight - 90, target.y + 8) }}
       initial={{ scale: 0.5, opacity: 0, y: -10 }}
       animate={{ scale: 1, opacity: 1, y: 0 }}

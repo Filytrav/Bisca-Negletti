@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
@@ -138,14 +139,14 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
         <AnimatePresence>
           {active && seat.kind !== 'human' && (
             <motion.span
-              className="pointer-events-none absolute -right-3 -top-2 flex gap-0.5 rounded-full border border-neon-blue/50 bg-night-950/90 px-1.5 py-1"
+              className="pointer-events-none absolute -right-3 -top-2 flex gap-0.5 rounded-full border border-filo/50 bg-fondo-950/90 px-1.5 py-1"
               initial={{ scale: 0, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0, opacity: 0 }}
               aria-hidden
             >
               {[0, 1, 2].map((i) => (
-                <motion.i key={i} className="block h-1 w-1 rounded-full bg-neon-cyan" animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.12 }} />
+                <motion.i key={i} className="block h-1 w-1 rounded-full bg-mio" animate={{ y: [0, -3, 0] }} transition={{ duration: 0.6, repeat: Infinity, delay: i * 0.12 }} />
               ))}
             </motion.span>
           )}
@@ -158,8 +159,8 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
       </motion.div>
       <HotLabel seat={index} />
       </div>
-      <div className="rounded-lg bg-night-950/75 px-1.5 py-0.5 leading-tight">
-        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-neon-cyan glow-blue' : 'text-text')}>{seat.name}</p>
+      <div className="rounded-lg bg-fondo-950/75 px-1.5 py-0.5 leading-tight">
+        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-mio' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-xs text-text/75">{info}</p>}
       </div>
     </div>
@@ -221,11 +222,11 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
         <Pause size={19} fill="currentColor" strokeWidth={0} />
       </button>
       {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
-      <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight neon-text sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
+      <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight insegna sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
       <div className="ml-auto flex shrink-0 items-center gap-2">
         {children}
         {watchers > 0 && (
-          <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-neon-cyan/50 px-1.5 py-1 font-tech text-xs text-neon-cyan">
+          <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-mio/50 px-1.5 py-1 font-cifre text-xs text-mio">
             <Eye size={13} /> {watchers}
           </span>
         )}
@@ -250,7 +251,7 @@ export const carte = (n: number) => (n === 1 ? '1 carta' : `${n} carte`)
 /** Riepilogo di fine smazzata: copre lo schermo sotto la barra in alto (il tavolo sui portatili è basso e lo tagliava). */
 export function RoundOverlay({ children, titolo = 'Fine smazzata' }: { children: React.ReactNode; titolo?: string }) {
   return createPortal(
-    <motion.div className="fixed inset-x-0 bottom-0 top-14 z-30 flex overflow-y-auto bg-night-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div className="fixed inset-x-0 bottom-0 top-14 z-30 flex overflow-y-auto bg-fondo-950/70 p-4 backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <Lavagna titolo={titolo}>{children}</Lavagna>
     </motion.div>,
     document.body,
@@ -268,9 +269,9 @@ export function ScoreChip({ label, value, color = 'blue' }: { label: string; val
   }, [num])
   const glow = color === 'blue' ? 'var(--mio)' : 'var(--suo)'
   return (
-    <div className={clsx('relative flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
+    <div className={clsx('relative flex items-center gap-1 rounded-full border bg-fondo-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-filo/60' : 'border-suo/60')}>
       <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
-      <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-neon-cyan' : 'text-neon-pink')}>{num === null ? value : <Roll value={num} />}</span>
+      <span className={clsx('tabular font-display text-sm', color === 'blue' ? 'text-mio' : 'text-suo')}>{num === null ? value : <Roll value={num} />}</span>
       {up > 0 && <motion.span key={up} aria-hidden className="pointer-events-none absolute -inset-px rounded-full" style={{ boxShadow: `0 0 0 2px ${glow}, 0 0 18px ${glow}` }} initial={{ opacity: 0 }} animate={{ opacity: [0, 1, 0] }} transition={{ duration: 1.1 }} />}
     </div>
   )
@@ -295,7 +296,7 @@ export function TurnBanner({ show, text = 'Tocca a te', low }: { show: boolean; 
           animate={{ opacity: [0, 1, 1, 0], scale: [0.6, 1.05, 1, 1.1] }}
           transition={{ duration: 1.3, times: [0, 0.2, 0.75, 1] }}
         >
-          <p className="whitespace-nowrap rounded-full border border-neon-cyan/60 bg-night-950/85 px-6 py-2 font-display text-3xl text-neon-cyan max-[374px]:px-4 max-[374px]:text-2xl">{text}</p>
+          <p className="whitespace-nowrap rounded-full border border-mio/60 bg-fondo-950/85 px-6 py-2 font-display text-3xl text-mio max-[374px]:px-4 max-[374px]:text-2xl">{text}</p>
         </motion.div>
       )}
     </AnimatePresence>
@@ -305,10 +306,10 @@ export function TurnBanner({ show, text = 'Tocca a te', low }: { show: boolean; 
 /** Copertura "passa il telefono": nasconde le carte finché il prossimo giocatore non tocca. */
 export function HandoffCover({ name, onReady }: { name: string; onReady: () => void }) {
   return (
-    <motion.div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-night-950/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-      <Smartphone size={48} className="text-neon-cyan" />
+    <motion.div className="absolute inset-0 z-40 flex flex-col items-center justify-center gap-5 bg-fondo-950/95 backdrop-blur" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+      <Smartphone size={48} className="text-mio" />
       <p className="text-muted">Passa il telefono a</p>
-      <p className="font-display text-4xl neon-text">{name}</p>
+      <p className="font-display text-4xl insegna">{name}</p>
       <Button size="lg" onClick={onReady}>Sono pronto</Button>
     </motion.div>
   )
@@ -333,7 +334,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
     }, 140)
     return () => clearTimeout(t)
   }, [show, text])
-  const cls = color === 'pink' ? 'text-neon-pink glow-pink border-neon-pink' : color === 'gold' ? 'text-neon-gold border-neon-gold' : 'text-neon-cyan glow-blue border-neon-cyan'
+  const cls = color === 'pink' ? 'text-suo border-suo' : color === 'gold' ? 'text-oro border-oro' : 'text-mio border-mio'
   const node = (
     <AnimatePresence>
       {show && (
@@ -344,7 +345,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
         >
           <motion.span
-            className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-night-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
+            className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-fondo-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
             initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
             animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 380, damping: 14 }}
@@ -366,13 +367,13 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
   const bonus = isCrushing(game, result)
   const iWon = result.winners.includes(viewerTeam)
   return (
-    <motion.div className="mt-4 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 300, damping: 16 }}>
-      <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Punti torneo</p>
+    <motion.div className="mt-4 rounded-2xl border border-oro/50 bg-oro/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 300, damping: 16 }}>
+      <p className="font-cifre text-xs uppercase tracking-widest text-oro">Punti torneo</p>
       <p className="font-display text-2xl">
-        <span className={pts ? 'text-neon-cyan' : 'text-muted'}>+{pts}</span>
+        <span className={pts ? 'text-mio' : 'text-muted'}>+{pts}</span>
       </p>
       <p className="flex items-center justify-center gap-1 text-xs text-muted">
-        <Zap size={11} className="text-neon-gold" />
+        <Zap size={11} className="text-oro" />
         {bonus ? (iWon ? 'Bonus preso: ' : 'Bonus a chi ha vinto: ') : 'Bonus: '}
         {BONUS_TEXT[game]}
       </p>
@@ -399,7 +400,7 @@ function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }
           </motion.div>
         ))}
         {!who.length && (
-          <motion.p className="max-w-[12rem] truncate font-display text-lg text-neon-gold" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 240, damping: 13 }}>
+          <motion.p className="max-w-[12rem] truncate font-display text-lg text-oro" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 1.2, type: 'spring', stiffness: 240, damping: 13 }}>
             {winners.map((w) => names[w]).join(' e ')}
           </motion.p>
         )}
@@ -409,7 +410,7 @@ function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }
         {[0.45, 1, 0.3].map((h, k) => (
           <motion.div
             key={k}
-            className={clsx('flex flex-1 items-start justify-center rounded-t-md border-x border-t pt-0.5 font-display text-xs', k === 1 ? 'border-neon-gold/70 bg-neon-gold/20 text-neon-gold' : 'border-white/15 bg-white/5 text-muted')}
+            className={clsx('flex flex-1 items-start justify-center rounded-t-md border-x border-t pt-0.5 font-display text-xs', k === 1 ? 'border-oro/70 bg-oro/20 text-oro' : 'border-white/15 bg-white/5 text-muted')}
             style={{ originY: 1 }}
             initial={{ height: 0 }}
             animate={{ height: 28 * h + 6 }}
@@ -643,7 +644,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="neon-panel neon-panel-pink relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6"
+            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
@@ -667,19 +668,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
                 className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20', outcome === 'lose' && 'end-glitch')}
               >
-                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_color-mix(in_srgb,var(--viola)_50%,transparent)]" />}
+                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_color-mix(in_srgb,var(--terzo)_50%,transparent)]" />}
                 {outcome === 'win' && (
                   /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
-                  <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-neon-gold" style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
+                  <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-oro" style={{ filter: 'drop-shadow(0 0 8px var(--oro))' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
                     <Crown className="h-auto w-full" fill="currentColor" stroke="#3a1d00" strokeWidth={1.2} />
                   </motion.div>
                 )}
               </motion.div>
             </div>
             {outcome === 'lose' ? (
-              <h2 className="end-glitch-text font-display text-4xl neon-text" data-text={title}>{title}</h2>
+              <h2 className="end-glitch-text font-display text-4xl insegna" data-text={title}>{title}</h2>
             ) : (
-              <h2 className="font-display text-4xl neon-text" aria-label={title}>
+              <h2 className="font-display text-4xl insegna" aria-label={title}>
                 {title.split('').map((ch, i) => (
                   <motion.span key={i} className="inline-block" initial={{ y: -40, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.55 + i * 0.05, type: 'spring', stiffness: 500, damping: 14 }}>
                     {ch === ' ' ? '\u00a0' : ch}
@@ -692,12 +693,12 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
             {conto && <Conto {...conto} className="lavagnetta-largo mx-auto mt-3" />}
             {series && (
-              <motion.div className="mt-3 rounded-2xl border border-neon-gold/60 bg-neon-gold/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
-                <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Al meglio di {series.target * 2 - 1}</p>
+              <motion.div className="mt-3 rounded-2xl border border-oro/60 bg-oro/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
+                <p className="font-cifre text-xs uppercase tracking-widest text-oro">Al meglio di {series.target * 2 - 1}</p>
                 <p className="font-display text-2xl">
-                  <span className="text-neon-cyan">{series.wins[info.viewerTeam]}</span> – <span className="text-neon-pink">{series.wins[1 - info.viewerTeam]}</span>
+                  <span className="text-mio">{series.wins[info.viewerTeam]}</span> – <span className="text-suo">{series.wins[1 - info.viewerTeam]}</span>
                 </p>
-                {seriesDone && <p className="text-sm font-semibold text-neon-gold">{seriesWon ? 'Serie vinta!' : 'Serie persa'}</p>}
+                {seriesDone && <p className="text-sm font-semibold text-oro">{seriesWon ? 'Serie vinta!' : 'Serie persa'}</p>}
               </motion.div>
             )}
 
@@ -711,19 +712,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                   // podio: chi vince sale, chi perde scende un po'
                   <motion.div
                     key={i}
-                    className={clsx('relative rounded-2xl border p-3', i === info.viewerTeam ? 'border-neon-cyan/60 bg-neon-blue/10' : 'border-neon-pink/50 bg-neon-pink/10')}
+                    className={clsx('relative rounded-2xl border p-3', i === info.viewerTeam ? 'border-mio/60 bg-filo/10' : 'border-suo/50 bg-suo/10')}
                     initial={{ y: 20, opacity: 0 }}
                     animate={{ y: draw ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
                     transition={{ y: { delay: 2.1, type: 'spring', stiffness: 260, damping: 14 }, opacity: { delay: 0.7 }, scale: { delay: 2.1 } }}
                     style={top && !draw ? { boxShadow: '0 0 22px rgb(255 209 102 / 0.35)' } : undefined}
                   >
                     {top && !draw && (
-                      <motion.span className="absolute -top-3 left-1/2 -translate-x-1/2 text-neon-gold" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.2, type: 'spring', stiffness: 400, damping: 12 }}>
+                      <motion.span className="absolute -top-3 left-1/2 -translate-x-1/2 text-oro" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 2.2, type: 'spring', stiffness: 400, damping: 12 }}>
                         <Crown size={18} fill="currentColor" />
                       </motion.span>
                     )}
                     <p className="line-clamp-2 text-xs text-balance text-muted">{n}</p>
-                    <CountUp to={info.result.teamScores[i]} delay={0.8} ticks={i === info.viewerTeam} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-neon-cyan' : 'text-neon-pink')} />
+                    <CountUp to={info.result.teamScores[i]} delay={0.8} ticks={i === info.viewerTeam} className={clsx('font-display text-3xl', i === info.viewerTeam ? 'text-mio' : 'text-suo')} />
                   </motion.div>
                 )
               })}
@@ -732,7 +733,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {info.elo && (
               <p className="mt-4 font-display text-lg">
                 ELO <span className="text-text">{info.elo.elo}</span>{' '}
-                <span className={info.elo.delta >= 0 ? 'text-neon-cyan' : 'text-neon-pink'}>
+                <span className={info.elo.delta >= 0 ? 'text-mio' : 'text-suo'}>
                   ({info.elo.delta >= 0 ? '+' : ''}
                   {info.elo.delta})
                 </span>
@@ -757,10 +758,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 {newCos.map((id, i) => {
                   const c = cosmetic(id)!
                   return (
-                    <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-neon-pink/60 bg-neon-pink/10 px-3 py-2 text-left">
-                      {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch neon-table felt h-10 w-14 rounded-lg" />}
+                    <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-suo/60 bg-suo/10 px-3 py-2 text-left">
+                      {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
                       <div className="min-w-0 flex-1">
-                        <p className="font-tech text-xs uppercase tracking-widest text-neon-pink">Sbloccato!</p>
+                        <p className="font-cifre text-xs uppercase tracking-widest text-suo">Sbloccato!</p>
                         <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
                         <p className="text-xs text-muted">Sfida: {c.text}</p>
                       </div>
@@ -774,13 +775,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!packed && earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_color-mix(in_srgb,var(--mio)_50%,transparent)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
+                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-mio bg-gradient-to-r from-mio/20 via-white/10 to-suo/20 shadow-[0_0_24px_color-mix(in_srgb,var(--mio)_50%,transparent)]' : 'border-oro/60 bg-oro/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
                       animate={{ rotateY: 0, scale: [0.3, 1.25, 1] }}
                       transition={{ delay: late + 0.1 + i * 0.35, duration: 0.9, ease: 'easeOut' }}
-                      style={{ filter: 'drop-shadow(0 0 10px #ffd166)' }}
+                      style={{ filter: 'drop-shadow(0 0 10px var(--oro))' }}
                     >
                       <Medal id={a.id} size={a.tier === 'platino' ? 64 : 48} />
                     </motion.div>
@@ -791,10 +792,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       transition={{ delay: late + 0.6 + i * 0.35, duration: 0.8 }}
                     />
                     <div>
-                      {a.tier === 'platino' && <p className="font-tech text-xs uppercase tracking-widest text-neon-cyan">Categoria platinata!</p>}
-                      <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-neon-gold')}>{a.title}</p>
+                      {a.tier === 'platino' && <p className="font-cifre text-xs uppercase tracking-widest text-mio">Categoria platinata!</p>}
+                      <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-oro')}>{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
-                      <p className="mt-0.5 text-xs text-neon-cyan">Tocca per vederla</p>
+                      <p className="mt-0.5 text-xs text-mio">Tocca per vederla</p>
                     </div>
                   </motion.button>
                 ))}
@@ -802,11 +803,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             {!online && !tour.active && !tour.spectator && info?.summary.game !== 'intesa' && (
               <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1">
-                <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-cyan">
+                <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-mio">
                   <Play size={12} /> Rivedi la partita
                 </button>
                 {colpo && (
-                  <button onClick={() => setGira('gira')} className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-pink">
+                  <button onClick={() => setGira('gira')} className="inline-flex items-center gap-1.5 py-1 text-xs text-suo">
                     <Clapperboard size={13} /> Moviola
                   </button>
                 )}
@@ -816,7 +817,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       const r = loadReplays().find((x) => x.seed === end.seed && x.game === end.game)
                       navigate(r ? `/allenatore/${encodeURIComponent(r.id)}` : '/replay')
                     }}
-                    className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-gold"
+                    className="inline-flex items-center gap-1.5 py-1 text-xs text-oro"
                   >
                     <GraduationCap size={14} /> Allenatore
                   </button>
@@ -832,11 +833,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 </p>
                 <RematchReady online={online} />
                 {online.tally.some((t) => t.wins > 0) && (
-                  <div className="mt-4 rounded-2xl border border-neon-gold/40 bg-neon-gold/5 px-3 py-2">
-                    <p className="font-tech text-xs uppercase tracking-widest text-neon-gold">Vittorie in questa stanza</p>
+                  <div className="mt-4 rounded-2xl border border-oro/40 bg-oro/5 px-3 py-2">
+                    <p className="font-cifre text-xs uppercase tracking-widest text-oro">Vittorie in questa stanza</p>
                     <div className="mt-1 flex flex-wrap justify-center gap-x-4 gap-y-1 text-sm">
                       {online.tally.map((t, i) => (
-                        <span key={i} className={t.me ? 'text-neon-cyan' : 'text-text'}>
+                        <span key={i} className={t.me ? 'text-mio' : 'text-text'}>
                           {t.name} <b className="font-display">{t.wins}</b>
                         </span>
                       ))}
@@ -877,21 +878,21 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
 const TIER_RING: Record<Tier, string> = {
   bronzo: 'conic-gradient(from 200deg, #f0b27a, #8a4b1c, #e3955a, #6b3510, #f0b27a)',
   argento: 'conic-gradient(from 200deg, #ffffff, #8d96a8, #e6e9f0, #6b7386, #ffffff)',
-  oro: 'conic-gradient(from 200deg, #fff3b0, #b8860b, #ffd166, #8a6508, #fff3b0)',
-  platino: 'conic-gradient(from 0deg, #e5f6ff, #3ff0ff, #ffffff, #ff2bd6, #e5f6ff, #9fb4c7, #e5f6ff)',
+  oro: 'conic-gradient(from 200deg, #fff3b0, #b8860b, var(--oro), #8a6508, #fff3b0)',
+  platino: 'conic-gradient(from 0deg, #fbf4e6, #b9c4c9, #ffffff, #d9b878, #fbf4e6, #8d989d, #fbf4e6)',
 }
-const TIER_GLOW: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: '#ffd166', platino: '#3ff0ff' }
+const TIER_GLOW: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: ORO, platino: '#f3ead8' }
 const KIND_ICON = { veterano: Shield, serie: Flame, prof: GraduationCap, speciale: Star, platino: Crown } as const
 
 /** Medaglia di un obiettivo: illustrazione se c'è, altrimenti disegnata (copertina del gioco nell'anello del suo metallo). */
 export function Medal({ id, size = 40, locked }: { id: string; size?: number; locked?: boolean }) {
   const a = achievementOf(id)
   if (MEDALS.has(id) && a?.tier !== 'platino') return <img src={medalUrl(id)} alt="" width={size} height={size} loading="lazy" className={clsx('shrink-0', locked && 'opacity-40 grayscale')} />
-  if (!a?.game || !a.tier) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-neon-gold'} />
+  if (!a?.game || !a.tier) return <Trophy size={size * 0.5} className={locked ? 'text-muted' : 'text-oro'} />
   if (a.tier === 'platino' && PLATINUM_ART.has(a.game))
     return (
       <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
-        <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 0 ${size * 0.08}px #3ff0ffaa)` }} />
+        <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 0 ${size * 0.08}px #ffe2b0aa)` }} />
         {!locked && <div className="medal-shine pointer-events-none absolute inset-[15%] overflow-hidden rounded-full opacity-60" />}
       </div>
     )
@@ -910,11 +911,11 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
     <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
       {/* anello di metallo (il platino gira) */}
       <motion.div className="absolute inset-0 rounded-full" style={{ background: TIER_RING[a.tier], boxShadow: locked ? 'none' : `0 0 ${size * 0.18}px ${TIER_GLOW[a.tier]}99` }} animate={plat && !locked ? { rotate: 360 } : undefined} transition={{ repeat: Infinity, duration: 6, ease: 'linear' }} />
-      <div className="absolute rounded-full bg-night-950" style={{ inset: size * 0.09 }} />
+      <div className="absolute rounded-full bg-fondo-950" style={{ inset: size * 0.09 }} />
       <img src={coverUrl(a.game)} alt="" loading="lazy" className="absolute rounded-full object-cover" style={{ inset: size * 0.12, width: size * 0.76, height: size * 0.76 }} />
       {plat && !locked && <div className="medal-shine absolute overflow-hidden rounded-full" style={{ inset: size * 0.12 }} />}
-      <span className="absolute flex items-center justify-center rounded-full border border-night-950" style={{ right: -size * 0.02, bottom: -size * 0.02, width: size * 0.4, height: size * 0.4, background: TIER_RING[a.tier] }}>
-        <Icon size={size * 0.22} className="text-night-950" strokeWidth={2.6} />
+      <span className="absolute flex items-center justify-center rounded-full border border-fondo-950" style={{ right: -size * 0.02, bottom: -size * 0.02, width: size * 0.4, height: size * 0.4, background: TIER_RING[a.tier] }}>
+        <Icon size={size * 0.22} className="text-fondo-950" strokeWidth={2.6} />
       </span>
     </div>
   )
@@ -1092,13 +1093,13 @@ export function Shout({ text = 'BUGIARDO!', className }: { text?: string; classN
   useEffect(() => shake(SHAKE.medio), [])
   return (
     <motion.div
-      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-neon-pink bg-night-950/95 px-3 py-1 font-display text-sm text-neon-pink shadow-[0_0_20px_color-mix(in_srgb,var(--suo)_60%,transparent)] sm:text-base', className)}
+      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-suo bg-fondo-950/95 px-3 py-1 font-display text-sm text-suo shadow-[0_0_20px_color-mix(in_srgb,var(--suo)_60%,transparent)] sm:text-base', className)}
       initial={{ scale: 0, rotate: -12, opacity: 0 }}
       animate={{ scale: [0, 1.35, 1], rotate: [-12, 6, -3], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 1.6, times: [0, 0.15, 0.3, 1], opacity: { duration: 1.6, times: [0, 0.1, 0.8, 1] } }}
     >
       {text}
-      <span className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-neon-pink bg-night-950" />
+      <span className="absolute -bottom-2 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-suo bg-fondo-950" />
     </motion.div>
   )
 }
@@ -1132,7 +1133,7 @@ export function TableSpotlight() {
         <motion.div
           // si sposta con transform (niente ricalcolo del layout) e senza fusione dei colori, più leggera
           className="pointer-events-none fixed left-0 top-0 z-[11] h-[340px] w-[340px] rounded-full will-change-transform"
-          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, color-mix(in srgb,var(--mio) 16%,transparent), color-mix(in srgb,var(--viola) 7%,transparent) 40%, transparent 70%)' }}
+          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, color-mix(in srgb,var(--mio) 16%,transparent), color-mix(in srgb,var(--terzo) 7%,transparent) 40%, transparent 70%)' }}
           initial={{ opacity: 0, x: pos.x, y: pos.y }}
           animate={{ opacity: 1, x: pos.x, y: pos.y }}
           exit={{ opacity: 0 }}
@@ -1161,12 +1162,12 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
   return createPortal(
     <AnimatePresence>
       {a && g && (
-        <motion.div className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-night-950/92 p-6 text-center backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
+        <motion.div className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-fondo-950/92 p-6 text-center backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           {/* raggi di luce che girano */}
           <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, color-mix(in srgb,var(--mio) 16%,transparent) 0deg 8deg, transparent 8deg 20deg, color-mix(in srgb,var(--suo) 12%,transparent) 20deg 28deg, transparent 28deg 40deg)', WebkitMask: 'radial-gradient(circle, #000 0%, transparent 55%)', mask: 'radial-gradient(circle, #000 0%, transparent 55%)' }} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, rotate: 360 }} transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.8 }, rotate: { repeat: Infinity, duration: 30, ease: 'linear' } }} />
           {/* bagliore */}
-          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neon-cyan/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
-          <motion.p className="relative font-tech text-xs uppercase tracking-[0.4em] text-neon-cyan" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
+          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mio/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
+          <motion.p className="relative font-cifre text-xs uppercase tracking-[0.4em] text-mio" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
             Categoria platinata
           </motion.p>
           {/* il trofeo cade dall'alto e rimbalza */}
@@ -1178,14 +1179,14 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
           <motion.h2 className="scritta relative font-display text-5xl sm:text-6xl" initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 14 }}>
             PLATINO!
           </motion.h2>
-          <motion.p className="relative mt-1 font-display text-xl text-neon-cyan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>
+          <motion.p className="relative mt-1 font-display text-xl text-mio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>
             {GAME_NAMES[g].classic}
           </motion.p>
           <motion.div className="relative mt-6 flex flex-col items-center gap-3" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.8 }} onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center gap-4 rounded-2xl border border-neon-cyan/50 bg-night-900/80 px-5 py-3">
+            <div className="flex items-center gap-4 rounded-2xl border border-mio/50 bg-fondo-900/80 px-5 py-3">
               <Avatar name={nickname || 'Tu'} avatar={`${avatarId(avatar)}~${g}`} size={52} />
               <p className="text-left text-sm">
-                Hai sbloccato la <b className="text-neon-cyan">cornice di {GAME_NAMES[g].classic}</b>
+                Hai sbloccato la <b className="text-mio">cornice di {GAME_NAMES[g].classic}</b>
               </p>
             </div>
             <div className="flex gap-3">

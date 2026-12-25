@@ -31,7 +31,7 @@ export default function MedalToast() {
               useMedalNews.setState({ news: [] })
               navigate('/profilo?scheda=trofei')
             }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-gold/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-oro/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}
@@ -39,7 +39,7 @@ export default function MedalToast() {
           >
             <Medal id={a.id} size={48} />
             <span className="min-w-0 flex-1">
-              <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-gold">Medaglia sbloccata{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
+              <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Medaglia sbloccata{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
               <span className="block truncate font-display">{a.title}</span>
               <span className="block truncate text-xs text-muted">{a.text}</span>
             </span>

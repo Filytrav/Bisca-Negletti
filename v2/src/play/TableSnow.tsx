@@ -17,7 +17,7 @@ function Snow() {
   useEffect(() => {
     let last = ''
     const tick = () => {
-      const el = document.querySelector('.neon-table:not(.table-swatch)') as HTMLElement | null
+      const el = document.querySelector('.panno:not(.table-swatch)') as HTMLElement | null
       const r = el?.getBoundingClientRect()
       const key = r && r.width > 0 ? [r.left, r.top, r.width, r.height].map(Math.round).join() : ''
       if (key === last) return

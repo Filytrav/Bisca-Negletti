@@ -22,7 +22,7 @@ export default function DeckGallery() {
       <Screen title="I mazzi" back="/impostazioni">
         <div className="grid gap-4 sm:grid-cols-2">
           {DECKS.map((d) => (
-            <Link key={d.id} to={`/mazzo/${d.id}`} className="neon-panel flex items-center gap-4 rounded-3xl p-4">
+            <Link key={d.id} to={`/mazzo/${d.id}`} className="pannello flex items-center gap-4 rounded-3xl p-4">
               <div className="relative h-24 w-24 shrink-0">
                 {d.id === 'italiano'
                   ? (['D1', 'C7', 'S3'] as CardId[]).map((c, i) => <CardView key={c} card={c} width={52} className="!absolute" style={{ left: i * 18, top: i * 4, rotate: (i - 1) * 10 }} />)
@@ -41,7 +41,7 @@ export default function DeckGallery() {
     <Screen title={deck.name} back="/mazzo" wide>
       <div className="mb-5 flex gap-2">
         {DECKS.map((d) => (
-          <Link key={d.id} to={`/mazzo/${d.id}`} replace className={clsx('rounded-full px-4 py-2 text-sm font-semibold', d.id === deck.id ? 'neon-btn' : 'border border-neon-blue/40 text-muted')}>
+          <Link key={d.id} to={`/mazzo/${d.id}`} replace className={clsx('rounded-full px-4 py-2 text-sm font-semibold', d.id === deck.id ? 'tasto' : 'border border-filo/40 text-muted')}>
             {d.name}
           </Link>
         ))}

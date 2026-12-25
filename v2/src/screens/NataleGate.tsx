@@ -117,7 +117,7 @@ function HatModal({ open, onClose }: { open: boolean; onClose: () => void }) {
             <Avatar name={s.nickname || 'Ospite'} avatar={myAvatarId({ avatar: s.avatar, frame: s.frame, hat: HAT })} size={120} />
           </div>
         </Showcase>
-        <p className="mt-2 font-display text-xl text-neon-gold">Cappello Natale 2026</p>
+        <p className="mt-2 font-display text-xl text-oro">Cappello Natale 2026</p>
         <p className="mt-1 text-sm text-muted">È tuo per sempre e lo vedono tutti, anche online. Lo metti e lo togli dal Profilo, in Accessori.</p>
       </div>
     </Modal>
@@ -146,14 +146,14 @@ function GiftBox({ onClose }: { onClose: () => void }) {
     victoryConfetti()
   }
   return createPortal(
-    <motion.div role="dialog" aria-modal="true" aria-label="Regalo di Natale" className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-night-950/95 p-5 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+    <motion.div role="dialog" aria-modal="true" aria-label="Regalo di Natale" className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-y-auto overflow-x-hidden bg-fondo-950/95 p-5 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
       <button onClick={onClose} aria-label="Chiudi" className="absolute right-4 top-[max(1rem,env(safe-area-inset-top))] rounded-full p-2 text-muted hover:text-text">
         <X size={22} />
       </button>
       {!open ? (
         <>
-          <p className="font-tech text-xs uppercase tracking-[0.3em] text-neon-gold">25 dicembre 2026</p>
-          <h2 className="mt-1 font-display text-3xl neon-text">Buon Natale, Negletto!</h2>
+          <p className="font-cifre text-xs uppercase tracking-[0.3em] text-oro">25 dicembre 2026</p>
+          <h2 className="mt-1 font-display text-3xl insegna">Buon Natale, Negletto!</h2>
           <motion.button onClick={tap} aria-label="Apri il regalo" className="my-8 w-[min(64vw,300px)]" initial={{ y: '-70vh', rotate: -20 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 11 }}>
             <motion.img key={taps} src={XMAS_ART.gift} alt="" draggable={false} className="w-full" initial={false} animate={taps ? { rotate: [0, -9, 9, -7, 7, 0], scale: [1, 1.08 + taps * 0.05, 1 + taps * 0.05] } : { rotate: [0, -3, 3, 0] }} transition={taps ? { duration: 0.5 } : { repeat: Infinity, duration: 1.6, repeatDelay: 1 }} />
           </motion.button>
@@ -161,7 +161,7 @@ function GiftBox({ onClose }: { onClose: () => void }) {
         </>
       ) : (
         <>
-          <motion.h2 className="font-display text-3xl neon-text" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+          <motion.h2 className="font-display text-3xl insegna" initial={{ scale: 2, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
             È tutto tuo!
           </motion.h2>
           <motion.div className="mt-6 flex gap-3" initial="h" animate="s" transition={{ staggerChildren: 0.15 }}>
@@ -212,7 +212,7 @@ function BallToast({ count }: { count: number }) {
               useXmasNews.setState({ news: [] })
               navigate('/natale')
             }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-neon-gold/70 bg-night-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
+            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-oro/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_0_24px_rgb(255_209_102/0.35)]"
             initial={{ y: -90, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
             exit={{ y: -90, opacity: 0 }}
@@ -220,9 +220,9 @@ function BallToast({ count }: { count: number }) {
           >
             <span className="text-3xl" aria-hidden>{c.icon}</span>
             <span className="min-w-0 flex-1">
-              <span className="block font-tech text-[10px] uppercase tracking-widest text-neon-gold">Pallina appesa · {shown}/12</span>
+              <span className="block font-cifre text-[10px] uppercase tracking-widest text-oro">Pallina appesa · {shown}/12</span>
               <span className="block truncate font-display">{c.title}</span>
-              {prize && <span className="block text-xs text-neon-cyan">Hai vinto: {prize.name}</span>}
+              {prize && <span className="block text-xs text-mio">Hai vinto: {prize.name}</span>}
             </span>
           </motion.button>
         )}

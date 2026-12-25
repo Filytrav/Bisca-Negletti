@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { useFrame } from '@react-three/fiber'
 import { useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -37,7 +38,7 @@ interface Onda {
 }
 const useOnde = create<{ l: Onda[] }>(() => ({ l: [] }))
 let nOnda = 0
-export function onda(at: V3, c = '#ffd166', r = 2) {
+export function onda(at: V3, c = ORO, r = 2) {
   if (useSettings.getState().lite) return
   const id = ++nOnda
   useOnde.setState((s) => ({ l: [...s.l.slice(-7), { id, at, c, r }] }))

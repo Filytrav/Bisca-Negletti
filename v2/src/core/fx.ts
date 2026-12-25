@@ -130,7 +130,6 @@ export function burst(x = 0.5, y = 0.5, count = 60) {
 /** tappo a corona visto dall'alto, coi suoi 21 dentini: nel bar si festeggia così */
 let tappo: ReturnType<typeof confetti.shapeFromPath> | null = null
 const tappi = () => {
-  if (useSettings.getState().theme !== 'bar') return {}
   tappo ??= confetti.shapeFromPath({
     path: Array.from({ length: 42 }, (_, i) => {
       const a = (i * Math.PI) / 21, r = i % 2 ? 8.4 : 10

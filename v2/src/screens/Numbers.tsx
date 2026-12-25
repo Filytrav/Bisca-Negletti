@@ -56,15 +56,15 @@ export default function Numbers() {
         <p className="py-10 text-center text-sm text-muted">Conto le partite…</p>
       ) : (
         <>
-          {failed && <p className="mb-3 rounded-xl bg-night-950/50 px-3 py-2 text-xs text-muted">Non riesco a leggere gli altri Negletti: per ora ci sono solo i tuoi numeri.</p>}
+          {failed && <p className="mb-3 rounded-xl bg-fondo-950/50 px-3 py-2 text-xs text-muted">Non riesco a leggere gli altri Negletti: per ora ci sono solo i tuoi numeri.</p>}
           <Panel pink className="!p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
-                ['Negletti', n.players, 'text-neon-cyan'],
-                ['Partite', n.played, 'text-neon-pink'],
-                ['Tempo in tutto', n.seconds ? durationText(n.seconds) : '—', 'text-neon-gold'],
+                ['Negletti', n.players, 'text-mio'],
+                ['Partite', n.played, 'text-suo'],
+                ['Tempo in tutto', n.seconds ? durationText(n.seconds) : '—', 'text-oro'],
               ].map(([k, v, c]) => (
-                <div key={k} className="rounded-xl bg-night-950/50 px-1 py-2">
+                <div key={k} className="rounded-xl bg-fondo-950/50 px-1 py-2">
                   <p className={clsx('tabular font-display text-lg', c)}>{v}</p>
                   <p className="text-[10px] text-muted">{k}</p>
                 </div>
@@ -73,7 +73,7 @@ export default function Numbers() {
           </Panel>
           <div role="group" aria-label="Partite da contare" className="mt-4 grid grid-cols-2 gap-2">
             {([[false, 'Tutte le partite'], [true, 'Solo online']] as const).map(([v, label]) => (
-              <button key={label} aria-pressed={online === v} onClick={() => setOnline(v)} className={clsx('min-h-11 rounded-xl border text-sm font-semibold', online === v ? 'border-neon-pink bg-neon-pink/15' : 'border-white/15 text-muted')}>
+              <button key={label} aria-pressed={online === v} onClick={() => setOnline(v)} className={clsx('min-h-11 rounded-xl border text-sm font-semibold', online === v ? 'border-suo bg-suo/15' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}
@@ -83,14 +83,14 @@ export default function Numbers() {
           {n.winners.length ? (
             <ol className="space-y-2">
               {n.winners.slice(0, 5).map((r, i) => (
-                <li key={r.uid} className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
-                  <span className={clsx('w-5 text-center font-display', i === 0 ? 'text-neon-gold' : 'text-muted')}>{i + 1}</span>
+                <li key={r.uid} className="flex items-center gap-3 rounded-xl bg-fondo-950/50 px-3 py-2">
+                  <span className={clsx('w-5 text-center font-display', i === 0 ? 'text-oro' : 'text-muted')}>{i + 1}</span>
                   <Avatar name={r.name} avatar={r.avatar} size={34} />
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{r.name}</p>
                     <p className="text-[11px] text-muted">{r.won} vinte su {r.played}</p>
                   </div>
-                  <span className="tabular font-display text-lg text-neon-cyan">{Math.round((100 * r.won) / r.played)}%</span>
+                  <span className="tabular font-display text-lg text-mio">{Math.round((100 * r.won) / r.played)}%</span>
                 </li>
               ))}
             </ol>
@@ -102,7 +102,7 @@ export default function Numbers() {
           {most.length ? (
             <div className="space-y-2">
               {most.map((g) => (
-                <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={String(g.played)} part={g.played / top} color="bg-neon-pink" note={g.best ? `Vince di più ${g.best.name}, ${Math.round((100 * g.best.won) / g.best.played)}%` : undefined} />
+                <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={String(g.played)} part={g.played / top} color="bg-suo" note={g.best ? `Vince di più ${g.best.name}, ${Math.round((100 * g.best.won) / g.best.played)}%` : undefined} />
               ))}
               <p className="text-[11px] text-muted">Ogni partita conta una volta per ogni Negletto che l’ha giocata. Per il migliore servono almeno {MIN_PLAYED} partite.</p>
             </div>
@@ -114,7 +114,7 @@ export default function Numbers() {
           {timed.length ? (
             <div className="space-y-2">
               {timed.map((g) => (
-                <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={durationText(g.avg!)} part={g.avg! / slowest} color="bg-neon-cyan" note={`${g.timed} ${g.timed === 1 ? 'misurata' : 'misurate'} · la più lunga ${durationText(g.longest)}`} />
+                <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={durationText(g.avg!)} part={g.avg! / slowest} color="bg-mio" note={`${g.timed} ${g.timed === 1 ? 'misurata' : 'misurate'} · la più lunga ${durationText(g.longest)}`} />
               ))}
               <p className="text-[11px] text-muted">Media di tutte le partite, online e no, dal 23 dicembre 2026.</p>
             </div>
@@ -127,11 +127,11 @@ export default function Numbers() {
   )
 }
 
-const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-xl bg-night-950/40 p-4 text-center text-sm text-muted">{children}</p>
+const Empty = ({ children }: { children: React.ReactNode }) => <p className="rounded-xl bg-fondo-950/40 p-4 text-center text-sm text-muted">{children}</p>
 
 function Row({ cover, name, value, part, color, note }: { cover: string; name: string; value: string; part: number; color: string; note?: string }) {
   return (
-    <div className="flex items-center gap-3 rounded-xl bg-night-950/50 px-3 py-2">
+    <div className="flex items-center gap-3 rounded-xl bg-fondo-950/50 px-3 py-2">
       <img src={cover} alt="" className="h-9 w-11 shrink-0 rounded-md object-cover" />
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline justify-between gap-2">

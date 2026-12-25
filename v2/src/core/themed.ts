@@ -1,3 +1,4 @@
+import { BRAND } from './brand'
 import { todayKey } from './daily'
 import type { MatchSummary, StatsSnapshot } from './stats'
 import { WEEKLY_POOL, type WeeklyChallenge } from './weekly'
@@ -54,22 +55,22 @@ export const THEMED_EVENTS: ThemedEvent[] = [
     ],
   },
   {
-    id: 'carnevale27', name: 'Carnevale dei Negletti', icon: '🎭', from: '2027-02-01', to: '2027-02-14', need: 4,
+    id: 'carnevale27', name: `Carnevale ${BRAND.dei}`, icon: '🎭', from: '2027-02-01', to: '2027-02-14', need: 4,
     accessory: { id: 'maschera27', name: 'Maschera di Carnevale', emoji: '🎭', art: true, place: { top: 0.2, left: 0.15, size: 0.7 } },
     challenges: [as('scopa-2', '🎊', 'Coriandoli'), as('bugie-2', '🎭', 'Ogni scherzo vale'), as('dama-2', '🤡', 'Arlecchino goloso'), as('forza4-12', '🎉', 'Carro veloce'), as('memory-3', '🪅', 'Maschere a coppie')],
   },
   {
-    id: 'pasqua27', name: 'Pasqua dei Negletti', icon: '🐣', from: '2027-03-22', to: '2027-04-05', need: 4,
+    id: 'pasqua27', name: `Pasqua ${BRAND.dei}`, icon: '🐣', from: '2027-03-22', to: '2027-04-05', need: 4,
     accessory: { id: 'orecchie27', name: 'Orecchie da coniglio', emoji: '🐰', art: true, place: { top: -0.5, left: 0.15, size: 0.7 } },
     challenges: [as('briscola-70', '🥚', 'Uovo pieno'), as('scopa-bello', '🐣', 'Sorpresa nell’uovo'), as('rubamazzo-win', '🐰', 'Coniglio lesto'), as('dadi-2', '🔍', 'Caccia alle uova'), as('tressette-6', '🌷', 'Colomba al bacio')],
   },
   {
-    id: 'estate27', name: 'Estate dei Negletti', icon: '☀️', from: '2027-07-01', to: '2027-07-31', need: 4,
+    id: 'estate27', name: `Estate ${BRAND.dei}`, icon: '☀️', from: '2027-07-01', to: '2027-07-31', need: 4,
     accessory: { id: 'occhiali27', name: 'Occhiali da sole', emoji: '🕶️', art: true, place: { top: 0.3, left: 0.17, size: 0.66 } },
     challenges: [as('navale-win', '🏖️', 'Bagnino'), as('settemezzo-win', '🍉', 'Anguria al banco'), as('chiamata-win', '🍦', 'Gelato in compagnia'), as('forza4-medio', '🌊', 'Onda lunga'), as('memory-win', '🐚', 'Conchiglie a coppie')],
   },
   {
-    id: 'halloween27', name: 'Halloween dei Negletti', icon: '🎃', from: '2027-10-24', to: '2027-11-02', need: 4,
+    id: 'halloween27', name: `Halloween ${BRAND.dei}`, icon: '🎃', from: '2027-10-24', to: '2027-11-02', need: 4,
     accessory: { id: 'strega27', name: 'Cappello da strega', emoji: '🧙', art: true, place: { top: -0.45, left: 0.05, size: 0.9, rotate: 8 } },
     challenges: [as('bugie-win', '👻', 'Fantasma bugiardo'), as('dadi-win', '🎲', 'Dadi stregati'), as('dama-re', '🧛', 'Il conte della Dama'), as('briscola-medio', '🕷️', 'Ragnatela'), as('navale-poteri', '🦇', 'Pipistrelli in mare')],
   },

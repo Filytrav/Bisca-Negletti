@@ -45,7 +45,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
               <ArrowLeft size={20} />
             </Link>
           )}
-          {title && <h1 className="font-display text-2xl neon-text sm:text-3xl">{title}</h1>}
+          {title && <h1 className="font-display text-2xl insegna sm:text-3xl">{title}</h1>}
           <div className="ml-auto flex gap-2">{actions}</div>
         </header>
       )}
@@ -55,7 +55,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
 }
 
 export function Panel({ children, className = '', pink, id }: { children: React.ReactNode; className?: string; pink?: boolean; id?: string }) {
-  return <div id={id} className={clsx('neon-panel rounded-3xl p-5', pink && 'neon-panel-pink', className)}>{children}</div>
+  return <div id={id} className={clsx('pannello rounded-3xl p-5', pink && 'pannello-acceso', className)}>{children}</div>
 }
 
 /**

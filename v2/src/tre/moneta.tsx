@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { useFrame } from '@react-three/fiber'
 import { useRef } from 'react'
 import * as THREE from 'three'
@@ -64,8 +65,8 @@ export function Moneta({ lancia, faccia }: { lancia: boolean; faccia: 'testa' | 
       } else {
         if (!colpi.current) {
           colpi.current = 1
-          onda([x0, 0.04, z0], '#ffd166', 0.55)
-          scintille([x0, 0.12, z0], '#ffd166', 10, 0.45)
+          onda([x0, 0.04, z0], ORO, 0.55)
+          scintille([x0, 0.12, z0], ORO, 10, 0.45)
         }
         // un rimbalzo piccolo, poi l'orlo corre in tondo sempre più veloce e più basso
         const v = Math.min(1, (a - CADE) / (FERMA - CADE))

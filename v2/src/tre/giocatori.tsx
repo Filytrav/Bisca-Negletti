@@ -1,3 +1,4 @@
+import { SALA } from '../tema'
 import clsx from 'clsx'
 import { useFrame } from '@react-three/fiber'
 import { AnimatePresence, motion } from 'motion/react'
@@ -15,7 +16,6 @@ import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
 import OCCHI from './occhi.json'
 import MISURE from './busti.json'
-import { useTinte } from './bisca'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
@@ -280,7 +280,7 @@ const vTesta = new THREE.Vector3()
 
 export function Personaggio({ vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
-  const { sedia } = useTinte()
+  const { sedia } = SALA
   const vivo = VIVI[b.id]
   const q = useQualita()
   const lato = Math.abs(yaw) > 0.4
@@ -677,8 +677,8 @@ export function Targa({ seat, posto, at, active, info, offline, extra, stretta }
           {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.6rem] text-xs' : 'max-w-[9rem] text-xs')}>{info}</p>}
           <AnimatePresence>
             {active && seat.kind !== 'human' && (
-              <motion.span className="absolute -right-3 -top-3 flex gap-0.5 rounded-full border border-white/30 bg-night-950 px-1.5 py-1" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} aria-hidden>
-                {[0, 1, 2].map((i) => <i key={i} className="pensa block h-1 w-1 rounded-full bg-neon-cyan" style={{ animationDelay: `${i * 0.12}s` }} />)}
+              <motion.span className="absolute -right-3 -top-3 flex gap-0.5 rounded-full border border-white/30 bg-fondo-950 px-1.5 py-1" initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }} aria-hidden>
+                {[0, 1, 2].map((i) => <i key={i} className="pensa block h-1 w-1 rounded-full bg-mio" style={{ animationDelay: `${i * 0.12}s` }} />)}
               </motion.span>
             )}
           </AnimatePresence>

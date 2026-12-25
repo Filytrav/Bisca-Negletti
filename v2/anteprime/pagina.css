@@ -19,4 +19,4 @@
 .esito-forse { background: #c98f1f; color: #22130a; }
 .esito-no { background: #a3301f; }
 .esito-nulla { color: #b99c7a; font-weight: 400; }
-@media (max-height: 560px) { .neon-panel > p { display: none; } }
+@media (max-height: 560px) { .pannello > p { display: none; } }

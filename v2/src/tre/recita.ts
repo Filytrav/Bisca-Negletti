@@ -5,112 +5,15 @@
  * L'attore non fa partire animazioni fatte: ha un'intenzione alla volta (guarda le sue carte, segue chi gioca,
  * ne tira su una e ci ripensa...) e dice dove vorrebbe avere occhi, testa e spalle. A portarceli pensano le molle.
  */
-type P2 = [number, number]
-export interface Vivo {
-  /** centro della rotellina luminosa sul cappello (u, v), di fronte e di tre quarti */
-  rotella?: [P2, P2]
-  /** testa: centro e mezzi lati (u, v), di fronte e di tre quarti */
-  viso: [[number, number, number, number], [number, number, number, number]]
-  /** occhi: u del sinistro, u del destro, v, mezza larghezza */
-  occhi: [[number, number, number, number], [number, number, number, number]]
-  /** di tre quarti, se le mani non sono al solito posto: mani e punto dove stringono le carte */
-  lato?: { mani: [P2, P2]; dita: [number, number, number] }
-}
-export const VIVI: Record<string, Vivo> = {
-  'bot-facile': {
-    rotella: [[0.499, 0.834], [0.524, 0.834]],
-    viso: [[0.499, 0.62, 0.17, 0.22], [0.52, 0.62, 0.17, 0.22]],
-    occhi: [[0.446, 0.553, 0.609, 0.026], [0.509, 0.6, 0.624, 0.02]],
-  },
-  'bot-medio': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.43, 0.566, 0.583, 0.027], [0.508, 0.628, 0.6, 0.023]],
-  },
-  'bot-bugiardo': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
-    occhi: [[0.447, 0.556, 0.613, 0.024], [0.52, 0.613, 0.6455, 0.022]],
-  },
-  'don-fiches': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.545, 0.61, 0.17, 0.22]],
-    occhi: [[0.451, 0.549, 0.634, 0.022], [0.5105, 0.599, 0.6295, 0.021]],
-  },
-  'bot-prudente': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
-    occhi: [[0.433, 0.561, 0.611, 0.024], [0.519, 0.626, 0.624, 0.022]],
-  },
-  'bot-spericolato': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.56, 0.61, 0.17, 0.22]],
-    occhi: [[0.44, 0.558, 0.582, 0.027], [0.5265, 0.63, 0.607, 0.024]],
-  },
-  'bot-difficile': {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.45, 0.555, 0.6145, 0.022], [0.506, 0.601, 0.642, 0.02]],
-  },
-  a1: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.445, 0.56, 0.609, 0.026], [0.509, 0.615, 0.6105, 0.024]],
-    // il suo foglio di tre quarti tiene le mani più al centro
-    lato: { mani: [[0.455, 0.155], [0.645, 0.155]], dita: [0.565, 0.195, -0.05] },
-  },
-  a2: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.444, 0.563, 0.6275, 0.027], [0.505, 0.613, 0.6075, 0.026]],
-  },
-  a4: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.443, 0.563, 0.613, 0.024], [0.5105, 0.612, 0.632, 0.024]],
-  },
-  a6: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    // la benda sta ferma: il secondo occhio è fuori dal viso
-    occhi: [[0.4505, 0.85, 0.6095, 0.02], [0.503, 0.85, 0.6345, 0.019]],
-  },
-  a5: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.4395, 0.5625, 0.6275, 0.027], [0.5095, 0.6135, 0.6415, 0.026]],
-  },
-  a7: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.443, 0.564, 0.6255, 0.025], [0.532, 0.6305, 0.636, 0.023]],
-  },
-  a8: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.4475, 0.5585, 0.5935, 0.024], [0.523, 0.6235, 0.6135, 0.022]],
-  },
-  a9: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.55, 0.61, 0.17, 0.22]],
-    occhi: [[0.441, 0.562, 0.629, 0.025], [0.523, 0.6195, 0.637, 0.023]],
-  },
-  a10: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.4395, 0.5605, 0.63, 0.026], [0.5155, 0.629, 0.625, 0.024]],
-  },
-  a11: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.4395, 0.563, 0.6115, 0.026], [0.5005, 0.611, 0.624, 0.025]],
-  },
-  a12: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    // occhiali a specchio: niente pupille da muovere
-    occhi: [[0.44, 0.56, 0.625, 0.001], [0.505, 0.6, 0.655, 0.001]],
-  },
-  a3: {
-    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
-    occhi: [[0.4425, 0.559, 0.6, 0.024], [0.52, 0.621, 0.625, 0.022]],
-  },
-}
+import { FINALI, INDOLE, VARI, VISI, VISO, VIVI } from '../tema'
+import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, type Battuta, type Finale, type Indole, type Intento, type Mossa, type P2, type Vivo } from '../tema/tipi'
 
-/** testa dei busti senza fogli (persone e bot non ancora ridisegnati): centro e mezzi lati (u, v) */
-const VISO: [number, number, number, number] = [0.52, 0.62, 0.22, 0.26]
-const VISI: Record<string, [number, number, number, number]> = {
-  a11: [0.52, 0.62, 0.26, 0.3], a2: [0.52, 0.62, 0.25, 0.26], a3: [0.52, 0.64, 0.22, 0.28], a5: [0.52, 0.66, 0.26, 0.27], a6: [0.52, 0.59, 0.23, 0.27], a7: [0.48, 0.61, 0.25, 0.29], a8: [0.5, 0.59, 0.23, 0.26],
-  'bot-bugiardo': [0.54, 0.63, 0.2, 0.25], 'bot-difficile': [0.5, 0.55, 0.19, 0.21], 'bot-facile': [0.5, 0.55, 0.19, 0.21], 'bot-medio': [0.5, 0.56, 0.19, 0.22], 'bot-spericolato': [0.54, 0.62, 0.21, 0.25], 'don-fiches': [0.5, 0.57, 0.15, 0.22],
-}
+export { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, INDOLE, VIVI }
+export type { Indole, Vivo }
+
 export const visoDi = (id: string) => VIVI[id]?.viso[0] ?? VISI[id] ?? VISO
 
-export const CALMO = 0, CHIUSI = 1, PARLA = 2, FELICE = 3, DELUSO = 4, SOSPETTOSO = 5
 const LATO = 6
-export const GIOCA = 12, PUGNO = 13, ESULTA = 14, DISPERATO = 15
 
 /** dove sono le mani in ogni figura (sinistra e destra di chi guarda) */
 const UNITE: [P2, P2] = [[0.405, 0.153], [0.595, 0.153]]
@@ -148,63 +51,6 @@ export const onda3 = (t: number, seme: number) => Math.sin(t * 0.73 + seme) * 0.
 export type Umore = 'felice' | 'triste' | 'fiero'
 
 /* ---------------- Il finale: ognuno vince e perde a modo suo ---------------- */
-type Mossa = 'fermo' | 'salta' | 'balla' | 'inchino' | 'batte' | 'trema' | 'crolla' | 'offeso' | 'sprofonda' | 'sbircia' | 'guarda'
-/** faccia, secondi, movimento del corpo */
-type Battuta = [faccia: number, dura: number, mossa: Mossa]
-interface Finale {
-  vince: Battuta[]
-  perde: Battuta[]
-}
-const FINALI: Record<string, Finale> = {
-  // Zio Lag se ne accorge in ritardo
-  'bot-facile': {
-    vince: [[CALMO, 0.9, 'fermo'], [ESULTA, 1.7, 'salta'], [FELICE, 1.6, 'balla'], [CHIUSI, 0.7, 'fermo']],
-    perde: [[FELICE, 0.9, 'balla'], [CALMO, 0.8, 'fermo'], [DISPERATO, 1.7, 'crolla'], [DELUSO, 2, 'crolla']],
-  },
-  // Nonna Ping: due pugni sul tavolo e un balletto; se perde vi guarda male
-  'bot-medio': {
-    vince: [[PUGNO, 0.45, 'batte'], [ESULTA, 1.5, 'balla'], [FELICE, 1.5, 'inchino'], [FELICE, 1.4, 'balla']],
-    perde: [[SOSPETTOSO, 1.7, 'offeso'], [PUGNO, 0.45, 'batte'], [DELUSO, 1.5, 'crolla'], [SOSPETTOSO, 1.4, 'guarda']],
-  },
-  'bot-difficile': {
-    vince: [[SOSPETTOSO, 0.8, 'fermo'], [PUGNO, 0.45, 'batte'], [ESULTA, 1.6, 'fermo'], [FELICE, 2, 'inchino']],
-    perde: [[CALMO, 0.6, 'fermo'], [DISPERATO, 1.6, 'trema'], [CHIUSI, 0.6, 'trema'], [SOSPETTOSO, 1.8, 'guarda']],
-  },
-  // Zia Cautela: "chi, io?"
-  'bot-prudente': {
-    vince: [[CALMO, 0.7, 'guarda'], [CHIUSI, 0.3, 'fermo'], [FELICE, 1.2, 'inchino'], [ESULTA, 1.3, 'salta'], [FELICE, 1.6, 'balla']],
-    perde: [[CHIUSI, 0.9, 'crolla'], [DELUSO, 1.1, 'crolla'], [DELUSO, 0.9, 'sprofonda'], [CALMO, 1.7, 'sbircia'], [DELUSO, 1.2, 'crolla']],
-  },
-  // Don Frottola fa il signore, poi fa l'offeso
-  'bot-bugiardo': {
-    vince: [[FELICE, 1.5, 'inchino'], [SOSPETTOSO, 1, 'guarda'], [ESULTA, 1.3, 'balla'], [FELICE, 1.5, 'inchino']],
-    perde: [[SOSPETTOSO, 1.6, 'offeso'], [PUGNO, 0.45, 'batte'], [DELUSO, 1.4, 'offeso'], [FELICE, 1.2, 'guarda']],
-  },
-  // Cugino All-In: tutto troppo
-  'bot-spericolato': {
-    vince: [[ESULTA, 1.5, 'salta'], [PUGNO, 0.4, 'batte'], [ESULTA, 1.5, 'balla'], [FELICE, 1, 'salta']],
-    perde: [[PUGNO, 0.4, 'batte'], [DISPERATO, 1.5, 'trema'], [PUGNO, 0.4, 'batte'], [DISPERATO, 1.1, 'crolla'], [DELUSO, 1.3, 'crolla']],
-  },
-  'don-fiches': {
-    vince: [[FELICE, 1.6, 'inchino'], [ESULTA, 1.2, 'fermo'], [FELICE, 1.8, 'inchino']],
-    perde: [[CHIUSI, 0.8, 'crolla'], [DELUSO, 1.8, 'crolla'], [FELICE, 1.4, 'inchino']],
-  },
-}
-/** gli avatar delle persone si dividono questi */
-const VARI: Finale[] = [
-  {
-    vince: [[ESULTA, 1.6, 'salta'], [FELICE, 1.3, 'balla'], [PUGNO, 0.45, 'batte'], [ESULTA, 1.2, 'balla'], [FELICE, 1.3, 'inchino']],
-    perde: [[DISPERATO, 1.6, 'crolla'], [DELUSO, 1.4, 'crolla'], [SOSPETTOSO, 1.3, 'offeso']],
-  },
-  {
-    vince: [[PUGNO, 0.45, 'batte'], [ESULTA, 1.6, 'salta'], [FELICE, 1.8, 'balla'], [SOSPETTOSO, 0.9, 'guarda']],
-    perde: [[CALMO, 0.7, 'fermo'], [DELUSO, 0.8, 'sprofonda'], [SOSPETTOSO, 1.6, 'sbircia'], [DISPERATO, 1.3, 'trema'], [DELUSO, 1.4, 'crolla']],
-  },
-  {
-    vince: [[FELICE, 0.8, 'inchino'], [ESULTA, 1.8, 'balla'], [FELICE, 1.4, 'salta']],
-    perde: [[PUGNO, 0.45, 'batte'], [DISPERATO, 1.5, 'trema'], [DELUSO, 1.7, 'offeso']],
-  },
-]
 const FIERO: Battuta[] = [[FELICE, 1.7, 'inchino'], [CALMO, 1.1, 'guarda'], [FELICE, 1.5, 'balla'], [CALMO, 0.8, 'guarda']]
 export const finaleDi = (id: string): Finale => FINALI[id] ?? VARI[(Number(id.slice(1)) || 0) % VARI.length]
 
@@ -219,28 +65,7 @@ export interface Situazione {
   /** da che parte sta chi deve giocare (-1 sinistra, 0 davanti, 1 destra) */
   guarda?: number
 }
-type Intento = 'riposo' | 'carte' | 'sceglie' | 'tavolo' | 'giocatore' | 'te' | 'sistema' | 'sbuffa'
 
-/** il carattere: come si muove quando non sta giocando */
-export interface Indole {
-  /** quanto fa durare le cose (1 = normale, meno = irrequieto) */
-  calma: number
-  /** quello che fa più volentieri */
-  ama: Intento
-  /** quanto sta proteso verso il tavolo */
-  sporge?: number
-  /** Zio Lag: ogni tanto si blocca. Prof. Glitch: ogni tanto si scompone */
-  vezzo?: 'lag' | 'glitch'
-}
-export const INDOLE: Record<string, Indole> = {
-  'bot-facile': { calma: 1.5, ama: 'riposo', vezzo: 'lag' },
-  'bot-medio': { calma: 0.85, ama: 'te' },
-  'bot-difficile': { calma: 0.95, ama: 'carte', vezzo: 'glitch' },
-  'bot-prudente': { calma: 1.35, ama: 'carte' },
-  'bot-bugiardo': { calma: 1.05, ama: 'giocatore' },
-  'bot-spericolato': { calma: 0.55, ama: 'tavolo', sporge: 0.12 },
-  'don-fiches': { calma: 1.4, ama: 'te' },
-}
 
 /** dove vorrebbe essere il corpo in questo momento */
 export interface Corpo {

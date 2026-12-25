@@ -1,8 +1,8 @@
 import './resetEpoch'
+import '@fontsource/lilita-one'
+import '@fontsource-variable/rubik'
+// le cifre sulle carte dei Negletti restano come sono nate
 import '@fontsource/russo-one'
-import '@fontsource/orbitron/600.css'
-import '@fontsource/orbitron/800.css'
-import '@fontsource-variable/inter'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { HashRouter } from 'react-router-dom'

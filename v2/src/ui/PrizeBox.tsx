@@ -45,11 +45,11 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
         ]
   return (
     <section aria-label="Cosa si vince" className={className}>
-      <h2 className="mb-2 font-tech text-[11px] uppercase tracking-widest text-neon-gold">Cosa si vince</h2>
+      <h2 className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-oro">Cosa si vince</h2>
       <ul className="space-y-2">
         {rows.map((r, i) => (
-          <li key={r.place} className={i ? 'flex items-center gap-3 rounded-2xl bg-night-950/50 px-3 py-2' : 'flex items-center gap-3 rounded-2xl border border-neon-gold/50 bg-neon-gold/10 px-3 py-2'}>
-            <span className={i ? 'w-12 shrink-0 font-display text-sm text-muted' : 'w-12 shrink-0 font-display text-xl text-neon-gold'}>{r.place}</span>
+          <li key={r.place} className={i ? 'flex items-center gap-3 rounded-2xl bg-fondo-950/50 px-3 py-2' : 'flex items-center gap-3 rounded-2xl border border-oro/50 bg-oro/10 px-3 py-2'}>
+            <span className={i ? 'w-12 shrink-0 font-display text-sm text-muted' : 'w-12 shrink-0 font-display text-xl text-oro'}>{r.place}</span>
             <div className="flex flex-wrap gap-x-2 gap-y-2">
               {r.items.map(([node, label]) => (
                 <div key={label} className="flex w-[4.6rem] flex-col items-center gap-1 text-center">

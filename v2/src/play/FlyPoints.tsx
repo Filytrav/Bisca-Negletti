@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { motion } from 'motion/react'
@@ -51,7 +52,7 @@ export function FlyPoints({ points, tone, sparks }: { points: number; tone: 'blu
           </motion.span>
         )}
       </span>
-      {!lite && path && createPortal(<div aria-hidden className="pointer-events-none fixed inset-0 z-[46]">{Array.from({ length: n }, (_, i) => <Spark key={i} i={i} path={path} color={i % 3 ? color : '#ffd166'} fly={fly} delay={0.12 * f + i * step} />)}</div>, document.body)}
+      {!lite && path && createPortal(<div aria-hidden className="pointer-events-none fixed inset-0 z-[46]">{Array.from({ length: n }, (_, i) => <Spark key={i} i={i} path={path} color={i % 3 ? color : ORO} fly={fly} delay={0.12 * f + i * step} />)}</div>, document.body)}
     </>
   )
 }

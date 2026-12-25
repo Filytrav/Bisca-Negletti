@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useState } from 'react'
@@ -71,9 +72,9 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
   return (
     <>
       <div className={clsx('mb-3 flex items-end justify-between gap-3', compact ? 'mt-4' : 'mt-8')}>
-        <h2 className={clsx(compact ? 'text-xs font-semibold uppercase tracking-wider text-muted' : 'font-display text-xl neon-text')}>{title}</h2>
+        <h2 className={clsx(compact ? 'text-xs font-semibold uppercase tracking-wider text-muted' : 'font-display text-xl insegna')}>{title}</h2>
         <p className="text-sm text-muted">
-          <span className="text-neon-gold">{cups} copp{cups === 1 ? 'a' : 'e'}</span> · {plats} platin{plats === 1 ? 'o' : 'i'}
+          <span className="text-oro">{cups} copp{cups === 1 ? 'a' : 'e'}</span> · {plats} platin{plats === 1 ? 'o' : 'i'}
         </p>
       </div>
       {own && all.length > 0 && (
@@ -87,7 +88,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   setShowcase(pick)
                   setEditing(false)
                 }}
-                className="neon-btn rounded-full px-3 py-1"
+                className="tasto rounded-full px-3 py-1"
               >
                 Salva
               </button>
@@ -98,14 +99,14 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                 setPick([...shownIds])
                 setEditing(true)
               }}
-              className="shrink-0 rounded-full border border-neon-gold/60 px-3 py-1 text-neon-gold"
+              className="shrink-0 rounded-full border border-oro/60 px-3 py-1 text-oro"
             >
               Scegli la vetrina
             </button>
           )}
         </div>
       )}
-      <div className="rounded-3xl border border-neon-gold/30 bg-night-950/60 p-3">
+      <div className="rounded-3xl border border-oro/30 bg-fondo-950/60 p-3">
         {shelves.map((row, r) => (
           <div key={r} className="relative mb-3 last:mb-0">
             <div className="grid min-h-[110px] grid-cols-4 items-end gap-2 px-1 pb-2">
@@ -120,7 +121,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   transition={{ delay: (r * 4 + i) * 0.05, type: 'spring', stiffness: 300, damping: 18 }}
                   whileHover={{ y: -4 }}
                 >
-                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-neon-gold drop-shadow-[0_0_4px_#ffd166]">★</span>}
+                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-oro drop-shadow-[0_0_4px_var(--oro)]">★</span>}
                   {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={trophyKind(it.t)} place={it.t.place} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
                   <span className="w-full truncate text-center text-[10px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
@@ -128,7 +129,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
               {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o platina un gioco per riempire la bacheca.'}</p>}
             </div>
             {/* mensola */}
-            <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_color-mix(in_srgb,var(--viola)_35%,transparent),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
+            <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_color-mix(in_srgb,var(--terzo)_35%,transparent),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
           </div>
         ))}
       </div>
@@ -137,10 +138,10 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
       <Modal open={sel?.type === 'coppa'} onClose={() => setSel(null)} title={sel?.type === 'coppa' ? sel.t.name : ''}>
         {sel?.type === 'coppa' && (
           <div className="flex flex-col items-center text-center">
-            <Showcase color={TROPHY_COLORS[sel.t.color ?? 'oro']?.c[1] ?? '#ffd166'} size={150}>
+            <Showcase color={TROPHY_COLORS[sel.t.color ?? 'oro']?.c[1] ?? ORO} size={150}>
               <TrophyCup color={sel.t.color ?? 'oro'} emblem={sel.t.emblem} emblemBg={sel.t.emblemBg} size={150} kind={trophyKind(sel.t)} place={sel.t.place} />
             </Showcase>
-            <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-neon-gold' : 'text-text')}>{sel.t.tema ? 'Evento completato' : placeText(sel.t.place, sel.t.of)}</p>
+            <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-oro' : 'text-text')}>{sel.t.tema ? 'Evento completato' : placeText(sel.t.place, sel.t.of)}</p>
             <p className="text-sm text-muted">
               {sel.t.tema ? 'Evento a tema' : sel.t.kind === 'evento' ? 'Evento' : 'Torneo'} · {day(sel.t.date)}
               {sel.t.vs ? ` · contro ${sel.t.vs}` : ''}
@@ -153,7 +154,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                 </span>
               ))}
             </div>
-            {sel.t.frame && <p className="mt-3 text-xs text-neon-cyan">Hai vinto anche la cornice {sel.t.natale ? 'Re del Natale' : 'dell’evento'}: la trovi in Cornice.</p>}
+            {sel.t.frame && <p className="mt-3 text-xs text-mio">Hai vinto anche la cornice {sel.t.natale ? 'Re del Natale' : 'dell’evento'}: la trovi in Cornice.</p>}
           </div>
         )}
       </Modal>

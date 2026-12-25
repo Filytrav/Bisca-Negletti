@@ -122,12 +122,12 @@ function Pagina() {
       <div key={`s${i}-${giro}`}>{x.sopra?.()}</div>
       <div className="absolute inset-0 z-[15]" style={{ touchAction: 'none', cursor: x.dito ? 'grab' : undefined }} onPointerDown={(e) => muovi(e, true)} onPointerMove={(e) => muovi(e)} onPointerUp={lascia} onPointerCancel={lascia} />
       <button className="consiglio absolute left-1/2 top-2 z-30 flex -translate-x-1/2 items-center gap-2 whitespace-nowrap" onClick={() => setElenco(true)}><LayoutList size={16} /> {fatti} votate su {IDEE.length}</button>
-      <div ref={pannello} className="neon-panel absolute inset-x-2 bottom-2 z-30 mx-auto max-w-2xl rounded-3xl p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
+      <div ref={pannello} className="pannello absolute inset-x-2 bottom-2 z-30 mx-auto max-w-2xl rounded-3xl p-3 pb-[max(.75rem,env(safe-area-inset-bottom))]">
         <div className="flex items-center gap-2">
           <button className="tondo" aria-label="Idea precedente" onClick={() => vai(-1)}><ChevronLeft /></button>
           <div className="min-w-0 flex-1 text-center">
-            <h1 className="neon-text font-display text-lg leading-tight">{i + 1}. {x.nome}</h1>
-            <p className="mt-0.5 text-xs font-semibold text-neon-gold">{x.quando}</p>
+            <h1 className="insegna font-display text-lg leading-tight">{i + 1}. {x.nome}</h1>
+            <p className="mt-0.5 text-xs font-semibold text-oro">{x.quando}</p>
           </div>
           <button className={`tondo ${mio?.voto ? 'chiama' : ''}`} aria-label="Idea successiva" onClick={() => vai(1)}><ChevronRight /></button>
         </div>
@@ -139,7 +139,7 @@ function Pagina() {
           <button className={`attrezzo ${mio?.nota ? 'attrezzo-on' : ''}`} aria-label="Scrivi un commento" aria-expanded={scrivi} onClick={() => setScrivi((s) => !s)}><MessageSquare size={19} /></button>
         </div>
         {(scrivi || mio?.nota) && <textarea key={i} id="commento" aria-label="Commento" autoFocus={scrivi} rows={2} maxLength={500} defaultValue={mio?.nota ?? ''} placeholder="Cosa cambieresti?" className="mt-2 w-full resize-none rounded-xl p-2.5 text-base" onFocus={() => setScrivi(true)} onBlur={() => setScrivi(false)} onChange={(e) => vota(i + 1, x.nome, { nota: e.target.value })} />}
-        {salvato === 'solo-qui' && <p className="mt-1.5 text-center text-xs text-neon-gold">I voti restano solo su questo telefono: alla fine copiali dall’elenco in alto.</p>}
+        {salvato === 'solo-qui' && <p className="mt-1.5 text-center text-xs text-oro">I voti restano solo su questo telefono: alla fine copiali dall’elenco in alto.</p>}
       </div>
       {elenco && <Elenco vai={apri} chiudi={() => setElenco(false)} />}
     </div>

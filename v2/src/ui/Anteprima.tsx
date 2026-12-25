@@ -1,3 +1,4 @@
+import { SALA } from '../tema'
 import { Canvas } from '@react-three/fiber'
 import clsx from 'clsx'
 import { useMemo, useRef, useState } from 'react'
@@ -6,7 +7,7 @@ import { Angry, Hand, PartyPopper, RotateCw } from 'lucide-react'
 import { sfx } from '../core/fx'
 import { useSettings } from '../core/settings'
 import type { Seat } from '../play/useMatch'
-import { Tavolo, useTinte } from '../tre/bisca'
+import { Tavolo } from '../tre/bisca'
 import { Personaggio, type Prova } from '../tre/giocatori'
 import { DISPERATO, ESULTA, GIOCA } from '../tre/recita'
 
@@ -22,7 +23,7 @@ export default function Anteprima({ avatar, nome, className }: { avatar: string;
   const [lato, setLato] = useState(false)
   const segui = useRef({ x: 0, y: 0, quando: -9 })
   const lite = useSettings((s) => s.lite)
-  const t = useTinte()
+  const t = SALA
   const fai = (cosa: number) => {
     sfx('tap')
     setProva((p) => ({ key: (p?.key ?? 0) + 1, cosa }))
@@ -60,7 +61,7 @@ export default function Anteprima({ avatar, nome, className }: { avatar: string;
 }
 
 const Tasto = ({ nome, premuto, onClick, children }: { nome: string; premuto?: boolean; onClick: () => void; children: React.ReactNode }) => (
-  <button aria-label={nome} title={nome} aria-pressed={premuto} onClick={onClick} className={clsx('flex h-11 w-11 items-center justify-center rounded-full border bg-night-950/80 text-text transition active:scale-90', premuto ? 'border-neon-gold text-neon-gold' : 'border-white/25')}>
+  <button aria-label={nome} title={nome} aria-pressed={premuto} onClick={onClick} className={clsx('flex h-11 w-11 items-center justify-center rounded-full border bg-fondo-950/80 text-text transition active:scale-90', premuto ? 'border-oro text-oro' : 'border-white/25')}>
     {children}
   </button>
 )

@@ -25,12 +25,12 @@ export function RematchBar({ online }: { online: OnlineEnd }) {
       {next && (
         <p className="flex items-center justify-center gap-2 text-sm">
           <img src={coverUrl(next)} alt="" className="h-6 w-8 shrink-0 rounded object-cover" />
-          <span className="min-w-0 truncate">Prossimo: <b className="text-neon-cyan">{GAME_NAMES[next].classic}</b></span>
+          <span className="min-w-0 truncate">Prossimo: <b className="text-mio">{GAME_NAMES[next].classic}</b></span>
         </p>
       )}
       {wait &&
         (wait.run ? (
-          <button onClick={wait.run} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-neon-gold/70 bg-neon-gold/10 px-3 py-1.5 text-sm font-semibold leading-tight text-neon-gold">
+          <button onClick={wait.run} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl border border-oro/70 bg-oro/10 px-3 py-1.5 text-sm font-semibold leading-tight text-oro">
             <Bot size={16} className="shrink-0" />
             <span className="min-w-0 break-words">Parti con un bot al posto di {names(wait.names)}</span>
           </button>
@@ -68,7 +68,7 @@ function SwapSheet({ open, onClose, swap }: { open: boolean; onClose: () => void
               onClose()
             }}
             aria-pressed={g === swap.now}
-            className={clsx('min-w-0 overflow-hidden rounded-xl border bg-night-950/50 pb-1 text-center transition', g === swap.now ? 'border-neon-pink' : 'border-white/15 hover:border-neon-cyan')}
+            className={clsx('min-w-0 overflow-hidden rounded-xl border bg-fondo-950/50 pb-1 text-center transition', g === swap.now ? 'border-suo' : 'border-white/15 hover:border-mio')}
           >
             <img src={coverUrl(g)} alt="" className="h-12 w-full object-cover [@media(max-height:620px)]:h-9" />
             <span className="mt-1 block px-0.5 text-[11px] font-semibold leading-tight max-[359px]:text-[10px] max-[359px]:tracking-tight">{swap.powers(g) ? '⚡ ' : ''}{GAME_NAMES[g].classic}</span>
@@ -86,11 +86,11 @@ export function RematchReady({ online }: { online: OnlineEnd }) {
     <div className="flex flex-wrap justify-center gap-3">
       {online.ready.map((r, i) => (
         <motion.div key={i} className="flex flex-col items-center gap-1" animate={r.ok ? { y: [0, -6, 0] } : { y: 0 }} transition={{ duration: 0.4 }}>
-          <div className={clsx('rounded-full transition', r.ok ? 'ring-2 ring-neon-cyan ring-offset-2 ring-offset-night-900' : 'opacity-50 grayscale')}>
+          <div className={clsx('rounded-full transition', r.ok ? 'ring-2 ring-mio ring-offset-2 ring-offset-fondo-900' : 'opacity-50 grayscale')}>
             <Avatar name={r.name} avatar={r.avatar} size={36} />
           </div>
-          <span className={clsx('max-w-20 truncate text-[10px]', r.ok ? 'text-neon-cyan' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
-          {r.note && <span className="-mt-1 text-[10px] text-neon-gold">{r.note}</span>}
+          <span className={clsx('max-w-20 truncate text-[10px]', r.ok ? 'text-mio' : 'text-muted')}>{r.ok ? 'pronto' : r.me ? 'tu' : r.name}</span>
+          {r.note && <span className="-mt-1 text-[10px] text-oro">{r.note}</span>}
         </motion.div>
       ))}
     </div>
@@ -101,8 +101,8 @@ export function RematchReady({ online }: { online: OnlineEnd }) {
 export function RematchWait({ online, game }: { online: OnlineEnd | null; game: GameId }) {
   return (
     <Screen title={GAME_NAMES[game].classic} back="/">
-      <div className="neon-panel neon-panel-pink mx-auto max-w-md rounded-3xl p-5 text-center">
-        <h2 className="font-display text-2xl neon-text">Rivincita?</h2>
+      <div className="pannello pannello-acceso mx-auto max-w-md rounded-3xl p-5 text-center">
+        <h2 className="font-display text-2xl insegna">Rivincita?</h2>
         <p className="mb-4 mt-1 text-sm text-muted">{online?.mine ? 'Sei pronto: si parte quando ci siete tutti.' : 'La partita è finita. Se vuoi giocare ancora, tocca Rivincita.'}</p>
         {online && (
           <div className="space-y-4">

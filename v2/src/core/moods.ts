@@ -1,4 +1,5 @@
-import type { BotLevel } from './brand'
+import { MOODS } from '../tema'
+import type { BotLevel, BotMood, TalkKind } from '../tema/tipi'
 import type { GameId } from './engine'
 import { hashString } from './rng'
 
@@ -6,69 +7,10 @@ import { hashString } from './rng'
  * Carattere dei bot: si sceglie a parte dal livello e non è obbligatorio (senza, il bot gioca come sempre).
  * Il livello dice quanto è bravo, il carattere come gioca.
  */
-export type BotMood = 'prudente' | 'spericolato' | 'bugiardo'
 /** quello che si sceglie: 'sorpresa' ne pesca uno a caso a ogni partita */
 export type MoodChoice = BotMood | 'sorpresa'
 
-/** momenti in cui un bot può parlare. Mai frasi che dicono se sta bluffando davvero. */
-export type TalkKind = 'inizio' | 'gioca' | 'punta' | 'accusa' | 'carta' | 'sto' | 'vince' | 'perde'
 
-export const MOODS: Record<BotMood, { label: string; emoji: string; name: string; /** per i tavoli con più bot: resta spazio per il numero */ short: string; text: string; quote: string; lines: Record<TalkKind, string[]> }> = {
-  prudente: {
-    label: 'Prudente',
-    emoji: '🛡️',
-    name: 'Zia Cautela',
-    short: 'Cautela',
-    text: 'Rischia poco e aspetta il tuo errore.',
-    quote: 'Chi va piano arriva a riscuotere.',
-    lines: {
-      inizio: ['Con calma, eh.', 'Io non ho fretta.', 'Prima guardo, poi gioco.'],
-      gioca: ['Pianino pianino…', 'Meglio non strafare.', 'Vado sul sicuro.'],
-      punta: ['Poco, ma buono.', 'Non mi allargo.', 'Il minimo indispensabile.'],
-      accusa: ['Questa non mi torna.', 'Fammi controllare…', 'Mi sa che esageri.'],
-      carta: ['Solo una, piccola.', 'Oddio, va bene, una.'],
-      sto: ['Mi accontento.', 'Per me va bene così.', 'Non si sa mai.'],
-      vince: ['La pazienza paga.', 'Visto? Senza correre.'],
-      perde: ['Lo sapevo, ho rischiato troppo.', 'La prossima volta resto a casa.'],
-    },
-  },
-  spericolato: {
-    label: 'Spericolato',
-    emoji: '🔥',
-    name: 'Cugino All-In',
-    short: 'All-In',
-    text: 'Attacca sempre e rischia volentieri.',
-    quote: 'Se non rischi, che sei venuto a fare?',
-    lines: {
-      inizio: ['Si va a tutta!', 'Oggi sbanco.', 'Tenetevi forte!'],
-      gioca: ['Boom!', 'E andiamo!', 'Tutto dentro!'],
-      punta: ['Alzo!', 'Troppo poco per me.', 'Chi mi ferma?'],
-      accusa: ['Ma quando mai!', 'Scopri, scopri!', 'Non ci casco!'],
-      carta: ['Ancora! Ancora!', 'Un’altra, dai!'],
-      sto: ['Mi fermo, ma mi costa.', 'Ok, adesso tocca a voi.'],
-      vince: ['Ve l’avevo detto!', 'Chi non risica non rosica!'],
-      perde: ['Rifacciamo, doppio o niente!', 'È stato bellissimo lo stesso.'],
-    },
-  },
-  bugiardo: {
-    label: 'Bugiardo',
-    emoji: '🎭',
-    name: 'Don Frottola',
-    short: 'Frottola',
-    text: 'Bluffa spesso e cerca di confonderti.',
-    quote: 'Io? Mai detta una bugia in vita mia.',
-    lines: {
-      inizio: ['Giuro che gioco pulito.', 'Fidati di me.', 'Oggi solo verità.'],
-      gioca: ['Guarda che faccia onesta.', 'Tutto regolare.', 'Parola mia.'],
-      punta: ['Giuro su mia nonna.', 'Mai stato così sincero.', 'Fidati, dai.'],
-      accusa: ['Tra bugiardi ci si riconosce.', 'A me non la racconti.'],
-      carta: ['Una carta, per amicizia.', 'Mi serve proprio questa… forse.'],
-      sto: ['Ho un punto che non ti dico.', 'Vai pure tu. Pensaci bene.'],
-      vince: ['Non ho barato. Quasi.', 'La verità vince sempre, no?'],
-      perde: ['Vi ho fatto vincere io.', 'Tutto calcolato.'],
-    },
-  },
-}
 
 /** quanto pesa il carattere: più il bot è bravo, meno si lascia trascinare (così il livello conta sempre) */
 export const MOOD_WEIGHT: Record<BotLevel, number> = { facile: 1, medio: 0.7, difficile: 0.35 }
@@ -129,3 +71,6 @@ export function talkAt(mood: BotMood, kind: TalkKind, seed: number, at: number):
   const lines = MOODS[mood].lines[kind]
   return lines[Math.floor(h / 1000) % lines.length]
 }
+
+export { MOODS }
+export type { BotMood, TalkKind }

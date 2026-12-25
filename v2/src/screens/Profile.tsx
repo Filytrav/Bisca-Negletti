@@ -70,19 +70,19 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
 
   return (
     <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-8">
-      <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-night-950/85 p-1 backdrop-blur-md lg:mx-0">
+      <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
         <Suspense fallback={<div className="h-56 rounded-3xl border-2 border-white/15 lg:h-80" />}>
           <Anteprima avatar={intero} nome={nome} className="h-56 lg:h-80" />
         </Suspense>
         <div className="pointer-events-none absolute left-4 top-4">
           <Avatar name={nome} avatar={intero} size={46} />
         </div>
-        <button onClick={() => metti({ avatar: Math.floor(Math.random() * 12), frame: aCaso([null, ...cornici.filter((c) => c.ok).map((c) => c.id)]), hat: aCaso([null, ...accessori.filter((a) => a.ok).map((a) => a.id)]) })} aria-label="Vestimi a caso" title="Vestimi a caso" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-night-950/80 text-text transition active:scale-90">
+        <button onClick={() => metti({ avatar: Math.floor(Math.random() * 12), frame: aCaso([null, ...cornici.filter((c) => c.ok).map((c) => c.id)]), hat: aCaso([null, ...accessori.filter((a) => a.ok).map((a) => a.id)]) })} aria-label="Vestimi a caso" title="Vestimi a caso" className="absolute right-3 top-3 flex h-11 w-11 items-center justify-center rounded-full border border-white/25 bg-fondo-950/80 text-text transition active:scale-90">
           <Dices size={20} />
         </button>
         {provo && (
           <div className="mt-2 flex items-center gap-2 px-2 pb-1 flex-wrap" role="status">
-            <Lock size={16} className="shrink-0 text-neon-gold" />
+            <Lock size={16} className="shrink-0 text-oro" />
             <p className="min-w-0 flex-1 text-xs leading-snug min-w-[80%]"><b className="text-sm">{provo.nome}</b><br /><span className="text-muted">{provo.come}</span></p>
             <Button size="sm" variant="outline" onClick={() => setProvo(null)}>Togli</Button>
             <Button size="sm" onClick={provo.vedi}>Come si vince</Button>
@@ -91,16 +91,16 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
       </div>
 
       <div className="min-w-0">
-        <h2 className="mb-3 font-display text-xl neon-text">Avatar</h2>
+        <h2 className="mb-3 font-display text-xl insegna">Avatar</h2>
         <div className="grid grid-cols-6 gap-3 lg:grid-cols-8">
           {Array.from({ length: 12 }, (_, i) => (
-            <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-neon-pink ring-offset-2 ring-offset-night-900' : 'opacity-70 hover:opacity-100')}>
+            <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-suo ring-offset-2 ring-offset-fondo-900' : 'opacity-70 hover:opacity-100')}>
               <Avatar name={nome} avatar={avatarId(i)} size={48} />
             </button>
           ))}
         </div>
 
-        <h2 className="mb-1 mt-8 font-display text-xl neon-text">Accessori</h2>
+        <h2 className="mb-1 mt-8 font-display text-xl insegna">Accessori</h2>
         <p className="mb-3 text-xs text-muted">Quelli col lucchetto li puoi provare: restano tuoi quando li vinci.</p>
         <div className="grid grid-cols-3 gap-3 sm:grid-cols-4">
           <Pezzo nome="Nessuno" ok scelto={!hatOra} onClick={() => metti({ hat: null })}><Avatar name={nome} avatar={avatarId(avatar)} size={48} /></Pezzo>
@@ -111,7 +111,7 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
           ))}
         </div>
 
-        <h2 className="mb-1 mt-8 font-display text-xl neon-text">Cornice</h2>
+        <h2 className="mb-1 mt-8 font-display text-xl insegna">Cornice</h2>
         <p className="mb-3 text-xs text-muted">Platina un gioco per sbloccare la sua cornice. La vedono tutti, anche online.</p>
         <div className="grid grid-cols-3 gap-x-3 gap-y-4 sm:grid-cols-5 lg:grid-cols-6">
           <Pezzo nome="Nessuna" ok scelto={!corniceOra} onClick={() => metti({ frame: null })}><Avatar name={nome} avatar={avatarId(avatar)} size={44} /></Pezzo>
@@ -131,12 +131,12 @@ const giorno = (d: string) => new Date(`${d}T12:00`).toLocaleDateString('it-IT',
 function Pezzo({ nome, ok, scelto, onClick, info, children }: { nome: string; ok: boolean; scelto: boolean; onClick: () => void; /** come si sblocca, o come l'hai preso */ info?: () => void; children: React.ReactNode }) {
   return (
     <div className="relative">
-      <button onClick={onClick} aria-pressed={scelto} aria-label={ok ? nome : `${nome}, da vincere: provalo`} className={clsx('flex h-full w-full flex-col items-center justify-between gap-3 rounded-2xl p-2 pt-5 transition', scelto ? (ok ? 'bg-neon-cyan/15 ring-2 ring-neon-cyan' : 'bg-neon-gold/10 ring-2 ring-neon-gold') : 'bg-night-950/40')}>
+      <button onClick={onClick} aria-pressed={scelto} aria-label={ok ? nome : `${nome}, da vincere: provalo`} className={clsx('flex h-full w-full flex-col items-center justify-between gap-3 rounded-2xl p-2 pt-5 transition', scelto ? (ok ? 'bg-mio/15 ring-2 ring-mio' : 'bg-oro/10 ring-2 ring-oro') : 'bg-fondo-950/40')}>
         <span className={clsx(!ok && !scelto && 'opacity-45 grayscale')}>{children}</span>
         <span className="w-full text-balance break-words text-center text-xs leading-tight">{nome}</span>
       </button>
       {info ? (
-        <button onClick={info} aria-label={`Come si sblocca: ${nome}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-2', ok ? 'text-neon-cyan' : 'text-muted')}>{ok ? <Info size={15} /> : <Lock size={14} />}</button>
+        <button onClick={info} aria-label={`Come si sblocca: ${nome}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-2', ok ? 'text-mio' : 'text-muted')}>{ok ? <Info size={15} /> : <Lock size={14} />}</button>
       ) : !ok && <Lock size={14} className="absolute right-2 top-2 text-muted" />}
     </div>
   )
@@ -183,9 +183,9 @@ export default function Profile() {
 
   return (
     <Screen title="Profilo" back="/">
-      <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-night-950/85 px-4 py-2 backdrop-blur-md">
+      <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-fondo-950/85 px-4 py-2 backdrop-blur-md">
         {PROFILE_TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-neon-pink bg-neon-pink/15 text-text shadow-[var(--shadow-neon-pink)]' : 'border-white/15 text-muted')}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-suo bg-suo/15 text-text shadow-[var(--shadow-suo)]' : 'border-white/15 text-muted')}>
             {label}
           </button>
         ))}
@@ -202,14 +202,14 @@ export default function Profile() {
               <div className="w-full flex-1 space-y-3">
                 <label className="block text-sm text-muted">
                   Nickname
-                  <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none disabled:opacity-60" />
+                  <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none disabled:opacity-60" />
                   {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
                 {firebaseEnabled && (
                   <>
                     <label className="block text-sm text-muted">
                       Codice crew (uguale per tutti gli amici, es. NEGLETTI)
-                      <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 font-tech tracking-widest text-text focus:border-neon-cyan focus:outline-none" />
+                      <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 font-cifre tracking-widest text-text focus:border-mio focus:outline-none" />
                     </label>
                     <div className="flex flex-wrap gap-2">
                       <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
@@ -296,13 +296,13 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
   return (
     <Panel className="mt-6">
       <div className="flex items-start gap-3">
-        <Cloud className="mt-0.5 shrink-0 text-neon-cyan" size={22} />
+        <Cloud className="mt-0.5 shrink-0 text-mio" size={22} />
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-lg">Account e salvataggio</h2>
           {logged ? (
             <>
               <p className="mt-1 text-sm text-muted">
-                Sei collegato come <b className="text-neon-cyan">{logged}</b>. Statistiche, medaglie e impostazioni si salvano da sole: entra con lo stesso account sugli altri dispositivi per ritrovarle.
+                Sei collegato come <b className="text-mio">{logged}</b>. Statistiche, medaglie e impostazioni si salvano da sole: entra con lo stesso account sugli altri dispositivi per ritrovarle.
               </p>
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>
@@ -317,9 +317,9 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
           ) : (
             <>
               <p className="mt-1 text-sm text-muted">Crea un account con nick e password: lo usi su telefono, PC e app installata, e i progressi ti seguono ovunque. Quelli che hai già qui restano.</p>
-              <div className="mt-3 flex gap-1 rounded-2xl bg-night-950/70 p-1">
+              <div className="mt-3 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
                 {([['new', 'Crea account'], ['login', 'Ho già un account']] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setTab(k)} className={clsx('flex-1 rounded-xl py-2 text-sm font-semibold transition', tab === k ? 'bg-neon-cyan/20 text-neon-cyan' : 'text-muted')}>
+                  <button key={k} onClick={() => setTab(k)} className={clsx('flex-1 rounded-xl py-2 text-sm font-semibold transition', tab === k ? 'bg-mio/20 text-mio' : 'text-muted')}>
                     {l}
                   </button>
                 ))}
@@ -331,9 +331,9 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
                   void submit()
                 }}
               >
-                <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} autoComplete="username" placeholder="Nick" className="h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />
-                <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete={tab === 'new' ? 'new-password' : 'current-password'} placeholder="Password (almeno 6 caratteri)" className="h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />
-                {tab === 'new' && <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" placeholder="Ripeti la password" className="h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />}
+                <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} autoComplete="username" placeholder="Nick" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />
+                <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete={tab === 'new' ? 'new-password' : 'current-password'} placeholder="Password (almeno 6 caratteri)" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />
+                {tab === 'new' && <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" placeholder="Ripeti la password" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />}
                 <label className="flex items-center gap-2 text-sm text-muted">
                   <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} className="h-4 w-4 accent-[var(--mio)]" />
                   Resta collegato su questo dispositivo
@@ -350,7 +350,7 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
               </form>
             </>
           )}
-          {error && <p className="mt-2 text-sm text-neon-pink">{error}</p>}
+          {error && <p className="mt-2 text-sm text-suo">{error}</p>}
         </div>
       </div>
     </Panel>
@@ -363,8 +363,8 @@ function ReplaySection() {
   return (
     <>
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
-        <h2 className="font-display text-xl neon-text">Replay</h2>
-        <Link to="/replay" className="text-sm text-neon-cyan">Tutte</Link>
+        <h2 className="font-display text-xl insegna">Replay</h2>
+        <Link to="/replay" className="text-sm text-mio">Tutte</Link>
       </div>
       {list.length ? (
         <div className="space-y-2">

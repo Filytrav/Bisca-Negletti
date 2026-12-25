@@ -60,15 +60,15 @@ export function GuideTip({ text }: { text: string | null }) {
         <motion.div
           key={text}
           role="status"
-          className="pointer-events-auto absolute bottom-full right-3 z-30 mb-2 w-[min(72%,22rem)] rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2 text-[13px] leading-snug shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_35%,transparent)]"
+          className="pointer-events-auto absolute bottom-full right-3 z-30 mb-2 w-[min(72%,22rem)] rounded-2xl border border-mio/70 bg-fondo-900/95 px-3 py-2 text-[13px] leading-snug shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_35%,transparent)]"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}
         >
-          <span className="mb-0.5 block font-tech text-[10px] uppercase tracking-widest text-neon-cyan">Partita guidata</span>
+          <span className="mb-0.5 block font-cifre text-[10px] uppercase tracking-widest text-mio">Partita guidata</span>
           {text}
           <button onClick={() => setOff(true)} className="mt-1 block text-xs text-muted underline">Ho capito, niente aiuti</button>
-          <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-neon-cyan/70 bg-night-900" aria-hidden />
+          <span className="absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r border-mio/70 bg-fondo-900" aria-hidden />
         </motion.div>
       )}
     </AnimatePresence>

@@ -37,12 +37,12 @@ export function PowerPicker({ game, value, onChange, sticky }: { game: GameId; /
   }
   return (
     <div>
-      <div className={clsx('mb-3 rounded-2xl border border-neon-gold/40 p-2.5', sticky ? 'sticky top-0 z-10 bg-night-950' : 'bg-night-950/60')}>
+      <div className={clsx('mb-3 rounded-2xl border border-oro/40 p-2.5', sticky ? 'sticky top-0 z-10 bg-fondo-950' : 'bg-fondo-950/60')}>
         <div className="grid grid-cols-3 gap-2">
           {Array.from({ length: PICKS }, (_, i) => {
             const p = info.find((x) => x.id === value[i])
             return p ? (
-              <button key={p.id} type="button" onClick={() => tap(p.id)} aria-label={`Togli ${p.name}`} className="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-neon-gold bg-neon-gold/15 px-1 py-2 text-neon-gold">
+              <button key={p.id} type="button" onClick={() => tap(p.id)} aria-label={`Togli ${p.name}`} className="relative flex min-h-16 flex-col items-center justify-center gap-1 rounded-xl border border-oro bg-oro/15 px-1 py-2 text-oro">
                 <PowerIcon game={game} id={p.id} size={20} />
                 <span className="text-center text-xs font-semibold leading-tight text-text">{p.name}</span>
                 <X size={12} className="absolute right-1.5 top-1.5 opacity-70" />
@@ -52,8 +52,8 @@ export function PowerPicker({ game, value, onChange, sticky }: { game: GameId; /
             )
           })}
         </div>
-        <motion.p key={full} animate={full ? { x: [0, -6, 6, -3, 0] } : undefined} transition={{ duration: 0.3 }} role="status" className={clsx('mt-2 text-center text-xs', full ? 'text-neon-pink' : 'text-muted')}>
-          <b className="text-neon-gold">{value.length} su {PICKS}</b> · {full ? 'sei al completo: togline uno per cambiare' : missing ? `${missing === 1 ? 'scegline ancora 1' : `scegline ancora ${missing}`}, se no lo decidiamo noi` : 'tocca un potere scelto per toglierlo'}
+        <motion.p key={full} animate={full ? { x: [0, -6, 6, -3, 0] } : undefined} transition={{ duration: 0.3 }} role="status" className={clsx('mt-2 text-center text-xs', full ? 'text-suo' : 'text-muted')}>
+          <b className="text-oro">{value.length} su {PICKS}</b> · {full ? 'sei al completo: togline uno per cambiare' : missing ? `${missing === 1 ? 'scegline ancora 1' : `scegline ancora ${missing}`}, se no lo decidiamo noi` : 'tocca un potere scelto per toglierlo'}
         </motion.p>
       </div>
       <ul className="grid gap-2 sm:grid-cols-2">
@@ -61,14 +61,14 @@ export function PowerPicker({ game, value, onChange, sticky }: { game: GameId; /
           const on = value.includes(p.id)
           return (
             <li key={p.id}>
-              <button type="button" aria-pressed={on} onClick={() => tap(p.id)} className={clsx('flex h-full w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition', on ? 'border-neon-gold bg-neon-gold/10' : missing ? 'border-white/15 bg-night-950/60 hover:border-neon-cyan/60' : 'border-white/10 bg-night-950/60 opacity-60')}>
-                <span className={clsx('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', on ? 'bg-neon-gold text-night-950' : 'bg-white/10 text-neon-cyan')}>
+              <button type="button" aria-pressed={on} onClick={() => tap(p.id)} className={clsx('flex h-full w-full items-center gap-3 rounded-2xl border-2 p-3 text-left transition', on ? 'border-oro bg-oro/10' : missing ? 'border-white/15 bg-fondo-950/60 hover:border-mio/60' : 'border-white/10 bg-fondo-950/60 opacity-60')}>
+                <span className={clsx('flex h-12 w-12 shrink-0 items-center justify-center rounded-xl', on ? 'bg-oro text-fondo-950' : 'bg-white/10 text-mio')}>
                   <PowerIcon game={game} id={p.id} size={24} />
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="flex items-center justify-between gap-2">
-                    <b className={clsx('font-display text-sm', on && 'text-neon-gold')}>{p.name}</b>
-                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-night-950 px-2 py-0.5 font-tech text-[11px] text-neon-gold">{on && <Check size={12} strokeWidth={3} />}⚡{p.cost}</span>
+                    <b className={clsx('font-display text-sm', on && 'text-oro')}>{p.name}</b>
+                    <span className="flex shrink-0 items-center gap-1 rounded-full bg-fondo-950 px-2 py-0.5 font-cifre text-[11px] text-oro">{on && <Check size={12} strokeWidth={3} />}⚡{p.cost}</span>
                   </span>
                   <span className="mt-0.5 block text-xs leading-snug text-muted">{p.text}</span>
                 </span>
@@ -110,10 +110,10 @@ export function PicksCard({ game, guest, title, onSaved }: { game: GameId; guest
   return (
     <div className="power-panel flex items-center gap-3 rounded-2xl px-4 py-3 text-left">
       <div className="min-w-0 flex-1">
-        <p className="font-tech text-[10px] uppercase tracking-widest text-neon-gold">⚡ {title ?? `I tuoi poteri · ${GAME_NAMES[game].classic}`}</p>
+        <p className="font-cifre text-[10px] uppercase tracking-widest text-oro">⚡ {title ?? `I tuoi poteri · ${GAME_NAMES[game].classic}`}</p>
         <div className="mt-1.5 flex flex-wrap gap-1.5">
           {info.filter((p) => picks.includes(p.id)).map((p) => (
-            <span key={p.id} className="flex items-center gap-1 rounded-full border border-neon-gold/50 bg-night-950/60 px-2 py-0.5 text-xs font-semibold text-neon-gold">
+            <span key={p.id} className="flex items-center gap-1 rounded-full border border-oro/50 bg-fondo-950/60 px-2 py-0.5 text-xs font-semibold text-oro">
               <PowerIcon game={game} id={p.id} size={12} /> {p.name}
             </span>
           ))}

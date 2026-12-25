@@ -58,7 +58,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
           </Showcase>
           <div className="min-w-0">
             {got ? (
-              <p className="flex items-center justify-center gap-1.5 font-semibold text-neon-cyan">
+              <p className="flex items-center justify-center gap-1.5 font-semibold text-mio">
                 <Check size={16} /> Sbloccata{day(got) ? ` il ${day(got)}` : ''}
               </p>
             ) : (
@@ -85,12 +85,12 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
       <div className="flex flex-col gap-2">
         <Showcase color={c.kind === 'back' ? 'var(--suo)' : 'var(--mio)'} locked={!ok} size={130}>
           <div className={clsx(!ok && 'opacity-40 grayscale')}>
-            {c.kind === 'back' ? <CardView faceUp={false} back={c.id as CardBack} width={110} /> : <div data-table-preview={c.id} className="table-swatch neon-table felt h-32 w-52 rounded-2xl" />}
+            {c.kind === 'back' ? <CardView faceUp={false} back={c.id as CardBack} width={110} /> : <div data-table-preview={c.id} className="table-swatch panno felt h-32 w-52 rounded-2xl" />}
           </div>
         </Showcase>
         <div className="min-w-0">
           {ok ? (
-            <p className="flex items-center gap-1.5 font-semibold text-neon-cyan">
+            <p className="flex items-center gap-1.5 font-semibold text-mio">
               <Check size={16} /> Sbloccato{when ? ` il ${day(when)}` : ''}
             </p>
           ) : (
@@ -101,10 +101,10 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
           <p className="text-sm">
             Sfida: <b>{c.text}</b>
           </p>
-          <div className="mt-2 h-2 overflow-hidden rounded-full bg-night-950">
-            <div className={clsx('h-full rounded-full', ok ? 'bg-neon-cyan' : 'bg-neon-pink')} style={{ width: `${(cur / c.target) * 100}%` }} />
+          <div className="mt-2 h-2 overflow-hidden rounded-full bg-fondo-950">
+            <div className={clsx('h-full rounded-full', ok ? 'bg-mio' : 'bg-suo')} style={{ width: `${(cur / c.target) * 100}%` }} />
           </div>
-          <p className="mt-1 text-right font-tech text-[11px] text-muted">
+          <p className="mt-1 text-right font-cifre text-[11px] text-muted">
             {cur}/{c.target}
           </p>
           {ok && <UseCosmetic c={c} className="mt-2 w-full" />}
@@ -112,7 +112,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
       </div>
       {contrib.length > 0 && (
         <>
-          <p className="mt-4 font-tech text-[10px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'I tuoi platini'}</p>
+          <p className="mt-4 font-cifre text-[10px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'I tuoi platini'}</p>
           <MedalList ids={contrib.sort((a, b) => a.date - b.date).map((x) => x.id)} unlocked={u} />
         </>
       )}
@@ -131,13 +131,13 @@ function MedalList({ ids, unlocked }: { ids: string[]; unlocked: Record<string, 
         if (!a) return null
         const got = unlocked[id]
         return (
-          <li key={id} role="button" tabIndex={0} onClick={() => setOpen(id)} className={clsx('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2', got ? 'border-neon-gold/50 bg-neon-gold/5' : 'border-white/10')}>
+          <li key={id} role="button" tabIndex={0} onClick={() => setOpen(id)} className={clsx('flex cursor-pointer items-center gap-3 rounded-xl border px-3 py-2', got ? 'border-oro/50 bg-oro/5' : 'border-white/10')}>
             <Medal id={id} size={36} locked={!got} />
             <div className="min-w-0 flex-1">
-              <p className={clsx('text-sm font-semibold', got ? 'text-neon-gold' : 'text-text')}>{a.title}</p>
+              <p className={clsx('text-sm font-semibold', got ? 'text-oro' : 'text-text')}>{a.title}</p>
               <p className="text-xs text-muted">{a.text}</p>
             </div>
-            {got ? <span className="shrink-0 text-right text-[10px] text-neon-cyan">{day(got) ?? <Check size={14} />}</span> : <Lock size={14} className="shrink-0 text-muted" />}
+            {got ? <span className="shrink-0 text-right text-[10px] text-mio">{day(got) ?? <Check size={14} />}</span> : <Lock size={14} className="shrink-0 text-muted" />}
           </li>
         )
       })}

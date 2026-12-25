@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
@@ -182,7 +182,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     T.mia(sortHand(hand(viewer)), mano, (c) => {
       const ok = legal.has(c)
       const appena = pescate.some((d) => d.card === c)
-      return { spenta: canPlay && !ok, luce: appena ? '#ffd166' : null, onTap: ok ? () => m.submit(c) : undefined }
+      return { spenta: canPlay && !ok, luce: appena ? ORO : null, onTap: ok ? () => m.submit(c) : undefined }
     }, mia.length)
     const G = palco.alto ? 1.75 : 1.84
     table.forEach(({ player, card }, i) => {
@@ -211,7 +211,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         <>
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-tech text-xs text-muted sm:inline">A {s.target}</span>
+          <span className="hidden font-cifre text-xs text-muted sm:inline">A {s.target}</span>
         </>
       }
     >
@@ -257,7 +257,7 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
         <tr className="text-muted">
           <th className="py-1 text-left font-normal">Ultima smazzata</th>
           {rows.map((t) => (
-            <th key={t} className={clsx('py-1 font-normal', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{t === myTeam ? (names[t] === 'Tu' ? 'Tu' : 'Noi') : names[myTeam] === 'Tu' ? names[t] : 'Loro'}</th>
+            <th key={t} className={clsx('py-1 font-normal', t === myTeam ? 'text-mio' : 'text-suo')}>{t === myTeam ? (names[t] === 'Tu' ? 'Tu' : 'Noi') : names[myTeam] === 'Tu' ? names[t] : 'Loro'}</th>
           ))}
         </tr>
       </thead>
@@ -272,7 +272,7 @@ function RoundTable({ r, myTeam, names }: { r: TressetteRound; myTeam: number; n
         </tr>
         <tr className="border-t border-white/10 font-semibold">
           <td className="py-1">Punti</td>
-          {rows.map((t) => <td key={t} className={clsx('text-center font-display text-lg', t === myTeam ? 'text-neon-cyan' : 'text-neon-pink')}>{r.points[t]}</td>)}
+          {rows.map((t) => <td key={t} className={clsx('text-center font-display text-lg', t === myTeam ? 'text-mio' : 'text-suo')}>{r.points[t]}</td>)}
         </tr>
       </tbody>
     </table>
@@ -303,7 +303,7 @@ function RoundSummary({ r, myTeam, names, totals, target, gate, counted, onCount
         <RoundTable r={r} myTeam={myTeam} names={names} />
         <p className="mt-2 text-center text-xs text-muted">I terzi avanzati non contano.</p>
         <p className="mt-2 text-center text-sm text-muted">
-          Totale: <span className="text-neon-cyan">{totals[myTeam]}</span> – <span className="text-neon-pink">{totals[1 - myTeam]}</span> · si gioca a {target}
+          Totale: <span className="text-mio">{totals[myTeam]}</span> – <span className="text-suo">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>
         </motion.div>
         <GateButton gate={gate} gesso />

@@ -1,3 +1,4 @@
+import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
@@ -161,11 +162,11 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
       T.prese(s.taken[p], prese(p), ult, { s: palco.s * (palco.alto ? 0.5 : 0.7) })
     }
     const puo = myTurn && s.phase === 'play'
-    T.mia(sortHand(hand(viewer)), mano, (c) => ({ luce: c === s.called ? '#ffd166' : null, onTap: puo ? () => m.submit({ t: 'play', card: c }) : undefined }), mia.length)
+    T.mia(sortHand(hand(viewer)), mano, (c) => ({ luce: c === s.called ? ORO : null, onTap: puo ? () => m.submit({ t: 'play', card: c }) : undefined }), mia.length)
     const G = palco.alto ? 1.45 : 1.5
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, 5)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * 1.4 + (palco.alto ? -0.2 : 0.2)], rot: (i % 2 ? -5 : 4) - ox * 5, s: G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? '#ffd166' : null })
+      T.metti(card, { su: true, p: [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * 1.4 + (palco.alto ? -0.2 : 0.2)], rot: (i % 2 ? -5 : 4) - ox * 5, s: G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? ORO : null })
     })
   }
 
@@ -186,7 +187,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
         const bid = s.phase === 'auction' ? lastBid(p) : null
         return (
           <>
-            {p === s.caller && <Crown size={20} className="absolute -left-3 -top-3 text-neon-gold drop-shadow-[0_2px_0_rgb(0_0_0/0.6)]" />}
+            {p === s.caller && <Crown size={20} className="absolute -left-3 -top-3 text-oro drop-shadow-[0_2px_0_rgb(0_0_0/0.6)]" />}
             <AnimatePresence>
               {bid && (
                 <motion.span key={`${bid.rank}`} className={clsx('chip absolute left-1/2 top-full z-10 -translate-x-1/2 whitespace-nowrap font-display', bid.rank ? 'chip-oro' : 'text-muted')} initial={{ scale: 0 }} animate={{ scale: 1 }} exit={{ scale: 0 }}>
@@ -200,7 +201,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
       me={
         <div className="flex items-center gap-2">
           <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (!cfg.spectator && s.hands[viewer].includes(s.called as CardId) ? 'sei il compagno segreto 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
-          {viewer === s.caller && <Crown size={18} className="text-neon-gold" />}
+          {viewer === s.caller && <Crown size={18} className="text-oro" />}
         </div>
       }
       barra={
@@ -208,7 +209,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           {s.called ? (
             <span className="chip chip-oro"><span className="text-muted max-sm:hidden">Chiamato</span><b style={{ color: SUIT_COLOR[s.trump!] }}>{cardName(s.called)}</b></span>
           ) : <span className="chip text-muted">Asta</span>}
-          {(s.phase === 'play' || s.phase === 'over') && iKnowPartner && <span className="chip"><b className="text-neon-gold" title="Chiamante">{myTeamPts[0]}</b>–<b className="text-neon-cyan" title="Gli altri">{myTeamPts[1]}</b></span>}
+          {(s.phase === 'play' || s.phase === 'over') && iKnowPartner && <span className="chip"><b className="text-oro" title="Chiamante">{myTeamPts[0]}</b>–<b className="text-mio" title="Gli altri">{myTeamPts[1]}</b></span>}
         </>
       }
     >
@@ -221,12 +222,12 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           {/* asta e scelta del seme */}
           <AnimatePresence>
             {myTurn && s.phase === 'auction' && (
-              <motion.div className="neon-panel scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 !border-neon-gold/70 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                <p className="font-display text-lg text-neon-gold">{s.call ? `Si è arrivati al ${RANK_NAMES[s.call]}` : 'Apri l’asta'}</p>
+              <motion.div className="pannello scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 !border-oro/70 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+                <p className="font-display text-lg text-oro">{s.call ? `Si è arrivati al ${RANK_NAMES[s.call]}` : 'Apri l’asta'}</p>
                 <p className="text-center text-xs text-muted">Chiama un valore più basso per prenderti l’asta, oppure passa</p>
                 <div className="flex flex-wrap justify-center gap-2">
                   {legal.filter((x): x is { t: 'call'; rank: Rank } => x.t === 'call').map((x) => (
-                    <button data-mossa key={x.rank} onClick={() => m.submit(x)} className="chip chip-oro min-h-10 !text-base font-display text-sm text-neon-gold hover:bg-neon-gold/15">
+                    <button data-mossa key={x.rank} onClick={() => m.submit(x)} className="chip chip-oro min-h-10 !text-base font-display text-sm text-oro hover:bg-oro/15">
                       {RANK_NAMES[x.rank]}
                     </button>
                   ))}
@@ -235,8 +236,8 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
               </motion.div>
             )}
             {myTurn && s.phase === 'suit' && !batte && (
-              <motion.div className="neon-panel neon-panel-pink scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
-                <p className="font-display text-lg text-neon-pink">Hai vinto l’asta!</p>
+              <motion.div className="pannello pannello-acceso scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+                <p className="font-display text-lg text-suo">Hai vinto l’asta!</p>
                 <p className="text-center text-xs text-muted">Scegli il seme: sarà briscola, e chi ha il {RANK_NAMES[s.call!]} di quel seme è il tuo compagno segreto</p>
                 <div className="flex gap-2">
                   {SUITS.map((x) => (

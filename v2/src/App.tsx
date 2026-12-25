@@ -43,7 +43,6 @@ const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ 
 export default function App() {
   const location = useLocation()
   const modo = useSala((s) => s.modo)
-  const theme = useSettings((s) => s.theme)
   const lite = useSettings((s) => s.lite)
   const table = useSettings((s) => s.table)
   const segnala = useSettings((s) => s.report)
@@ -58,10 +57,6 @@ export default function App() {
   useEffect(() => {
     document.documentElement.classList.toggle('lite', lite)
   }, [lite])
-  useEffect(() => {
-    document.documentElement.dataset.theme = theme
-    document.querySelector('meta[name=theme-color]')?.setAttribute('content', theme === 'light' ? '#f4f2f8' : theme === 'bar' ? '#1d1411' : '#0a0a1f')
-  }, [theme])
   // salvataggio online dei progressi: parte dopo l'avvio, senza rallentare la Home
   useEffect(() => {
     if (!firebaseEnabled) return
@@ -74,7 +69,7 @@ export default function App() {
       <Scena />
       <Velo />
       <Apertura />
-      <div className="neon-room" style={modo === 'pagina' ? undefined : { pointerEvents: 'none' }}>
+      <div className="sala" style={modo === 'pagina' ? undefined : { pointerEvents: 'none' }}>
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<Loading />}>
           <AnimatePresence mode="wait">
@@ -137,7 +132,7 @@ function Velo() {
 function Loading() {
   return (
     <div className="relative z-10 flex min-h-dvh items-center justify-center">
-      <div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" aria-label="Caricamento" />
+      <div className="fiche-gira" role="status" aria-label="Caricamento" />
     </div>
   )
 }
@@ -145,9 +140,9 @@ function Loading() {
 function NotFound() {
   return (
     <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-4 text-center">
-      <p className="font-display text-7xl neon-text">404</p>
-      <p className="text-muted">Questo tavolo è stato neglettato.</p>
-      <Link to="/" className="neon-btn rounded-xl px-5 py-2.5 font-display">Torna alla Bisca</Link>
+      <p className="font-display text-7xl insegna">404</p>
+      <p className="text-muted">Qui non c’è nessun tavolo, solo una sedia vuota.</p>
+      <Link to="/" className="tasto rounded-xl px-5 py-2.5 font-display">Torna alla Bisca</Link>
     </div>
   )
 }

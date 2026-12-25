@@ -44,7 +44,7 @@ function sposta(dir: [number, number]) {
   let e: HTMLElement | undefined
   if (!ora || !tutti.includes(ora)) {
     // si parte dalla mossa da fare: prima carte e caselle, poi il tasto principale
-    e = tutti.find((x) => x.dataset.punto !== undefined) ?? tutti.find((x) => x.classList.contains('neon-btn')) ?? tutti[0]
+    e = tutti.find((x) => x.dataset.punto !== undefined) ?? tutti.find((x) => x.classList.contains('tasto')) ?? tutti[0]
   } else {
     const altri = tutti.filter((x) => x !== ora)
     e = altri[prossimo(centro(ora), altri.map(centro), dir)]

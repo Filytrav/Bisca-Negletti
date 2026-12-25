@@ -156,7 +156,7 @@ export function Scritta({ testo, sotto, colore = 'gold', dopo = 0, dura = 2000 }
   const p = usePassi([dopo, dopo + dura])
   return p === 1 ? (
     <div className="absolute inset-x-0 bottom-[max(7%,56px)] flex justify-center px-3">
-      <span className={`timbro scritta-momento rounded-2xl border-4 bg-night-950/90 px-5 py-1.5 text-center font-display text-3xl sm:text-5xl text-neon-${colore} border-neon-${colore}`}>{testo}{sotto && <small className="block font-sans text-sm font-semibold sm:text-base">{sotto}</small>}</span>
+      <span className={`timbro scritta-momento rounded-2xl border-4 bg-fondo-950/90 px-5 py-1.5 text-center font-display text-3xl sm:text-5xl text-neon-${colore} border-neon-${colore}`}>{testo}{sotto && <small className="block font-sans text-sm font-semibold sm:text-base">{sotto}</small>}</span>
     </div>
   ) : null
 }
