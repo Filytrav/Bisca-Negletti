@@ -1,6 +1,11 @@
 @import "tailwindcss";
 
 @import "./tema/bar/colori.css";
+/* menu su due colonne: computer, e telefono girato di lato */
+@custom-variant largo {
+  @media (min-width: 1024px) { @slot; }
+  @media (min-width: 640px) and (max-width: 1023.9px) and (max-height: 520px) { @slot; }
+}
 
 html, body, #root {
   height: 100%;

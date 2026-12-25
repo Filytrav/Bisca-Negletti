@@ -77,12 +77,13 @@ export default function Home() {
   }, [stanza])
   const alto = useVista((v) => v.w / v.h < 0.86)
   const basso = useVista((v) => v.h < 640)
+  const sdraiato = useVista((v) => v.h < 520 && v.w < 1024)
   const vista: Vista =
     stanza === 'crew'
       ? alto ? { pos: [2.6, 6.4, 20], look: [1, 1, 0], fov: 34 } : { pos: [4.2, 4.8, 14.5], look: [3.6, 2.7, 0], fov: 34 }
       : alto
         ? { pos: [0, 6.6, basso ? 22 : 23], look: [0, basso ? -1 : 0.15, 0], fov: 34 }
-        : { pos: [-3.4, 5.2, 15.5], look: [-3.4, 2.7, 0], fov: 34 }
+        : sdraiato ? { pos: [-3.7, 5, 14.5], look: [-3.7, 2.9, 0], fov: 34 } : { pos: [-3.4, 5.2, 15.5], look: [-3.4, 2.7, 0], fov: 34 }
   return (
     <div className="hud fixed inset-0 z-10 overflow-hidden">
       {stanza !== 'giochi' && <Inquadra vista={vista} />}
@@ -136,41 +137,41 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
   const n = weeklyCount(t)
   const all = weekChallenges().length
   const left = weekDaysLeft()
-  const oggi = attempt?.done ? (ch.game === 'intesa' ? 'oggi fatta' : attempt.won ? 'oggi vinta' : 'oggi persa') : inProgress ? 'oggi in corso' : `oggi ${GAME_NAMES[ch.game].classic}`
+  const oggi = attempt?.done ? (ch.game === 'intesa' ? 'oggi fatta' : attempt.won ? 'oggi vinta' : 'oggi persa') : inProgress ? 'oggi in corso' : GAME_NAMES[ch.game].classic
   return (
-    <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
-      <header className="flex items-start justify-between gap-3">
+    <motion.div {...entra} className="menu-pagina absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] largo:px-10 largo:py-7">
+      <header className="menu-testata flex items-start justify-between gap-3">
         <Link to="/profilo" className="flex min-w-0 items-center gap-2 rounded-full targhetta-mia py-1 pl-1 pr-4 text-sm font-semibold">
           <Avatar name={nickname || 'Ospite'} avatar={avatar} size={34} />
           <span className="truncate">{nickname || 'Ospite'}</span>
         </Link>
-        <div className="flex w-full max-w-[21rem] flex-col items-end gap-2 max-lg:w-auto">
+        <div className="flex w-auto max-w-[21rem] flex-col items-end gap-2 largo:w-full">
           <div className="flex gap-2">
             <Tondo to="/classifiche" label="Classifiche"><Trophy size={20} /></Tondo>
             <Tondo to="/regole" label="Regolamento"><BookOpen size={20} /></Tondo>
             <Tondo to="/impostazioni" label="Impostazioni"><Settings size={20} /></Tondo>
           </div>
-          <div className="hidden w-full pt-1 lg:block"><EventBand /></div>
+          <div className="hidden w-full pt-1 largo:block"><EventBand /></div>
         </div>
       </header>
-      <div className="mt-2 lg:hidden"><EventBand /></div>
+      <div className="mt-2 largo:hidden"><EventBand /></div>
 
-      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:mt-auto lg:w-[27rem] lg:gap-3">
+      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[27rem] largo:gap-3">
         <motion.h1 className="titolo-gioco" initial={{ scale: 0.7, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
           <span>{BRAND.locale}</span>
           <span className="titolo-sotto">{BRAND.dei}</span>
         </motion.h1>
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
-        <div className="grid grid-cols-2 gap-2.5 lg:gap-3">
+        <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
           <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze, serate, tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
-          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${oggi} · ${n}/${all}${n < all && left <= 2 ? (left === 1 ? ', ultimo giorno' : ', 2 giorni') : ''}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
+          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${n < all && left === 1 ? 'ultimo giorno' : oggi} · ${n}/${all}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
           <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
         </div>
-        <div className="hidden empty:hidden lg:block"><NearMini /></div>
+        <div className="hidden empty:hidden largo:block"><NearMini /></div>
       </div>
-      <p className="mt-2 text-center font-cifre text-[10px] tracking-widest text-white/50 lg:text-left">
+      <p className="mt-2 text-center font-cifre text-[10px] tracking-widest text-white/50 largo:text-left">
         v2 · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
       </p>
     </motion.div>

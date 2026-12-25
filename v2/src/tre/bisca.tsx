@@ -144,12 +144,15 @@ function Insegna({ t }: { t: Sala }) {
   useFrame(({ clock, size }, dt) => {
     // da PC, nel menu, si sposta un po' a sinistra: se no la fascia degli eventi la copre
     // e si fa più piccola e più bassa: deve starci tutta
+    // davanti alle copertine se ne va: spunterebbe a pezzi dietro
+    const via = useSala.getState().modo === 'giochi'
     const largo = useSala.getState().modo === 'menu' && size.width > size.height
     const g = posto.current, k = 1 - Math.exp(-dt * 4)
     if (g) {
       g.position.x += ((largo ? -2.2 : 0) - g.position.x) * k
       g.position.y += ((largo ? 5.75 : 6.6) - g.position.y) * k
-      g.scale.setScalar(g.scale.x + ((largo ? 0.62 : 0.86) - g.scale.x) * k)
+      g.scale.setScalar(Math.max(0.001, g.scale.x + ((via ? 0 : largo ? 0.62 : 0.86) - g.scale.x) * k))
+      g.visible = g.scale.x > 0.02
     }
     const v = 1 + Math.sin(clock.elapsedTime * 1.3) * 0.03
     m.current?.color.setScalar(v * 0.92)
@@ -261,35 +264,71 @@ function Targhe({ t }: { t: Sala }) {
   )
 }
 
+/** tre forme di bottiglia, alte 1: vino, whisky, amaro */
+const FORME = [
+  [[0, 0], [0.2, 0], [0.215, 0.03], [0.215, 0.58], [0.19, 0.67], [0.085, 0.78], [0.07, 0.84], [0.07, 0.97], [0.085, 0.975], [0.085, 1]],
+  [[0, 0], [0.25, 0], [0.265, 0.03], [0.265, 0.6], [0.24, 0.68], [0.1, 0.74], [0.085, 0.8], [0.085, 0.92], [0.1, 0.93], [0.1, 1]],
+  [[0, 0], [0.18, 0], [0.24, 0.1], [0.25, 0.3], [0.2, 0.48], [0.1, 0.64], [0.075, 0.74], [0.075, 0.94], [0.1, 0.95], [0.1, 1]],
+].map((f) => new THREE.LatheGeometry(f.map(([x, y]) => new THREE.Vector2(x, y)), 16))
+const ETICHETTA = new THREE.CylinderGeometry(1, 1, 1, 14, 1, true)
+const TAPPO = new THREE.CylinderGeometry(1, 0.92, 1, 10)
+/** vetro dipinto: scuro ai lati, un riflesso lungo a sinistra e la luce che passa in mezzo */
+let vetro: THREE.Texture | null = null
+const texVetro = () => {
+  if (vetro) return vetro
+  const c = document.createElement('canvas')
+  c.width = 128
+  c.height = 4
+  const g = c.getContext('2d')!
+  // u = 0 e u = 1 guardano la stanza, u = 0.5 il muro
+  const l = g.createLinearGradient(0, 0, 128, 0)
+  for (const [u, v] of [[0, 0.82], [0.06, 0.7], [0.16, 0.42], [0.3, 0.3], [0.7, 0.3], [0.82, 0.46], [0.87, 0.6], [0.885, 1.5], [0.915, 1.5], [0.93, 0.85], [1, 0.82]]) l.addColorStop(u, `rgb(${[v, v, v].map((x) => Math.min(255, Math.round(x * 190))).join(' ')})`)
+  g.fillStyle = l
+  g.fillRect(0, 0, 128, 4)
+  vetro = new THREE.CanvasTexture(c)
+  vetro.colorSpace = THREE.SRGBColorSpace
+  return vetro
+}
+const VETRI = ['#4f9a55', '#e2932f', '#a5382a', '#4c7a5c', '#f0bd5a', '#7d5a2c', '#d8cda6']
+const CARTE_BOTTIGLIA = ['#efe1bf', '#d9b36a', '#f3ead2', '#b8452f']
+
 /** bancone con le bottiglie, dietro a tutto */
 function Bancone({ t, q }: { t: Sala; q: Qualita }) {
-  const corpo = useRef<THREE.InstancedMesh>(null)
-  const collo = useRef<THREE.InstancedMesh>(null)
-  const N = q === 'alta' ? 46 : 26
+  const vetri = useRef<(THREE.InstancedMesh | null)[]>([])
+  const carta = useRef<THREE.InstancedMesh>(null)
+  const tappo = useRef<THREE.InstancedMesh>(null)
+  const N = q === 'alta' ? 60 : 36
+  const alto = q === 'alta' ? 14 : 9
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
     const col = new THREE.Color()
-    const C = [t.a, t.b, t.c, ORO, '#5f8f4a', '#2f6f66']
+    const metti = (m: THREE.InstancedMesh | null, i: number, x: number, y: number, largo: number, h: number, c: string, forza = 1) => {
+      if (!m) return
+      o.position.set(x, y, MURO_Z + 0.9)
+      o.scale.set(largo, h, largo)
+      o.updateMatrix()
+      m.setMatrixAt(i, o.matrix)
+      m.setColorAt(i, col.set(c).multiplyScalar(forza))
+    }
+    const quante = [0, 0, 0]
     for (let i = 0; i < N; i++) {
       const lato = i % 2 ? 1 : -1
       const k = i >> 1
-      const h = 0.75 + ((i * 37) % 10) / 14
-      const x = lato * (6.6 + (k % 12) * 0.85)
-      const y = 1.9 + Math.floor(k / 12) * 1.75
-      o.position.set(x, y + h / 2, MURO_Z + 0.9)
-      o.scale.set(1, h, 1)
-      o.updateMatrix()
-      corpo.current?.setMatrixAt(i, o.matrix)
-      o.position.y = y + h + 0.17
-      o.scale.set(1, 1, 1)
-      o.updateMatrix()
-      collo.current?.setMatrixAt(i, o.matrix)
-      col.set(C[(i * 5) % C.length]).multiplyScalar(0.8)
-      corpo.current?.setColorAt(i, col)
-      collo.current?.setColorAt(i, col)
+      const caso = (i * 7919) % 97
+      const f = caso % 3
+      const h = [1.35, 1.12, 1.2][f] + (caso % 7) * 0.035
+      const x = lato * (6.5 + (k % alto) * (10 / alto) + ((caso % 5) - 2) * 0.03)
+      const y = 1.87 + Math.floor(k / alto) * 1.75
+      // qualche posto vuoto: sono mensole vere, non un catalogo
+      const vuoto = caso % 11 === 0 ? 0 : 1
+      metti(vetri.current[f], quante[f]++, x, y, vuoto, h * vuoto, VETRI[caso % VETRI.length])
+      const r = [0.219, 0.269, 0.252][f] * vuoto
+      metti(carta.current, i, x, y + h * [0.32, 0.33, 0.22][f], r, h * [0.26, 0.24, 0.16][f] * vuoto, CARTE_BOTTIGLIA[(caso >> 2) % 4], 0.85)
+      metti(tappo.current, i, x, y + h * 1.0, 0.095 * vuoto, 0.13 * vuoto, caso % 2 ? '#8a6334' : '#4a1d14')
     }
-    for (const m of [corpo.current, collo.current]) if (m) ((m.instanceMatrix.needsUpdate = true), m.instanceColor && (m.instanceColor.needsUpdate = true))
-  }, [N, t])
+    vetri.current.forEach((m, f) => { if (m) m.count = quante[f] })
+    for (const m of [...vetri.current, carta.current, tappo.current]) if (m) ((m.instanceMatrix.needsUpdate = true), m.instanceColor && (m.instanceColor.needsUpdate = true))
+  }, [N, alto])
   return (
     <group>
       {[-1, 1].flatMap((s) =>
@@ -311,13 +350,16 @@ function Bancone({ t, q }: { t: Sala; q: Qualita }) {
           </group>
         )),
       )}
-      <instancedMesh ref={corpo} args={[undefined, undefined, N]} frustumCulled={false}>
-        <cylinderGeometry args={[0.22, 0.24, 1, 10]} />
-        <meshStandardMaterial roughness={0.2} metalness={0.1} emissive="#ffffff" emissiveIntensity={0.12} />
+      {FORME.map((g, f) => (
+        <instancedMesh key={f} ref={(m) => void (vetri.current[f] = m)} args={[g, undefined, N]} frustumCulled={false}>
+          <meshBasicMaterial map={texVetro()} />
+        </instancedMesh>
+      ))}
+      <instancedMesh ref={carta} args={[ETICHETTA, undefined, N]} frustumCulled={false}>
+        <meshBasicMaterial map={texVetro()} />
       </instancedMesh>
-      <instancedMesh ref={collo} args={[undefined, undefined, N]} frustumCulled={false}>
-        <cylinderGeometry args={[0.08, 0.1, 0.36, 8]} />
-        <meshStandardMaterial roughness={0.2} metalness={0.1} />
+      <instancedMesh ref={tappo} args={[TAPPO, undefined, N]} frustumCulled={false}>
+        <meshStandardMaterial roughness={0.8} />
       </instancedMesh>
       {/* sgabelli e tavolini in penombra: danno profondità ai lati */}
       {[[-15, -9], [15, -9], [-18, -1], [18, -1]].map(([x, z], i) => (
