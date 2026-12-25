@@ -5,10 +5,10 @@
  * L'attore non fa partire animazioni fatte: ha un'intenzione alla volta (guarda le sue carte, segue chi gioca,
  * ne tira su una e ci ripensa...) e dice dove vorrebbe avere occhi, testa e spalle. A portarceli pensano le molle.
  */
-import { FINALI, INDOLE, VARI, VISI, VISO, VIVI } from '../tema'
-import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, type Battuta, type Finale, type Indole, type Intento, type Mossa, type P2, type Vivo } from '../tema/tipi'
+import { FINALI, INDOLE, TIC, VARI, VISI, VISO, VIVI } from '../tema'
+import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, type Battuta, type Finale, type Indole, type Intento, type Mossa, type P2, type Tic, type Vivo } from '../tema/tipi'
 
-export { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, INDOLE, VIVI }
+export { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, GIOCA, PARLA, PUGNO, SOSPETTOSO, INDOLE, TIC, VIVI }
 export type { Indole, Vivo }
 
 export const visoDi = (id: string) => VIVI[id]?.viso[0] ?? VISI[id] ?? VISO
@@ -66,6 +66,12 @@ export interface Situazione {
   guarda?: number
 }
 
+
+/** quanto dura un tic (secondi) e quanto aspetta: prima si vede la carta arrivare sul tavolo */
+export const TIC_DURA = 1.6
+const TIC_DOPO = 0.75
+/** la faccia di ogni tic */
+const FACCIA_TIC: Record<Tic, number> = { sguardo: SOSPETTOSO, fissa: SOSPETTOSO, glitch: CALMO, stringe: CHIUSI, sorride: FELICE, dondola: CALMO }
 
 /** dove vorrebbe essere il corpo in questo momento */
 export interface Corpo {
@@ -206,6 +212,36 @@ export class Attore {
     this.vai('riposo', t, 1 + this.r() * 2)
   }
 
+  /** sta facendo il suo gesto */
+  get ticcando() {
+    return !!this.tic
+  }
+  private tic: { quale: Tic; da: number; verso: number } | null = null
+  /** gli scappa il suo gesto, un attimo dopo aver parlato; torna tra quanti secondi */
+  scappa(quale: Tic, t: number) {
+    this.tic = { quale, da: t + TIC_DOPO, verso: this.r() < 0.5 ? -1 : 1 }
+    // chi chiude gli occhi li riapre prima di aver finito
+    this.fai(FACCIA_TIC[quale], t, quale === 'stringe' ? TIC_DURA * 0.55 : TIC_DURA, TIC_DOPO)
+    return TIC_DOPO
+  }
+  private conIlTic(t: number) {
+    const x = this.tic
+    if (!x || t < x.da) return
+    if (t > x.da + TIC_DURA) return void (this.tic = null)
+    const q = t - x.da, k = q / TIC_DURA, v = x.verso
+    const M: Record<Tic, Partial<Corpo>> = {
+      // si volta dall'altra parte come se niente fosse, con un'occhiata veloce indietro
+      sguardo: k > 0.55 && k < 0.7 ? { ox: 0, oy: -0.1, gira: v * 0.9, inclina: v * 0.09 } : { ox: v, oy: 0.35, gira: v * 1.3, alza: 0.4, inclina: v * 0.13, cs: 1, cd: 1 },
+      fissa: { ox: 0, oy: -0.15, gira: 0, alza: -0.5, sporge: 1.05, inclina: 0, cs: k > 0.4 ? 1.4 : 0 },
+      glitch: { gira: Math.sin(q * 31) * 0.8, inclina: Math.sin(q * 23) * 0.1, ox: Math.sign(Math.sin(q * 17)) * 0.8, alza: 0.15 },
+      // sparisce un po' nel maglione, poi controlla se l'hanno vista
+      stringe: { spalle: 2.6, alza: -1, inclina: v * 0.1, giu: 0.085, ox: k > 0.55 ? v * 0.95 : 0, oy: 0, sporge: 0 },
+      sorride: { inclina: v * 0.17, gira: v * 0.8, ox: -v * 0.8, cs: 1.6, cd: 0, alza: 0.4 },
+      dondola: { gira: Math.sin(q * 9) * 1.1, inclina: Math.cos(q * 9) * 0.13, su: Math.abs(Math.sin(q * 9)) * 0.09, spalle: Math.sin(q * 18), ox: Math.sin(q * 9) * 0.6 },
+    }
+    Object.assign(this.corpo, { tira: 0 }, M[x.quale])
+  }
+
   private muovi(t: number, s: Situazione) {
     const c = this.corpo
     if (t >= this.fino) this.scegliIntento(t, s)
@@ -261,6 +297,7 @@ export class Attore {
     }
     const a = t - this.annuisce
     if (a >= 0 && a < 0.6) c.alza += Math.sin((a / 0.6) * Math.PI * 3) * -0.7
+    this.conIlTic(t)
   }
 
   /** a che punto è del suo numero: la battuta e da quanto dura (0-1) */

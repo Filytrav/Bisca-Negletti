@@ -1,4 +1,4 @@
-import { CONTO, DIALOGHI } from '../tema'
+import { BOTS, CONTO, DIALOGHI, MOODS, RICERCATI, TAGLIA } from '../tema'
 import type { Chi, Dialogo } from '../tema/tipi'
 import { hashString } from './rng'
 
@@ -28,5 +28,8 @@ export function fraseConto(chi: Chi, [tu, lui]: [number, number], seed: number):
   return l[hashString(`conto-${seed}`) % l.length].replace('{tu}', `${tu}`).replace('{io}', `${lui}`)
 }
 
-export { DIALOGHI }
+/** come si chiama, senza il numero che ha quando al tavolo ce n'è più d'uno */
+export const nomeDi = (chi: Chi) => (chi in BOTS ? BOTS[chi as keyof typeof BOTS].name : MOODS[chi as keyof typeof MOODS].name)
+
+export { DIALOGHI, RICERCATI, TAGLIA }
 export type { Chi, Dialogo }

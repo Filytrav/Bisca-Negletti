@@ -56,6 +56,13 @@ const F = {
   porte: (b: Banco) => { for (const [q, f] of [[0, 300], [0.32, 260], [0.68, 215]]) { nota(b, f, q, 0.24, 0.05 - q * 0.04, 'sawtooth', f * 1.45); soffio(b, 700, 260, q, 0.26, 0.4 - q * 0.45, 0.9, 0.02) } },
   gessetto: (b: Banco) => soffio(b, 3400, 2700, 0, 0.11, 0.28, 5, 0.01),
   morso: (b: Banco) => { soffio(b, 2200, 900, 0, 0.09, 0.8, 0.9, 0.003); soffio(b, 1700, 800, 0.11, 0.07, 0.4, 0.9, 0.003) },
+  // i tic dei bot: piccoli, si sentono appena
+  'tic-sguardo': (b: Banco) => [784, 880, 698].forEach((f, i) => nota(b, f, i * 0.15, 0.17, 0.045, 'sine', f * 1.03)),
+  'tic-fissa': (b: Banco) => { nota(b, 95, 0, 0.32, 0.12, 'sawtooth', 148); soffio(b, 420, 900, 0.02, 0.3, 0.1, 6, 0.08) },
+  'tic-glitch': (b: Banco) => [0, 0.07, 0.19, 0.24].forEach((q, i) => { soffio(b, 3800 - i * 600, 2600, q, 0.045, 0.22, 0.8, 0.002); nota(b, 1200 + i * 240, q, 0.03, 0.05, 'square') }),
+  'tic-stringe': (b: Banco) => { nota(b, 250, 0, 0.13, 0.22, 'sine', 125); nota(b, 170, 0.14, 0.16, 0.16, 'sine', 240) },
+  'tic-sorride': (b: Banco) => [0, 0.15, 0.3].forEach((q, i) => { nota(b, 215 - i * 16, q, 0.1, 0.12, 'triangle', 160); soffio(b, 900, 500, q, 0.09, 0.08, 1.2, 0.01) }),
+  'tic-dondola': (b: Banco) => [0, 0.13, 0.26, 0.52].forEach((q) => { nota(b, 260, q, 0.06, 0.32, 'triangle', 150); soffio(b, 700, 350, q, 0.04, 0.22, 0.9, 0.002) }),
   gradino: (b: Banco, k = 0) => { const f = 330 * 2 ** ([0, 4, 7, 12, 16][Math.min(4, k)] / 12); nota(b, f, 0, 0.35, 0.3, 'triangle'); nota(b, f * 2, 0, 0.25, 0.12) },
 }
 export function suono(n: keyof typeof F, k?: number) {

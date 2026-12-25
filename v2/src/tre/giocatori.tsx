@@ -10,6 +10,8 @@ import { useSettings } from '../core/settings'
 import { ACCESSORIES } from '../core/themed'
 import { ascoltaFacce, ascoltaParole, ascoltaReazioni, useEndSeats } from '../play/common'
 import { useBotTalk } from '../play/BotTalk'
+import { conMomenti } from '../play/pausa'
+import { haIlTic } from '../core/tic'
 import { HotLabel, useHot } from '../play/hot'
 import type { Seat } from '../play/useMatch'
 import { avatarId, colorFor } from '../ui/Avatar'
@@ -18,8 +20,9 @@ import OCCHI from './occhi.json'
 import MISURE from './busti.json'
 import { onda, scintille } from './effetti'
 import { nuovaPresa, prese, IN_MANO } from './mani'
+import { suono } from './momenti/suoni'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
-import { Attore, ditaDi, INDOLE, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
+import { Attore, ditaDi, INDOLE, TIC, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
 import { carica, fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
@@ -36,8 +39,10 @@ export function bustoDi(seat: Pick<Seat, 'name' | 'avatar' | 'kind' | 'level'>) 
 }
 
 /** gesti: il gioco dice "questo posto ha appena giocato" e il personaggio si sporge */
-const gesti = new Set<(posto: number, g: 'gioca' | 'pugno') => void>()
-export const gesto = (posto: number, g: 'gioca' | 'pugno' = 'gioca') => gesti.forEach((f) => f(posto, g))
+const gesti = new Set<(posto: number, g: 'gioca' | 'tic') => void>()
+export const gesto = (posto: number, g: 'gioca' | 'tic' = 'gioca') => gesti.forEach((f) => f(posto, g))
+/** Dadi e Carte bugiarde: dopo una dichiarazione a un bot può scappare il suo gesto (core/tic: mai legato a quello che ha in mano) */
+export const forseTic = (seat: Seat, posto: number, seed: number, at: number) => void (seat.kind === 'bot' && conMomenti() && haIlTic(seed, at) && gesto(posto, 'tic'))
 
 interface Uni {
   t: { value: number }
@@ -226,7 +231,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           float acceso = fract(atan(rq.x, rq.y) / 6.2831853 - uRotella.z);
           float dove = smoothstep(0.036, 0.046, rr) * (1.0 - smoothstep(0.094, 0.104, rr)) * smoothstep(0.06, 0.22, max(fig.r, max(fig.g, fig.b)) - min(fig.r, min(fig.g, fig.b))) * uRotella.w;
           fig.rgb = min(fig.rgb * mix(1.0, 0.3 + 1.7 * acceso * acceso, dove), vec3(1.0));
-          fig.rgb = mix(fig.rgb, fig.rgb * (mod(striscia, 2.0) < 1.0 ? vec3(0.35, 1.25, 1.35) : vec3(1.35, 0.45, 1.25)), rotta * 0.75);
+          fig.rgb = mix(fig.rgb, fig.rgb * (mod(striscia, 2.0) < 1.0 ? vec3(1.3, 1.0, 0.45) : vec3(1.25, 0.5, 0.38)), rotta * 0.75);
           diffuseColor *= fig;
           #endif`)
     else
@@ -361,16 +366,30 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [seat, colore, at[0], at[2]])
   useEffect(() => {
-    const f = (p: number) => {
+    const f = (p: number, g: 'gioca' | 'tic') => {
+      if (g === 'tic') {
+        const quale = p === posto ? TIC[b.id] : undefined
+        if (!quale) return
+        const dopo = attore.scappa(quale, st.current.t)
+        suoniamo = window.setTimeout(() => {
+          suono(`tic-${quale}`)
+          if (quale === 'glitch') Object.assign(arrivo.current, { blocco: 0, fine: st.current.t + 0.9 })
+        }, dopo * 1000)
+        return
+      }
       if (p !== posto) return void attore.nota(st.current.t)
       // chi ha carte in mano si muove quando la carta parte davvero (vedi sotto), gli altri subito
       if (vivo) st.current.mossa = 0.09
       else st.current.gioca = 0
     }
+    let suoniamo = 0
     gesti.add(f)
-    return () => void gesti.delete(f)
+    return () => {
+      clearTimeout(suoniamo)
+      gesti.delete(f)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [posto, vivo, attore])
+  }, [posto, vivo, attore, b.id])
   // quando il bot dice qualcosa muove la bocca, finché c'è il fumetto
   // e se parla con un altro si guardano
   useEffect(() => useBotTalk.subscribe((x) => {
@@ -420,7 +439,7 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
     // Zio Lag si blocca un attimo, Prof. Glitch si scompone: solo quando non sta giocando
     if (vezzo && !lite && !assente && t > ar.blocco) {
       if (ar.fine < 0) ar.fine = t + (vezzo === 'lag' ? 0.55 : 0.32)
-      const libero = !active && c.gioca < 0 && c.mossa < 0 && !presa.partite
+      const libero = attore.ticcando || (!active && c.gioca < 0 && c.mossa < 0 && !presa.partite)
       if (t < ar.fine && libero) {
         if (vezzo === 'lag') return
         Object.assign(u.glitch.value, { x: 1, y: Math.floor(t * 16) })
@@ -560,7 +579,7 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
     if (umore) {
       y = lite ? 0 : p.su - p.giu * ALTO_VIVO
       if (umore === 'triste') sch = 0.04
-    }
+    } else if (attore.ticcando) y += p.su - p.giu * ALTO_VIVO
     if (segui && performance.now() - segui.current.quando < 2600) {
       const { x, y } = segui.current
       Object.assign(p, { ox: x, oy: y * 1.2, gira: x * 0.8, alza: y * 0.7, inclina: -x * 0.04 })

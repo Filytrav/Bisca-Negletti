@@ -7,7 +7,8 @@ import { sfx, thump } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { suono } from '../tre/momenti/suoni'
 import { bustoDi } from '../tre/giocatori'
-import { rivale, useConti } from '../core/conti'
+import { chiSiede, rivale, useConti } from '../core/conti'
+import { TAGLIA } from '../core/dialoghi'
 import { Conto } from './Conto'
 import { conMomenti } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
@@ -43,6 +44,10 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
   }
   const fine = useRef(0)
   const [conto] = useState(() => (cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, cfg.seed, useConti.getState().c) : null))
+  const [ricercati] = useState(() => cfg.seats.map((x, i) => {
+    const chi = cfg.mode === 'bot' ? chiSiede(cfg.game, x, cfg.seed, i) : null
+    return !!chi && !!useConti.getState().taglie[chi]
+  }))
   useEffect(() => {
     fatto.current = false
     const t1 = setTimeout(() => {
@@ -68,7 +73,7 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
         <i className="anta-maniglia" />
         <div className={clsx('manifesti', list.length > 4 ? 'grid-cols-3' : list.length > 1 ? 'grid-cols-2 max-sm:grid-cols-1' : 'grid-cols-1', list.length > 2 && 'max-sm:!grid-cols-2')}>
           {list.map((i, k) => (
-            <Manifesto key={i} seat={cfg.seats[i]} tu={i === me && cfg.mode !== 'local'} quanti={list.length} k={k + (lato === 'dx' ? 3 : 0)} />
+            <Manifesto key={i} seat={cfg.seats[i]} tu={i === me && cfg.mode !== 'local'} ricercato={ricercati[i]} quanti={list.length} k={k + (lato === 'dx' ? 3 : 0)} />
           ))}
         </div>
       </div>
@@ -100,14 +105,16 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
 }
 
 /** il manifesto inchiodato all'anta, con la faccia di chi gioca */
-function Manifesto({ seat, tu, quanti, k }: { seat: Seat; tu: boolean; quanti: number; k: number }) {
+function Manifesto({ seat, tu, quanti, k, ricercato }: { seat: Seat; tu: boolean; /** c'è una taglia su di lui */ ricercato?: boolean; quanti: number; k: number }) {
   const b = bustoDi(seat)
   return (
     <div className={clsx('manifesto', quanti > 2 ? 'manifesto-s' : quanti > 1 && 'manifesto-m')} style={{ rotate: `${[-1.6, 1.4, 0.8, 1.7, -1.3, 2, -2][k % 7]}deg` }}>
       <i className="manifesto-chiodo" />
+      {ricercato && <b className="manifesto-ricercato">Ricercato</b>}
       <img src={`${import.meta.env.BASE_URL}v2/busti/${b.id}.webp`} alt="" />
       <span>{seat.name}</span>
       {tu && <small>tu</small>}
+      {ricercato && <small>taglia: {TAGLIA}</small>}
     </div>
   )
 }

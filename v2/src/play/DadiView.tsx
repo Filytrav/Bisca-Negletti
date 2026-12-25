@@ -9,6 +9,7 @@ import { speedFactor } from '../core/settings'
 import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMove, type DadiReveal, type DadiState } from '../games/dadi/engine'
 import { Ancora } from '../tre/ancore'
 import { Bicchiere, Dado } from '../tre/dadi3d'
+import { forseTic } from '../tre/giocatori'
 import { Partita, usePalco } from '../tre/palco'
 import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
@@ -163,7 +164,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
   // ultima puntata: piccolo suono
   useEffect(() => {
-    if (s.bid) sfx('bid')
+    if (!s.bid) return
+    sfx('bid')
+    if (s.bid.by !== viewer) forseTic(cfg.seats[s.bid.by], s.bid.by, cfg.seed, s.moveCount)
   }, [s.bids.length, s.bid])
 
   const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)

@@ -1,4 +1,4 @@
-import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, PUGNO, SOSPETTOSO, type Finale, type Indole, type Vivo } from '../tipi'
+import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, PUGNO, SOSPETTOSO, type Finale, type Indole, type Tic, type Vivo } from '../tipi'
 
 /**
  * Chi c'è nel locale. I disegni stanno in public/v2/personaggi e public/avatars, coi nomi usati qui;
@@ -156,4 +156,16 @@ export const INDOLE: Record<string, Indole> = {
   'bot-bugiardo': { calma: 1.05, ama: 'giocatore' },
   'bot-spericolato': { calma: 0.55, ama: 'tavolo', sporge: 0.12 },
   'don-fiches': { calma: 1.4, ama: 'te' },
+}
+
+/** a Dadi e Carte bugiarde, dopo una dichiarazione, a ognuno ogni tanto scappa il suo gesto */
+export const TIC: Record<string, Tic> = {
+  // Zio Lag guarda di lato, Nonna Ping si sporge e ti fissa, al Prof salta l'immagine
+  'bot-facile': 'sguardo',
+  'bot-medio': 'fissa',
+  'bot-difficile': 'glitch',
+  // Zia Cautela si stringe nelle spalle, Don Frottola fa il sorrisetto, All-In non sta fermo
+  'bot-prudente': 'stringe',
+  'bot-bugiardo': 'sorride',
+  'bot-spericolato': 'dondola',
 }

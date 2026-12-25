@@ -4,6 +4,8 @@ import { Link } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { loadReplays } from '../core/replays'
+import { useConti, type Taglia } from '../core/conti'
+import { nomeDi, RICERCATI, TAGLIA, type Chi } from '../core/dialoghi'
 import { daAppendere, useRicordi, type Ricordo } from '../core/ricordi'
 import { totalsOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
@@ -22,6 +24,8 @@ const giorno = (t: number) => new Date(t).toLocaleDateString('it-IT', { day: 'nu
 /** Il muro dei ricordi: le foto dei miei colpi migliori appese alla bacheca del bar, con la coppa più bella e le ultime medaglie. */
 export function MuroRicordi() {
   const { l, scatta, stacca } = useRicordi()
+  const { taglie, presi } = useConti()
+  const cercati = (Object.entries(taglie) as [Chi, Taglia][]).sort((a, b) => a[1].t - b[1].t)
   const t = totalsOf(useStats())
   const [aperta, setAperta] = useState<Ricordo | null>(null)
   const salvate = useMemo(loadReplays, [])
@@ -42,6 +46,12 @@ export function MuroRicordi() {
   return (
     <section className="muro mt-6" data-viva={viva || undefined} aria-label="Il muro dei ricordi">
       <h2 className="muro-targa">Il muro dei ricordi</h2>
+      {(cercati.length > 0 || presi > 0) && (
+        <div className="muro-ricercati">
+          {cercati.map(([chi, x], i) => <Ricercato key={chi} chi={chi} x={x} i={i} />)}
+          {presi > 0 && <p className="muro-presi">{presi === 1 ? 'Una taglia riscossa' : `${presi} taglie riscosse`}</p>}
+        </div>
+      )}
       <div className="muro-foto">
         {foto.map((r, i) => (
           <button key={r.id} onClick={() => setAperta(r)} className="polaroid" style={{ '--g': `${STORTE[i]}deg`, '--i': i } as React.CSSProperties}>
@@ -78,6 +88,21 @@ export function MuroRicordi() {
         )}
       </Modal>
     </section>
+  )
+}
+/** chi mi batte sempre: resta appeso finché non lo batto. Toccandolo si va a sfidarlo */
+function Ricercato({ chi, x, i }: { chi: Chi; x: Taglia; i: number }) {
+  const gioco = x.g === 'tombola' || x.g === 'intesa' ? 'briscola' : x.g
+  return (
+    <Link to={`/gioco/${gioco}`} state={{ sfida: chi }} className="ricercato" style={{ '--g': `${[-2, 1.6, -1.2][i % 3]}deg`, '--i': i } as React.CSSProperties} aria-label={`${nomeDi(chi)} è ricercato: sfidalo a ${GAME_NAMES[gioco].classic}`}>
+      <b>Ricercato</b>
+      <u><img src={`${import.meta.env.BASE_URL}v2/busti/bot-${chi}.webp`} alt="" loading="lazy" /></u>
+      <strong>{nomeDi(chi)}</strong>
+      <i>{RICERCATI[chi]}</i>
+      <small>{x.n} vittorie di fila</small>
+      <em>Taglia: {TAGLIA}</em>
+      <span>Sfidalo</span>
+    </Link>
   )
 }
 /** quello che si vede nella foto: le carte del colpo sul tavolo, o la copertina del gioco */

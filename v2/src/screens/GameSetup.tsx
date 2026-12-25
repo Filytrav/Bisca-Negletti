@@ -5,11 +5,12 @@ import { staleOrMessage } from '../core/lazy'
 import { BookOpen, Bot, Globe, Keyboard, Smartphone } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate, useParams } from 'react-router-dom'
+import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { GAME_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
+import type { Chi } from '../core/dialoghi'
 import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
@@ -43,8 +44,10 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   const [giri, setGiri] = useState(3)
   const [pairs, setPairs] = useState(12)
   const [tTarget, setTTarget] = useState(21)
-  const [level, setLevel] = useState<BotLevel>('medio')
-  const [mood, setMood] = useState<MoodChoice | undefined>()
+  // dal manifesto nel Profilo si arriva qui con l'avversario già scelto
+  const sfida = (useLocation().state as { sfida?: Chi } | null)?.sfida
+  const [level, setLevel] = useState<BotLevel>(sfida && sfida in BOTS ? (sfida as BotLevel) : 'medio')
+  const [mood, setMood] = useState<MoodChoice | undefined>(sfida && !(sfida in BOTS) ? (sfida as MoodChoice) : undefined)
   const [target, setTarget] = useState(11)
   const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
   const [bestOf, setBestOf] = useState(1)

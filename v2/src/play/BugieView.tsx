@@ -9,6 +9,7 @@ import { conMomenti } from './pausa'
 import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
+import { forseTic } from '../tre/giocatori'
 import { Comandi, Partita, usePalco } from '../tre/palco'
 import { basso, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
@@ -135,7 +136,11 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     setDealing(true)
   }, [cfg.seed])
   useEffect(() => {
-    if (s.lastPlay) sfx('card')
+    if (!s.lastPlay) return
+    sfx('card')
+    const { by } = s.lastPlay
+    if (by !== viewer) forseTic(cfg.seats[by], by, cfg.seed, s.moveCount)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.lastPlay])
 
   const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)

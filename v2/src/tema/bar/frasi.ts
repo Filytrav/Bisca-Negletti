@@ -132,3 +132,15 @@ export const CONTO: Record<Chi, Conto> = {
   spericolato: { sopra: ['{io} a {tu}! Raddoppiamo?'], sotto: ['{tu} a {io}? Stasera ribalto tutto!'], pari: ['{tu} pari! Chi perde paga da bere!'] },
   bugiardo: { sopra: ['Siamo {io} a {tu}, e stavolta è vero.'], sotto: ['Siamo dieci a zero per me. Come {tu} a {io}?'], pari: ['{tu} pari, ma io ero distratto.'] },
 }
+
+/** i manifesti: chi ti batte tre volte di fila è ricercato, e ognuno per i fatti suoi */
+export const RICERCATI: Record<Chi, string> = {
+  facile: 'Vince anche quando è scollegato',
+  medio: 'Spenna i nipoti col sorriso',
+  difficile: 'Conta le carte e se ne vanta',
+  prudente: 'Vince senza mai rischiare',
+  spericolato: 'Punta tutto e gli va pure bene',
+  bugiardo: 'Giura che non è stato lui',
+}
+/** quanto si riscuote */
+export const TAGLIA = '3 birre'

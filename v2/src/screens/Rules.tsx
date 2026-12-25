@@ -681,7 +681,7 @@ function DadiRules() {
         />
       </Section>
       <Section title="Consigli da Negletto">
-        <List items={['In media un dado su tre vale per la puntata (il valore o il jolly).', 'Chi cambia valore di solito ne ha qualcuno sotto il bicchiere.', 'Con pochi dadi in gioco, le puntate alte sono quasi sempre bugie.']} />
+        <List items={['In media un dado su tre vale per la puntata (il valore o il jolly).', 'Chi cambia valore di solito ne ha qualcuno sotto il bicchiere.', 'Con pochi dadi in gioco, le puntate alte sono quasi sempre bugie.', 'I gesti dei bot arrivano a caso: chi guarda di lato può mentire come dire il vero.']} />
       </Section>
     </>
   )
@@ -740,7 +740,7 @@ function BugieRules() {
         />
       </Section>
       <Section title="Casi particolari">
-        <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi è di turno deve per forza andare a vedere.']} />
+        <List items={['Chi ha finito le carte salta il turno.', 'Se nessun altro ha più carte in mano, chi è di turno deve per forza andare a vedere.', 'I gesti dei bot arrivano a caso: chi guarda di lato può mentire come dire il vero.']} />
       </Section>
     </>
   )

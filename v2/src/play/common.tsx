@@ -26,12 +26,13 @@ import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary,
 import { Lavagna } from './Lavagna'
 import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
-import { chiSiede, rivale, useConti } from '../core/conti'
-import type { Chi } from '../core/dialoghi'
+import { chiSiede, rivale, useConti, type Cartello } from '../core/conti'
+import { nomeDi, TAGLIA, type Chi } from '../core/dialoghi'
 import { Conto } from './Conto'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
 import { brindisi } from '../tre/momenti/carte'
+import { manifesto } from '../tre/momenti/ricercato'
 import { conMomenti, useMomento } from '../tre/momenti/regia'
 import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
@@ -515,7 +516,20 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const finale = open && !inMoviola && !counting && !visto && vincono.length > 0 && perdono.length > 0
   // pareggio: si brinda
   const pari = open && !inMoviola && !counting && !visto && !!info && info.result.winners.length === 0 && info.result.teamScores.length > 1 && end.seats.length > 1 && conPremi()
-  const shown = open && !inMoviola && !counting && !finale && !pari
+  // il manifesto: esce alla terza sconfitta di fila con lo stesso avversario, e si riscuote quando lo batti
+  const [cartello, setCartello] = useState<Cartello | null>(null)
+  const [affisso, setAffisso] = useState(false)
+  useEffect(() => {
+    if (wanted) return
+    setCartello(null)
+    setAffisso(false)
+  }, [wanted])
+  const affigge = open && !inMoviola && !counting && !finale && !pari && !!cartello && !affisso
+  useEffect(() => {
+    if (affigge) return manifesto(cartello!, () => setAffisso(true))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [affigge])
+  const shown = open && !inMoviola && !counting && !finale && !pari && !affigge
   useEffect(() => {
     if (!pari) return
     const chiudi = brindisi(end.seats, () => setVisto(true))
@@ -563,13 +577,14 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     setNewCos(cos)
     // una tacca in più sul conto in sospeso con chi c'era al tavolo
     if (info.summary.vsBotLevel && end.game && outcome !== 'draw') {
-      const mia = info.viewerTeam, visti = new Set<string>()
+      const mia = info.viewerTeam, visti = new Set<string>(), cartelli: (Cartello | null)[] = []
       end.seats.forEach((x, i) => {
         const chi = chiSiede(end.game!, x, end.seed, i, true), sua = teamOfIn(end.game!, i, end.seats.length)
         if (!chi || visti.has(chi) || sua === mia || (outcome === 'lose' && !info.result.winners.includes(sua))) return
         visti.add(chi)
-        useConti.getState().segna(chi, outcome === 'win')
+        cartelli.push(useConti.getState().segna(chi, outcome === 'win', end.game!))
       })
+      setCartello(cartelli.find((x) => x) ?? null)
       const r = rivale(end.game, end.seats, end.seed, useConti.getState().c, visti)
       setConto(r && { chi: r.chi, n: r.n, nuova: outcome === 'win' ? 'tu' : 'lui' })
     } else setConto(null)
@@ -692,6 +707,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!visto && <WinnerPodium winners={info.result.winners} names={info.teamNames} />}
             {end.game && <MoodReveal seats={end.seats} game={end.game} seed={end.seed} won={(i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length))} />}
             {conto && <Conto {...conto} className="lavagnetta-largo mx-auto mt-3" />}
+            {cartello && <p className="mt-2 text-sm font-semibold text-oro" data-cartello={cartello.che}>{cartello.che === 'preso' ? `Preso! ${nomeDi(cartello.chi)} paga ${TAGLIA}` : `${nomeDi(cartello.chi)} è ricercato: il manifesto è nel tuo Profilo`}</p>}
             {series && (
               <motion.div className="mt-3 rounded-2xl border border-oro/60 bg-oro/10 px-4 py-2" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.6 }}>
                 <p className="font-cifre text-xs uppercase tracking-widest text-oro">Al meglio di {series.target * 2 - 1}</p>

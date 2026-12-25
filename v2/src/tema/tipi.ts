@@ -50,3 +50,5 @@ export interface Indole {
   /** Zio Lag: ogni tanto si blocca. Prof. Glitch: ogni tanto si scompone */
   vezzo?: 'lag' | 'glitch'
 }
+/** il gesto che scappa a un personaggio dopo che ha dichiarato qualcosa. Arriva a caso: non dice se mente. */
+export type Tic = 'sguardo' | 'fissa' | 'glitch' | 'stringe' | 'sorride' | 'dondola'
