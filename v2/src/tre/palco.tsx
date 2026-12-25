@@ -152,7 +152,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
       </InScena>
       {!senzaPersone && altri.map((p) => {
         const o = palco.posto(p)
-        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} aLato={targheALato} />
+        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} aLato={targheALato && o.place === 'top'} />
       })}
       <TopBar game={game}>{barra}</TopBar>
       <div className="pointer-events-none absolute left-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : mano * 0.4) }}>

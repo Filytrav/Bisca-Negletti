@@ -11,6 +11,8 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
       'In sottofondo c’è il brusio del bar, basso: si spegne dalle Impostazioni o dalla pausa',
       'Una sola schermata di caricamento, e gli avvisi aspettano che la partita sia finita',
       'A Rubamazzo col telefono di lato le carte in tavola non finiscono più sotto la mano',
+      'Con tanti giocatori al tavolo, nomi e personaggi non coprono più carte, pedine e numeri',
+      'A Dadi e Carte bugiarde la partita non resta più ferma dopo la scena sotto la lampada',
     ],
   },
   {

@@ -251,14 +251,14 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       const l = o.place === 'left' ? -1 : 1
       return [l * (palco.w / 2 - (palco.alto ? 1.2 : 1.9)), 0, o.at[2] + (palco.alto ? 2.25 : 0.9)]
     }
-    return [o.at[0], 0, -palco.d / 2 + 1.5]
+    return [o.at[0], 0, -palco.d / 2 + (corto ? 1.95 : 1.5)]
   }
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? (n === 4 || n === 5 ? 0 : 1.4) : 2.4, 0, palco.d / 2 - 0.7]
     const z = zona(p)
     return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
   }
-  const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : 1.85)]
+  const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : corto ? 2.15 : 1.85)]
   bancoRef.current = banco
   campo.current = { banco, meta: puntata(viewer), d: palco.d, s: palco.alto ? 1 : 1.2 }
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator })
@@ -359,7 +359,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       {/* sotto le carte del banco: si leggono tutte e due */}
       {result && (
-        <Ancora at={[0, 0.1, banco[2] + (palco.alto ? 3.1 : corto ? 2.05 : 2.75)]} className="pointer-events-none z-30">
+        <Ancora at={[0, 0.1, banco[2] + (palco.alto ? 3.1 : corto ? 1.8 : 2.75)]} className="pointer-events-none z-30">
         <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta whitespace-nowrap text-center font-display', corto ? 'text-xl' : 'text-3xl', result.delta[viewer] > 0 ? 'text-oro' : result.delta[viewer] < 0 ? 'text-suo' : 'text-text')}>
           {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
         </motion.p>

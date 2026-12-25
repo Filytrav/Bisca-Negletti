@@ -16,7 +16,7 @@ import { clutch } from './Clutch'
 import { Ancora } from '../tre/ancore'
 import { Personaggio } from '../tre/giocatori'
 import { Partita, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { CartellaTre, Gabbia, Pallina, TabelloneTre } from '../tre/tombola'
 import { useMatch, type MatchConfig } from './useMatch'
 import type { GameViewProps } from './GameView'
@@ -116,7 +116,8 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
   }
   const palco = usePalco(n, viewer, { mano: barraH, gradi: [40, 50], largo: [17.4, 10], alto: [9.8, 15], posti, punti: (alto, w, d) => (alto ? [[w / 2, 0, d / 2], [-w / 2, 0, d / 2], [0, 2.4, -d / 2 - 1]] : [[w / 2 - 0.4, 0, d / 2], [-w / 2 + 0.4, 0, d / 2], [0, 3.55, -d / 2 - 1]]) })
   const { alto } = palco
-  const TAB = alto ? { at: [-1.55, 0, -3.3] as V3, w: 5.5 } : { at: [-5, 0, -1.7] as V3, w: 5.5 }
+  const corto = useVista((v) => basso(v.w, v.h))
+  const TAB = alto ? { at: [-1.55, 0, -3.3] as V3, w: 5.5 } : { at: [-5, 0, corto ? -1.15 : -1.7] as V3, w: 5.5 }
   const GABBIA: V3 = alto ? [3.2, 0, -5] : [5, 0, -2.6]
   dovE.current = { at: GABBIA, s: alto ? 0.82 : 1.1 }
   const PALLA: V3 = alto ? [3.1, 0, -2.35] : [0.6, 0, -1.7]

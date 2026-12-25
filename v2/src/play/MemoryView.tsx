@@ -234,6 +234,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   return (
     <Partita
       game="memory"
+      targheALato={!palco.alto}
       palco={palco}
       seats={cfg.seats}
       viewer={viewer}
