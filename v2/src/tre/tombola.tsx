@@ -7,6 +7,7 @@ import type { Cartella } from '../games/tombola/engine'
 import { onda, scintille } from './effetti'
 import { usePittura } from './risorse'
 import type { V3 } from './scena'
+import { Legno, Ottone } from './legno'
 
 /** Pezzi della Tombola: cartelle con i segnalini, tabellone, gabbia delle palline, pallina estratta. */
 const FONT = '"Lilita One", sans-serif'
@@ -128,7 +129,7 @@ export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: numbe
   const h = w * 0.9
   return (
     <group position={at}>
-      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><meshStandardMaterial color={'#6b3f20'} roughness={0.4} metalness={0.3} /></mesh>
+      <mesh position-y={0.07} castShadow><boxGeometry args={[w + 0.24, 0.14, h + 0.24]} /><Legno color="#6b3417" /></mesh>
       <mesh rotation-x={-Math.PI / 2} position-y={0.146}><planeGeometry args={[w, h]} /><meshBasicMaterial map={tex} toneMapped={false} color={'#fff0dc'} /></mesh>
     </group>
   )
@@ -171,16 +172,16 @@ export function Gabbia({ at, s, gira, restano, trema }: { /** sta per scoppiare 
     <group ref={tutta} position={at} scale={s}>
       {[-1.12, 1.12].map((x) => (
         <group key={x} position-x={x}>
-          <mesh position-y={0.62} castShadow><boxGeometry args={[0.1, 1.3, 0.16]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
-          <mesh position-y={0.06}><boxGeometry args={[0.2, 0.12, 1.3]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
+          <mesh position-y={0.62} castShadow><boxGeometry args={[0.1, 1.3, 0.16]} /><Ottone /></mesh>
+          <mesh position-y={0.06}><boxGeometry args={[0.2, 0.12, 1.3]} /><Ottone /></mesh>
         </group>
       ))}
       <group position-y={1.2}>
         <instancedMesh ref={im} args={[undefined, undefined, 26]} castShadow><sphereGeometry args={[0.17, 14, 10]} /><meshStandardMaterial color="#f3dfb4" roughness={0.45} /></instancedMesh>
         <group ref={g}>
-          <mesh rotation-z={Math.PI / 2}><sphereGeometry args={[0.98, 14, 9]} /><meshStandardMaterial color="#ffd98a" wireframe metalness={0.6} roughness={0.3} emissive="#a06a10" emissiveIntensity={0.5} /></mesh>
-          <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.05, 0.05, 2.5, 8]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
-          <mesh position={[1.4, 0.18, 0]}><boxGeometry args={[0.08, 0.42, 0.08]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
+          <mesh rotation-z={Math.PI / 2}><sphereGeometry args={[0.98, 14, 9]} /><meshStandardMaterial color="#d9a850" wireframe metalness={0.6} roughness={0.3} emissive="#a06a10" emissiveIntensity={0.25} /></mesh>
+          <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.05, 0.05, 2.5, 8]} /><Ottone /></mesh>
+          <mesh position={[1.4, 0.18, 0]}><boxGeometry args={[0.08, 0.42, 0.08]} /><Ottone /></mesh>
           <mesh position={[1.5, 0.38, 0]}><sphereGeometry args={[0.12, 12, 8]} /><meshStandardMaterial color="#b0301f" roughness={0.4} /></mesh>
         </group>
       </group>

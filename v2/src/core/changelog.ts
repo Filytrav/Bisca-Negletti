@@ -4,6 +4,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     v: 2.2,
     date: '25/12/2026',
     items: [
+      'La sala è tutta nuova: scaffali illuminati, bancone di mogano, poltrone in pelle e tavoli di legno vero, con luci e ombre calcolate una per una',
       'Fine partita nuova: si accende una lampada su chi ha vinto, e chi perde paga da bere',
       'I personaggi si muovono meglio: testa e collo vanno insieme e chi beve porta davvero il bicchiere alla bocca',
       'Podio dei tornei più pulito e siluro di Battaglia navale ridisegnato, col mare al tramonto',

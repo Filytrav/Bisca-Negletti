@@ -43,6 +43,7 @@ Servono `python3` con `pillow`, `numpy` e `scipy`. Gli originali sono quelli del
 | logo, icone, insegna, dorso | `python3 strumenti/logo.py <logo di partenza> public` |
 | mazzo del tema | `python3 strumenti/mazzo_bar.py`, poi `node strumenti/atlanti.mjs` |
 | personaggi animati | `strumenti/personaggi.py`, poi `strumenti/occhi.py` (nove disegni a foglio: vedi le note in cima ai file) |
+| la sala: mobili, luci, tappeto, poltrona, venature | `strumenti/sala/tutto.sh` (vedi `strumenti/sala/LEGGIMI.md`) |
 | tavoli | `public/art/tables/<nome>.webp` e `<nome>-wide.webp`, poi una voce in `TAVOLI` di `aspetto.ts` |
 
 ## 5. Cosa controllare alla fine

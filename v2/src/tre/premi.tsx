@@ -14,6 +14,7 @@ import { suono } from './momenti/suoni'
 import { Molla, type Umore } from './recita'
 import { piastra, texAlone, usePittura } from './risorse'
 import { inquadra, type V3, type Vista } from './scena'
+import { Legno, Ottone } from './legno'
 
 /** Le premiazioni. Fine partita al bancone, fine torneo sul podio: gradini che salgono con sopra i personaggi, e i riflettori. */
 export interface Gradino {
@@ -129,7 +130,7 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
     <group ref={gr} visible={false}>
       <mesh position={[g.x, PAVIMENTO + alta / 2 - 0.05, g.z]} castShadow receiveShadow>
         <boxGeometry args={[g.largo - 0.08, alta, 1.8]} />
-        <meshStandardMaterial color={t.legno} roughness={0.55} metalness={0.12} />
+        <Legno color={t.legno} asse="y" lucido={0.4} />
       </mesh>
       {/* cornice del pannello davanti */}
       {[-1, 1].map((k) => (
@@ -139,7 +140,7 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
         </mesh>
       ))}
       <mesh geometry={piano} rotation-x={-Math.PI / 2} position={[g.x, g.y - 0.05, g.z]}>
-        <meshStandardMaterial color={g.oro ? '#8a5a1c' : t.sedia} roughness={0.4} metalness={0.25} />
+        <Legno color={g.oro ? '#8a5220' : t.sedia} />
       </mesh>
       {/* filo acceso sul bordo davanti, e il suo riflesso sul legno */}
       <mesh position={[g.x, g.y - 0.02, g.z + 0.93]}>
@@ -156,7 +157,7 @@ function Colonna({ g, da, spento }: { g: Gradino; /** secondi prima di salire; n
           <meshBasicMaterial map={numero} transparent depthWrite={false} toneMapped={false} />
         </mesh>
       )}
-      <Personaggio seat={g.seat} at={[g.x, g.y - 0.42, g.z - 0.45]} yaw={g.guarda && g.umore === 'triste' ? -0.02 * g.guarda : 0} s={g.s} active={g.oro && !spento} guarda={g.guarda} umore={spento ? null : g.umore} />
+      <Personaggio inPiedi seat={g.seat} at={[g.x, g.y - 0.42, g.z - 0.45]} yaw={g.guarda && g.umore === 'triste' ? -0.02 * g.guarda : 0} s={g.s} active={g.oro && !spento} guarda={g.guarda} umore={spento ? null : g.umore} />
     </group>
   )
 }
@@ -184,14 +185,19 @@ export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[
 
 /** un piano di legno lungo quanto la sala, col bordo d'ottone */
 function Banco({ y, z, alto }: { y: number; z: number; alto: number }) {
-  const { legno, sedia } = SALA
+  const LEGNO = '#3d2113'
   return (
     <group position={[0, y, z]}>
-      <mesh position={[0, -0.14, 0.35]} receiveShadow><boxGeometry args={[26, 0.28, 1.9]} /><meshStandardMaterial color={legno} roughness={0.95} /></mesh>
-      <mesh position={[0, -0.24, 1.31]}><boxGeometry args={[26, 0.06, 0.03]} /><meshStandardMaterial color="#c08a3a" emissive="#4a2f0a" roughness={0.35} metalness={0.5} /></mesh>
-      <mesh position={[0, -0.28 - alto / 2, 1.1]}><boxGeometry args={[26, alto, 0.2]} /><meshStandardMaterial color={sedia} roughness={0.65} /></mesh>
+      <mesh position={[0, -0.14, 0.35]} receiveShadow><boxGeometry args={[26, 0.28, 1.9]} /><Legno color="#53301b" misura={6} vena={0.6} lucido={0.3} luce={0.9} /></mesh>
+      <mesh position={[0, -0.25, 1.31]}><boxGeometry args={[26, 0.06, 0.04]} /><Ottone /></mesh>
+      {/* sotto è come il bancone della sala: telaio di mogano e pannelli verdi, col filo d'ottone */}
+      <mesh position={[0, -0.28 - alto / 2, 1.1]}><boxGeometry args={[26, alto, 0.2]} /><Legno color={LEGNO} misura={3.4} vena={0.55} lucido={0.42} luce={0.7} /></mesh>
       {Array.from({ length: 9 }, (_, i) => (
-        <mesh key={i} position={[(i - 4) * 2.7, -0.28 - alto / 2, 1.21]}><boxGeometry args={[2.3, alto * 0.72, 0.05]} /><meshStandardMaterial color={legno} roughness={0.6} /></mesh>
+        <group key={i} position={[(i - 4) * 2.7, -0.3 - alto / 2, 1.2]}>
+          <mesh><boxGeometry args={[2.26, alto * 0.72 + 0.06, 0.05]} /><Ottone /></mesh>
+          <mesh position-z={0.012}><boxGeometry args={[2.2, alto * 0.72, 0.05]} /><meshStandardMaterial color="#0f2925" roughness={0.5} envMapIntensity={0.7} /></mesh>
+          <mesh position-z={0.03}><boxGeometry args={[1.8, alto * 0.72 - 0.4, 0.05]} /><meshStandardMaterial color="#13332d" roughness={0.45} envMapIntensity={0.8} /></mesh>
+        </group>
       ))}
     </group>
   )
@@ -254,7 +260,7 @@ export function FineAlBanco({ chi, ecco }: { chi: Avventore[]; /** si è accesa 
       <Banco y={y} z={0} alto={alto ? 3 : 4} />
       {alto && <Banco y={chi.find((g) => !g.vince)!.y} z={2.6} alto={3} />}
       {chi.map((g, i) => (
-        <Personaggio key={`${i}-${g.seat.name}`} seat={g.seat} at={[g.x, g.y - 0.42, g.z - 0.45]} yaw={0} s={g.s} active={g.vince && ecco} guarda={g.guarda} umore={ecco ? (g.vince ? 'felice' : 'triste') : null} />
+        <Personaggio inPiedi key={`${i}-${g.seat.name}`} seat={g.seat} at={[g.x, g.y - 0.42, g.z - 0.45]} yaw={0} s={g.s} active={g.vince && ecco} guarda={g.guarda} umore={ecco ? (g.vince ? 'felice' : 'triste') : null} />
       ))}
       {ecco && re.map((g, i) => <Giro key={i} g={g} dopo={0.55 + i * 0.22} da={da} accanto={re.length > 1 ? 0.62 : 0.98} />)}
     </>

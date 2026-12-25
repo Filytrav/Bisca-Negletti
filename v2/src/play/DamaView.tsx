@@ -25,6 +25,7 @@ import { catena, SALTO } from '../tre/momenti/tavolo'
 import { riquadro, type V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
+import { Legno, Ottone } from '../tre/legno'
 
 interface Piece {
   id: number
@@ -495,21 +496,21 @@ function Damiera() {
     <group>
       <mesh position-y={0.08} castShadow receiveShadow>
         <boxGeometry args={[8.7, 0.28, 8.7]} />
-        <meshStandardMaterial color={tp.bordo} roughness={0.4} metalness={0.2} />
+        <Legno color={tp.bordo} luce={1.1} />
       </mesh>
       {[[0, 4.2, 8.44, 0.06], [0, -4.2, 8.44, 0.06], [4.2, 0, 0.06, 8.44], [-4.2, 0, 0.06, 8.44]].map(([x, z, w, d], i) => (
         <mesh key={i} position={[x, 0.24, z]}>
           <boxGeometry args={[w, 0.05, d]} />
-          <meshBasicMaterial color={tp.filo} toneMapped={false} />
+          <Ottone color={tp.filo} />
         </mesh>
       ))}
       <instancedMesh ref={metti(CASE.chiare)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />
-        <meshStandardMaterial color={'#e0b987'} roughness={0.5} />
+        <Legno color="#a3825a" vena={0.35} misura={3} lucido={0.42} luce={0.7} />
       </instancedMesh>
       <instancedMesh ref={metti(CASE.scure)} args={[undefined, undefined, 32]} receiveShadow>
         <boxGeometry args={[0.985, ALT, 0.985]} />
-        <meshStandardMaterial color={'#5b3218'} roughness={0.45} />
+        <Legno color="#43210f" vena={0.75} misura={3} asse="z" lucido={0.38} luce={0.7} />
       </instancedMesh>
     </group>
   )

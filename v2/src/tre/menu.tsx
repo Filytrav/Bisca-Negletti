@@ -13,6 +13,7 @@ import { gesto, Personaggio } from './giocatori'
 import { PilaFiches } from './gettoni'
 import { formaTonda, texAlone, useTex } from './risorse'
 import type { V3 } from './scena'
+import { Legno } from './legno'
 
 /** Il menu dentro la bisca: la compagnia al tavolo e la giostra dei giochi. */
 
@@ -127,7 +128,7 @@ function Copertina({ g, i, poteri, apri }: { g: GameId; i: number; poteri: boole
         <meshBasicMaterial ref={alone} map={texAlone()} color={colore} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       <mesh geometry={CORNICE} position-z={-0.12}>
-        <meshStandardMaterial color={t.cornice} roughness={0.35} metalness={0.45} />
+        <Legno color={t.cornice} asse="y" luce={1.2} />
       </mesh>
       <mesh geometry={FILO}><meshBasicMaterial ref={filo} toneMapped={false} /></mesh>
       <mesh geometry={FACCIA} position-z={0.18}>

@@ -1,4 +1,3 @@
-import { SALA } from '../tema'
 import clsx from 'clsx'
 import { useFrame } from '@react-three/fiber'
 import { AnimatePresence, motion } from 'motion/react'
@@ -23,11 +22,9 @@ import { nuovaPresa, prese, IN_MANO } from './mani'
 import { suono } from './momenti/suoni'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
 import { Attore, ditaDi, INDOLE, TIC, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
-import { carica, fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
+import { carica, fedele, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
-const SEDIA = new THREE.ExtrudeGeometry(formaTonda(1.9, 2.3, 0.62), { depth: 0.14, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.05, bevelSegments: 2, curveSegments: 10 })
-const FILO_SEDIA = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(formaTonda(1.9, 2.3, 0.62).getSpacedPoints(60).slice(0, -1).map((p) => new THREE.Vector3(p.x, p.y, 0.06)), true), 90, 0.028, 5, true)
 
 /** I personaggi seduti attorno al tavolo: sagome illustrate che respirano, guardano chi gioca, esultano e si disperano. */
 const BASE = import.meta.env.BASE_URL
@@ -101,7 +98,7 @@ const COLLO = { busto: '0.08, 0.4', vivo: '0.08, 0.33' }
 /** mani = la maschera delle mani: con quella si ridisegnano solo le dita, davanti alle carte */
 function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, vivo?: Vivo, maschera?: { value: THREE.Texture | null }, viso?: [number, number, number, number], mani = false) {
   m.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uGlitch: u.glitch, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: maschera ?? { value: null }, uOcchio: { value: occhio(id).o }, uIri: { value: occhio(id).iride }, uRaggio: { value: occhio(id).r }, uViso: { value: vivo ? vivo.viso.map((x) => new THREE.Vector4(...x)) : new THREE.Vector4(...(viso ?? [0.5, 0.6, 0.2, 0.25])) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
+    Object.assign(sh.uniforms, { uContro: { value: 0.75 }, uT: u.t, uSporge: u.sporge, uPiega: u.piega, uSchiaccia: u.schiaccia, uFigure: u.figure, uRotella: u.rotella, uGlitch: u.glitch, uBusto: u.busto, uTesta: u.testa, uOcchi: u.occhi, uMani: u.mani, uMaschera: maschera ?? { value: null }, uOcchio: { value: occhio(id).o }, uIri: { value: occhio(id).iride }, uRaggio: { value: occhio(id).r }, uViso: { value: vivo ? vivo.viso.map((x) => new THREE.Vector4(...x)) : new THREE.Vector4(...(viso ?? [0.5, 0.6, 0.2, 0.25])) }, uIride: { value: vivo?.occhi.map((x) => new THREE.Vector4(...x)) } })
     sh.vertexShader =
       'uniform float uT;\nuniform float uBusto;\nuniform vec4 uTesta;\nuniform float uSporge;\nuniform float uPiega;\nuniform float uSchiaccia;\n' +
       sh.vertexShader.replace(
@@ -139,7 +136,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
       )
     if (vivo)
       sh.fragmentShader =
-        'uniform vec4 uFigure;\nuniform vec3 uGlitch;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform vec4 uOcchio[32];\nuniform vec3 uIri;\nuniform float uRaggio;\nuniform sampler2D uMaschera;\n' +
+        'uniform float uContro;\nuniform vec4 uFigure;\nuniform vec3 uGlitch;\nuniform vec4 uRotella;\nuniform vec4 uTesta;\nuniform vec4 uOcchi;\nuniform vec4 uMani[4];\nuniform vec4 uViso[2];\nuniform vec4 uIride[2];\nuniform vec4 uOcchio[32];\nuniform vec3 uIri;\nuniform float uRaggio;\nuniform sampler2D uMaschera;\n' +
         sh.fragmentShader
           .replace('#include <map_pars_fragment>', `#include <map_pars_fragment>
           #ifdef USE_MAP
@@ -240,6 +237,17 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           float dove = smoothstep(0.036, 0.046, rr) * (1.0 - smoothstep(0.094, 0.104, rr)) * smoothstep(0.06, 0.22, max(fig.r, max(fig.g, fig.b)) - min(fig.r, min(fig.g, fig.b))) * uRotella.w;
           fig.rgb = min(fig.rgb * mix(1.0, 0.3 + 1.7 * acceso * acceso, dove), vec3(1.0));
           fig.rgb = mix(fig.rgb, fig.rgb * (mod(striscia, 2.0) < 1.0 ? vec3(1.3, 1.0, 0.45) : vec3(1.25, 0.5, 0.38)), rotta * 0.75);
+          // il foglio lascia un filo chiaro fuori dal contorno: si mangia, cosi' il personaggio non sembra ritagliato
+          fig.rgb *= smoothstep(0.35, 0.97, fig.a);
+          fig.a = smoothstep(0.3, 0.85, fig.a);
+          ${mani ? '' : `// la luce degli scaffali arriva da dietro e accende il profilo, la lampada da sopra; in basso si va in ombra
+          float quale = uFigure.z > 0.5 ? uFigure.y : uFigure.x;
+          vec2 dq = uFigure.z > 0.5 ? qb : qa;
+          float orlo = 2.0 - figura(quale, dq + vec2(0.017, 0.013)).a - figura(quale, dq + vec2(-0.017, 0.013)).a;
+          orlo = clamp(orlo, 0.0, 1.0) * smoothstep(0.12, 0.4, q.y);
+          float tono = dot(fig.rgb, vec3(0.3, 0.59, 0.11));
+          fig.rgb += vec3(1.0, 0.62, 0.3) * orlo * (0.05 + tono * 0.75) * uContro;
+          fig.rgb *= mix(vec3(0.6, 0.56, 0.6), vec3(1.0), smoothstep(0.02, 0.36, q.y));`}
           diffuseColor *= fig;
           #endif`)
     else
@@ -257,7 +265,7 @@ function burattino(m: THREE.MeshLambertMaterial, u: Uni, f: Fedele, id: string, 
           #endif`)
     fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (mani ? 'mani-v4' : vivo ? 'vivo-v9' : 'burattino-v6')
+  m.customProgramCacheKey = () => (mani ? 'mani-v5' : vivo ? 'vivo-v10' : 'burattino-v6')
 }
 
 /** il disegno del proprio personaggio non è al tavolo: si carica prima, così a fine partita è pronto */
@@ -291,9 +299,9 @@ if (typeof window !== 'undefined') {
 const presenti = new Map<string, number>()
 const vTesta = new THREE.Vector3()
 
-export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** riempie lo schermo: usa sempre il disegno grande, anche in qualità bassa */ vicino?: boolean; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
+export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { /** senza poltrona: al bancone, sul podio */ inPiedi?: boolean; seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** riempie lo schermo: usa sempre il disegno grande, anche in qualità bassa */ vicino?: boolean; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
-  const { sedia } = SALA
+  const poltrona = useTex('v2/sala/poltrona.webp')
   const vivo = VIVI[b.id]
   const q = useQualita()
   const lato = Math.abs(yaw) > 0.4
@@ -650,13 +658,13 @@ export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, cu
         <meshBasicMaterial ref={alone} map={texAlone()} color={colore} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       <group ref={g}>
-        {/* schienale della sedia, col bordo acceso del colore di chi ci sta seduto */}
-        <mesh position={[0, 0.72, -0.3]} geometry={SEDIA}>
-          <meshStandardMaterial color={sedia} roughness={0.5} />
-        </mesh>
-        <mesh position={[0, 0.72, -0.24]} geometry={FILO_SEDIA}>
-          <meshBasicMaterial color={colore} toneMapped={false} />
-        </mesh>
+        {/* la poltrona, fatta con la sala (strumenti/sala/sedia.py) */}
+        {poltrona && !inPiedi && (
+          <mesh position={[0, 1.02, -0.32]}>
+            <planeGeometry args={[3.1, 3.1]} />
+            <meshBasicMaterial map={poltrona} color="#c9bdb4" transparent alphaTest={0.4} toneMapped={false} />
+          </mesh>
+        )}
         {fr && cornice && (
           <mesh position={[0, vivo ? 0.57 * L : py(0.5), -0.12]}>
             <planeGeometry args={[(vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr]), (vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr])]} />

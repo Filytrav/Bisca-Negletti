@@ -314,7 +314,7 @@ function Duello({ chi }: { chi: Duellante[] }) {
           {/* il muro dietro, color tramonto */}
           <mesh position={[k ? DOVE : -DOVE, 2.6, -2.6]}><planeGeometry args={[13, 9]} /><meshBasicMaterial color="#7a3416" /></mesh>
           <mesh position={[(k ? DOVE : -DOVE) + (k ? 1.7 : -1.7), 2.9, -2.5]}><circleGeometry args={[1.5, 96]} /><meshBasicMaterial color="#e08a3a" /></mesh>
-          <Personaggio vicino seat={c.seat} posto={90 + k} at={[k ? DOVE : -DOVE, -0.42, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
+          <Personaggio inPiedi vicino seat={c.seat} posto={90 + k} at={[k ? DOVE : -DOVE, -0.42, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
         </group>
       ))}
     </>
@@ -445,7 +445,7 @@ function Brindisi({ chi }: { chi: Seat[] }) {
     <>
       <SalaBassa />
       <directionalLight position={[0, 5, 9]} intensity={0.9} color={lampada} />
-      {chi.map((c, i) => <Personaggio key={i} seat={c} posto={90 + i} at={[(i - (n - 1) / 2) * passo, -0.35 + (n > 2 && i % 2 ? 0.25 : 0), n > 2 && i % 2 ? -0.8 : 0]} yaw={0} s={s} umore={p >= 2 ? 'felice' : undefined} />)}
+      {chi.map((c, i) => <Personaggio inPiedi key={i} seat={c} posto={90 + i} at={[(i - (n - 1) / 2) * passo, -0.35 + (n > 2 && i % 2 ? 0.25 : 0), n > 2 && i % 2 ? -0.8 : 0]} yaw={0} s={s} umore={p >= 2 ? 'felice' : undefined} />)}
       {/* il bancone davanti */}
       <mesh position={[0, -0.45, 1.6]} receiveShadow><boxGeometry args={[22, 0.3, 2]} /><meshStandardMaterial color={legno} roughness={0.5} /></mesh>
       <mesh position={[0, -2, 2.4]}><boxGeometry args={[22, 3, 0.3]} /><meshStandardMaterial color={sedia} roughness={0.6} /></mesh>

@@ -24,6 +24,7 @@ import { conMomenti } from './pausa'
 import { useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
 import type { GameViewProps } from './GameView'
+import { Legno, Ottone } from '../tre/legno'
 
 const OUTCOME_TEXT: Record<BJOutcome, string> = { blackjack: 'Blackjack!', win: 'Vinta', push: 'Pari', lose: 'Persa', bust: 'Sballato' }
 
@@ -319,11 +320,11 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
           <group position={[sabot[0], 0, sabot[2]]} rotation-y={0.3} visible={!palco.alto || n < 5}>
             <mesh position-y={0.32} castShadow>
               <boxGeometry args={[1.15, 0.62, 1.7]} />
-              <meshStandardMaterial color="#3a2114" roughness={0.35} metalness={0.3} />
+              <Legno color="#4a2412" asse="z" />
             </mesh>
             <mesh position={[0, 0.5, 0]}>
               <boxGeometry args={[1.18, 0.05, 1.73]} />
-              <meshBasicMaterial color={ORO} toneMapped={false} />
+              <Ottone />
             </mesh>
           </group>
           {cfg.seats.map((_, p) => handsOf(p).map((h, i) => {

@@ -126,7 +126,7 @@ export function Bicchiere({ at, colore, s = 1, alzato, scuote }: { at: V3; color
   return (
     <group ref={g} position={at} scale={s}>
       <mesh geometry={BICCHIERE} castShadow={q === 'alta'}>
-        <meshStandardMaterial color={'#7a4526'} roughness={0.38} metalness={0.15} side={THREE.DoubleSide} emissive={colore} emissiveIntensity={0.04} />
+        <meshStandardMaterial color={'#54291a'} roughness={0.42} metalness={0} side={THREE.DoubleSide} emissive={colore} emissiveIntensity={0.04} />
       </mesh>
       {[0.24, 0.72].map((y) => (
         <mesh key={y} geometry={ANELLO} position-y={y} rotation-x={Math.PI / 2} scale={y > 0.5 ? 0.94 : 1.04}>

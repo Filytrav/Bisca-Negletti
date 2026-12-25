@@ -42,6 +42,22 @@ export function carica(url: string) {
   }
   return p
 }
+/** i mobili della sala, fatti da strumenti/sala: numeri interi in fila, senza dover leggere un formato 3D intero */
+export function caricaForma(url: string) {
+  partite++
+  const p = fetch(BASE + url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url)))).then((b) => {
+    const [n, m] = new Uint32Array(b, 0, 2), l = new Float32Array(b, 8, 6)
+    const largo = n > 65535, uv = new Uint16Array(b, 32, n * 2), dopo = 32 + n * 4
+    const idx = largo ? new Uint32Array(b, dopo, m) : new Uint16Array(b, dopo + n * 6, m)
+    const g = new THREE.BufferGeometry()
+    g.setAttribute('position', new THREE.BufferAttribute(new Uint16Array(b, largo ? dopo + m * 4 : dopo, n * 3), 3, true))
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2, true))
+    g.setIndex(new THREE.BufferAttribute(idx, 1))
+    return { g, da: [l[0], l[1], l[2]] as const, s: [l[3], l[4], l[5]] as const }
+  })
+  p.then(finita, finita)
+  return p
+}
 /** null finché non è arrivata: chi la usa mostra un colore pieno */
 export function useTex(url: string | null) {
   const [, giro] = useState(0)

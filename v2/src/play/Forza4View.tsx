@@ -24,6 +24,7 @@ import { suono } from '../tre/momenti/suoni'
 import { shake } from './shake'
 import { conMomenti } from './pausa'
 import { useMatch } from './useMatch'
+import { Legno, Ottone } from '../tre/legno'
 
 
 export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
@@ -272,26 +273,26 @@ function Griglia({ aperta }: { aperta: boolean }) {
     if (sbarra.current) sbarra.current.position.x = liscia(t.current) * 7.6
   })
   const tp = useTappeto()
-  const c = '#8a4f22'
+  const c = '#6e3517'
   return (
     <group position={[0, GH / 2, 0]}>
       {[0.13, -0.26].map((z) => (
         <mesh key={z} geometry={CORPO} position-z={z} castShadow>
-          <meshStandardMaterial color={c} roughness={0.35} metalness={0.2} emissive={c} emissiveIntensity={0.18} />
+          <Legno color={c} misura={5} luce={1.3} />
         </mesh>
       ))}
       <mesh geometry={FILO} position-z={0}>
-        <meshBasicMaterial color={tp.filo} toneMapped={false} />
+        <Ottone color={tp.filo} />
       </mesh>
       {/* la sbarra che tiene su i gettoni */}
       <mesh ref={sbarra} position={[0, -GH / 2 + 0.1, 0]} castShadow>
         <boxGeometry args={[COLS + 0.2, 0.12, 0.34]} />
-        <meshStandardMaterial color="#b98225" roughness={0.35} metalness={0.55} />
+        <Ottone color={tp.filo} />
       </mesh>
       {[-1, 1].map((l) => (
         <mesh key={l} position={[l * 3.86, -GH / 2 + 0.9, 0]} castShadow>
           <boxGeometry args={[0.3, 1.8, 2.1]} />
-          <meshStandardMaterial color={c} roughness={0.4} metalness={0.2} />
+          <Legno color={c} asse="y" />
         </mesh>
       ))}
     </group>

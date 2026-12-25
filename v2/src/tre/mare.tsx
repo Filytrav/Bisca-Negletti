@@ -9,6 +9,7 @@ import { useTappeto } from './bisca'
 import { onda, scintille } from './effetti'
 import { texAlone } from './risorse'
 import type { V3 } from './scena'
+import { Legno } from './legno'
 
 /** Battaglia navale: vasche d'acqua, navi, missili, fiamme. Ogni casella misura 1, la vasca è centrata sull'origine. */
 export const ACQUA = 0.2
@@ -87,7 +88,7 @@ export function Mare({ vasca, colore, fondo, attiva, onCasella, onPassa, onGiu, 
         <group key={i} position={[x, 0, z]}>
           <mesh position-y={0.18} castShadow receiveShadow>
             <boxGeometry args={[w, 0.42, d]} />
-            <meshStandardMaterial color={tp.bordo} roughness={0.35} metalness={0.3} />
+            <Legno color={tp.bordo} asse={x ? 'z' : 'x'} luce={1.1} />
           </mesh>
           <mesh position={[x ? -Math.sign(x) * 0.22 : 0, 0.4, z ? -Math.sign(z) * 0.22 : 0]}>
             <boxGeometry args={[x ? 0.05 : 10.1, 0.05, x ? 10.1 : 0.05]} />
