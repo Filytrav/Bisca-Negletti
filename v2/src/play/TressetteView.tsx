@@ -219,9 +219,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       {n === 2 && s.deck.length > 0 && !hiding && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {!hiding && [0, 1].map((t) => {
         const mie = t === myTeam
-        const [x, , z] = palco.prese(mie)
         return s.taken[t].length > 0 && (
-          <Ancora key={t} at={[x, 0.1, z + 0.86]} className="pointer-events-none">
+          <Ancora key={t} at={palco.scrittaPrese(mie)} className="pointer-events-none">
             <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {fmtThirds(thirdsOf(s.taken[t]))}</span>
           </Ancora>
         )

@@ -25,6 +25,8 @@ export interface Palco {
   mazzo: V3
   /** mazzetti delle prese: vicino a me e lontano da me */
   prese: (mie: boolean) => V3
+  /** dove va la scritta del mazzetto: in quattro sul telefono si sposta, se no finisce sotto la targa di chi siede a destra */
+  scrittaPrese: (mie: boolean) => V3
   s: number
 }
 
@@ -76,6 +78,10 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
         return [at[0] * k * (lato ? 0.8 : 0.9), 0, (lato ? z * 0.6 : z * 0.72) * k]
       },
       mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.27 : 0.6],
+      scrittaPrese: (mie) => {
+        const stretto = alto && !mie && n > 3
+        return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 1.1 : 0.86)]
+      },
       prese: (mie) => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)],
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

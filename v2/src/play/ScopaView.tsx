@@ -281,9 +281,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + (fitto ? 0.3 : palco.alto ? -0.35 : 1.45)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {!deal.intro && [0, 1].map((t) => {
         const mie = t === myTeam
-        const [x, , z] = palco.prese(mie)
         return s.taken[t].length + s.scope[t] > 0 && (
-          <Ancora key={t} at={[x, 0.1, z + 0.86]} className="pointer-events-none">
+          <Ancora key={t} at={palco.scrittaPrese(mie)} className="pointer-events-none">
             <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>
               {cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {s.taken[t].length}
               {s.scope[t] > 0 && <b className="ml-1 text-oro">S×{s.scope[t]}</b>}
