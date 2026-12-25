@@ -111,7 +111,7 @@ export function Conto() {
   const at = occhi(0, alto)
   useTempo((t) => {
     const k = Math.min(1, Math.max(0, (t - 2.4) / 0.6)), n = Math.floor(k * 12)
-    if (g.current) { g.current.position.y = 1.4 + (1 - liscia((t - 0.3) / 0.45)) * 5; g.current.rotation.z = -0.06 + Math.sin(t * 9) * 0.05 * Math.exp(-Math.max(0, t - 0.7) * 3) }
+    if (g.current) { g.current.position.y = 1 + (1 - liscia((t - 0.3) / 0.45)) * 5; g.current.rotation.z = -0.06 + Math.sin(t * 9) * 0.05 * Math.exp(-Math.max(0, t - 0.7) * 3) }
     if (n === scritto.current) return
     scritto.current = n
     const c = (tela.image as HTMLCanvasElement).getContext('2d')!
@@ -127,8 +127,8 @@ export function Conto() {
   return (
     <>
       <Sala umore={p >= 4 ? 'felice' : undefined} mano={0} />
-      <Camera pos={[0, 4.6, at[2] + (alto ? 15.5 : 9.6)]} look={[0, 1.7, at[2] + 1]} />
-      <group ref={g} position={[0, 6, at[2] + 2.6]} rotation-x={-0.24}>
+      <Camera pos={[0, 4.6, at[2] + (alto ? 15.5 : 11)]} look={[0, alto ? 1.7 : 1.5, at[2] + 1]} />
+      <group ref={g} position={[0, 6, at[2] + 2.8]} rotation-x={-0.24} scale={0.84}>
         <mesh position-z={-0.05}><boxGeometry args={[3.5, 2.7, 0.1]} /><meshStandardMaterial color="#7c4a24" roughness={0.5} /></mesh>
         <mesh position-z={0.01}><planeGeometry args={[3.2, 2.4]} /><meshBasicMaterial map={tela} toneMapped={false} /></mesh>
       </group>
