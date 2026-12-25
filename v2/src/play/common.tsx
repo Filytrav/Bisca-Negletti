@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -10,6 +10,9 @@ import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { canCoach } from '../core/coachGames'
 import { loadReplays, useReplayRun } from '../core/replays'
+import { COLPACCIO, colpoDi } from '../core/moviola'
+import { useRicordi } from '../core/ricordi'
+import { moviola } from '../tre/momenti/moviola'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { burst, sfx, victoryConfetti, vibrate } from '../core/fx'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
@@ -28,7 +31,7 @@ import { Conto } from './Conto'
 import { MoodReveal } from './BotTalk'
 import { MedalPack } from './MedalPack'
 import { brindisi } from '../tre/momenti/carte'
-import { useMomento } from '../tre/momenti/regia'
+import { conMomenti, useMomento } from '../tre/momenti/regia'
 import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
 import { HotFlames, HotLabel } from './hot'
@@ -462,7 +465,34 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const partito = useRef(false)
   if (!wanted || !ready) partito.current = false
   else if (!inScena) partito.current = true
-  const open = wanted && partito.current && !replaying
+  const fine = wanted && partito.current && !replaying
+  // la moviola: da sola prima dei punti se è stato un colpaccio, altrimenti dal tasto nel riepilogo
+  const colpo = useMemo(() => {
+    const r = fine && !tour.spectator && conMomenti() ? loadReplays().find((x) => x.seed === end.seed && x.game === end.game) : null
+    return r ? colpoDi(r) : null
+  }, [fine, end, tour.spectator])
+  const [gira, setGira] = useState<'no' | 'gira' | 'vista'>('no')
+  useEffect(() => {
+    if (!wanted) setGira('no')
+  }, [wanted])
+  // una foto per il muro dei ricordi, se il colpo è mio
+  useEffect(() => {
+    if (fine && !tour.spectator) useRicordi.getState().scatta(loadReplays().slice(0, 1))
+  }, [fine, tour.spectator])
+  const sola = fine && !!colpo && colpo.peso >= COLPACCIO && gira === 'no'
+  const inMoviola = fine && !!colpo && (sola || gira === 'gira')
+  useEffect(() => {
+    if (!inMoviola) return
+    // da sola aspetta che si spengano le scritte e i punti dell'ultima presa
+    let chiudi = () => {}
+    const t = setTimeout(() => (chiudi = moviola(colpo!, end.seats, () => setGira('vista'))), sola ? 1500 * speedFactor() : 0)
+    return () => {
+      clearTimeout(t)
+      chiudi()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [inMoviola])
+  const open = fine
   // prima la conta dei punti (se il gioco ce l'ha), poi il riepilogo. La partita si registra subito, così chi esce non la perde
   const [counted, setCounted] = useState(false)
   useEffect(() => {
@@ -473,7 +503,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (!wanted) setUnpacked(false)
   }, [wanted])
-  const counting = open && !!tally && !counted && !lite
+  const counting = open && !inMoviola && !!tally && !counted && !lite
   // poi la scena di chi ha vinto e chi ha perso, coi loro personaggi
   const [visto, setVisto] = useState(false)
   useEffect(() => {
@@ -481,10 +511,10 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   }, [wanted])
   const vincono = useMemo(() => (!info || info.result.teamScores.length < 2 || !end.game || !conPremi() ? [] : end.seats.filter((_, i) => info.result.winners.includes(teamOfIn(end.game!, i, end.seats.length)))), [open, end]) // eslint-disable-line react-hooks/exhaustive-deps
   const perdono = useMemo(() => end.seats.filter((x) => !vincono.includes(x)), [end, vincono])
-  const finale = open && !counting && !visto && vincono.length > 0 && perdono.length > 0
+  const finale = open && !inMoviola && !counting && !visto && vincono.length > 0 && perdono.length > 0
   // pareggio: si brinda
-  const pari = open && !counting && !visto && !!info && info.result.winners.length === 0 && info.result.teamScores.length > 1 && end.seats.length > 1 && conPremi()
-  const shown = open && !counting && !finale && !pari
+  const pari = open && !inMoviola && !counting && !visto && !!info && info.result.winners.length === 0 && info.result.teamScores.length > 1 && end.seats.length > 1 && conPremi()
+  const shown = open && !inMoviola && !counting && !finale && !pari
   useEffect(() => {
     if (!pari) return
     const chiudi = brindisi(end.seats, () => setVisto(true))
@@ -771,10 +801,15 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </div>
             )}
             {!online && !tour.active && !tour.spectator && info?.summary.game !== 'intesa' && (
-              <div className="mt-4 flex justify-center gap-6">
+              <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1">
                 <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-cyan">
                   <Play size={12} /> Rivedi la partita
                 </button>
+                {colpo && (
+                  <button onClick={() => setGira('gira')} className="inline-flex items-center gap-1.5 py-1 text-xs text-neon-pink">
+                    <Clapperboard size={13} /> Moviola
+                  </button>
+                )}
                 {end.game && canCoach({ game: end.game, opts: info.summary.powers ? { poteri: true } : undefined }) && (
                   <button
                     onClick={() => {

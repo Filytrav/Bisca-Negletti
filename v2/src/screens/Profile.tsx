@@ -19,6 +19,7 @@ import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { TrophyCabinet } from './TrophyCabinet'
 import { loadReplays } from '../core/replays'
 import { ReplayRow } from './Replay'
+import { MuroRicordi } from './MuroRicordi'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
@@ -218,6 +219,8 @@ export default function Profile() {
               </div>
             </div>
           </Panel>
+
+          <MuroRicordi />
 
           {firebaseEnabled && <SyncPanel google={google} onGoogle={(e) => setGoogle(e)} />}
 
