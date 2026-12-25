@@ -136,17 +136,24 @@ export function TabelloneTre({ at, w, drawn }: { at: V3; w: number; drawn: numbe
 }
 
 /** la gabbia che gira con le palline dentro */
-export function Gabbia({ at, s, gira, restano }: { at: V3; s: number; gira: boolean; restano: number }) {
+export function Gabbia({ at, s, gira, restano, trema }: { /** sta per scoppiare */ trema?: boolean; at: V3; s: number; gira: boolean; restano: number }) {
   const g = useRef<THREE.Group>(null)
   const im = useRef<THREE.InstancedMesh>(null)
   const n = Math.min(26, Math.ceil(restano / 3))
   const o = useMemo(() => new THREE.Object3D(), [])
   const v = useRef(0)
   const a = useRef(0)
+  const tutta = useRef<THREE.Group>(null)
+  const tensione = useRef(0)
   useFrame((_, dt) => {
     v.current += ((gira ? 2.6 : 0) - v.current) * Math.min(1, dt * 3)
     a.current += v.current * dt
     if (g.current) g.current.rotation.x = a.current
+    if (tutta.current) {
+      const k = (tensione.current = trema ? Math.min(1, tensione.current + dt / 1.4) : 0)
+      tutta.current.position.set(at[0] + Math.sin(a.current * 9 + k * 90) * 0.1 * k, at[1], at[2] + Math.cos(k * 70) * 0.06 * k)
+      tutta.current.scale.setScalar(s * (1 + k * k * 0.14))
+    }
     const m = im.current
     if (!m) return
     for (let i = 0; i < n; i++) {
@@ -162,7 +169,7 @@ export function Gabbia({ at, s, gira, restano }: { at: V3; s: number; gira: bool
     m.instanceMatrix.needsUpdate = true
   })
   return (
-    <group position={at} scale={s}>
+    <group ref={tutta} position={at} scale={s}>
       {[-1.12, 1.12].map((x) => (
         <group key={x} position-x={x}>
           <mesh position-y={0.62} castShadow><boxGeometry args={[0.1, 1.3, 0.16]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
@@ -175,7 +182,7 @@ export function Gabbia({ at, s, gira, restano }: { at: V3; s: number; gira: bool
           <mesh rotation-z={Math.PI / 2}><sphereGeometry args={[0.98, 14, 9]} /><meshStandardMaterial color="#ffd98a" wireframe metalness={0.6} roughness={0.3} emissive="#a06a10" emissiveIntensity={0.5} /></mesh>
           <mesh rotation-z={Math.PI / 2}><cylinderGeometry args={[0.05, 0.05, 2.5, 8]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
           <mesh position={[1.4, 0.18, 0]}><boxGeometry args={[0.08, 0.42, 0.08]} /><meshStandardMaterial color="#c79a3b" metalness={0.7} roughness={0.3} /></mesh>
-          <mesh position={[1.5, 0.38, 0]}><sphereGeometry args={[0.12, 12, 8]} /><meshStandardMaterial color="#ff2bd6" emissive="#ff2bd6" emissiveIntensity={0.4} /></mesh>
+          <mesh position={[1.5, 0.38, 0]}><sphereGeometry args={[0.12, 12, 8]} /><meshStandardMaterial color="#b0301f" roughness={0.4} /></mesh>
         </group>
       </group>
     </group>

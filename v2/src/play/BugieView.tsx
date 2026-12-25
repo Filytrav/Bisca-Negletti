@@ -4,6 +4,8 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
 import { bugie, KIND_NAME, KIND_PLURAL, START_LIVES, type BugieMove, type BugieReveal, type BugieState, type Kind } from '../games/bugie/engine'
+import { lampada } from '../tre/momenti/tavolo'
+import { conMomenti } from './pausa'
 import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
@@ -53,6 +55,9 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const [reveal, setReveal] = useState<BugieReveal | null>(null)
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
   const [dealing, setDealing] = useState(true)
+  /** prima si guarda in faccia l'accusato, poi si girano le carte */
+  const [svelato, setSvelato] = useState(true)
+  const interrogati = useRef(0)
   useEffect(() => {
     if (calls <= seen.current || !s.last) return
     seen.current = calls
@@ -60,6 +65,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     setReveal(r)
     sfx('dubito')
     const t: number[] = []
+    const scopri = () => {
+    setSvelato(true)
     t.push(window.setTimeout(() => {
       setStamp(r.liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'SINCERO!', color: 'gold' })
       sfx('reveal')
@@ -81,7 +88,23 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       setCanGo(false)
       t.push(window.setTimeout(() => setCanGo(true), 2500 * f))
     }
-    return () => t.forEach(clearTimeout)
+    }
+    // sotto la lampada: solo se ci sei di mezzo tu, la prima volta o quando qualcuno è all'ultimo gettone
+    const vite = (p: number) => s.lives[p] + (p === r.loser ? 1 : 0)
+    if (!conMomenti() || (!cfg.spectator && r.caller !== viewer && r.by !== viewer) || (interrogati.current && Math.min(vite(r.caller), vite(r.by)) > 1)) {
+      scopri()
+      return () => t.forEach(clearTimeout)
+    }
+    interrogati.current++
+    setSvelato(false)
+    if (!s.over) m.pause(true)
+    let vivo = true
+    const via = lampada(cfg.seats[r.by], `${claim(r.cards.length, r.table)}!`, () => vivo && scopri())
+    return () => {
+      vivo = false
+      t.forEach(clearTimeout)
+      via()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calls])
   const [canGo, setCanGo] = useState(false)
@@ -115,6 +138,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   }, [s.lastPlay])
 
   const shown = reveal ?? (s.last && calls > seen.current ? s.last : null)
+  const aperto = !!shown && svelato
   const busy = !!shown || dealing
   const myTurn = m.canAct && m.current === viewer && !handoff.needCover && !busy
   const legal = useMemo(() => (myTurn ? bugie.legalMoves(s) : []), [myTurn, s])
@@ -177,7 +201,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     ultime.forEach((c, i) => {
       const k = i - (ultime.length - 1) / 2
       const vera = s.kinds[c] === table || s.kinds[c] === 'J'
-      T.metti(`b${c}`, { faccia: faccia(c), su: !!shown, p: shown ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? '#ffd166' : tinta('suo')) : tinta('suo') })
+      T.metti(`b${c}`, { faccia: faccia(c), su: aperto, p: aperto ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? '#ffd166' : tinta('suo')) : tinta('suo') })
     })
     if (!shown) {
       for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, s.hands[p].map((c) => `b${c}`), () => ({ faccia: undefined }))
@@ -216,7 +240,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       {/* cosa è successo */}
       <Ancora at={corto ? [palco.w * 0.27, 0.1, 0.4] : [palco.alto ? 0 : centro[0], 0.1, centro[2] + G * (palco.alto ? 1.75 : 1.2)]} className="z-30">
         <div className="flex flex-col items-center gap-2">
-          {shown ? (
+          {shown && aperto ? (
             <motion.p className="whitespace-nowrap rounded-full bg-neon-gold px-4 py-1 text-center font-display text-sm text-night-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
               {names[shown.loser]} {shown.loser === viewer && !cfg.spectator ? 'perdi' : 'perde'} un gettone
             </motion.p>

@@ -102,10 +102,10 @@ export const LAMPADA_MS = 2500
 /** chi è accusato suda sotto la lampada, poi si scopre tutto (`fine`) */
 export function lampada(chi: Seat, dice: string, fine: () => void) {
   const alto = innerWidth / innerHeight < 0.86
-  return momento({ ms: LAMPADA_MS, ribalta: true, fine, vista: vistaLampada(alto, 1), nodo: <Lampada chi={chi} dice={dice} />, sopra: <Buio /> })
+  return momento({ ms: LAMPADA_MS, ribalta: true, fine, vista: vistaLampada(alto, 1), nodo: <Lampada chi={chi} />, sopra: <Buio dice={dice} /> })
 }
 const vistaLampada = (alto: boolean, k: number): Vista => ({ pos: [0, 2.35, (alto ? 7.6 : 5.7) * k], look: [0, alto ? 1.95 : 1.85, 0], fov: 34 })
-function Lampada({ chi, dice }: { chi: Seat; dice: string }) {
+function Lampada({ chi }: { chi: Seat }) {
   const alto = useAlto(), { legno, muro } = useTinte()
   const lamp = useRef<THREE.Group>(null), gocce = useRef<THREE.InstancedMesh>(null)
   const o = useMemo(() => new THREE.Object3D(), [])
@@ -135,7 +135,6 @@ function Lampada({ chi, dice }: { chi: Seat; dice: string }) {
       <mesh position={[0, -0.35, 1.5]}><boxGeometry args={[14, 0.3, 2.2]} /><meshStandardMaterial color={legno} roughness={0.55} /></mesh>
       <pointLight position={[0, 4.4, 1.6]} intensity={p >= 1 ? 26 : 0} color="#ffe2a8" distance={9} />
       <Personaggio seat={chi} posto={92} at={[0, -0.35, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
-      <Fumetto at={[0, 2.75, 0.4]} testo={dice} su={0.85} />
       <group ref={lamp} position={[0, 8, 0.9]}>
         <mesh position-y={2}><cylinderGeometry args={[0.025, 0.025, 4, 6]} /><meshStandardMaterial color="#1d1712" /></mesh>
         <mesh position-y={-0.1}><coneGeometry args={[0.85, 0.6, 32, 1, true]} /><meshStandardMaterial color="#2f5f40" side={THREE.DoubleSide} roughness={0.4} /></mesh>
@@ -147,12 +146,13 @@ function Lampada({ chi, dice }: { chi: Seat; dice: string }) {
     </>
   )
 }
-function Buio() {
+function Buio({ dice }: { dice: string }) {
   const p = usePassi([330])
   return (
     <>
       <Bande da={40} a={LAMPADA_MS - 150} alte="12%" />
       <div className="absolute inset-0 transition-opacity duration-150" style={{ opacity: p ? 1 : 0.4, background: 'radial-gradient(ellipse 62% 46% at 50% 45%, transparent 35%, rgb(0 0 0 / .82) 100%)' }} />
+      {p > 0 && <Fumetto at={[0.55, 2.7, 0.4]} testo={dice} su={0.75} />}
       <Scritta testo="Dice la verità?" dopo={950} dura={LAMPADA_MS} />
     </>
   )
@@ -393,5 +393,5 @@ function Scoppia({ at, s, boom }: { at: V3; s: number; boom: () => void }) {
     scintille([at[0], 1.4 * s, at[2]], '#ffc765', 36, 1.4)
   })
   // le palline coprono il tavolo per un attimo e rotolano via
-  return p >= 3 ? <Pioggia palle n={90} da={[at[0], 1.3 * s, at[2]]} colore="#e9d6ae" lato="#8a5a34" r={0.2 * s} su={8} largo={at[0] ? 2.2 : 1.6} /> : null
+  return p >= 3 ? <Pioggia palle n={90} da={[at[0], 1.3 * s, at[2]]} colore="#e9d6ae" lato="#8a5a34" r={0.2 * s} su={8} largo={at[0] ? 2.2 : 1.6} via={2.35} /> : null
 }

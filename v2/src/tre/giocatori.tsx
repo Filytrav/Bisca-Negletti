@@ -263,6 +263,8 @@ export interface PostoVero {
 export interface Prova {
   key: number
   cosa: number
+  /** quanto la tiene, in secondi */
+  per?: number
 }
 /** dove sta il dito (o il mouse) sullo schermo, da -1 a 1: nella Home la compagnia lo segue con lo sguardo */
 const dito = { x: 0, y: 0, quando: -1e4 }
@@ -368,7 +370,7 @@ export function Personaggio({ prova, segui, curioso, entra, seat, posto, at, yaw
   useEffect(() => useBotTalk.subscribe((x) => void (x.key && x.seat === posto && attore.parla(st.current.t, Math.min(2.4, 0.7 + x.text.length * 0.05)))), [posto, attore])
   useEffect(() => {
     if (!prova) return
-    attore.fai(prova.cosa, st.current.t, prova.cosa === GIOCA ? 0.6 : 1.5)
+    attore.fai(prova.cosa, st.current.t, prova.per ?? (prova.cosa === GIOCA ? 0.6 : 1.5))
     if (prova.cosa === ESULTA) st.current.salto = 0
     if (prova.cosa === GIOCA) st.current.gioca = 0
   }, [prova, attore])

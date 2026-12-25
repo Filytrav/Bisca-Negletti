@@ -1,5 +1,5 @@
 import { tinta } from '../core/tinta'
-import { usePausa } from './pausa'
+import { conMomenti, usePausa } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
@@ -19,7 +19,9 @@ import { Ancora } from '../tre/ancore'
 import { useTappeto } from '../tre/bisca'
 import { onda, scintille } from '../tre/effetti'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
-import { Disco } from '../tre/pezzi'
+import { usePezzi } from '../core/pezzi'
+import { Disco, type TipoDisco } from '../tre/pezzi'
+import { catena, SALTO } from '../tre/momenti/tavolo'
 import { riquadro, type V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
@@ -76,6 +78,9 @@ function CrownDrop() {
 
 const fromBoard = (b: number[]) => b.flatMap((v, sq) => (v ? [{ id: sq, sq, v }] : []))
 
+/** da due pezzi in su è una catena: salti più lenti, uno per uno */
+const passoDi = (mangiate: number) => (mangiate >= 2 && conMomenti() ? SALTO : 300)
+
 export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   // orologio: minuti a testa, chi arriva a zero perde
   const clockMs = Number(cfg.opts?.clock ?? 0) * 60_000
@@ -94,6 +99,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
 
   const m = useMatch<DamaState, DamaAnyMove>(cfg, movesForMatch, flag !== null)
   const s = m.state
+  const nomi = usePezzi()
   const pieces = usePieces(s)
   // pedine mangiate da ciascuno: 12 meno quelle dell'avversario ancora in gioco
   const alive = [s.board.filter((v) => v > 0).length, s.board.filter((v) => v < 0).length]
@@ -216,6 +222,9 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
 
   // effetti
   const casaRef = useRef<(sq: number) => V3>(() => [0, 0, 0])
+  const pilaRef = useRef<(p: number, i: number) => { at: V3; s: number }>(() => ({ at: [0, 0, 0], s: 1 }))
+  /** pedine appena mangiate che stanno ancora volando verso il mucchio */
+  const [inVolo, setInVolo] = useState<{ p: number; n: number } | null>(null)
   const [stamp, setStamp] = useState<string | null>(null)
   const [crownDrop, setCrownDrop] = useState<{ key: number; sq: number } | null>(null)
   useEffect(() => {
@@ -223,24 +232,38 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     const mv = s.lastMove
     const f = speedFactor()
     const timers: number[] = []
-    mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'eat' : 'hop'), i * 300 * f + 200 * f)))
     const moverWhite = s.board[mv.path[mv.path.length - 1]] > 0 // il pezzo che si è mosso
     const moverSeat = moverWhite ? 0 : 1
+    const passo = passoDi(mv.captures.length)
+    const lunga = passo === SALTO
+    let via: (() => void) | null = null
+    if (lunga) {
+      const prima = captured[moverSeat] - mv.captures.length
+      setInVolo({ p: moverSeat, n: mv.captures.length })
+      via = catena(
+        mv.path.map(casaRef.current),
+        mv.captures.map(casaRef.current),
+        mv.captures.map((sq) => (Math.abs(pieces.find((x) => x.sq === sq)?.v ?? 1) === 2 ? 'dama-' : '') + (moverWhite ? 'magenta' : 'ciano') as TipoDisco),
+        (i) => pilaRef.current(moverSeat, prima + i),
+        () => setInVolo(null),
+      )
+    } else mv.path.slice(1).forEach((_, i) => timers.push(window.setTimeout(() => sfx(mv.captures.length ? 'eat' : 'hop'), i * passo * f + 200 * f)))
     // ogni pezzo mangiato esplode quando la pedina ci passa sopra
     mv.captures.forEach((sq, i) =>
       timers.push(
         window.setTimeout(() => {
           const p = casaRef.current(sq)
           scintille([p[0], p[1] + 0.3, p[2]], moverWhite ? tinta('suo') : tinta('mio'), 16, 1)
+          if (lunga) return
           onda([p[0], p[1] + 0.05, p[2]], '#ffd166', 1.3)
           shake(0.16)
-        }, (i + 0.5) * 300 * f),
+        }, (i + 0.5) * passo * f),
       ),
     )
     if (mv.captures.length >= 2) cheer(cfg.seats[moverSeat])
-    if (mv.captures.length >= 3) timers.push(window.setTimeout(() => clutch(`PRESA MULTIPLA ×${mv.captures.length}`, moverSeat === viewer ? 'cyan' : 'pink', riquadro(mv.path.map(casaRef.current), 1.1)), 150))
+    if (mv.captures.length >= 3 && !lunga) timers.push(window.setTimeout(() => clutch(`PRESA MULTIPLA ×${mv.captures.length}`, moverSeat === viewer ? 'cyan' : 'pink', riquadro(mv.path.map(casaRef.current), 1.1)), 150))
     else if (m.over && mv.captures.length) timers.push(window.setTimeout(() => clutch('ULTIMA PEDINA!', moverSeat === viewer ? 'gold' : 'pink', riquadro(mv.path.map(casaRef.current), 1.3)), 150))
-    if (mv.captures.length === 2) {
+    if (mv.captures.length === 2 && !lunga) {
       timers.push(window.setTimeout(() => {
         setStamp(`COMBO ×${mv.captures.length}`)
         vibrate([30, 30, 60])
@@ -253,11 +276,14 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
         sfx('king')
         setCrownDrop({ key: Math.random(), sq: end })
         cheer(cfg.seats[moverSeat])
-      }, (mv.path.length - 1) * 300 * f + 100))
-      timers.push(window.setTimeout(() => setCrownDrop(null), (mv.path.length - 1) * 300 * f + 1400))
+      }, (mv.path.length - 1) * passo * f + 100))
+      timers.push(window.setTimeout(() => setCrownDrop(null), (mv.path.length - 1) * passo * f + 1400))
     }
     timers.push(window.setTimeout(() => setStamp(null), (mv.path.length * 300 + 1200) * f))
-    return () => timers.forEach(clearTimeout)
+    return () => {
+      timers.forEach(clearTimeout)
+      via?.()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
   // poteri: timbro e suono
@@ -285,7 +311,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     return {
       result,
       viewerTeam: viewer,
-      teamNames: names.map((nm, i) => `${nm} (${i === 0 ? 'Ciano' : 'Magenta'})`),
+      teamNames: names.map((nm, i) => `${nm} (${nomi.nomi[i]})`),
       details: <p className="text-center text-muted">{flag !== null ? 'Tempo scaduto!' : result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
       summary: {
         game: 'dama' as const,
@@ -318,14 +344,20 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     return [c - 3.5, ALT, r - 3.5]
   }
   casaRef.current = casa
+  /** il mucchio delle mangiate, accanto alla damiera */
+  const pila = (p: number, i: number) => ({
+    at: [(p === viewer ? 1 : -1) * (palco.alto ? 3.2 - Math.floor(i / 4) * 0.7 : 5.2), (i % (palco.alto ? 4 : 6)) * 0.21, (p === viewer ? 1 : -1) * (palco.alto ? 4.62 : 3.2 - Math.floor(i / 6) * 1)] as V3,
+    s: palco.alto ? 0.66 : 0.95,
+  })
+  pilaRef.current = pila
   const case_ = Array.from({ length: 64 }, (_, sq) => sq)
   const arrivi = new Set(targets.map((x) => x.path[x.path.length - 1]))
   const attivo = (p: Piece) => (movable.has(p.sq) && !power) || (canPlay && (power === 'armor' || power === 'swap' ? p.v * mySign > 0 : power === 'freeze' ? p.v * mySign < 0 : power === 'retreat' && retreatTo(s, p.sq).length > 0))
   const suggerimento = canPlay ? (powerHint ?? (mustCapture ? 'Presa obbligatoria!' : 'Tocca a te: scegli una pedina')) : null
   const info = (p: number) => (
     <span className="flex items-center justify-center gap-1.5">
-      <i className="h-2.5 w-2.5 rounded-full" style={{ background: p ? '#ff2bd6' : '#3ff0ff' }} />
-      {p ? 'magenta' : 'ciano'}{captured[p] > 0 && <b className="text-text">+{captured[p]}</b>}
+      <i className="h-2.5 w-2.5 rounded-full" style={{ background: nomi.colori[p] }} />
+      {nomi.nomi[p].toLowerCase()}{captured[p] > 0 && <b className="text-text">+{captured[p]}</b>}
       {clockMs > 0 && <Clock ms={left[p]} total={clockMs} active={m.current === p && !m.over} color={p ? 'pink' : 'cyan'} />}
     </span>
   )
@@ -346,8 +378,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={info(viewer)} />}
       barra={
         <>
-          <ScoreChip label="Ciano" value={white} />
-          <ScoreChip label="Magenta" value={black} color="pink" />
+          <ScoreChip label={nomi.nomi[0]} value={white} />
+          <ScoreChip label={nomi.nomi[1]} value={black} color="pink" />
         </>
       }
       scena={
@@ -361,7 +393,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                 {(meta || lastPath.includes(sq)) && (
                   <mesh rotation-x={-Math.PI / 2} position-y={0.012}>
                     <planeGeometry args={[0.98, 0.98]} />
-                    <meshBasicMaterial color={meta ? '#3ff0ff' : '#9b30ff'} transparent opacity={meta ? 0.3 : 0.28} depthWrite={false} />
+                    <meshBasicMaterial color={meta ? tinta('mio') : tinta('viola')} transparent opacity={meta ? 0.3 : 0.28} depthWrite={false} />
                   </mesh>
                 )}
                 {meta && <Meta />}
@@ -375,7 +407,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
           {pieces.map((p) => {
             const mossa = !!s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
             return (
-              <Pedina key={p.id} percorso={mossa ? lastPath.map(casa) : [casa(p.sq)]} k={`${s.moveCount}`} mangia={!!s.lastMove?.captures.length} scelta={sel === p.sq || swapA === p.sq} viva={attivo(p) && (mustCapture || !!power)} onClick={() => clickSquare(p.sq)}>
+              <Pedina key={p.id} percorso={mossa ? lastPath.map(casa) : [casa(p.sq)]} k={`${s.moveCount}`} passo={passoDi(s.lastMove?.captures.length ?? 0)} mangia={!!s.lastMove?.captures.length} scelta={sel === p.sq || swapA === p.sq} viva={attivo(p) && (mustCapture || !!power)} onClick={() => clickSquare(p.sq)}>
                 <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? '#ffd166' : attivo(p) && canPlay ? (p.v > 0 ? tinta('mio') : tinta('suo')) : null} />
                 {Math.abs(p.v) === 2 && <group position-y={0.2}><Disco tipo={p.v > 0 ? 'dama-ciano' : 'dama-magenta'} r={0.43} h={0.2} /></group>}
                 {s.frozen?.sq === p.sq && (
@@ -394,8 +426,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
             )
           })}
           {/* pedine mangiate, impilate ai lati */}
-          {[0, 1].flatMap((p) => Array.from({ length: Math.min(12, captured[p]) }, (_, i) => (
-            <group key={`${p}-${i}`} position={[(p === viewer ? 1 : -1) * (palco.alto ? 3.2 - Math.floor(i / 4) * 0.7 : 5.2), (palco.alto ? 0 : 0) + (i % (palco.alto ? 4 : 6)) * 0.21, (p === viewer ? 1 : -1) * (palco.alto ? 4.62 : 3.2 - Math.floor(i / 6) * 1)]} scale={palco.alto ? 0.66 : 0.95}>
+          {[0, 1].flatMap((p) => Array.from({ length: Math.min(12, captured[p] - (inVolo?.p === p ? inVolo.n : 0)) }, (_, i) => (
+            <group key={`${p}-${i}`} position={pila(p, i).at} scale={pila(p, i).s}>
               <Disco tipo={p === 0 ? 'magenta' : 'ciano'} r={0.42} h={0.2} />
             </group>
           )))}
@@ -490,12 +522,12 @@ function Meta() {
   return (
     <mesh ref={g} rotation-x={-Math.PI / 2} position-y={0.03}>
       <circleGeometry args={[0.2, 24]} />
-      <meshBasicMaterial color="#8ff6ff" toneMapped={false} />
+      <meshBasicMaterial color={tinta('mio')} toneMapped={false} />
     </mesh>
   )
 }
 /** pedina che salta da una casa all'altra lungo il percorso */
-function Pedina({ percorso, k, mangia, scelta, viva, onClick, children }: { percorso: V3[]; k: string; mangia: boolean; scelta: boolean; viva: boolean; onClick: () => void; children: React.ReactNode }) {
+function Pedina({ percorso, k, passo, mangia, scelta, viva, onClick, children }: { percorso: V3[]; k: string; /** ms per salto */ passo: number; mangia: boolean; scelta: boolean; viva: boolean; onClick: () => void; children: React.ReactNode }) {
   const g = useRef<THREE.Group>(null)
   const v = useRef({ t: 1, k, seme: Math.random() * 6 })
   const via = useRef(percorso)
@@ -513,7 +545,7 @@ function Pedina({ percorso, k, mangia, scelta, viva, onClick, children }: { perc
     const a = 1 - Math.exp(-dt * 13)
     if (c.t < 1 && p.length > 1) {
       const passi = p.length - 1
-      c.t = Math.min(1, c.t + dt / (passi * 0.3 * speedFactor()))
+      c.t = Math.min(1, c.t + dt / (passi * (passo / 1000) * speedFactor()))
       const u = c.t * passi
       const i = Math.min(passi - 1, Math.floor(u))
       const e = u - i
@@ -538,7 +570,7 @@ function Clock({ ms, total, active, color }: { ms: number; total: number; active
   const s = Math.ceil(ms / 1000)
   const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   const low = s <= 30
-  const c = low ? '#ff2b5e' : color === 'cyan' ? '#3ff0ff' : '#ff2bd6'
+  const c = low ? '#ff2b5e' : color === 'cyan' ? tinta('mio') : tinta('suo')
   return (
     <motion.span className={clsx('tabular inline-flex items-center gap-1 rounded-full border-2 px-1.5 font-tech text-[12px]', !active && 'opacity-60')} style={{ borderColor: c, color: c }} animate={active && low ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}>
       <i className="h-1.5 w-7 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full" style={{ width: `${(ms / total) * 100}%`, background: c }} /></i>

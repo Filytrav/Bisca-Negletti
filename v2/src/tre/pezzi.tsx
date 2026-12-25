@@ -1,5 +1,7 @@
 import * as THREE from 'three'
-import { useTex } from './risorse'
+import { disegnaPezzo, usePezzi } from '../core/pezzi'
+import { useSettings } from '../core/settings'
+import { pittura, useTex } from './risorse'
 import { useQualita } from './scena'
 
 /** Pedine e gettoni: un disco spesso con la nostra illustrazione sopra (e sotto). */
@@ -33,12 +35,25 @@ function forma(r: number, h: number) {
   return g
 }
 
+const bar = new Map<TipoDisco, THREE.Texture>()
+function facciaBar(tipo: TipoDisco) {
+  let t = bar.get(tipo)
+  if (!t) bar.set(tipo, (t = pittura(256, 256, (g) => disegnaPezzo(g, 256, tipo.endsWith('magenta') ? 1 : 0, tipo.startsWith('dama')))))
+  return t
+}
+
 /** disco appoggiato di piatto: il centro della base è l'origine */
 export function Disco({ tipo, r = 0.42, h = 0.2, luce, spento }: { tipo: TipoDisco; r?: number; h?: number; luce?: string | null; spento?: boolean }) {
   const q = useQualita()
-  const img = useTex(tipo === 'jolly' || tipo === 'muro' ? null : `pieces/${tipo.startsWith('dama') ? tipo : `pedina-${tipo}`}.webp`)
+  const speciale = tipo === 'jolly' || tipo === 'muro'
+  // nella Sera da bar sono gettoni d'avorio e rossi
+  const daBar = useSettings((s) => s.theme) === 'bar' && !speciale
+  const { lati } = usePezzi()
+  const lato = speciale ? LATO[tipo] : lati[tipo.endsWith('magenta') ? 1 : 0]
+  const disegno = useTex(speciale || daBar ? null : `pieces/${tipo.startsWith('dama') ? tipo : `pedina-${tipo}`}.webp`)
+  const img = daBar ? facciaBar(tipo) : disegno
   const geo = forma(r, h)
-  const e = spento ? 0.05 : luce ? 0.75 : 0.42
+  const e = daBar ? (spento ? 0.02 : luce ? 0.3 : 0.12) : spento ? 0.05 : luce ? 0.75 : 0.42
   const faccia = (su: boolean) => (
     <mesh geometry={geo.t} position-y={su ? h + 0.002 : -0.002} rotation-x={su ? -Math.PI / 2 : Math.PI / 2}>
       {img ? (
@@ -51,7 +66,7 @@ export function Disco({ tipo, r = 0.42, h = 0.2, luce, spento }: { tipo: TipoDis
   return (
     <group>
       <mesh geometry={geo.c} position-y={h / 2} castShadow={q === 'alta'}>
-        <meshStandardMaterial color={LATO[tipo]} map={zigrino()} roughness={0.4} metalness={0.25} emissive={luce ?? LATO[tipo]} emissiveIntensity={luce ? 0.6 : 0.2} />
+        <meshStandardMaterial color={lato} map={zigrino()} roughness={0.4} metalness={0.25} emissive={luce ?? lato} emissiveIntensity={luce ? 0.6 : 0.2} />
       </mesh>
       {faccia(true)}
       {faccia(false)}

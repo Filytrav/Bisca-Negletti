@@ -1,3 +1,4 @@
+import { usePezzi } from '../core/pezzi'
 import { SIGN_INFO } from '../games/briscola/signs'
 import clsx from 'clsx'
 import { LayoutGroup, motion } from 'motion/react'
@@ -495,7 +496,7 @@ function DamaRules() {
             <List
               items={[
                 'Damiera 8×8: si gioca solo sulle case scure, con la casa scura in basso a destra.',
-                'Ognuno ha 12 pedine. Muove per primo il Ciano (il bianco della dama classica).',
+                'Ognuno ha 12 pedine. Muove per primo chi ha i pezzi chiari (il bianco della dama classica).',
                 'Le pedine vanno solo avanti, in diagonale, di una casa.',
                 'Quando una pedina arriva sull’ultima riga diventa dama: si muove di una casa, avanti e indietro.',
                 'Se arriva in fondo mangiando, la mossa finisce lì.',
@@ -542,9 +543,10 @@ function DamaRules() {
 
 // sequenza della demo: [colonna, giocatore]; l'ultima mossa chiude la diagonale del Ciano
 const F4_SEQ: [number, number][] = [[3, 0], [4, 1], [4, 0], [5, 1], [5, 0], [6, 1], [5, 0], [6, 1], [6, 0], [2, 1], [6, 0]]
-const F4_CAPTIONS = ['Si lascia cadere un gettone in una colonna: scende fino in fondo.', 'A turno, Ciano e Magenta.', 'Vale in orizzontale, in verticale e in diagonale.', 'Quattro in fila: FORZA 4!']
+const F4_CAPTIONS = ['Si lascia cadere un gettone in una colonna: scende fino in fondo.', 'A turno, un gettone a testa.', 'Vale in orizzontale, in verticale e in diagonale.', 'Quattro in fila: FORZA 4!']
 
 function Forza4Demo() {
+  const { colori } = usePezzi()
   const [n, setN] = useState(0)
   useEffect(() => {
     const id = setInterval(() => setN((x) => (x >= F4_SEQ.length + 3 ? 0 : x + 1)), 900)
@@ -572,8 +574,8 @@ function Forza4Demo() {
               top: 8 + d.r * cell + 4,
               width: cell - 8,
               height: cell - 8,
-              background: d.pl ? '#ff2bd6' : '#3ff0ff',
-              boxShadow: done && d.pl === 0 && win.has(`${d.c},${d.r}`) ? '0 0 0 3px #ffd166, 0 0 16px #ffd166' : `0 0 8px ${d.pl ? '#ff2bd6' : '#3ff0ff'}`,
+              background: colori[d.pl],
+              boxShadow: done && d.pl === 0 && win.has(`${d.c},${d.r}`) ? '0 0 0 3px #ffd166, 0 0 16px #ffd166' : `0 0 8px ${colori[d.pl]}66`,
             }}
             initial={{ y: -(d.r + 1) * cell }}
             animate={{ y: 0 }}

@@ -127,6 +127,19 @@ export function burst(x = 0.5, y = 0.5, count = 60) {
   confetti({ particleCount: lite() ? Math.ceil(count * 0.35) : count, spread: 70, startVelocity: 35, origin: { x, y }, colors: colori(), scalar: 0.9, ticks: 120 })
 }
 
+/** tappo a corona visto dall'alto, coi suoi 21 dentini: nel bar si festeggia così */
+let tappo: ReturnType<typeof confetti.shapeFromPath> | null = null
+const tappi = () => {
+  if (useSettings.getState().theme !== 'bar') return {}
+  tappo ??= confetti.shapeFromPath({
+    path: Array.from({ length: 42 }, (_, i) => {
+      const a = (i * Math.PI) / 21, r = i % 2 ? 8.4 : 10
+      return `${i ? 'L' : 'M'}${(10 + Math.cos(a) * r).toFixed(1)} ${(10 + Math.sin(a) * r).toFixed(1)}`
+    }).join('') + 'Z',
+  })
+  return { shapes: [tappo], scalar: 1.5, flat: false }
+}
+
 export function victoryConfetti() {
   if (reduced()) return
   if (lite()) {
@@ -135,8 +148,8 @@ export function victoryConfetti() {
   }
   const end = Date.now() + 1800
   const frame = () => {
-    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: colori() })
-    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors: colori() })
+    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: colori(), ...tappi() })
+    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors: colori(), ...tappi() })
     if (Date.now() < end) requestAnimationFrame(frame)
   }
   frame()

@@ -10,6 +10,7 @@ import { CENTER, centerClosed, COLS, dropRow, f4Cost, F4_MAX_ENERGY, JOLLY, ROWS
 import { Ancora } from '../tre/ancore'
 import { useTappeto } from '../tre/bisca'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
+import { usePezzi } from '../core/pezzi'
 import { Disco } from '../tre/pezzi'
 import { formaTonda } from '../tre/risorse'
 import type { V3 } from '../tre/scena'
@@ -17,9 +18,12 @@ import { PowerBar, type PowerDef } from './PowerBar'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
+import { liscia } from '../tre/momenti/regia'
+import { suono } from '../tre/momenti/suoni'
+import { shake } from './shake'
+import { conMomenti } from './pausa'
 import { useMatch } from './useMatch'
 
-const COLOR = ['#3ff0ff', '#ff2bd6']
 
 export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<Forza4State, Forza4Move>(cfg, remoteMoves)
@@ -70,6 +74,21 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
   useEffect(() => setStamp(null), [cfg.seed])
+  // a partita finita si apre la sbarra sotto e la griglia si svuota, come quella vera
+  const [svuota, setSvuota] = useState(false)
+  useEffect(() => {
+    setSvuota(false)
+    if (!s.over || !s.last || !conMomenti()) return
+    const t = [
+      window.setTimeout(() => setSvuota(true), SVUOTA_MS * f),
+      window.setTimeout(() => {
+        suono('leva')
+        shake(0.35)
+      }, (SVUOTA_MS + 180) * f),
+    ]
+    return () => t.forEach(clearTimeout)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.over, cfg.seed])
   const blockedKey = s.blocked ? `${s.blocked.col}-${s.blocked.for}` : ''
   useEffect(() => {
     if (!s.blocked) return
@@ -80,13 +99,14 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [blockedKey])
 
+  const pezzi = usePezzi()
   const names = teamNames(cfg.seats, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
       result: m.result,
       viewerTeam: viewer,
-      teamNames: names.map((nm, i) => `${nm} (${i === 0 ? 'Ciano' : 'Magenta'})`),
+      teamNames: names.map((nm, i) => `${nm} (${pezzi.nomi[i]})`),
       details: <p className="text-center text-muted">{m.result.winners.length ? `Quaterna in ${s.moveCount} mosse · punti = gettoni avanzati` : 'Griglia piena, nessuna quaterna'}</p>,
       summary: { game: 'forza4' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, flags: s.powers ? (s.winner === viewer && s.last?.power ? ['potere-finale'] : []) : s.winner === viewer && s.line && [6, 8].includes(Math.abs(s.line[1] - s.line[0])) ? ['diagonale'] : [], discsUsed: s.board.filter((x) => x === viewer + 1).length, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
@@ -150,20 +170,20 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={<Colore p={viewer} />} />}
       barra={
         <>
-          <ScoreChip label="Ciano" value={left[0]} />
-          <ScoreChip label="Magenta" value={left[1]} color="pink" />
+          <ScoreChip label={pezzi.nomi[0]} value={left[0]} />
+          <ScoreChip label={pezzi.nomi[1]} value={left[1]} color="pink" />
         </>
       }
       scena={
         <group rotation-x={-0.06}>
-          <Griglia />
+          <Griglia aperta={svuota} />
           {discs.map((d) => {
             const fresh = s.last && !under && !s.last.power?.startsWith('bomb') && s.last.col === d.c && s.last.row === d.r
             const fell = s.last?.fell?.includes(d.i) || (under && s.last!.col === d.c && s.last!.row === d.r)
             const winAt = s.line ? [...s.line].sort((a, b) => a - b).indexOf(d.i) : -1
             const bersaglio = power === 'bomb' && d.v === 2 - me && canPlay
             return (
-              <Cade key={`${cfg.seed}-${d.i}-${d.v}-${fell ? s.moveCount : 0}`} at={cella(d.r, d.c)} da={fresh ? GH + 0.6 : fell ? cella(d.r, d.c)[1] + (under ? -1 : 1) : null} su={!!under} vince={winAt} onClick={bersaglio ? () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } : undefined}>
+              <Cade key={`${cfg.seed}-${d.i}-${d.v}-${fell ? s.moveCount : 0}`} at={cella(d.r, d.c)} da={fresh ? GH + 0.6 : fell ? cella(d.r, d.c)[1] + (under ? -1 : 1) : null} su={!!under} vince={winAt} via={svuota ? d.i : null} onClick={bersaglio ? () => { m.submit({ t: 'bomb', cell: d.i }); setPower(null) } : undefined}>
                 <Disco tipo={d.v === JOLLY ? 'jolly' : d.v === WALL ? 'muro' : tipi[d.v - 1]} r={0.45} h={0.24} luce={winAt >= 0 || bersaglio ? '#ffd166' : null} spento={!!s.line && winAt < 0} />
               </Cade>
             )
@@ -177,7 +197,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
           {ghost && ghost.r >= 0 && (
             <mesh position={[cella(ghost.r, ghost.c)[0], cella(ghost.r, ghost.c)[1], 0.05]}>
               <ringGeometry args={[0.3, 0.42, 32]} />
-              <meshBasicMaterial color={COLOR[m.current]} transparent opacity={0.8} toneMapped={false} />
+              <meshBasicMaterial color={pezzi.colori[m.current]} transparent opacity={0.8} toneMapped={false} />
             </mesh>
           )}
           {/* colonna bloccata, o centro chiuso al primo gettone */}
@@ -188,7 +208,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
             </mesh>
           ))}
           {/* la quaterna: un tubo dorato che attraversa i quattro gettoni */}
-          {s.line && <Quaterna a={cella(Math.floor(s.line[0] / COLS), s.line[0] % COLS)} b={cella(Math.floor(s.line[s.line.length - 1] / COLS), s.line[s.line.length - 1] % COLS)} />}
+          {s.line && !svuota && <Quaterna a={cella(Math.floor(s.line[0] / COLS), s.line[0] % COLS)} b={cella(Math.floor(s.line[s.line.length - 1] / COLS), s.line[s.line.length - 1] % COLS)} />}
           {/* colonne da toccare */}
           {power !== 'bomb' && Array.from({ length: COLS }, (_, c) => (
             <mesh key={c} position={[c - 3, GH / 2 + 0.3, 0.3]} onPointerMove={(e) => { if (e.pointerType === 'mouse') setHover(c); document.body.style.cursor = canPlay ? 'pointer' : '' }} onPointerOut={() => { setHover((h) => (h === c ? null : h)); document.body.style.cursor = '' }} onPointerDown={() => setHover(c)} onClick={() => play(c)}>
@@ -217,13 +237,18 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
           />
         )}
       </div>
-      <EndModal open={m.over} delay={1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
+      <EndModal open={m.over} delay={conMomenti() ? SVUOTA_MS + 1900 : 1900} info={endInfo && { ...endInfo, elo }} onRematch={onRematch} rematchLabel={nextLabel} series={series} />
     </Partita>
   )
 }
 
-const Colore = ({ p }: { p: number }) => <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full" style={{ background: COLOR[p] }} />{p ? 'magenta' : 'ciano'}</span>
+const Colore = ({ p }: { p: number }) => {
+  const { nomi, colori } = usePezzi()
+  return <span className="inline-flex items-center gap-1"><i className="h-2.5 w-2.5 rounded-full" style={{ background: colori[p] }} />{nomi[p].toLowerCase()}</span>
+}
 
+/** quando si apre la sbarra: prima si guarda la quaterna */
+const SVUOTA_MS = 2500
 /** altezza della griglia */
 const GH = 6.44
 /** griglia in piedi sul tavolo, coi buchi veri: i gettoni ci cadono dentro */
@@ -238,7 +263,13 @@ const CORPO = (() => {
   return g
 })()
 const FILO = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(formaTonda(COLS + 0.62, GH + 0.12, 0.4).getSpacedPoints(80).slice(0, -1).map((p) => new THREE.Vector3(p.x, p.y, 0)), true), 160, 0.045, 6, true)
-function Griglia() {
+function Griglia({ aperta }: { aperta: boolean }) {
+  const sbarra = useRef<THREE.Mesh>(null)
+  const t = useRef(0)
+  useFrame((_, dt) => {
+    t.current = aperta ? Math.min(1, t.current + dt / 0.3 / speedFactor()) : 0
+    if (sbarra.current) sbarra.current.position.x = liscia(t.current) * 7.6
+  })
   const tp = useTappeto()
   const bar = useSettings((x) => x.theme) === 'bar'
   const c = bar ? '#8a4f22' : '#3a35c8'
@@ -252,6 +283,11 @@ function Griglia() {
       <mesh geometry={FILO} position-z={0}>
         <meshBasicMaterial color={tp.filo} toneMapped={false} />
       </mesh>
+      {/* la sbarra che tiene su i gettoni */}
+      <mesh ref={sbarra} position={[0, -GH / 2 + 0.1, 0]} castShadow>
+        <boxGeometry args={[COLS + 0.2, 0.12, 0.34]} />
+        <meshStandardMaterial color="#b98225" roughness={0.35} metalness={0.55} />
+      </mesh>
       {[-1, 1].map((l) => (
         <mesh key={l} position={[l * 3.86, -GH / 2 + 0.9, 0]} castShadow>
           <boxGeometry args={[0.3, 1.8, 2.1]} />
@@ -262,13 +298,35 @@ function Griglia() {
   )
 }
 /** gettone che cade nella colonna e rimbalza */
-function Cade({ at, da, su, vince, children, onClick }: { at: V3; da: number | null; su: boolean; vince: number; children: React.ReactNode; onClick?: () => void }) {
+function Cade({ at, da, su, vince, via, children, onClick }: { at: V3; da: number | null; su: boolean; vince: number; /** la griglia si svuota: il numero serve a non farli cadere tutti uguali */ via: number | null; children: React.ReactNode; onClick?: () => void }) {
   const g = useRef<THREE.Group>(null)
   const v = useRef({ y: da ?? at[1], v: 0, fermo: da === null, t: 0 })
+  const libero = useRef<{ t: number; p: THREE.Vector3; v: THREE.Vector3; giro: number; fermo: boolean } | null>(null)
   useFrame(({ clock }, dt) => {
     const o = g.current
     if (!o) return
     const c = v.current
+    if (via !== null) {
+      const d = Math.min(dt, 0.04) / speedFactor(), w = (libero.current ??= { t: 0, p: new THREE.Vector3(at[0], at[1], o.position.z), v: new THREE.Vector3(), giro: 0, fermo: false })
+      w.t += d
+      if (w.fermo || w.t < 0.22 + (ROWS - 1 - Math.floor(via / COLS)) * 0.035 + ((via * 7) % 5) * 0.012) return
+      w.v.y -= 21 * d
+      w.p.addScaledVector(w.v, d)
+      // sotto la griglia: rimbalza, si corica e rotola verso chi guarda
+      if (w.p.y < 0.16) {
+        w.p.y = 0.16
+        if (Math.abs(w.v.y) > 2 && via % 3 === 0) sfx('drop', 0.5)
+        w.v.set((Math.sin(via * 9.7) * 3.2 + w.v.x) * 0.62, Math.abs(w.v.y) * 0.38, w.v.z ? w.v.z * 0.6 : 1.7 + ((via * 37) % 30) / 9)
+        if (w.v.y < 0.9) w.fermo = true
+      }
+      const piega = w.fermo ? 1 : Math.min(1, Math.max(0, w.p.z * 1.4))
+      o.position.copy(w.p)
+      o.scale.setScalar(1)
+      o.rotation.set(-piega * (Math.PI / 2), 0, 0)
+      return
+    }
+    libero.current = null
+    o.rotation.x = 0
     if (!c.fermo) {
       const d = Math.min(dt, 0.04) / speedFactor()
       if (su) {

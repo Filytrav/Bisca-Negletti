@@ -18,6 +18,9 @@ import type { Place } from './Seats'
 import { DON_FICHES } from '../ui/DonFiches'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useHandoff, cheer } from './common'
 import { clutch } from './Clutch'
+import { rastrello } from '../tre/momenti/tavolo'
+import { GIOCA } from '../tre/recita'
+import { conMomenti } from './pausa'
 import { useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
 import type { GameViewProps } from './GameView'
@@ -77,6 +80,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const [reveal, setReveal] = useState<BJHandResult | null>(null)
   const handsSeen = useRef(0)
   const bancoRef = useRef<V3>([0, 0, -2])
+  const campo = useRef({ banco: [0, 0, -2] as V3, meta: [0, 0, 2] as V3, d: 8, s: 1 })
   const bjCount = useRef(0)
   useEffect(() => {
     if (!s.lastHand || s.hand <= handsSeen.current) return
@@ -162,6 +166,24 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [shown])
   const result = shown && settled ? shown : null
+  // vincita grossa: la spinge Don Fiches col rastrello, finito l'eventuale "BLACKJACK!"
+  const vinco = result && !cfg.spectator ? result.delta[viewer] : 0
+  const grossa = conMomenti() && (vinco >= 20 || (vinco > 0 && !!result?.outcomes[viewer]?.includes('blackjack')))
+  const [spinge, setSpinge] = useState<{ key: number; cosa: number; per: number } | null>(null)
+  useEffect(() => {
+    if (!grossa) return
+    let via: (() => void) | null = null
+    const t = setTimeout(() => {
+      const { banco, meta, d, s } = campo.current
+      setSpinge((x) => ({ key: (x?.key ?? 0) + 1, cosa: GIOCA, per: 2.1 }))
+      via = rastrello([0.35, 0.95, -d / 2 - 0.55], [banco[0], 0, banco[2] + 1.35], meta, vinco, s)
+    }, (result?.outcomes[viewer]?.includes('blackjack') ? 1250 : 350) * speedFactor())
+    return () => {
+      clearTimeout(t)
+      via?.()
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grossa, s.hand])
 
   // suoni e timbri delle mosse
   const histLen = m.history.length
@@ -234,6 +256,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   }
   const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : 1.85)]
   bancoRef.current = banco
+  campo.current = { banco, meta: puntata(viewer), d: palco.d, s: palco.alto ? 1 : 1.2 }
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator })
   const f3 = (c: BJCard) => `${rankOf(c)}-${suitOf(c)}`
   const sc = palco.alto ? (n > 4 ? 0.8 : 0.92) : 1.1
@@ -263,7 +286,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     q++
   })
   // le fiches vanno dal banco a chi vince e da chi perde al banco
-  const voli = result ? result.delta.flatMap((d, p) => (d ? [{ id: `${s.hand}-${p}`, da: d > 0 ? banco : puntata(p), a: d > 0 ? puntata(p) : banco, n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }] : [])) : []
+  const voli = result ? result.delta.flatMap((d, p) => (d && !(grossa && p === viewer) ? [{ id: `${s.hand}-${p}`, da: d > 0 ? banco : puntata(p), a: d > 0 ? puntata(p) : banco, n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }] : [])) : []
   const D = DON
 
   return (
@@ -288,7 +311,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       }
       scena={
         <>
-          <Personaggio seat={D} at={[0, -0.42, -palco.d / 2 - 0.95]} yaw={0} s={palco.alto ? 1.15 : 1.35} active={!!shown} />
+          <Personaggio seat={D} at={[0, -0.42, -palco.d / 2 - 0.95]} yaw={0} s={palco.alto ? 1.15 : 1.35} active={!!shown} prova={spinge} umore={grossa ? 'fiero' : undefined} />
           <group position={[sabot[0], 0, sabot[2]]} rotation-y={0.3} visible={!palco.alto || n < 5}>
             <mesh position-y={0.32} castShadow>
               <boxGeometry args={[1.15, 0.62, 1.7]} />

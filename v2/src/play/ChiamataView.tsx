@@ -19,6 +19,8 @@ import { CardView, SUIT_COLOR } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
+import { aggiudicato } from '../tre/momenti/tavolo'
+import { conMomenti } from './pausa'
 import { carte, cheer, facce, EndModal, HandoffCover, PlayerTag, Stamp, TurnBanner, useDealIntro, useHandoff, isMe } from './common'
 import type { GameViewProps } from './GameView'
 import { trickOffset } from './Seats'
@@ -116,6 +118,17 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     if (s.bids.length) sfx(s.bids[s.bids.length - 1].rank ? 'bid' : 'click')
   }, [s.bids.length])
+  // asta chiusa: tre colpi di martelletto, poi si sceglie il seme
+  const [batte, setBatte] = useState(false)
+  const fase = useRef(s.phase)
+  useEffect(() => {
+    const prima = fase.current
+    fase.current = s.phase
+    if (prima !== 'auction' || s.phase === 'auction' || s.caller === null || !s.call || !conMomenti()) return
+    setBatte(true)
+    return aggiudicato([0, 0, 0.2], palco.alto ? 1.25 : 1.35, `a ${names[s.caller] === 'Tu' ? 'te' : names[s.caller]}, col ${RANK_NAMES[s.call]}`, () => setBatte(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [s.phase])
   useHotStreak(s.tricks, s.lastTrick?.winner, HOT.chiamata(), m.over)
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
   const iKnowPartner = s.revealed || (!cfg.spectator && s.hands[viewer].includes(s.called as CardId))
@@ -221,7 +234,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
                 {legal.some((x) => x.t === 'pass') && <Button data-mossa variant="ghost" onClick={() => m.submit({ t: 'pass' })}>Passo</Button>}
               </motion.div>
             )}
-            {myTurn && s.phase === 'suit' && (
+            {myTurn && s.phase === 'suit' && !batte && (
               <motion.div className="neon-panel neon-panel-pink scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
                 <p className="font-display text-lg text-neon-pink">Hai vinto l’asta!</p>
                 <p className="text-center text-xs text-muted">Scegli il seme: sarà briscola, e chi ha il {RANK_NAMES[s.call!]} di quel seme è il tuo compagno segreto</p>

@@ -9,6 +9,8 @@ import { SMORFIA } from '../games/tombola/smorfia'
 import { Button } from '../ui/Button'
 import { DON_FICHES } from '../ui/DonFiches'
 import { Modal } from '../ui/Modal'
+import { scoppia } from '../tre/momenti/tavolo'
+import { conMomenti } from './pausa'
 import { EndModal, HandoffCover, ScoreChip, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
 import { Ancora } from '../tre/ancore'
@@ -47,6 +49,10 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
 
   // suoni del numero e dei premi
   const prizesSeen = useRef(0)
+  // con la tombola la gabbia trema e scoppia
+  const [gabbia, setGabbia] = useState<'trema' | 'rotta' | null>(null)
+  const dovE = useRef<{ at: V3; s: number }>({ at: [0, 0, 0], s: 1 })
+  useEffect(() => setGabbia(null), [cfg.seed])
   useEffect(() => {
     if (!last) return
     sfx(s.cards[viewer]?.some((c) => c.includes(last)) ? 'right' : 'ball')
@@ -62,6 +68,9 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
         burst(0.5, 0.6, w.prize === 'tombola' ? 80 : 30)
       }
     }
+    if (!m.over || !fresh.some((w) => w.prize === 'tombola') || !conMomenti()) return
+    setGabbia('trema')
+    return scoppia(dovE.current.at, dovE.current.s, () => setGabbia('rotta'))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.drawn.length])
 
@@ -109,6 +118,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
   const { alto } = palco
   const TAB = alto ? { at: [-1.55, 0, -3.75] as V3, w: 5.5 } : { at: [-5, 0, -2.35] as V3, w: 5.5 }
   const GABBIA: V3 = alto ? [3.2, 0, -5] : [5, 0, -2.6]
+  dovE.current = { at: GABBIA, s: alto ? 0.82 : 1.1 }
   const PALLA: V3 = alto ? [3.1, 0, -2.35] : [0.6, 0, -1.7]
   const k = Math.max(1, mine.length)
   const largaC = alto ? 9 : k === 1 ? 8.6 : k === 2 ? 7.6 : 5.35
@@ -138,7 +148,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
         <>
           <Personaggio seat={DON} at={[0, -0.42, -palco.d / 2 - 0.95]} yaw={0} s={alto ? 0.95 : 1.35} active={!!last && !m.over} />
           <TabelloneTre at={TAB.at} w={TAB.w} drawn={s.drawn} />
-          <Gabbia at={GABBIA} s={alto ? 0.82 : 1.1} gira={s.phase === 'draw' && !paused && !m.over} restano={90 - s.drawn.length} />
+          {gabbia !== 'rotta' && <Gabbia trema={gabbia === 'trema'} at={GABBIA} s={alto ? 0.82 : 1.1} gira={s.phase === 'draw' && !paused && !m.over} restano={90 - s.drawn.length} />}
           {last && <Pallina key={last} n={last} da={[GABBIA[0], 1, GABBIA[2] + 0.6]} a={PALLA} r={alto ? 1 : 1.15} />}
           {mine.map((c, i) => <CartellaTre key={`${viewer}-${i}`} at={postoC(i)} w={largaC} s={scalaC} card={c} drawn={drawn} last={last} win={s.won.some((w) => w.winners.some(([p, j]) => p === viewer && j === i))} attesa={i * 140} />)}
         </>

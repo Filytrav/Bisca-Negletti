@@ -76,7 +76,7 @@ export function GameView(props: GameViewProps) {
   useEffect(() => setTimed(props.cfg.seed !== partial), [props.cfg.seed, partial])
   // presentazione della sfida all'inizio (non nel torneo, che ha la sua)
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay' || !!props.cfg.guest
-  const [vs, setVs] = useState(props.nextLabel === undefined && !resuming)
+  const [vs, setVs] = useState<'chiuse' | 'aperte' | null>(props.nextLabel === undefined && !resuming ? 'chiuse' : null)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
@@ -135,18 +135,25 @@ export function GameView(props: GameViewProps) {
     if (result.winners.length === 1) setWins((w) => w.map((v, i) => (i === result.winners[0] ? v + 1 : v)))
   }
 
-  if (vs) return <AnimatePresence><VsIntro cfg={props.cfg} onDone={() => setVs(false)} /></AnimatePresence>
+  // le porte restano davanti mentre si aprono: dietro c'è già quello che viene dopo
+  const porte = vs && <VsIntro key="porte" cfg={props.cfg} onApri={() => setVs('aperte')} onDone={() => setVs(null)} />
+  if (vs === 'chiuse') return <>{porte}</>
   if (tossing)
     return (
-      <CoinToss
-        cfg={props.cfg}
-        onDone={(first) => {
-          setToss({ seed: props.cfg.seed, first })
-          setTossing(false)
-        }}
-      />
+      <>
+        {porte}
+        <CoinToss
+          cfg={props.cfg}
+          onDone={(first) => {
+            setToss({ seed: props.cfg.seed, first })
+            setTossing(false)
+          }}
+        />
+      </>
     )
   return (
+    <>
+    {porte}
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-neon-blue/30 border-t-neon-pink" /></div>}>
       <VoliDiPunti />
       <>
@@ -158,6 +165,7 @@ export function GameView(props: GameViewProps) {
       <Momenti />
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
+    </>
   )
 }
 

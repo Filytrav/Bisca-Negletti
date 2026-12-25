@@ -8,6 +8,7 @@ import { speedFactor, useSettings } from '../core/settings'
 import type { TrophyColor } from '../core/stats'
 import { Ancora } from '../tre/ancore'
 import { useSala } from '../tre/bisca'
+import { Pioggia } from '../tre/momenti/oggetti'
 import { Palchetto, scenaPartita, scenaPodio, sopraTesta, vistaPremi, type Gradino } from '../tre/premi'
 import { basso, useRibalta, useVista } from '../tre/scena'
 import { Button } from '../ui/Button'
@@ -116,10 +117,14 @@ export function FinalePartita({ vince, perde, titolo, sotto, vinta, onSuono, onD
     // prima un po' più larga, poi stringe piano
     const k = ecco ? 1 : 1.22
     accendi(
-      <Palchetto gradini={gradini} tempi={gradini.map((g, i) => (g.oro ? 0.45 : 0.05 + (i % 3) * 0.08))} fermo={ecco} spento={() => !ecco} />,
+      <>
+      {/* ha vinto chi guarda: piovono tappi di birra, rimbalzano sul tavolo e restano lì */}
+      {ecco && vinta && <Pioggia n={w / h < 0.86 ? 54 : 84} da={[0, 0, 1]} colore="#fff" lato="#000" r={0.2} su={0} largo={w / h < 0.86 ? 2.4 : 5} cade />}
+      <Palchetto gradini={gradini} tempi={gradini.map((g, i) => (g.oro ? 0.45 : 0.05 + (i % 3) * 0.08))} fermo={ecco} spento={() => !ecco} />
+      </>,
       { ...v, pos: v.pos.map((x, i) => v.look[i] + (x - v.look[i]) * k) as typeof v.pos },
     )
-  }, [fase, gradini, w, h])
+  }, [fase, gradini, w, h, vinta])
   const salta = () => {
     ferma()
     suona()

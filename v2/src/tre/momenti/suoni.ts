@@ -53,6 +53,7 @@ const F = {
   scatto: (b: Banco) => { soffio(b, 3200, 2200, 0, 0.04, 0.5, 0.8, 0.002); soffio(b, 2400, 1500, 0.09, 0.05, 0.4, 0.8, 0.002) },
   leva: (b: Banco) => { nota(b, 1300, 0, 0.03, 0.25, 'square', 500); nota(b, 120, 0.02, 0.4, 0.12, 'sawtooth', 118) },
   indietro: (b: Banco) => { nota(b, 300, 0, 0.55, 0.1, 'sawtooth', 2400); soffio(b, 800, 5000, 0, 0.55, 0.25, 1.5, 0.3) },
+  porte: (b: Banco) => { for (const [q, f] of [[0, 300], [0.32, 260], [0.68, 215]]) { nota(b, f, q, 0.24, 0.05 - q * 0.04, 'sawtooth', f * 1.45); soffio(b, 700, 260, q, 0.26, 0.4 - q * 0.45, 0.9, 0.02) } },
   gessetto: (b: Banco) => soffio(b, 3400, 2700, 0, 0.11, 0.28, 5, 0.01),
   morso: (b: Banco) => { soffio(b, 2200, 900, 0, 0.09, 0.8, 0.9, 0.003); soffio(b, 1700, 800, 0.11, 0.07, 0.4, 0.9, 0.003) },
   gradino: (b: Banco, k = 0) => { const f = 330 * 2 ** ([0, 4, 7, 12, 16][Math.min(4, k)] / 12); nota(b, f, 0, 0.35, 0.3, 'triangle'); nota(b, f * 2, 0, 0.25, 0.12) },

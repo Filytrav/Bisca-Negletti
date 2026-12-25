@@ -17,6 +17,9 @@ import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
 import type { MatchConfig } from './useMatch'
 import { useFacts, useMatch } from './useMatch'
+import { lampada } from '../tre/momenti/tavolo'
+import { conMomenti, useFermo } from './pausa'
+import { Scuoti } from './Scuoti'
 import { PowerBar } from './PowerBar'
 import { GateButton, useRoundGate } from './roundGate'
 
@@ -37,6 +40,9 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const [reveal, setReveal] = useState<DadiReveal | null>(null)
   const [stamp, setStamp] = useState<{ text: string; color: 'pink' | 'gold' } | null>(null)
   const [rolling, setRolling] = useState(true)
+  /** prima si guarda in faccia l'accusato, poi si alzano i bicchieri */
+  const [svelato, setSvelato] = useState(true)
+  const interrogati = useRef(0)
   useEffect(() => {
     if (calls <= seen.current || !s.last) return
     seen.current = calls
@@ -45,8 +51,10 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     // ultimo dado in gioco: sfida decisiva
     if (r.dice.filter((d) => d.length > 0).length <= 2 && r.dice.some((d) => d.length === 1)) clutch('SFIDA DECISIVA', 'pink')
     sfx('dubito')
-    window.setTimeout(() => sfx('cupSlam'), 250 * f)
     const t: number[] = []
+    const scopri = () => {
+    setSvelato(true)
+    t.push(window.setTimeout(() => sfx('cupSlam'), 250 * f))
     t.push(window.setTimeout(() => {
       const liar = r.count < r.bid.q
       setStamp(liar ? { text: 'BUGIARDO!', color: 'pink' } : { text: 'ERA VERO!', color: 'gold' })
@@ -69,7 +77,23 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       setCanGo(false)
       t.push(window.setTimeout(() => setCanGo(true), 2600 * f))
     }
-    return () => t.forEach(clearTimeout)
+    }
+    // sotto la lampada: solo se ci sei di mezzo tu, la prima volta o quando a qualcuno restano pochi dadi
+    const pochi = Math.min(r.dice[r.caller].length, r.dice[r.bid.by].length) <= 2
+    if (!conMomenti() || (!cfg.spectator && r.caller !== viewer && r.bid.by !== viewer) || (interrogati.current && !pochi)) {
+      scopri()
+      return () => t.forEach(clearTimeout)
+    }
+    interrogati.current++
+    setSvelato(false)
+    if (!s.over) m.pause(true)
+    let vivo = true
+    const via = lampada(cfg.seats[r.bid.by], `${r.bid.q} ${r.bid.q === 1 ? 'dado' : 'dadi'} da ${r.bid.v}!`, () => vivo && scopri())
+    return () => {
+      vivo = false
+      t.forEach(clearTimeout)
+      via()
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [calls])
   const [canGo, setCanGo] = useState(false)
@@ -81,9 +105,21 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     m.pause(false)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [gate.done, reveal, canGo])
+  // il bicchiere lo scuoti tu: si tiene premuto e si lascia. Se non lo tocchi fa da solo
+  const [premi, setPremi] = useState<boolean | null>(null)
+  const mio = rolling && !cfg.spectator && cfg.mode !== 'local' && conMomenti() && s.count[viewer] > 0 && !m.over
+  useEffect(() => {
+    if (!mio) return
+    setPremi(false)
+    useFermo.setState({ fermo: true })
+    return () => {
+      setPremi(null)
+      useFermo.setState({ fermo: false })
+    }
+  }, [mio])
   // nuovo giro: i bicchieri si scuotono
   useEffect(() => {
-    if (!rolling) return
+    if (!rolling || mio) return
     sfx('diceShake')
     const t0 = setTimeout(() => sfx('cupSlam'), 700 * f)
     const t = setTimeout(() => setRolling(false), 900 * f)
@@ -92,7 +128,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       clearTimeout(t)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [rolling])
+  }, [rolling, mio])
   // solo quando si ricomincia: alla prima apertura (partita ripresa, pagina ricaricata) i giri già visti
   // restano visti, se no l'ultima sfida copriva il tavolo e non si poteva più giocare
   const seedNow = useRef(cfg.seed)
@@ -132,6 +168,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const busy = !!shown || rolling
   const myTurn = m.canAct && m.current === viewer && !handoff.needCover && !busy
   const total = totalDice(s)
+  const aperto = !!shown && svelato
 
   // puntata scelta: parte dalla minima valida
   const [q, setQ] = useState(1)
@@ -196,7 +233,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
   }
   const colore = (p: number) => SEAT_COLORS[p % SEAT_COLORS.length]
-  const giusto = (d: number) => !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
+  const giusto = (d: number) => aperto && !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
   const sd = palco.alto ? (n > 4 ? 0.62 : 0.72) : 0.88
   const oggetti = cfg.seats.map((_, p) => {
     const z = zona(p)
@@ -204,16 +241,17 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     const fuori = s.count[p] === 0 && !(shown && shown.dice[p].length)
     if (fuori) return null
     const scuote = (rolling || reroller === p) && !shown
+    if (p === viewer && mio) return <Bicchiere key={p} at={z} colore={colore(p)} s={palco.alto ? 1.35 : 1.5} scuote={!!premi} />
     if (p === viewer && !hideMine) {
       const sm = palco.alto ? 1.35 : 1.45
       return dice.map((d, i) => (
-        <Dado key={`${p}-${i}`} v={d} at={[(i - (dice.length - 1) / 2) * 0.86 * sm * (palco.alto && dice.length > 5 ? 0.82 : 1), 0, z[2]]} s={sm} tiro={`${s.round}-${rolling}-${reroller === p}`} da={[-2.5, 2.4, z[2] - 1]} ritardo={rolling ? 350 + i * 70 : i * 60} seme={s.round * 7 + i * 13} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={!!shown && !giusto(d)} />
+        <Dado key={`${p}-${i}`} v={d} at={[(i - (dice.length - 1) / 2) * 0.86 * sm * (palco.alto && dice.length > 5 ? 0.82 : 1), 0, z[2]]} s={sm} tiro={`${s.round}-${rolling}-${reroller === p}`} da={[-2.5, 2.4, z[2] - 1]} ritardo={rolling ? 350 + i * 70 : i * 60} seme={s.round * 7 + i * 13} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={aperto && !giusto(d)} />
       ))
     }
     return (
       <group key={p}>
-        <Bicchiere at={z} colore={colore(p)} s={palco.alto ? (n > 4 ? 0.85 : 1) : 1.25} alzato={!!shown} scuote={scuote} />
-        {shown && dice.map((d, i) => {
+        <Bicchiere at={z} colore={colore(p)} s={palco.alto ? (n > 4 ? 0.85 : 1) : 1.25} alzato={aperto} scuote={scuote} />
+        {aperto && dice.map((d, i) => {
           const col = Math.min(3, dice.length)
           const r = Math.floor(i / 3)
           return <Dado key={i} v={d} at={[z[0] + ((i % 3) - (Math.min(col, dice.length - r * 3) - 1) / 2) * 0.72 * sd, 0, z[2] + r * 0.74 * sd]} s={sd} seme={i * 11 + p} colore={colore(p)} luce={giusto(d) ? '#ffd166' : null} spento={!giusto(d)} />
@@ -232,7 +270,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const puntati = bid && Array.from({ length: Math.min(nb, 40) }, (_, i) => {
     const r = Math.floor(i / perFila)
     const inR = Math.min(perFila, nb - r * perFila)
-    const ok = shown && i < shown.count
+    const ok = shown && aperto && i < shown.count
     return <Dado key={i} v={bid.v} at={[((i % perFila) - (inR - 1) / 2) * 0.8 * sb, 0, zb + (r - (righe - 1) / 2) * 0.8 * sb]} s={sb} seme={i * 3 + bid.v} tiro={`${bid.q}-${bid.v}-${bid.by}`} da={[zona(bid.by)[0], 1.2, zona(bid.by)[2]]} ritardo={i * 30} colore={colore(bid.by)} luce={shown ? (ok ? '#ffd166' : null) : null} spento={!!shown && !ok} />
   })
 
@@ -284,11 +322,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           {!shown && <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
         </span>
       </Ancora>
+      {mio && <Scuoti alto={barra} online={cfg.mode === 'online'} premi={!!premi} setPremi={setPremi} fine={() => setRolling(false)} at={zona(viewer)} />}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <TurnBanner show={myTurn && !s.bid} low />
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
-        {shown && (
+        {shown && aperto && (
             <motion.p className="max-w-[88vw] rounded-2xl bg-neon-gold px-4 py-1 text-center font-display text-sm text-balance text-night-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
               {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
             </motion.p>

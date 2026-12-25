@@ -1,4 +1,6 @@
 import clsx from 'clsx'
+import { figuraPezzo, pezziDi } from '../core/pezzi'
+import { useSettings } from '../core/settings'
 import { Play } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
@@ -168,7 +170,7 @@ function CardScene({ r, m }: { r: Replay; m: CoachMoment }) {
   )
 }
 
-const PIECE = (v: number) => `${import.meta.env.BASE_URL}pieces/${Math.abs(v) === 2 ? 'dama' : 'pedina'}-${v > 0 ? 'ciano' : 'magenta'}.webp`
+const PIECE = (v: number) => figuraPezzo(useSettings.getState().theme, v > 0 ? 0 : 1, Math.abs(v) === 2)
 
 function DamaScene({ m }: { m: CoachMoment }) {
   const s = m.state as DamaState
@@ -222,7 +224,7 @@ function Forza4Scene({ m }: { m: CoachMoment }) {
           </span>
         ))}
       </div>
-      <p className="mt-2 text-center text-xs text-muted">Giocavi con i gettoni <b className={s.turn === 0 ? 'text-neon-cyan' : 'text-neon-pink'}>{s.turn === 0 ? 'ciano' : 'magenta'}</b></p>
+      <p className="mt-2 text-center text-xs text-muted">Giocavi con i gettoni <b className={s.turn === 0 ? 'text-neon-cyan' : 'text-neon-pink'}>{pezziDi(useSettings.getState().theme).nomi[s.turn].toLowerCase()}</b></p>
       <Legend />
     </>
   )

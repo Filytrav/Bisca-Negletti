@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Crown, Pause, Play } from 'lucide-react'
+import { Pause, Play } from 'lucide-react'
+import { figuraPezzo } from '../core/pezzi'
 import { useEffect, useState } from 'react'
 import type { CardId } from '../core/cards'
 import { useSettings, SPEED_FACTOR } from '../core/settings'
@@ -125,22 +126,14 @@ function Board({ size, cell }: { size: number; cell: number }) {
 }
 
 function Piece({ color, king, size, hl }: { color: 'cyan' | 'pink'; king?: boolean; size: number; hl: boolean }) {
-  const c = color === 'cyan' ? 'var(--mio)' : 'var(--suo)'
+  const tema = useSettings((x) => x.theme)
   return (
-    <div
-      className="flex items-center justify-center rounded-full"
-      style={{
-        width: size,
-        height: size,
-        marginLeft: -size / 2,
-        marginTop: -size / 2,
-        border: `3px solid ${c}`,
-        background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${c} 33%, transparent), #0a0a1f 70%)`,
-        boxShadow: `0 0 ${hl ? 18 : 8}px ${c}`,
-      }}
-    >
-      {king && <Crown size={size * 0.5} style={{ color: '#ffd166' }} />}
-    </div>
+    <img
+      src={figuraPezzo(tema, color === 'cyan' ? 0 : 1, !!king)}
+      alt=""
+      className="block max-w-none rounded-full"
+      style={{ width: size, height: size, marginLeft: -size / 2, marginTop: -size / 2, boxShadow: hl ? '0 0 0 3px var(--oro), 0 0 16px var(--oro)' : '0 3px 5px rgb(0 0 0 / .5)' }}
+    />
   )
 }
 

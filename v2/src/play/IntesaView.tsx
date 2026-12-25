@@ -13,6 +13,8 @@ import { serverNow } from '../online/clock'
 import { Ancora } from '../tre/ancore'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
 import { basso, useVista, type V3 } from '../tre/scena'
+import { conMomenti } from './pausa'
+import { Clessidra } from '../tre/momenti/tavolo'
 import { EndModal, PlayerTag, ScoreChip, Stamp } from './common'
 import type { GameViewProps } from './GameView'
 
@@ -163,6 +165,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   }
   const intero = s.phase === 'gioco' || s.phase === 'prenotato' ? Math.max(0, Math.min(1, left / Math.max(1, massimo.current))) : 1
   const bottone: V3 = corto ? [palco.w * 0.37, 0, palco.d * 0.2] : [0, 0, palco.d * (palco.alto ? 0.3 : 0.27)]
+  const clessidra: V3 = corto ? [-palco.w * 0.39, 0, palco.d * 0.2] : [palco.w / 2 - (palco.alto ? 0.95 : 1.9), 0, bottone[2] - 0.1]
   return (
     <Partita
       game="intesa"
@@ -185,7 +188,10 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
           </>
         )
       }
-      scena={<Pulsantone at={bottone} s={palco.alto ? 1 : 0.86} resta={intero} acceso={prenota} urgente={urgent} premuto={s.phase === 'prenotato'} onClick={prenota ? () => push({ t: 'prenoto' }) : undefined} />}
+      scena={<>
+        <Clessidra at={clessidra} s={corto ? 0.42 : palco.alto ? 0.46 : 0.56} resta={intero} corre={s.phase === 'gioco' && !counting} urgente={urgent && conMomenti()} giro={nManche} />
+        <Pulsantone at={bottone} s={palco.alto ? 1 : 0.86} resta={intero} acceso={prenota} urgente={urgent} premuto={s.phase === 'prenotato'} onClick={prenota ? () => push({ t: 'prenoto' }) : undefined} />
+      </>}
     >
       {s.phase !== 'pronti' && s.phase !== 'fine' && (
         <>

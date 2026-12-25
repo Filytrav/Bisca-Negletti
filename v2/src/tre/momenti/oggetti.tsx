@@ -3,7 +3,7 @@ import * as THREE from 'three'
 import { sfx } from '../../core/fx'
 import { usePittura } from '../risorse'
 import type { V3 } from '../scena'
-import { useTempo } from './regia'
+import { liscia, useTempo } from './regia'
 
 /** Gli oggetti di scena: scopa, boccale, corda, tappi e monete. Colori un po' spenti: sotto la lampada si scaldano da soli. */
 
@@ -122,10 +122,11 @@ export function Corda({ n, r = 0.06, segui, visibile }: { n: number; r?: number;
 /* ---------------- monete, tappi, palline che rimbalzano ---------------- */
 const TAPPI = ['#8e2418', '#c99a35', '#2f5f40', '#d8c8a0', '#b06a1c']
 /** `cade` = piovono dall'alto (tappi di bottiglia), se no saltano fuori da un punto */
-export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano = 0.06, orlo }: {
+export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano = 0.06, orlo, via }: {
   n: number; da: V3; colore: string; lato: string; r: number; su: number; largo: number; cade?: boolean; /** palline invece di monete */ palle?: boolean
   /** altezza del piano su cui rimbalzano */ piano?: number
   /** oltre questa distanza dal centro (x, z) cadono di sotto */ orlo?: [number, number]
+  /** dopo quanti secondi si rimpiccioliscono e spariscono */ via?: number
 }) {
   const m = useRef<THREE.InstancedMesh>(null)
   const { o, c } = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color() }), [])
@@ -142,7 +143,8 @@ export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano 
     l.forEach((_, i) => im.setColorAt(i, c.set(TAPPI[i % 5])))
     if (im.instanceColor) im.instanceColor.needsUpdate = true
   }, [l, c, cade])
-  useTempo((_, dt) => {
+  useTempo((t, dt) => {
+    const k = via ? Math.max(0.0001, 1 - liscia((t - via) / 0.4)) : 1
     l.forEach((x, i) => {
       if (!x.fermo) {
         x.v.y -= 13 * dt
@@ -163,6 +165,7 @@ export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano 
       }
       o.position.copy(x.p)
       o.rotation.set(Math.sin(x.asse) * x.g, x.asse, Math.cos(x.asse) * x.g)
+      o.scale.setScalar(k)
       o.updateMatrix()
       m.current?.setMatrixAt(i, o.matrix)
     })

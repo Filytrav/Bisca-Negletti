@@ -1,17 +1,23 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { GAME_NAMES } from '../core/brand'
 import { SOLO_GAMES, teamOfIn } from '../core/engine'
-import { sfx } from '../core/fx'
+import { sfx, thump } from '../core/fx'
 import { speedFactor } from '../core/settings'
+import { suono } from '../tre/momenti/suoni'
 import { bustoDi } from '../tre/giocatori'
+import { conMomenti } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
 
-export const VS_MS = 1900
+/** quando si spalancano le porte e quanto ci mettono a uscire di scena (ms) */
+const APRE = 1650, ESCE = 1150
 
-/** Presentazione della sfida: i giocatori entrano dai lati, lampo "VS" al centro, poi si gioca. */
-export function VsIntro({ cfg, onDone }: { cfg: MatchConfig; onDone: () => void }) {
+/**
+ * L'ingresso nel locale: le due ante del saloon coi manifesti di chi gioca e l'insegna col nome del gioco.
+ * Quando si aprono, dietro c'è già il tavolo: `onApri` lo monta, `onDone` toglie le porte.
+ */
+export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () => void; onDone: () => void }) {
   const f = speedFactor()
   const n = cfg.seats.length
   const me = cfg.mode === 'local' ? 0 : (cfg.mySeat ?? 0)
@@ -21,77 +27,83 @@ export function VsIntro({ cfg, onDone }: { cfg: MatchConfig; onDone: () => void 
   const left = solo ? [me] : idx.filter((i) => teamOfIn(cfg.game, i, n) === myTeam)
   const right = solo ? idx.filter((i) => i !== me) : idx.filter((i) => teamOfIn(cfg.game, i, n) !== myTeam)
 
+  const [aperte, setAperte] = useState(false)
+  const fatto = useRef(false)
+  const apri = () => {
+    if (fatto.current) return
+    fatto.current = true
+    onApri()
+    if (!conMomenti()) return onDone()
+    setAperte(true)
+    suono('porte')
+    thump(0.6)
+    fine.current = window.setTimeout(onDone, ESCE * f)
+  }
+  const fine = useRef(0)
   useEffect(() => {
-    sfx('whoosh')
-    const t1 = setTimeout(() => sfx('stamp'), 450 * f)
-    const t2 = setTimeout(onDone, VS_MS * f)
+    fatto.current = false
+    const t1 = setTimeout(() => {
+      sfx('stamp')
+      thump(0.4)
+    }, 430 * f)
+    const t2 = setTimeout(apri, APRE * f)
     return () => {
       clearTimeout(t1)
       clearTimeout(t2)
+      clearTimeout(fine.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
-  const side = (list: number[], from: -1 | 1, color: string) => (
-    <motion.div
-      className="flex flex-col items-center gap-3"
-      initial={{ x: `${from * 60}vw`, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
-      exit={{ x: `${from * 60}vw`, opacity: 0 }}
-      transition={{ type: 'spring', stiffness: 160, damping: 18, delay: 0.05 }}
-    >
-      <div className={list.length > 2 ? 'grid grid-cols-2 gap-3' : 'flex gap-3'}>
-        {list.map((i) => (
-          <Who key={i} seat={cfg.seats[i]} you={i === me && cfg.mode !== 'local'} big={list.length === 1} color={color} verso={from} />
-        ))}
+  const anta = (list: number[], lato: 'sx' | 'dx') => (
+    <div className={clsx('anta', `anta-${lato}`)}>
+      <div className="anta-legno">
+        <i className="anta-stecche" />
+        <i className="anta-pannello" />
+        <i className="anta-cardine top-[13%]" />
+        <i className="anta-cardine bottom-[13%]" />
+        <i className="anta-maniglia" />
+        <div className={clsx('manifesti', list.length > 4 ? 'grid-cols-3' : list.length > 1 ? 'grid-cols-2 max-sm:grid-cols-1' : 'grid-cols-1', list.length > 2 && 'max-sm:!grid-cols-2')}>
+          {list.map((i, k) => (
+            <Manifesto key={i} seat={cfg.seats[i]} tu={i === me && cfg.mode !== 'local'} quanti={list.length} k={k + (lato === 'dx' ? 3 : 0)} />
+          ))}
+        </div>
       </div>
-    </motion.div>
+    </div>
   )
 
   return (
-    <motion.div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden vs-fondo"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      onClick={onDone}
-    >
-      {/* fasci diagonali nei colori del tema */}
-      <motion.div className="absolute inset-y-0 left-0 w-[58%] vs-mio" initial={{ x: '-100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(0 0, 100% 0, 72% 100%, 0 100%)' }} />
-      <motion.div className="absolute inset-y-0 right-0 w-[58%] vs-suo" initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(28% 0, 100% 0, 100% 100%, 0 100%)' }} />
-      <motion.p className="relative mb-4 px-4 text-center font-display text-2xl neon-text sm:text-4xl" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
-        {GAME_NAMES[cfg.game].name}
-      </motion.p>
-      <div className="relative flex w-full max-w-4xl flex-col items-center justify-around gap-6 px-4 sm:flex-row">
-        {side(left, -1, 'var(--mio)')}
-        <motion.span
-          className="scritta font-display text-6xl sm:text-8xl"
-          initial={{ scale: 4, opacity: 0, rotate: -20 }}
-          animate={{ scale: [4, 0.9, 1.1, 1], opacity: [0, 1, 1, 1], rotate: [-20, 0, 0, 0] }}
-          transition={{ delay: 0.4 * f, duration: 0.5 }}
-        >
-          VS
-        </motion.span>
-        {side(right, 1, 'var(--suo)')}
+    <div className={clsx('saloon fixed inset-0 z-50 select-none overflow-hidden', aperte ? 'is-aperto pointer-events-none' : 'cursor-pointer')} style={{ ['--ff' as string]: f }} onClick={apri} role="presentation">
+      <i className="saloon-buio" />
+      {anta(left, 'sx')}
+      {anta(right, 'dx')}
+      <div className="saloon-insegna">
+        <i className="saloon-catena left-[16%]" />
+        <i className="saloon-catena right-[16%]" />
+        <b>{GAME_NAMES[cfg.game].name}</b>
+        {solo && <small>Tutti contro tutti</small>}
       </div>
-      {solo && (
-        <motion.p className="relative mt-6 font-tech text-xs uppercase tracking-[0.3em] text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>
-          Tutti contro tutti
-        </motion.p>
-      )}
-    </motion.div>
+      <motion.span
+        className="saloon-vs"
+        initial={{ scale: 3.4, opacity: 0, rotate: -24 }}
+        animate={aperte ? { scale: 1.7, opacity: 0, rotate: 8, y: '-34dvh' } : { scale: [3.4, 0.92, 1.06, 1], opacity: [0, 1, 1, 1], rotate: [-24, 0, 0, 0] }}
+        transition={aperte ? { duration: 0.38 * f } : { delay: 0.32 * f, duration: 0.32 * f }}
+      >
+        VS
+      </motion.span>
+    </div>
   )
 }
 
-/** mezzo busto con la targa: come nella presentazione di un picchiaduro */
-function Who({ seat, you, big, color, verso }: { seat: Seat; you: boolean; big: boolean; color: string; verso: 1 | -1 }) {
+/** il manifesto inchiodato all'anta, con la faccia di chi gioca */
+function Manifesto({ seat, tu, quanti, k }: { seat: Seat; tu: boolean; quanti: number; k: number }) {
   const b = bustoDi(seat)
   return (
-    <div className="flex flex-col items-center">
-      <img src={`${import.meta.env.BASE_URL}v2/busti/${b.id}.webp`} alt="" className={big ? 'h-[27dvh] sm:h-[42dvh]' : 'h-[14dvh] sm:h-[24dvh]'} style={{ filter: `drop-shadow(0 0 16px ${color})`, transform: verso < 0 ? 'scaleX(-1)' : undefined }} />
-      <span className={clsx('vs-targa -mt-3', big ? 'text-lg sm:text-3xl' : 'text-xs sm:text-base')} style={{ background: color }}>
-        <span className="block max-w-[11rem] truncate">{seat.name}{you ? ' (tu)' : ''}</span>
-      </span>
+    <div className={clsx('manifesto', quanti > 2 ? 'manifesto-s' : quanti > 1 && 'manifesto-m')} style={{ rotate: `${[-1.6, 1.4, 0.8, 1.7, -1.3, 2, -2][k % 7]}deg` }}>
+      <i className="manifesto-chiodo" />
+      <img src={`${import.meta.env.BASE_URL}v2/busti/${b.id}.webp`} alt="" />
+      <span>{seat.name}</span>
+      {tu && <small>tu</small>}
     </div>
   )
 }

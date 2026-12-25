@@ -4,10 +4,12 @@ import { Bomb, Move, Radar, RotateCw, Shield, Shuffle, Waves } from 'lucide-reac
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
-import { speedFactor } from '../core/settings'
+import { speedFactor, useSettings } from '../core/settings'
 import { berths, untouched, crossCells, FLEET, MAX_ENERGY, N, navaleCost, randomFleet, scanCells, SHIP_NAMES, type NavaleMove, type NavalePower, type NavaleState } from '../games/navale/engine'
 import { Button } from '../ui/Button'
 import { HOT, useHotSeats } from './hot'
+import { inGroppa, SILURO_MS } from '../tre/momenti/tavolo'
+import { conMomenti } from './pausa'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -34,17 +36,22 @@ const powersFor = (s: { oldCosts?: boolean; costsV2?: boolean; fired?: [boolean,
   { id: 'move', name: 'Manovra', text: 'sposti una nave', icon: <Move size={18} />, cost: navaleCost(s).move },
 ]
 
+/** l'ultimo colpo ha mandato a fondo una nave */
+const cavalcata = (s: NavaleState) => conMomenti() && !!s.last && (s.last.shots ?? [s.last.shot]).some((x) => x.sunk !== null)
+
 export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<NavaleState, NavaleMove>(cfg, remoteMoves)
   const s = m.state
   const f = speedFactor()
+  // nel bar il mare nemico è vino scuro con le righe di rame, non viola al neon
+  const bar = useSettings((x) => x.theme) === 'bar'
   const local = cfg.mode === 'local'
 
   // passa il telefono: il cambio di giocatore arriva dopo aver visto l'esito del proprio colpo
   const [shownTurn, setShownTurn] = useState(s.turn)
   useEffect(() => {
     if (!local) return setShownTurn(s.turn)
-    const t = setTimeout(() => setShownTurn(s.turn), (s.phase === 'battle' && s.last ? 1700 : 0) * f)
+    const t = setTimeout(() => setShownTurn(s.turn), (s.phase === 'battle' && s.last ? 1700 + (cavalcata(s) ? SILURO_MS : 0) : 0) * f)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.turn, s.phase])
@@ -156,8 +163,25 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
   useEffect(() => {
     if (!s.last) return
     const { shot, by } = s.last
-    const hitMs = impactOf(shot.cell) * 1000 * f
     const t: number[] = []
+    // una nave a fondo: si va dietro al siluro, e sul tavolo si torna a cose fatte
+    if (cavalcata(s) && (by === viewer || local || cfg.spectator || s.winner !== null)) {
+      const len = s.ships[1 - by]![(s.last.shots ?? [shot]).find((x) => x.sunk !== null)!.sunk!].length
+      let vivo = true
+      const via = inGroppa(len, `${SHIP_NAMES[len]} a fondo!`, () => {
+        if (!vivo) return
+        if (s.winner !== null) clutch('FLOTTA AFFONDATA!', by === viewer ? 'gold' : 'pink')
+        cheer(cfg.seats[by])
+        cheer(cfg.seats[1 - by], 'bad')
+        vibrate([60, 40, 90])
+        if (by === viewer) burst(0.5, 0.45, 50)
+      })
+      return () => {
+        vivo = false
+        via()
+      }
+    }
+    const hitMs = impactOf(shot.cell) * 1000 * f
     if (s.last.blocked) {
       sfx('wall')
       setStamp({ text: 'SCUDO!', color: 'blue' })
@@ -371,7 +395,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             {gioco && !m.over && m.current === enemy && <Fascio at={[0, 0.2, 0]} r={4.9} c="#ff2bd6" />}
           </Mare>
           {/* acque nemiche */}
-          <Mare vasca={vSua} colore="#ff4fd0" fondo="#23124f" attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
+          <Mare vasca={vSua} colore={bar ? '#e08a5a' : '#ff4fd0'} fondo={bar ? '#2c1a1c' : '#23124f'} attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
             {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Nave key={k} cells={cells} sunk={sunkOfEnemy.has(k)} fra={sinking(viewer, k)} colore="#ff2bd6" /> : null))}
             {gioco && marks(viewer)}
             {torpedoRun(viewer)}
