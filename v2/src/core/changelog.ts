@@ -4,7 +4,8 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     v: 2.2,
     date: '25/12/2026',
     items: [
-      'Scritte, carte e dadi al loro posto su ogni schermo, dal telefono piccolo al PC: niente si copre più, e chi parla o vince lo dice accanto al suo nome',
+      'Scritte, carte e dadi al loro posto dal telefono al PC, e chi parla o vince lo dice accanto al suo nome',
+      'Se lo schermo è troppo stretto per un tavolo il gioco lo dice prima di cominciare, e consiglia se girare il telefono',
       'Lavagna dei punti e lancio della moneta si leggono anche col telefono di lato',
       'Alla rivincita i riepiloghi di fine mano e di fine smazzata non vengono più saltati',
       'La sala è tutta nuova: scaffali illuminati, bancone di mogano, poltrone in pelle e tavoli di legno vero, con luci e ombre calcolate una per una',

@@ -20,3 +20,6 @@ Per lavagna e finestre di fine partita: `node strumenti/schermi/finali.mjs brisc
 `node strumenti/schermi/finali.mjs tressette 2 '{}' '^Avanti'` per fermarsi alla prima smazzata.
 
 Per menu e pagine: `node strumenti/schermi/pagine.mjs "#/" "#/profilo" "#/impostazioni"`, esito in `pagine.txt`.
+
+Per gli avvisi "gira il telefono" e "schermo piccolino": `node strumenti/schermi/avvisi.mjs`. Quando escono lo decide
+`staStretto` in src/core/schermo.ts: le misure vengono da queste foto, quindi se un gioco si sistema o peggiora vanno riviste.

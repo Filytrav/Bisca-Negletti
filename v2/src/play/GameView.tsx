@@ -18,6 +18,7 @@ import { preparaPersonaggio } from '../tre/giocatori'
 import { useQualita } from '../tre/scena'
 import { Momenti } from '../tre/momenti/regia'
 import { conPremi } from './Premiazione'
+import { AvvisoSchermo, useAvvisoSchermo } from './AvvisoSchermo'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
 import { brusioInPartita } from '../core/brusio'
@@ -59,7 +60,29 @@ const LOADERS = {
 }
 const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, lazy(l)])) as Record<keyof typeof LOADERS, ReturnType<typeof lazy>>
 
+/** Prima di sedersi si guarda se il tavolo sta bene sullo schermo. Dopo, il consiglio torna solo se si gira il telefono dalla parte stretta. */
 export function GameView(props: GameViewProps) {
+  const { avviso, chiudi } = useAvvisoSchermo(props.cfg.game, props.cfg.seats.length)
+  // online il tavolo si apre subito sotto all'avviso: gli altri stanno aspettando, e chi ospita muove anche i bot
+  const [seduti, setSeduti] = useState(!avviso || props.cfg.mode === 'online')
+  if (!seduti && !avviso) setSeduti(true)
+  // a partita iniziata i bot aspettano che si legga. Online no: dall'altra parte c'è gente
+  const fermo = seduti && !!avviso && (props.cfg.mode === 'bot' || props.cfg.mode === 'local')
+  useEffect(() => {
+    if (!fermo) return
+    const prima = useIntroHold.getState().held
+    useIntroHold.setState({ held: true })
+    return () => useIntroHold.setState({ held: prima })
+  }, [fermo])
+  return (
+    <>
+      {seduti && <AlTavolo {...props} />}
+      {avviso && <AvvisoSchermo avviso={avviso} onChiudi={chiudi} />}
+    </>
+  )
+}
+
+function AlTavolo(props: GameViewProps) {
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   useEffect(() => {
