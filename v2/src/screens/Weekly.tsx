@@ -21,6 +21,7 @@ import { Crown, RotateCcw } from 'lucide-react'
 import { firebaseEnabled } from '../online/config'
 import { PlayerProfileModal } from './ProfileStats'
 import { useState } from 'react'
+import { useScenaLibera } from '../ui/useScenaLibera'
 
 /** "Rigioca": riapre l'ultima partita con le stesse regole e gli stessi avversari (online: stanza nuova, stesso gioco). */
 export function ReplayLastCard() {
@@ -174,7 +175,9 @@ export function ThemedCard() {
 /** Avviso in alto quando vinci una sfida della settimana (aspetta quelli dell'Albero). */
 export default function WeeklyToast() {
   const news = useWeeklyNews((s) => s.news)
-  const xmasBusy = useXmasNews((s) => s.news.length > 0)
+  const natale = useXmasNews((s) => s.news.length > 0)
+  const libera = useScenaLibera(news.length > 0)
+  const xmasBusy = natale || !libera
   const navigate = useNavigate()
   const t = totalsOf(useStats())
   const [week, id] = (news[0] ?? '').split(':')

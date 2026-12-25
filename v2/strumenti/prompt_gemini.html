@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prompt Gemini, Sera da bar</title>
+<style>
+:root { color-scheme: dark; --fondo: #1d1411; --asse: #2b1b13; --asse-su: #3a2519; --filo: #7b5230; --crema: #f8ecd9; --spento: #c4a98c; --oro: #ffc765; --verde: #93d6b0; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--fondo); color: var(--crema); font: 16px/1.5 Rubik, system-ui, sans-serif; }
+main { max-width: 1080px; margin: 0 auto; padding: 28px 16px 80px; }
+h1 { font-size: clamp(1.7rem, 5vw, 2.5rem); line-height: 1.1; margin: 0 0 .5rem; }
+h2 { font-size: 1.3rem; margin: 2.4rem 0 .3rem; }
+.sotto { color: var(--spento); max-width: 62ch; margin: 0 0 1rem; }
+ol { padding-left: 1.2rem; max-width: 62ch; } li { margin: .25rem 0; }
+.conta { position: sticky; top: 0; z-index: 2; background: var(--fondo); border-bottom: 1px solid var(--filo); padding: .6rem 0; margin-top: 1.2rem; font-weight: 600; color: var(--oro); }
+.griglia { display: grid; gap: 16px; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); margin-top: 1rem; align-items: start; }
+article { background: var(--asse); border: 1px solid var(--filo); border-radius: 14px; overflow: hidden; }
+article.fatto { opacity: .55; }
+article > a img { display: block; width: 100%; height: auto; }
+.pezzi { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; padding: 14px 14px 0; } .pezzi img { width: 100%; }
+.dentro { padding: 14px; }
+h3 { margin: 0; font-size: 1.1rem; }
+.allega { margin: .2rem 0 .7rem; font-size: .86rem; color: var(--spento); }
+.testo { white-space: pre-wrap; font-size: .86rem; line-height: 1.45; background: var(--fondo); border-radius: 9px; padding: 10px 12px; max-height: 8.6em; overflow: auto; margin: 0 0 .8rem; }
+.riga { display: flex; gap: 10px; align-items: center; }
+button { font: inherit; font-weight: 600; min-height: 44px; border-radius: 10px; border: 0; padding: 0 16px; cursor: pointer; background: var(--oro); color: #33200f; flex: 1; }
+button:focus-visible, input:focus-visible, a:focus-visible { outline: 3px solid var(--verde); outline-offset: 2px; }
+label { display: flex; align-items: center; gap: 8px; min-height: 44px; font-size: .92rem; } input { width: 20px; height: 20px; accent-color: var(--verde); }
+</style>
+</head>
+<body>
+<main>
+<h1>Prompt per rifare le immagini, Sera da bar</h1>
+<p class="sotto">Le immagini che vedi sono quelle di adesso, ricolorate da me. Quando vuoi le rifai con Gemini: ogni prompt è già completo.</p>
+<ol>
+<li>Tocca "Copia il prompt" e incollalo in Gemini. Dove è scritto, allega l'immagine.</li>
+<li>Se esce una scritta, un neon o un occhio strano, rispondi: "togli le scritte", "togli il neon", "rifai gli occhi".</li>
+<li>Mandami le immagini in chat, anche tutte insieme: ritaglio e monto io.</li>
+</ol>
+<div class="conta" id="conta"></div>
+<div id="qui"></div>
+</main>
+<script>
+const VOCI = /*VOCI*/[]
+const GRUPPI = { Copertine: ['Le 15 copertine', 'Parti da qui: sono quelle che si vedono di più.'], Fogli: ['Medaglie, coppe, cornici e adesivi', 'Ogni prompt fa un foglio con più pezzi insieme, così ti bastano 11 immagini.'] }
+let fatti = []
+try { fatti = JSON.parse(localStorage.getItem('prompt-bar') ?? '[]') } catch { /* senza memoria si riparte da zero */ }
+const el = (t, p = {}, ...figli) => { const e = Object.assign(document.createElement(t), p); e.append(...figli); return e }
+const conta = () => (document.getElementById('conta').textContent = `Fatti ${fatti.length} su ${VOCI.length}`)
+async function copia(b, testo, pre) {
+  let ok = false
+  try { await navigator.clipboard.writeText(testo); ok = true } catch { getSelection().selectAllChildren(pre); ok = document.execCommand('copy') }
+  b.textContent = ok ? 'Copiato' : 'Tieni premuto sul testo e copia'
+  setTimeout(() => (b.textContent = 'Copia il prompt'), 1800)
+}
+for (const [g, [titolo, sotto]] of Object.entries(GRUPPI)) {
+  const griglia = el('div', { className: 'griglia' })
+  for (const v of VOCI.filter((x) => x.gruppo === g)) {
+    const pre = el('p', { className: 'testo', textContent: v.testo, tabIndex: 0 })
+    const tasto = el('button', { type: 'button', textContent: 'Copia il prompt' })
+    tasto.onclick = () => copia(tasto, v.testo, pre)
+    const spunta = el('input', { type: 'checkbox', checked: fatti.includes(v.id) })
+    const foto = v.largo ? el('a', { href: v.foto[0], target: '_blank', rel: 'noopener' }, el('img', { src: v.foto[0], alt: `Copertina di ${v.nome} di adesso`, loading: 'lazy', width: 880, height: 660 })) : el('div', { className: 'pezzi' }, ...v.foto.map((f) => el('img', { src: f, alt: '', loading: 'lazy' })))
+    const carta = el('article', { className: spunta.checked ? 'fatto' : '' }, foto, el('div', { className: 'dentro' }, el('h3', { textContent: v.nome }), el('p', { className: 'allega', textContent: v.allega }), pre, el('div', { className: 'riga' }, tasto, el('label', {}, spunta, 'Fatto'))))
+    spunta.onchange = () => {
+      fatti = spunta.checked ? [...fatti, v.id] : fatti.filter((x) => x !== v.id)
+      carta.className = spunta.checked ? 'fatto' : ''
+      try { localStorage.setItem('prompt-bar', JSON.stringify(fatti)) } catch { /* resta solo per questa volta */ }
+      conta()
+    }
+    griglia.append(carta)
+  }
+  document.getElementById('qui').append(el('h2', { textContent: titolo }), el('p', { className: 'sotto', textContent: sotto }), griglia)
+}
+conta()
+</script>
+</body>
+</html>

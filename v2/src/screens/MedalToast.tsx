@@ -6,21 +6,23 @@ import { sfx } from '../core/fx'
 import { announceMedals, useMedalNews } from '../core/nataleUi'
 import { achievementOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
+import { useScenaLibera } from '../ui/useScenaLibera'
 
 /** Avviso per le medaglie assegnate fuori da una partita, sommando i progressi dei dispositivi. */
 export default function MedalToast() {
   const news = useMedalNews((s) => s.news)
   const navigate = useNavigate()
-  const a = news[0] ? achievementOf(news[0]) : undefined
+  const libera = useScenaLibera(news.length > 0)
+  const a = libera && news[0] ? achievementOf(news[0]) : undefined
   useEffect(() => {
     announceMedals(useStats.getState().claimOwed())
   }, [])
   useEffect(() => {
-    if (!news.length) return
+    if (!news.length || !libera) return
     sfx('medal')
     const t = setTimeout(() => useMedalNews.setState((s) => ({ news: s.news.slice(1) })), 4500)
     return () => clearTimeout(t)
-  }, [news])
+  }, [news, libera])
   return createPortal(
     <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[74] flex justify-center px-3">
       <AnimatePresence mode="wait">

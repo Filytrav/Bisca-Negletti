@@ -394,7 +394,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
             {gioco && !m.over && m.current === enemy && <Fascio at={[0, 0.2, 0]} r={4.9} c={tinta('suo')} />}
           </Mare>
           {/* acque nemiche */}
-          <Mare vasca={vSua} colore={'#e08a5a'} fondo={'#2c1a1c'} attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
+          <Mare vasca={vSua} colore={'#e08a5a'} fondo={'#1f2c33'} attiva={myTurn && !moving && power !== 'shield'} onCasella={myTurn && !moving && power !== 'shield' ? (i) => puo(i) && fire(i) : undefined} onPassa={passa}>
             {enemyShips?.map((cells, k) => (sunkOfEnemy.has(k) || m.over ? <Nave key={k} cells={cells} sunk={sunkOfEnemy.has(k)} fra={sinking(viewer, k)} colore={tinta('suo')} /> : null))}
             {gioco && marks(viewer)}
             {torpedoRun(viewer)}

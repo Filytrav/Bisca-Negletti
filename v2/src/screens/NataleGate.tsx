@@ -15,6 +15,7 @@ import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { Showcase } from '../ui/Showcase'
+import { useScenaLibera } from '../ui/useScenaLibera'
 
 /**
  * Natale dei Negletti, la parte che vive sopra a tutte le schermate:
@@ -193,13 +194,14 @@ function GiftBox({ onClose }: { onClose: () => void }) {
 function BallToast({ count }: { count: number }) {
   const news = useXmasNews((s) => s.news)
   const navigate = useNavigate()
-  const c = XMAS_CHALLENGES.find((x) => x.id === news[0])
+  const libera = useScenaLibera(news.length > 0)
+  const c = libera ? XMAS_CHALLENGES.find((x) => x.id === news[0]) : undefined
   useEffect(() => {
-    if (!news.length) return
+    if (!news.length || !libera) return
     sfx('medal')
     const t = setTimeout(() => useXmasNews.setState((s) => ({ news: s.news.slice(1) })), 4500)
     return () => clearTimeout(t)
-  }, [news])
+  }, [news, libera])
   const shown = count - (news.length - 1)
   const prize = XMAS_REWARDS.find((r) => r.at === shown)
   return createPortal(

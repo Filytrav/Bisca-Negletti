@@ -22,7 +22,7 @@ REGOLE = [
     ('art/tables/pixel', 'arcade'), ('art/tables/spazio', 'stelle'), ('art/tables/mare', 'mare'),
     ('art/frames/frame-natale', 'natale'), ('art/medals/natale', 'natale'), ('art/natale/', 'natale'), ('art/accessori/', 'oggetti'),
     ('art/intesa/s', 'scene'), ('art/intesa/', 'oggetti'), ('art/end/', 'scene'), ('art/stickers/', 'persone'), ('avatars/', 'persone'), ('art/don-fiches', 'persone'),
-    ('art/platinum/', 'platino'), ('art/medals/', 'oggetti'), ('art/frames/', 'oggetti'), ('art/trophies/', 'oggetti'), ('art/ships/', 'oggetti'), ('art/bustina', 'oggetti'), ('art/gettone', 'oggetti'), ('art/emoji', 'oggetti'),
+    ('art/platinum/', 'platino'), ('art/medals/', 'oggetti'), ('art/frames/', 'oggetti'), ('art/trophies/', 'oggetti'), ('art/ships/', 'oggetti'), ('art/gettone', 'oggetti'), ('art/emoji', 'oggetti'),
 ]
 
 
@@ -68,7 +68,7 @@ if __name__ == '__main__':
         for x in f:
             nome = os.path.relpath(os.path.join(r, x), DA)
             m = next((m for k, m in REGOLE if nome.startswith(k)), None)
-            if nome.endswith('natale/albero.webp'):  # quello del bar è disegnato: strumenti/albero.mjs
+            if nome.endswith(('natale/albero.webp', 'art/bustina.webp')):  # hanno il loro script: albero.mjs e bustina.py
                 continue
             if m and nome.endswith(('.webp', '.png')) and (not scelte or any(s in nome for s in scelte)):
                 lavori.append((DA, nome, m))
