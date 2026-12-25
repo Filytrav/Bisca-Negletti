@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -51,16 +52,16 @@ export default function Numbers() {
   const slowest = timed[timed.length - 1]?.avg ?? 1
 
   return (
-    <Screen title="Numeri della Bisca" back="/profilo?scheda=statistiche">
+    <Screen title={`Numeri ${BRAND.delLocale}`} back="/profilo?scheda=statistiche">
       {!n ? (
         <p className="py-10 text-center text-sm text-muted">Conto le partite…</p>
       ) : (
         <>
-          {failed && <p className="mb-3 rounded-xl bg-fondo-950/50 px-3 py-2 text-xs text-muted">Non riesco a leggere gli altri Negletti: per ora ci sono solo i tuoi numeri.</p>}
+          {failed && <p className="mb-3 rounded-xl bg-fondo-950/50 px-3 py-2 text-xs text-muted">Non riesco a leggere gli altri {BRAND.gruppo}: per ora ci sono solo i tuoi numeri.</p>}
           <Panel pink className="!p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
-                ['Negletti', n.players, 'text-mio'],
+                [BRAND.gruppo, n.players, 'text-mio'],
                 ['Partite', n.played, 'text-suo'],
                 ['Tempo in tutto', n.seconds ? durationText(n.seconds) : '—', 'text-oro'],
               ].map(([k, v, c]) => (
@@ -104,7 +105,7 @@ export default function Numbers() {
               {most.map((g) => (
                 <Row key={g.game} cover={coverUrl(g.game)} name={GAME_NAMES[g.game].classic} value={String(g.played)} part={g.played / top} color="bg-suo" note={g.best ? `Vince di più ${g.best.name}, ${Math.round((100 * g.best.won) / g.best.played)}%` : undefined} />
               ))}
-              <p className="text-[11px] text-muted">Ogni partita conta una volta per ogni Negletto che l’ha giocata. Per il migliore servono almeno {MIN_PLAYED} partite.</p>
+              <p className="text-[11px] text-muted">Ogni partita conta una volta per ogni {BRAND.uno} che l’ha giocata. Per il migliore servono almeno {MIN_PLAYED} partite.</p>
             </div>
           ) : (
             <Empty>Ancora nessuna partita{online ? ' online' : ''}.</Empty>

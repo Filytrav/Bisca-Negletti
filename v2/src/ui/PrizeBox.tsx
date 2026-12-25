@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { Medal } from '../play/common'
 import type { TrophyColor } from '../core/stats'
 import { Avatar } from './Avatar'
@@ -61,7 +62,7 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
           </li>
         ))}
       </ul>
-      {quick && <p className="mt-2 text-xs text-muted">Solo il primo porta a casa la coppa. Conta anche per la medaglia “Re della Bisca” e per il tavolo “Sala d’oro”.</p>}
+      {quick && <p className="mt-2 text-xs text-muted">Solo il primo porta a casa la coppa. Conta anche per la medaglia “Re {BRAND.delLocale}” e per il tavolo “Sala d’oro”.</p>}
     </section>
   )
 }

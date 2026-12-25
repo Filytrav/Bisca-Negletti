@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { rivalsOf, titleOf } from '../core/titles'
 import clsx from 'clsx'
 import { TrophyCabinet } from './TrophyCabinet'
@@ -179,7 +180,7 @@ export function ProfileStats() {
 
       <Link to="/numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-mio/40 bg-fondo-950/50 px-4 py-2">
         <BarChart3 size={18} className="text-mio" />
-        <span className="min-w-0 flex-1 text-sm"><b>Numeri della Bisca</b> <span className="text-muted">· tutti i Negletti insieme</span></span>
+        <span className="min-w-0 flex-1 text-sm"><b>Numeri {BRAND.delLocale}</b> <span className="text-muted">· tutti i {BRAND.gruppo} insieme</span></span>
         <ChevronRight size={18} className="text-muted" />
       </Link>
 

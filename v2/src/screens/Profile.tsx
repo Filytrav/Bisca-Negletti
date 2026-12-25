@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import clsx from 'clsx'
 import { Cloud, Dices, Info, Lock, LogIn, LogOut, RefreshCw, Shirt } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
@@ -176,7 +177,7 @@ export default function Profile() {
 
   const save = async () => {
     if (!firebaseEnabled) return
-    await saveMyProfile({ name: nickname || 'Negletto', crew: crew.trim().toUpperCase() || null, avatar: myAvatarId() })
+    await saveMyProfile({ name: nickname || BRAND.uno, crew: crew.trim().toUpperCase() || null, avatar: myAvatarId() })
     setSaved(true)
     setTimeout(() => setSaved(false), 1500)
   }

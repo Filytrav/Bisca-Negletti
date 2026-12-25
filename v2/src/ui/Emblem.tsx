@@ -109,7 +109,7 @@ export function EmblemPicker({ value, bg, onChange }: { value: string; bg: strin
 
       {tab === 'simboli' && (
         <div className="grid grid-cols-7 gap-1.5">
-          <button type="button" onClick={() => onChange('logo', bg)} aria-pressed={value === 'logo'} aria-label="Logo Negletti" className={clsx('aspect-square overflow-hidden rounded-xl border-2', value === 'logo' ? 'border-mio' : 'border-transparent')}>
+          <button type="button" onClick={() => onChange('logo', bg)} aria-pressed={value === 'logo'} aria-label={`Logo ${BRAND.gruppo}`} className={clsx('aspect-square overflow-hidden rounded-xl border-2', value === 'logo' ? 'border-mio' : 'border-transparent')}>
             <img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full object-cover" />
           </button>
           {Object.entries(EMBLEM_ICONS).map(([k, Icon]) => (

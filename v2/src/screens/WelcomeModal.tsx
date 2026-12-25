@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import clsx from 'clsx'
 import { LogIn, UserPlus, Gamepad2 } from 'lucide-react'
 import { useState } from 'react'
@@ -55,7 +56,7 @@ export function WelcomeModal({ open, onClose }: { open: boolean; onClose: () => 
   const tabs: [Tab, string][] = firebaseEnabled ? [['new', 'Crea account'], ['login', 'Ho un account'], ['guest', 'Solo nick']] : [['guest', 'Solo nick']]
 
   return (
-    <Modal open={open} onClose={onClose} title="Benvenuto, Negletto" footer={<Button variant="ghost" onClick={onClose}>Più tardi</Button>}>
+    <Modal open={open} onClose={onClose} title={`Benvenuto, ${BRAND.uno}`} footer={<Button variant="ghost" onClick={onClose}>Più tardi</Button>}>
       <p className="text-sm text-muted">
         {tab === 'new' && 'Scegli nick e password: ti servono per ritrovare progressi, medaglie e amici su telefono, PC e app installata.'}
         {tab === 'login' && 'Entra con nick e password: ritrovi tutto quello che hai fatto sugli altri dispositivi.'}

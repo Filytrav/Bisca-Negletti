@@ -1,9 +1,12 @@
 // La Bisca come app per computer: una finestra sola, senza barre del browser.
 const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron')
+const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 
 const GIOCO = path.join(__dirname, 'gioco')
+// nome e colore li decide il tema del gioco (vite.config.ts scrive il manifest)
+const MARCA = JSON.parse(fs.readFileSync(path.join(GIOCO, 'manifest.webmanifest'), 'utf8'))
 
 // Un indirizzo proprio (bisca://gioco) al posto di file://, così salvataggi e moduli funzionano come sul sito.
 protocol.registerSchemesAsPrivileged([{ scheme: 'bisca', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }])
@@ -18,9 +21,9 @@ function apri() {
     height: 800,
     minWidth: 360,
     minHeight: 560,
-    backgroundColor: '#0a0618',
+    backgroundColor: MARCA.background_color,
     icon: path.join(__dirname, 'icona.png'),
-    title: 'La Bisca dei Negletti',
+    title: MARCA.name,
     autoHideMenuBar: true,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   })

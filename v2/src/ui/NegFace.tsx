@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { memo } from 'react'
 import { rankOf, suitOf, type CardId, type Rank, type Suit } from '../core/cards'
 
@@ -267,7 +268,7 @@ export const NegFace = memo(function NegFace({ card, variant = 'flat', art, full
           <g className="art" clipPath={`url(#ace-${card})`}>
             <image href={art} x="10" y="38" width="80" height="80" preserveAspectRatio="xMidYMid slice" />
           </g>
-          {suit === 'D' && <Ribbon y={128} text="NEGLETTI" p={p} />}
+          {suit === 'D' && <Ribbon y={128} text={BRAND.gruppo.toUpperCase()} p={p} />}
         </g>
       )}
       {rank >= 2 && rank <= 7 &&
@@ -316,7 +317,7 @@ function Ace({ suit, p }: { suit: Suit; p: Pal }) {
       })}
       <circle cx="50" cy="78" r="25" fill="none" stroke={p.main} strokeOpacity="0.35" strokeWidth="0.8" strokeDasharray="2 2" />
       <g transform="translate(50 78) scale(1.75)"><SuitArt suit={suit} /></g>
-      {suit === 'D' ? <Ribbon y={124} text="NEGLETTI" p={p} /> : <Sparkles p={p} />}
+      {suit === 'D' ? <Ribbon y={124} text={BRAND.gruppo.toUpperCase()} p={p} /> : <Sparkles p={p} />}
     </g>
   )
 }
@@ -393,7 +394,7 @@ function FullArtFace({ card, art, variant, p }: { card: CardId; art: string; var
       <Index />
       <g transform="rotate(180 50 80)"><Index /></g>
       {title && <Ribbon y={146} text={title} p={p} />}
-      {card === 'D1' && <Ribbon y={146} text="NEGLETTI" p={p} cx={45} />}
+      {card === 'D1' && <Ribbon y={146} text={BRAND.gruppo.toUpperCase()} p={p} cx={45} />}
       {card === 'D7' && <Ribbon y={146} text="SETTEBELLO" p={p} cx={44} />}
     </svg>
   )

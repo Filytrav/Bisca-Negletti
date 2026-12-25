@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -21,7 +22,7 @@ export const PHRASES = [
   'Fortuna sfacciata 🍀',
   'Questa la vinco io 😎',
   'Che figuraccia 🙈',
-  'Ciao Negletti! 👋',
+  `Ciao ${BRAND.gruppo}! 👋`,
   'Rivincita? 🔁',
   'GG, bravi tutti 🤝',
   'Non ci credo… 😤',
@@ -312,7 +313,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       submitText()
                     }}
                   >
-                    <input value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder="Scrivi ai Negletti…" className="h-10 min-w-0 flex-1 rounded-xl border border-filo/50 bg-fondo-950/70 px-3 text-sm text-text focus:border-mio focus:outline-none" />
+                    <input value={text} maxLength={MAX_TEXT} onChange={(e) => setText(e.target.value)} placeholder={`Scrivi ai ${BRAND.gruppo}…`} className="h-10 min-w-0 flex-1 rounded-xl border border-filo/50 bg-fondo-950/70 px-3 text-sm text-text focus:border-mio focus:outline-none" />
                     <button type="submit" aria-label="Invia" className="flex h-10 w-10 items-center justify-center rounded-xl bg-suo/80 text-white disabled:opacity-40" disabled={!text.trim()}>
                       <Send size={16} />
                     </button>

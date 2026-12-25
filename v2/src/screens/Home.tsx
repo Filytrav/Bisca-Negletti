@@ -157,8 +157,8 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
 
       <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:mt-auto lg:w-[27rem] lg:gap-3">
         <motion.h1 className="titolo-gioco" initial={{ scale: 0.7, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
-          <span>La Bisca</span>
-          <span className="titolo-sotto">dei Negletti</span>
+          <span>{BRAND.locale}</span>
+          <span className="titolo-sotto">{BRAND.dei}</span>
         </motion.h1>
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />

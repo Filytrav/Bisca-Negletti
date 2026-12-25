@@ -109,7 +109,7 @@ export default function TournamentSetup() {
 
   return (
     <Screen title="Torneo" back="/">
-      <p className="-mt-4 mb-6 text-muted">Una sfida su più giochi, da 2 a 4 giocatori. Chi fa più punti torneo diventa il Re della Bisca.</p>
+      <p className="-mt-4 mb-6 text-muted">Una sfida su più giochi, da 2 a 4 giocatori. Chi fa più punti torneo diventa il Re {BRAND.delLocale}.</p>
 
       <div className="mb-6">
         <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Giocatori</span>

@@ -93,7 +93,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
           nome={name || `Torneo ${BRAND.dei}`}
           gara={gara}
           coppa={{ color: prize?.color ?? 'oro', emblem: prize?.emblem, emblemBg: prize?.emblemBg }}
-          titolo={vera.champions.includes(viewer) ? (vera.champions.length > 1 ? 'Re della Bisca, in coppia!' : 'Re della Bisca!') : `${vera.champions.length > 1 ? 'Vincono' : 'Vince'} ${vera.champions.map((c) => players[c].name).join(' e ')}`}
+          titolo={vera.champions.includes(viewer) ? (vera.champions.length > 1 ? `Re ${BRAND.delLocale}, in coppia!` : `Re ${BRAND.delLocale}!`) : `${vera.champions.length > 1 ? 'Vincono' : 'Vince'} ${vera.champions.map((c) => players[c].name).join(' e ')}`}
           onChiudi={() => setPremi(false)}
           onHome={() => navigate('/')}
           onRifai={onRestart}
@@ -252,7 +252,7 @@ function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fan
           <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_0_30px_rgb(255_209_102/0.45)]" />
         )}
       </motion.div>
-      <h1 className="mt-2 font-display text-4xl insegna">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? 'Re della Bisca, in coppia!' : 'Re della Bisca!') : 'Torneo perso'}</h1>
+      <h1 className="mt-2 font-display text-4xl insegna">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? `Re ${BRAND.delLocale}, in coppia!` : `Re ${BRAND.delLocale}!`) : 'Torneo perso'}</h1>
       <p className="mt-1 text-muted">{!champs.length ? 'Nessun re stasera.' : champs.length > 1 ? `${iWon ? 'Vincete' : 'Vincono'} ${champNames.join(' e ')}` : `${iWon ? 'Hai' : `${players[champs[0]].name} ha`} vinto il torneo`}</p>
       <div className="mt-8 flex items-end justify-center gap-4">
         {order.map((seat, k) => {

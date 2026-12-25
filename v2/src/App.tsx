@@ -1,3 +1,4 @@
+import { BRAND } from './tema'
 import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
@@ -142,7 +143,7 @@ function NotFound() {
     <div className="relative z-10 flex min-h-dvh flex-col items-center justify-center gap-4 text-center">
       <p className="font-display text-7xl insegna">404</p>
       <p className="text-muted">Qui non c’è nessun tavolo, solo una sedia vuota.</p>
-      <Link to="/" className="tasto rounded-xl px-5 py-2.5 font-display">Torna alla Bisca</Link>
+      <Link to="/" className="tasto rounded-xl px-5 py-2.5 font-display">Torna {BRAND.alLocale}</Link>
     </div>
   )
 }

@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { onDisconnect, onValue, push, ref, remove, serverTimestamp, set, update } from 'firebase/database'
 import type { GameId } from '../core/engine'
 import { myAvatarId, useSettings, type Friend } from '../core/settings'
@@ -47,7 +48,7 @@ export async function startOnline() {
   const r = ref(getDb(), `online/${u.uid}`)
   const write = () => {
     const se = useSettings.getState()
-    return set(r, { name: se.nickname || 'Negletto', avatar: myAvatarId(se), at: serverTimestamp() })
+    return set(r, { name: se.nickname || BRAND.uno, avatar: myAvatarId(se), at: serverTimestamp() })
   }
   // quando cade la connessione il server toglie il segno; al ritorno lo rimettiamo
   onValue(ref(getDb(), '.info/connected'), (snap) => {
@@ -81,7 +82,7 @@ export function subscribeOnline(uids: string[], cb: (on: Record<string, OnlineIn
 export async function sendInvite(to: string, inv: Omit<Invite, 'id' | 'from' | 'at' | 'name' | 'avatar'>) {
   const u = await ensureUser()
   const se = useSettings.getState()
-  await push(ref(getDb(), `invites/${to}`), { ...inv, from: u.uid, name: se.nickname || 'Negletto', avatar: myAvatarId(se), at: serverTimestamp() })
+  await push(ref(getDb(), `invites/${to}`), { ...inv, from: u.uid, name: se.nickname || BRAND.uno, avatar: myAvatarId(se), at: serverTimestamp() })
 }
 
 export function subscribeInvites(uid: string, cb: (list: Invite[]) => void) {

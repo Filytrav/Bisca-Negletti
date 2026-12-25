@@ -1,3 +1,4 @@
+import { BRAND } from '../tema'
 import { todayKey } from './daily'
 import type { GameId } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
@@ -74,7 +75,7 @@ export const xmasFrames = (t: Snap) => [...(xmasCount(t) >= 1 ? ['natale-ghirlan
 export const XMAS_FRAME_NAMES: Record<string, string> = { 'natale-ghirlanda': 'Ghirlanda', 'natale-re': 'Re del Natale' }
 
 /** sticker del regalo del 25 dicembre */
-export const XMAS_STICKERS: Record<string, string> = { 'natale-babbo': 'Babbo Negletto', 'natale-panettone': 'Panettone', 'natale-renna': 'Renna' }
+export const XMAS_STICKERS: Record<string, string> = { 'natale-babbo': `Babbo ${BRAND.uno}`, 'natale-panettone': 'Panettone', 'natale-renna': 'Renna' }
 
 /** il regalo è lì da aprire: il gioco è stato aperto il 25 e il pacco no */
 export const giftWaiting = (t: Snap) => xmasDone(t, 'visto') && !xmasDone(t, 'aperto')
