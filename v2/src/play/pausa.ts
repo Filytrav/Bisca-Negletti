@@ -17,13 +17,16 @@ export const DUELLO_MS = 2950
 /** un momento forte è in scena (tre/momenti): le mosse nuove, anche quelle che arrivano da internet, aspettano la fine */
 export const useFermo = create<{ fermo: boolean }>(() => ({ fermo: false }))
 
-/** Orologio dei giochi a tempo: con la pausa o l'avviso aperti sta fermo, poi riparte da dov'era. Online (`siFerma` falso) è sempre l'ora vera. */
+/**
+ * Orologio dell'Intesa: con l'avviso dello schermo aperto sta fermo, poi riparte da dov'era. Online (`siFerma` falso) è sempre l'ora vera.
+ * Con la pausa invece corre apposta: nella Sfida del giorno, che ha la classifica, regalerebbe tempo per pensare. Il menu lo dice.
+ */
 export function useOra(siFerma: boolean) {
   const o = useRef({ perso: 0, dal: null as number | null })
   useEffect(() => {
     if (!siFerma) return
     const segna = () => {
-      const x = o.current, ferma = inPausa()
+      const x = o.current, ferma = usePausa.getState().avviso
       if (ferma && x.dal === null) x.dal = serverNow()
       else if (!ferma && x.dal !== null) {
         x.perso += serverNow() - x.dal

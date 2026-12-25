@@ -66,5 +66,6 @@ await Promise.all([
     const a = await S(); await p.waitForTimeout(3000); const b = await S()
     dire((await titolo(p)) !== null && a === b, `minuto dell’Intesa fermo: ${a} poi ${b}`)
     await tasto(p); await p.waitForTimeout(2500); const c = await S(); dire(+c < +b && +c >= +b - 4, `riparte da dov’era: ${c}`)
+    await p.click('[aria-label*="ausa"]'); await p.waitForTimeout(3000); const d = await S(); dire(+d < +c - 1, `con la pausa invece corre, come dice il menu: ${d}`)
   }),
 ])

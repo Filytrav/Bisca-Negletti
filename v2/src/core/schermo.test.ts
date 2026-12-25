@@ -24,6 +24,7 @@ describe('avvisi per gli schermi stretti', () => {
     for (const g of ['blackjack', 'dadi'] as const) {
       expect(avvisoSchermo(360, 560, true, g, 6)).toBe('di-lato')
       expect(avvisoSchermo(640, 280, true, g, 6)).toBeNull()
+      expect(avvisoSchermo(600, 262, true, g, 6)).not.toBeNull()
     }
   })
   it('di lato con poca altezza: meglio in piedi', () => {
