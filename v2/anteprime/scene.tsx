@@ -26,15 +26,15 @@ export function usePassi(tempi: number[], fai?: (k: number) => void) {
   }, [])
   return k
 }
-const useAlto = () => useVista((v) => v.aspect < 0.86)
-const liscia = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x) }
+export const useAlto = () => useVista((v) => v.aspect < 0.86)
+export const liscia = (k: number) => { const x = Math.max(0, Math.min(1, k)); return x * x * (3 - 2 * x) }
 /** tempo dal montaggio, a ogni fotogramma */
-function useTempo(f: (t: number, dt: number) => void) {
+export function useTempo(f: (t: number, dt: number) => void) {
   const t = useRef(0)
   useFrame((_, dt) => { const d = Math.min(dt, 0.1); t.current += d; f(t.current, d) })
 }
 
-function Sala({ chi = ZIO, umore, mano = 0, posto = 1, s = 1.35 }: { chi?: Seat; umore?: 'felice' | 'triste' | 'fiero'; mano?: number; posto?: number; s?: number }) {
+export function Sala({ chi = ZIO, umore, mano = 0, posto = 1, s = 1.35 }: { chi?: Seat; umore?: 'felice' | 'triste' | 'fiero'; mano?: number; posto?: number; s?: number }) {
   const alto = useAlto()
   const [w, d] = alto ? [6.6, 9.4] : [12.4, 7.4]
   const at: V3 = [0, -0.42, -d / 2 - 0.95]
@@ -187,7 +187,7 @@ export function Brindisi() {
     </>
   )
 }
-function Boccale() {
+export function Boccale() {
   const fluido = useRef<THREE.Group>(null)
   useTempo((t) => { if (fluido.current) { const u = t > 1.55 ? Math.exp(-(t - 1.55) * 2.4) : 0; fluido.current.rotation.z = Math.sin(t * 13) * 0.16 * u; fluido.current.position.y = u * 0.09 * Math.abs(Math.sin(t * 11)) } })
   return (
@@ -342,7 +342,7 @@ function Vino() {
 }
 /** denari: le monete saltano fuori dalla carta e ballano sul panno */
 function Monete() { return <Pioggia n={34} da={[0.5, 0.2, 0.2]} colore="#d9a514" lato="#b98200" r={0.2} su={5.4} largo={1.5} /> }
-function Pioggia({ n, da, colore, lato, r, su, largo, cade }: { n: number; da: V3; colore: string; lato: string; r: number; su: number; largo: number; cade?: boolean }) {
+export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle }: { /** palline invece di monete */ palle?: boolean; n: number; da: V3; colore: string; lato: string; r: number; su: number; largo: number; cade?: boolean }) {
   const m = useRef<THREE.InstancedMesh>(null)
   const o = useMemo(() => new THREE.Object3D(), [])
   const c = useMemo(() => new THREE.Color(), [])
@@ -361,7 +361,7 @@ function Pioggia({ n, da, colore, lato, r, su, largo, cade }: { n: number; da: V
     })
     if (m.current) m.current.instanceMatrix.needsUpdate = true
   })
-  return <instancedMesh ref={m} args={[undefined, undefined, n]} frustumCulled={false}><cylinderGeometry args={cade ? [r * 0.8, r, r * 0.55, 21] : [r, r, r * 0.28, 24]} /><meshStandardMaterial color={cade ? '#fff' : colore} emissive={cade ? '#000' : lato} emissiveIntensity={0.5} metalness={0.35} roughness={0.32} /></instancedMesh>
+  return <instancedMesh ref={m} args={[undefined, undefined, n]} frustumCulled={false}>{palle ? <sphereGeometry args={[r, 18, 14]} /> : <cylinderGeometry args={cade ? [r * 0.8, r, r * 0.55, 21] : [r, r, r * 0.28, 24]} />}<meshStandardMaterial color={cade ? '#fff' : colore} emissive={cade ? '#000' : lato} emissiveIntensity={0.5} metalness={0.35} roughness={0.32} /></instancedMesh>
 }
 
 /* ---------- 6. il pugno sul tavolo ---------- */
