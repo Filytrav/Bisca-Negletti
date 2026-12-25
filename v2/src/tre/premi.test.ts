@@ -4,17 +4,21 @@ import { scenaPartita, scenaPodio } from './premi'
 
 const s = (name: string) => ({ name, kind: 'bot' as const })
 /** due gradini alla stessa profondità non si toccano */
-const staccati = (g: ReturnType<typeof scenaPartita>) => g.every((a, i) => g.every((b, j) => i >= j || Math.abs(a.z - b.z) > 1 || Math.abs(a.x - b.x) >= (a.largo + b.largo) / 2 - 0.05))
+const staccati = (g: ReturnType<typeof scenaPodio>) => g.every((a, i) => g.every((b, j) => i >= j || Math.abs(a.z - b.z) > 1 || Math.abs(a.x - b.x) >= (a.largo + b.largo) / 2 - 0.05))
 
 describe('premiazioni', () => {
-  it('a fine partita ognuno ha il suo posto, chi vince sta più in alto di tutti', () => {
+  it('a fine partita ognuno ha il suo posto al bancone, chi vince è il più grande e nessuno si copre', () => {
     for (const alto of [true, false])
       for (let v = 1; v <= 3; v++)
         for (let p = 1; p <= 5; p++) {
           const g = scenaPartita(Array.from({ length: v }, (_, i) => s(`v${i}`)), Array.from({ length: p }, (_, i) => s(`p${i}`)), alto)
           expect(g).toHaveLength(v + p)
-          expect(Math.min(...g.filter((x) => x.oro).map((x) => x.y))).toBeGreaterThan(Math.max(...g.filter((x) => !x.oro).map((x) => x.y)))
-          expect(staccati(g)).toBe(true)
+          const vince = g.filter((x) => x.vince), perde = g.filter((x) => !x.vince)
+          expect(vince).toHaveLength(v)
+          expect(Math.min(...vince.map((x) => x.s))).toBeGreaterThan(Math.max(...perde.map((x) => x.s)))
+          expect(Math.min(...vince.map((x) => x.y))).toBeGreaterThanOrEqual(Math.max(...perde.map((x) => x.y)))
+          // le spalle si possono sfiorare, le facce no
+          expect(g.every((a, i) => g.every((b, k) => i >= k || Math.abs(a.y - b.y) > 1 || Math.abs(a.x - b.x) >= (a.s + b.s) * 0.72))).toBe(true)
         }
   })
   it('sul podio il primo è il più alto, poi secondo e terzo, e sul telefono dritto davanti ce ne sta uno solo', () => {

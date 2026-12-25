@@ -1,4 +1,4 @@
-import { colori } from './tinta'
+import { colori, ORO } from './tinta'
 import confetti from 'canvas-confetti'
 import effettiUrl from '../assets/audio/effetti.mp3'
 import festaUrl from '../assets/audio/festa.mp3'
@@ -127,29 +127,23 @@ export function burst(x = 0.5, y = 0.5, count = 60) {
   confetti({ particleCount: lite() ? Math.ceil(count * 0.35) : count, spread: 70, startVelocity: 35, origin: { x, y }, colors: colori(), scalar: 0.9, ticks: 120 })
 }
 
-/** tappo a corona visto dall'alto, coi suoi 21 dentini: nel bar si festeggia così */
-let tappo: ReturnType<typeof confetti.shapeFromPath> | null = null
-const tappi = () => {
-  tappo ??= confetti.shapeFromPath({
-    path: Array.from({ length: 42 }, (_, i) => {
-      const a = (i * Math.PI) / 21, r = i % 2 ? 8.4 : 10
-      return `${i ? 'L' : 'M'}${(10 + Math.cos(a) * r).toFixed(1)} ${(10 + Math.sin(a) * r).toFixed(1)}`
-    }).join('') + 'Z',
-  })
-  return { shapes: [tappo], scalar: 1.5, flat: false }
-}
-
+/** strisce d'ottone e crema che scendono piano dall'alto: solo per le feste grosse, mai nelle prese */
+const FESTA = [ORO, '#f3dfb6', '#b9822f']
 export function victoryConfetti() {
   if (reduced()) return
   if (lite()) {
     burst(0.5, 0.7, 90)
     return
   }
-  const end = Date.now() + 1800
+  const end = Date.now() + 1500
+  let ultima = 0
   const frame = () => {
-    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: colori(), ...tappi() })
-    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors: colori(), ...tappi() })
-    if (Date.now() < end) requestAnimationFrame(frame)
+    const ora = Date.now()
+    if (ora - ultima > 45) {
+      ultima = ora
+      confetti({ particleCount: 2, angle: 270, spread: 50, startVelocity: 9, gravity: 0.42, decay: 0.93, drift: (Math.random() - 0.5) * 0.5, origin: { x: Math.random(), y: -0.04 }, colors: FESTA, shapes: ['square'], scalar: 0.85, ticks: 260 })
+    }
+    if (ora < end) requestAnimationFrame(frame)
   }
   frame()
 }

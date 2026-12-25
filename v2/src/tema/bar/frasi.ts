@@ -144,3 +144,6 @@ export const RICERCATI: Record<Chi, string> = {
 }
 /** quanto si riscuote */
 export const TAGLIA = '3 birre'
+
+/** fine partita: nel locale chi perde paga il giro. `tu` = ha perso chi guarda */
+export const PAGA = { tu: 'Paghi tu da bere', uno: (n: string) => `${n} paga da bere`, tanti: 'Gli altri pagano da bere' }

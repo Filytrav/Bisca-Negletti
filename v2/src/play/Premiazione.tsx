@@ -8,8 +8,8 @@ import { speedFactor, useSettings } from '../core/settings'
 import type { TrophyColor } from '../core/stats'
 import { Ancora } from '../tre/ancore'
 import { useSala } from '../tre/bisca'
-import { Pioggia } from '../tre/momenti/oggetti'
-import { Palchetto, scenaPartita, scenaPodio, sopraTesta, vistaPremi, type Gradino } from '../tre/premi'
+import { PAGA } from '../tema'
+import { FineAlBanco, Palchetto, scenaPartita, scenaPodio, sopraTesta, vistaBanco, vistaPremi, type Gradino } from '../tre/premi'
 import { basso, useRibalta, useVista } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { TrophyCup, type CupKind } from '../ui/TrophyCup'
@@ -84,9 +84,10 @@ const Lettere = ({ t }: { t: string }) => (
 )
 
 /* ---------------- Fine partita ---------------- */
-export function FinalePartita({ vince, perde, titolo, sotto, vinta, onSuono, onDone }: { vince: Seat[]; perde: Seat[]; titolo: string; sotto?: string; /** ha vinto chi guarda */ vinta: boolean; /** il momento in cui si scopre chi ha vinto: fanfara */ onSuono: () => void; onDone: () => void }) {
+/** Una cosa alla volta: penombra, si accende la lampada su chi ha vinto e cala l'insegna, poi arriva il giro pagato da chi ha perso. */
+export function FinalePartita({ vince, perde, titolo, sotto, vinta, persa, onSuono, onDone }: { vince: Seat[]; perde: Seat[]; titolo: string; sotto?: string; /** ha vinto chi guarda */ vinta: boolean; /** ha perso chi guarda */ persa: boolean; /** il momento in cui si scopre chi ha vinto: fanfara */ onSuono: () => void; onDone: () => void }) {
   const { w, h } = useVista()
-  const [fase, setFase] = useState<'nero' | 'salgono' | 'ecco'>('nero')
+  const [fase, setFase] = useState<'nero' | 'buio' | 'ecco'>('nero')
   const { tra, ferma } = useTempi()
   const suonato = useRef(false)
   const suona = () => {
@@ -94,37 +95,22 @@ export function FinalePartita({ vince, perde, titolo, sotto, vinta, onSuono, onD
     suonato.current = true
     onSuono()
   }
-  const gradini = useMemo(() => scenaPartita(vince, perde, w / h < 0.86), [vince, perde, w, h])
+  const chi = useMemo(() => scenaPartita(vince, perde, w / h < 0.86), [vince, perde, w, h])
   useEffect(() => {
-    tra(NERO, () => {
-      setFase('salgono')
-      sfx('whoosh')
-    })
-    tra(NERO + 1150, () => {
+    tra(NERO, () => setFase('buio'))
+    tra(NERO + 750, () => {
       setFase('ecco')
       suona()
-      sfx('stamp')
-      shake(SHAKE.medio)
+      sfx('stamp', 0.7)
     })
-    tra(NERO + 4300, onDone)
+    tra(NERO + 4500, onDone)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   useEffect(() => {
     if (fase === 'nero') return
-    const m = { su: h < 480 ? 74 : 132, giu: 20, aria: 0.1 }
-    const v = vistaPremi(gradini, w, h, m)
-    const ecco = fase === 'ecco'
-    // prima un po' più larga, poi stringe piano
-    const k = ecco ? 1 : 1.22
-    accendi(
-      <>
-      {/* ha vinto chi guarda: piovono tappi di birra, rimbalzano sul tavolo e restano lì */}
-      {ecco && vinta && <Pioggia n={w / h < 0.86 ? 54 : 84} da={[0, 0, 1]} colore="#fff" lato="#000" r={0.2} su={0} largo={w / h < 0.86 ? 2.4 : 5} cade />}
-      <Palchetto gradini={gradini} tempi={gradini.map((g, i) => (g.oro ? 0.45 : 0.05 + (i % 3) * 0.08))} fermo={ecco} spento={() => !ecco} />
-      </>,
-      { ...v, pos: v.pos.map((x, i) => v.look[i] + (x - v.look[i]) * k) as typeof v.pos },
-    )
-  }, [fase, gradini, w, h, vinta])
+    const v = vistaBanco(chi, w, h), k = fase === 'ecco' ? 1 : 1.1
+    accendi(<FineAlBanco chi={chi} ecco={fase === 'ecco'} />, { ...v, pos: v.pos.map((x, i) => v.look[i] + (x - v.look[i]) * k) as typeof v.pos })
+  }, [fase, chi, w, h])
   const salta = () => {
     ferma()
     suona()
@@ -135,10 +121,13 @@ export function FinalePartita({ vince, perde, titolo, sotto, vinta, onSuono, onD
     <div className="fixed inset-0 z-[48] cursor-pointer select-none overflow-hidden" onClick={salta} data-finale>
       <Sipario chiuso={fase === 'nero'} />
       {fase === 'ecco' && (
-        <div className="pointer-events-none absolute inset-x-0 top-[max(1rem,env(safe-area-inset-top))] px-4 text-center">
-          <h2 className={clsx('premi-titolo font-display leading-none', titolo.length > 18 ? 'text-3xl sm:text-5xl' : 'text-5xl sm:text-6xl [@media(max-height:480px)]:text-4xl', !vinta && 'is-persa')}><Lettere t={titolo} /></h2>
-          {sotto && <motion.p className="mt-2 font-display text-xl text-white/90 [text-shadow:0_2px_6px_#000]" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.45 }}>{sotto}</motion.p>}
-        </div>
+        <motion.div className="premi-insegna pointer-events-none" initial={{ y: '-115%', rotate: -2.5 }} animate={{ y: 0, rotate: 0 }} transition={{ y: { type: 'spring', stiffness: 210, damping: 19 }, rotate: { type: 'spring', stiffness: 90, damping: 6 } }}>
+          <i /><i />
+          <div>
+            <h2 className={clsx('font-display leading-none', titolo.length > 18 ? 'text-2xl sm:text-4xl' : 'text-4xl sm:text-5xl', !vinta && 'is-persa')}>{titolo}</h2>
+            <p>{sotto && <b>{sotto}</b>}{persa ? PAGA.tu : perde.length > 1 ? PAGA.tanti : PAGA.uno(perde[0].name)}</p>
+          </div>
+        </motion.div>
       )}
     </div>,
     document.body,

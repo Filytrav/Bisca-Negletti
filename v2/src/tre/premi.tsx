@@ -3,16 +3,19 @@ import { SALA } from '../tema'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
-import { useSettings } from '../core/settings'
+import { thump } from '../core/fx'
+import { speedFactor, useSettings } from '../core/settings'
 import type { Seat } from '../play/useMatch'
 import { PAVIMENTO } from './bisca'
 import { onda, scintille } from './effetti'
 import { Personaggio } from './giocatori'
+import { Boccale } from './momenti/oggetti'
+import { suono } from './momenti/suoni'
 import { Molla, type Umore } from './recita'
 import { piastra, texAlone, usePittura } from './risorse'
 import { inquadra, type V3, type Vista } from './scena'
 
-/** Il palco della premiazione: gradini che salgono con sopra i personaggi, e i riflettori. */
+/** Le premiazioni. Fine partita al bancone, fine torneo sul podio: gradini che salgono con sopra i personaggi, e i riflettori. */
 export interface Gradino {
   seat: Seat
   /** scritto davanti; senza numero il gradino è liscio */
@@ -30,19 +33,30 @@ export interface Gradino {
 }
 type Chi = { seat: Seat; posto: number }
 
-/** fine partita: chi vince in alto al centro, gli altri ai lati (in verticale davanti, più in basso) */
-export function scenaPartita(vince: Seat[], perde: Seat[], alto: boolean): Gradino[] {
+/** chi sta al bancone a fine partita: `y` è il piano su cui appoggia le mani */
+export interface Avventore { seat: Seat; x: number; y: number; z: number; s: number; vince: boolean; guarda: number }
+
+/** fine partita: tutti al bancone, chi vince in mezzo. Col telefono dritto chi perde sta al tavolino davanti */
+export function scenaPartita(vince: Seat[], perde: Seat[], alto: boolean): Avventore[] {
   const W = vince.length, L = perde.length
-  const pv = alto ? Math.min(2.7, 6.4 / W) : 2.9
-  const sv = alto ? (W > 2 ? 0.95 : W > 1 ? 1.15 : 1.5) : W > 2 ? 1.15 : 1.4
-  const su: Gradino[] = vince.map((seat, i) => ({ seat, x: (i - (W - 1) / 2) * pv, y: alto ? 1.5 : 0.7, z: alto ? -1 : 0, s: sv, largo: Math.min(pv, 2.9), oro: true, umore: 'felice', guarda: 0 }))
-  const pl = alto ? Math.min(2.5, 6.6 / Math.max(1, L)) : L > 3 ? 2.2 : 2.7
-  const giu: Gradino[] = perde.map((seat, k) => {
+  const pv = alto ? Math.min(3, 6.2 / W) : 3
+  const sv = alto ? (W > 2 ? 1 : W > 1 ? 1.2 : 1.6) : W > 2 ? 1.2 : 1.5
+  const su: Avventore[] = vince.map((seat, i) => ({ seat, x: (i - (W - 1) / 2) * pv, y: alto ? 1.3 : 0, z: 0, s: sv, vince: true, guarda: 0 }))
+  const pl = alto ? Math.min(2.4, 6.4 / Math.max(1, L)) : L > 3 ? 2.1 : 2.5
+  const sp = Math.min(sv * 0.85, alto ? (L > 3 ? 0.78 : L > 2 ? 0.92 : 1.1) : L > 3 ? 0.95 : 1.12)
+  const giu: Avventore[] = perde.map((seat, k) => {
     const lato = k % 2 ? -1 : 1
-    const x = alto ? (L === 1 ? 1.35 : (k - (L - 1) / 2) * pl) : lato * ((W * pv) / 2 + 0.35 + pl / 2 + Math.floor(k / 2) * pl)
-    return { seat, x, y: alto ? -2.5 : -0.75, z: alto ? 1.5 : 0.7, s: alto ? (L > 3 ? 0.8 : L > 2 ? 0.95 : 1.15) : L > 3 ? 1 : 1.2, largo: Math.min(pl, 2.6), oro: false, umore: 'triste', guarda: Math.abs(x) < 0.2 ? 0 : -Math.sign(x) }
+    const x = alto ? (k - (L - 1) / 2) * pl : lato * ((W * pv) / 2 + 0.3 + pl / 2 + Math.floor(k / 2) * pl)
+    return { seat, x, y: alto ? -2.3 : 0, z: alto ? 2.6 : 0, s: sp, vince: false, guarda: Math.abs(x) < 0.2 ? 0 : -Math.sign(x) }
   })
-  return [...su, ...giu]
+  // uno solo da una parte: si ricentra tutto
+  const l = [...su, ...giu], c = alto ? 0 : (Math.min(...l.map((g) => g.x - g.s)) + Math.max(...l.map((g) => g.x + g.s))) / 2
+  return l.map((g) => ({ ...g, x: g.x - c }))
+}
+export function vistaBanco(l: Avventore[], w: number, h: number): Vista {
+  const punti: V3[] = l.flatMap((g) => [[g.x - g.s * (g.vince ? 1.25 : 0.95), g.y - (g.vince && w < h ? 0.4 : 0.75), g.z + 0.9], [g.x + g.s * (g.vince ? 1.25 : 0.95), g.y + 2.75 * g.s, g.z]] as V3[])
+  // col telefono di lato l'insegna sta sopra e il resto non deve sparire
+  return inquadra(punti, 5, w, h, { su: h < 480 ? 92 : w < h ? 178 : 168, giu: h < 480 ? 6 : 26, lati: w < h ? 10 : 40 })
 }
 
 /** fine torneo: podio vero. Chi arriva quarto o peggio resta giù, davanti, e si affaccia alla fine */
@@ -200,3 +214,107 @@ export function Palchetto({ gradini, tempi, fermo, spento }: { gradini: Gradino[
     </>
   )
 }
+
+/** un piano di legno lungo quanto la sala, col bordo d'ottone */
+function Banco({ y, z, alto }: { y: number; z: number; alto: number }) {
+  const { legno, sedia } = SALA
+  return (
+    <group position={[0, y, z]}>
+      <mesh position={[0, -0.14, 0.35]} receiveShadow><boxGeometry args={[26, 0.28, 1.9]} /><meshStandardMaterial color={legno} roughness={0.95} /></mesh>
+      <mesh position={[0, -0.24, 1.31]}><boxGeometry args={[26, 0.06, 0.03]} /><meshStandardMaterial color="#c08a3a" emissive="#4a2f0a" roughness={0.35} metalness={0.5} /></mesh>
+      <mesh position={[0, -0.28 - alto / 2, 1.1]}><boxGeometry args={[26, alto, 0.2]} /><meshStandardMaterial color={sedia} roughness={0.65} /></mesh>
+      {Array.from({ length: 9 }, (_, i) => (
+        <mesh key={i} position={[(i - 4) * 2.7, -0.28 - alto / 2, 1.21]}><boxGeometry args={[2.3, alto * 0.72, 0.05]} /><meshStandardMaterial color={legno} roughness={0.6} /></mesh>
+      ))}
+    </group>
+  )
+}
+
+/** il giro lo paga chi perde: il boccale scivola sul legno e si ferma davanti a chi ha vinto */
+function Giro({ g, dopo, da, accanto }: { g: Avventore; dopo: number; da: 1 | -1; /** quanto di fianco si ferma */ accanto: number }) {
+  const o = useRef<THREE.Group>(null)
+  const st = useRef({ t: 0, voce: 0 })
+  const DURA = 0.95
+  const meta = g.x + da * accanto * g.s
+  useFrame((_, dt) => {
+    const c = st.current, b = o.current
+    if (!b) return
+    c.t += Math.min(dt, 0.1) / speedFactor()
+    const q = c.t - dopo
+    b.visible = q > 0
+    if (q <= 0) return
+    if (!c.voce) {
+      c.voce = 1
+      suono('scivola')
+    }
+    const k = Math.min(1, q / DURA), e = 1 - (1 - k) ** 2.4
+    b.position.x = meta + da * 7 * (1 - e)
+    if (k === 1 && c.voce === 1) {
+      c.voce = 2
+      suono('vetro')
+      thump(0.35)
+      scintille([meta, g.y + 1.25 * g.s, g.z + 1.1], '#fff3d6', 14, 0.7)
+    }
+    const f = q - DURA
+    b.rotation.set(0, da * (1 - e) * 4, f > 0 ? -da * Math.sin(f * 15) * 0.09 * Math.exp(-f * 5) : da * 0.05)
+  })
+  return <group ref={o} position={[99, g.y, g.z + 0.85]} scale={0.6 * g.s} visible={false}><group rotation-y={da > 0 ? Math.PI : 0}><Boccale urto={dopo + DURA} /></group></group>
+}
+
+/**
+ * Fine partita: la sala è in penombra, poi si accende una lampada sola, su chi ha vinto. Il resto resta fermo e scuro,
+ * così si capisce subito chi ha vinto e chi paga.
+ */
+export function FineAlBanco({ chi, ecco }: { chi: Avventore[]; /** si è accesa la lampada */ ecco: boolean }) {
+  const { lampada } = SALA
+  const re = chi.filter((g) => g.vince), cx = re.reduce((a, g) => a + g.x, 0) / re.length, y = re[0].y
+  const su = useRef<THREE.PointLight>(null), sala = useRef<THREE.DirectionalLight>(null), cono = useRef<THREE.MeshBasicMaterial>(null)
+  const alto = chi.some((g) => g.y !== y)
+  const largo = re.length > 1 ? (re[re.length - 1].x - re[0].x) / 2 : 0
+  const tinta = useFascio()
+  useFrame((_, dt) => {
+    const k = 1 - Math.exp(-Math.min(dt, 0.1) * 14)
+    if (su.current) su.current.intensity += ((ecco ? 46 : 0) - su.current.intensity) * k
+    if (sala.current) sala.current.intensity += ((ecco ? 0.75 : 0.4) - sala.current.intensity) * k
+    if (cono.current) cono.current.opacity += ((ecco ? 0.34 : 0) - cono.current.opacity) * k
+  })
+  // il giro arriva dalla parte di chi perde
+  const da = !alto && chi.some((g) => !g.vince && g.x > cx) ? 1 : alto ? 1 : -1
+  return (
+    <>
+      <directionalLight ref={sala} position={[0, 4, 9]} intensity={0.4} color={lampada} />
+      <pointLight ref={su} position={[cx, y + 5, 3]} color={lampada} intensity={0} distance={11} decay={1.5} />
+      {/* la sala dietro si abbassa: insegna e bottiglie non si confondono coi personaggi */}
+      <mesh position={[0, 0, -2.4]}><planeGeometry args={[60, 40]} /><meshBasicMaterial color="#120a06" transparent opacity={0.74} depthWrite={false} fog={false} /></mesh>
+      <mesh position={[cx, y + 4.4, -1.6]}>
+        <planeGeometry args={[5.4 + largo * 2, 10]} />
+        <meshBasicMaterial ref={cono} map={tinta} color={lampada} transparent opacity={0} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+      </mesh>
+      <Banco y={y} z={0} alto={alto ? 3 : 4} />
+      {alto && <Banco y={chi.find((g) => !g.vince)!.y} z={2.6} alto={3} />}
+      {chi.map((g, i) => (
+        <Personaggio key={`${i}-${g.seat.name}`} seat={g.seat} at={[g.x, g.y - 0.42, g.z - 0.45]} yaw={0} s={g.s} active={g.vince && ecco} guarda={g.guarda} umore={ecco ? (g.vince ? 'felice' : 'triste') : null} />
+      ))}
+      {ecco && re.map((g, i) => <Giro key={i} g={g} dopo={0.55 + i * 0.22} da={da} accanto={re.length > 1 ? 0.62 : 0.98} />)}
+    </>
+  )
+}
+/** il fascio di una lampada: stretto in alto, largo e sfumato in basso */
+const useFascio = () => usePittura(256, 256, (g) => {
+  g.clearRect(0, 0, 256, 256)
+  const l = g.createLinearGradient(0, 0, 0, 256)
+  l.addColorStop(0, 'rgba(255,255,255,.95)')
+  l.addColorStop(0.55, 'rgba(255,255,255,.4)')
+  l.addColorStop(1, 'rgba(255,255,255,0)')
+  g.fillStyle = l
+  for (let i = 0; i < 12; i++) {
+    g.globalAlpha = 0.14
+    g.beginPath()
+    g.moveTo(128 - 12 - i * 1.4, 0)
+    g.lineTo(128 + 12 + i * 1.4, 0)
+    g.lineTo(128 + 62 + i * 5, 256)
+    g.lineTo(128 - 62 - i * 5, 256)
+    g.fill()
+  }
+  g.globalAlpha = 1
+}, [])

@@ -5,7 +5,7 @@ import { usePittura } from '../risorse'
 import type { V3 } from '../scena'
 import { liscia, useTempo } from './regia'
 
-/** Gli oggetti di scena: scopa, boccale, corda, tappi e monete. Colori un po' spenti: sotto la lampada si scaldano da soli. */
+/** Gli oggetti di scena: scopa, boccale, corda e monete. Colori un po' spenti: sotto la lampada si scaldano da soli. */
 
 /* ---------------- la scopa di saggina ---------------- */
 export function Ramazza() {
@@ -119,30 +119,21 @@ export function Corda({ n, r = 0.06, segui, visibile }: { n: number; r?: number;
   return <mesh ref={m} geometry={geo} frustumCulled={false} visible={false} castShadow><meshStandardMaterial map={tela} roughness={0.95} side={THREE.DoubleSide} /></mesh>
 }
 
-/* ---------------- monete, tappi, palline che rimbalzano ---------------- */
-const TAPPI = ['#8e2418', '#c99a35', '#2f5f40', '#d8c8a0', '#b06a1c']
-/** `cade` = piovono dall'alto (tappi di bottiglia), se no saltano fuori da un punto */
-export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano = 0.06, orlo, via }: {
-  n: number; da: V3; colore: string; lato: string; r: number; su: number; largo: number; cade?: boolean; /** palline invece di monete */ palle?: boolean
+/* ---------------- monete e palline che rimbalzano ---------------- */
+/** saltano fuori da un punto, rimbalzano e si fermano */
+export function Pioggia({ n, da, colore, lato, r, su, largo, palle, piano = 0.06, orlo, via }: {
+  n: number; da: V3; colore: string; lato: string; r: number; su: number; largo: number; /** palline invece di monete */ palle?: boolean
   /** altezza del piano su cui rimbalzano */ piano?: number
   /** oltre questa distanza dal centro (x, z) cadono di sotto */ orlo?: [number, number]
   /** dopo quanti secondi si rimpiccioliscono e spariscono */ via?: number
 }) {
   const m = useRef<THREE.InstancedMesh>(null)
-  const { o, c } = useMemo(() => ({ o: new THREE.Object3D(), c: new THREE.Color() }), [])
+  const o = useMemo(() => new THREE.Object3D(), [])
   const l = useMemo(() => Array.from({ length: n }, (_, i) => {
     const a = i * 2.399, q = 0.35 + ((i * 41) % 60) / 60
-    return cade
-      ? { p: new THREE.Vector3(da[0] + (((i * 0.618) % 1) - 0.5) * largo * 2, da[1] + 6 + ((i * 37) % 50) / 7, da[2] - 2.6 + ((i * 53) % 60) / 11), v: new THREE.Vector3(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.4), w: 5 + (i % 5) * 2, g: 0, fermo: false, asse: a }
-      : { p: new THREE.Vector3(...da), v: new THREE.Vector3(Math.cos(a) * q * largo * 1.6, su * (0.7 + ((i * 29) % 30) / 70), Math.sin(a) * q * largo * 1.25), w: 9 + (i % 5) * 2, g: 0, fermo: false, asse: a }
+    return { p: new THREE.Vector3(...da), v: new THREE.Vector3(Math.cos(a) * q * largo * 1.6, su * (0.7 + ((i * 29) % 30) / 70), Math.sin(a) * q * largo * 1.25), w: 9 + (i % 5) * 2, g: 0, fermo: false, asse: a }
   }), [n]) // eslint-disable-line react-hooks/exhaustive-deps
   const suoni = useRef(0)
-  useEffect(() => {
-    const im = m.current
-    if (!im || !cade) return
-    l.forEach((_, i) => im.setColorAt(i, c.set(TAPPI[i % 5])))
-    if (im.instanceColor) im.instanceColor.needsUpdate = true
-  }, [l, c, cade])
   useTempo((t, dt) => {
     const k = via ? Math.max(0.0001, 1 - liscia((t - via) / 0.4)) : 1
     l.forEach((x, i) => {
@@ -173,8 +164,8 @@ export function Pioggia({ n, da, colore, lato, r, su, largo, cade, palle, piano 
   })
   return (
     <instancedMesh ref={m} args={[undefined, undefined, n]} frustumCulled={false} castShadow>
-      {palle ? <sphereGeometry args={[r, 18, 14]} /> : <cylinderGeometry args={cade ? [r * 0.8, r, r * 0.55, 21] : [r, r, r * 0.28, 24]} />}
-      <meshStandardMaterial color={cade ? '#fff' : colore} emissive={cade ? '#000' : lato} emissiveIntensity={0.5} metalness={0.35} roughness={0.32} />
+      {palle ? <sphereGeometry args={[r, 18, 14]} /> : <cylinderGeometry args={[r, r, r * 0.28, 24]} />}
+      <meshStandardMaterial color={colore} emissive={lato} emissiveIntensity={0.5} metalness={0.35} roughness={0.32} />
     </instancedMesh>
   )
 }

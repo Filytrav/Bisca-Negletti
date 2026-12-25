@@ -613,7 +613,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (tour.spectator) return
     if (outcome === 'win') {
       sfx('win')
-      victoryConfetti()
+      // la scena al bancone basta da sola: niente che cade sopra ai personaggi
+      if (!finale) victoryConfetti()
       vibrate([60, 40, 120])
     } else if (outcome === 'lose') sfx('lose')
   }
@@ -635,6 +636,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
         vince={vincono}
         perde={perdono}
         vinta={outcome === 'win'}
+        persa={outcome === 'lose'}
         titolo={outcome === 'win' && (info.summary.online || end.seats.filter((x) => x.kind === 'human').length < 2) ? 'Hai vinto!' : `${vincono.length > 1 ? 'Vincono' : 'Vince'} ${vincono.map((x) => x.name).join(' e ')}`}
         sotto={info.result.teamScores.length === 2 ? `${info.result.teamScores[info.viewerTeam]} a ${info.result.teamScores[1 - info.viewerTeam]}` : undefined}
         onSuono={fanfara}
@@ -668,8 +670,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             <div className="md:grid md:grid-cols-2 md:items-center md:gap-7">
             <div className="min-w-0">
             <div className="relative mx-auto mb-3 flex items-center justify-center">
-              {/* vittoria: raggi di luce che girano dietro e corona che cade */}
-              {outcome === 'win' && !lite && (
+              {/* vittoria: raggi di luce che girano dietro e corona che cade. Dopo la scena al bancone i raggi non servono */}
+              {outcome === 'win' && !lite && !visto && (
                 <motion.div
                   className="end-rays pointer-events-none absolute left-1/2 top-1/2 h-[340px] w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-full"
                   initial={{ opacity: 0, scale: 0.4 }}
@@ -697,7 +699,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             ) : (
               <h2 className="font-display text-4xl insegna" aria-label={title}>
                 {title.split('').map((ch, i) => (
-                  <motion.span key={i} className="inline-block" initial={{ y: -40, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.55 + i * 0.05, type: 'spring', stiffness: 500, damping: 14 }}>
+                  <motion.span key={i} className="inline-block" initial={visto ? false : { y: -40, opacity: 0, scale: 1.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} transition={{ delay: 0.55 + i * 0.05, type: 'spring', stiffness: 500, damping: 14 }}>
                     {ch === ' ' ? '\u00a0' : ch}
                   </motion.span>
                 ))}

@@ -10,7 +10,7 @@ import { bustoDi, Personaggio } from './giocatori'
 import { Boccale } from './momenti/oggetti'
 import { suono } from './momenti/suoni'
 import { PAVIMENTO } from './risorse'
-import { useVista } from './scena'
+import { useRibalta, useVista } from './scena'
 
 /** Dietro al bancone c'è sempre qualcuno: asciuga i bicchieri, va avanti e indietro, fa scivolare un boccale. Ogni tanto passa il gatto. */
 const PIANO = PAVIMENTO + 2.9
@@ -55,6 +55,8 @@ export function Barista() {
     c.t += dt
     const o = g.current
     if (!o) return
+    // quando va in scena un momento o la premiazione non deve spuntare dietro ai personaggi
+    o.visible = !useRibalta.getState().vista
     if (!lite && c.t > c.prossimo && c.lancio < 0) {
       c.prossimo = c.t + 9 + Math.random() * 11
       if (Math.random() < 0.45) {
@@ -73,7 +75,7 @@ export function Barista() {
     o.rotation.z = Math.sin(c.passo * 2.6) * 0.018 * Math.min(1, Math.abs(v))
     const b = birra.current
     if (!b) return
-    b.visible = c.lancio >= 0
+    b.visible = o.visible && c.lancio >= 0
     if (!b.visible) return
     const q = c.t - c.lancio, k = Math.min(1, q / 1.3), e = 1 - (1 - k) ** 2.6
     b.position.x = c.da + (c.a - c.da) * e

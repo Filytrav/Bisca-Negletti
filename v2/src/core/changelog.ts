@@ -4,6 +4,9 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     v: 2.2,
     date: '25/12/2026',
     items: [
+      'Fine partita nuova: si accende una lampada su chi ha vinto, e chi perde paga da bere',
+      'Ricercato: chi ti batte tre volte di fila finisce sul manifesto. Battilo e riscuoti la taglia di 3 birre',
+      'A Dadi e Carte bugiarde ogni avversario ha il suo gesto, che arriva a caso: non dice se sta bluffando',
       'La bisca è un bar vero: via il neon, dentro legno, ottone, mattoni caldi e bottiglie sugli scaffali',
       'Copertine, carte, medaglie, coppe, tavoli e dorsi hanno i colori del locale',
       'Un mazzo nuovo su carta crema, italiano e francese: si sceglie dalla pagina dei mazzi',
