@@ -383,7 +383,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               <span className="block text-xs text-muted">Chiunque la vede nell’elenco in Home e può entrare</span>
             </span>
           </span>
-          <input type="checkbox" className="h-5 w-5 accent-[#ff2bd6]" checked={!!room.public} onChange={(e) => setRoomPublic(room, e.target.checked).catch(console.error)} />
+          <input type="checkbox" className="h-5 w-5 accent-[var(--suo)]" checked={!!room.public} onChange={(e) => setRoomPublic(room, e.target.checked).catch(console.error)} />
         </label>
       ) : (
         room.public && <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><Globe size={12} /> Stanza pubblica</p>
@@ -398,7 +398,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                 <span className="block text-xs text-muted">Se è spento, la crew può seguire la partita a carte coperte</span>
               </span>
             </span>
-            <input type="checkbox" className="h-5 w-5 accent-[#ff2bd6]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
+            <input type="checkbox" className="h-5 w-5 accent-[var(--suo)]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
           </label>
         ) : (
           <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'La crew può guardare questa partita, a carte coperte.'}</p>

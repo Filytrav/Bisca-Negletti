@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { Eye, Lock, Magnet, Star, Undo2 } from 'lucide-react'
@@ -14,12 +15,12 @@ import { Carte, griglia, nomeCarta, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { avvicina, riquadro, type V3 } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
 import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
-import { useHeavyLanding, weightOf } from './weight'
+import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { RoundOverlay, carte, EndModal, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff, cheer, facce, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -46,6 +47,22 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   // prese col peso: più carte porti via più pesa, il settebello di più, la scopa il massimo
   const heavy = !pend?.take.length ? 0 : pend.take.length === s.table.length ? 22 : pend.card === 'D7' || pend.take.includes('D7') ? 16 : pend.take.length * 3
   useHeavyLanding(heavy ? pend?.card : null, heavy)
+  // settebello: la camera scende sulla presa mentre cade la carta (se è anche scopa parla il timbro)
+  const sette = !!pend && (pend.take.includes('D7') || (pend.card === 'D7' && pend.take.length > 0)) && pend.take.length < s.table.length
+  const setteVisto = useRef(-1)
+  useEffect(() => {
+    if (!sette || !m.pending) return
+    setteVisto.current = m.history.length + 1
+    const mia = teamOf(m.pending.player, n) === myTeam
+    const v = setTimeout(() => avvicina(tavolaRef.current, 1700 * speedFactor()), 240 * speedFactor())
+    const t = setTimeout(() => clutch('SETTEBELLO', mia ? 'gold' : 'pink', tavolaRef.current), LAND_MS * speedFactor())
+    return () => {
+      clearTimeout(v)
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sette])
+  const tavolaRef = useRef<V3[]>([])
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pend?.card))
   const legal = useMemo(() => (canPlay ? playMoves(s) : []), [canPlay, s])
   const options = selected ? legal.filter((x) => x.card === selected) : []
@@ -100,7 +117,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       setStamp(lm.gold ? 'SCOPA D’ORO!' : 'SCOPA!')
       cheer(cfg.seats[lm.player])
     } else if (lm.take.includes('D7') || lm.card === 'D7' && lm.take.length) {
-      clutch('SETTEBELLO', 'gold')
+      if (setteVisto.current !== m.history.length) clutch('SETTEBELLO', teamOf(lm.player, n) === myTeam ? 'gold' : 'pink')
       sfx('take')
       cheer(cfg.seats[lm.player])
     } else sfx(lm.take.length ? 'take' : 'card')
@@ -185,7 +202,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
   useEffect(() => {
     if (!prese || !s.lastMove?.take.length) return
     const mie = teamOf(s.lastMove.player, n) === myTeam
-    const t = setTimeout(() => scintille(palco.prese(mie), mie ? '#3ff0ff' : '#ff4fc0', 4 + capture.length * 3, s.lastMove?.scopa ? 1.4 : 0.7), 420 * speedFactor())
+    const t = setTimeout(() => scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 4 + capture.length * 3, s.lastMove?.scopa ? 1.4 : 0.7), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [prese])
@@ -199,13 +216,14 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, [...hand(p)].sort((x, y) => Number(peeked.has(x)) - Number(peeked.has(y))), (c) => ({ vista: peeked.has(c) }))
     T.mia(sortHand(hand(viewer)), mano, (c) => {
       const sel = selected === c || magnet?.give === c
-      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? '#ffd166' : sel ? '#ff4fc0' : null, onTap: canPlay ? () => play(c) : undefined }
+      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? '#ffd166' : sel ? tinta('suo') : null, onTap: canPlay ? () => play(c) : undefined }
     }, mia.length)
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]
     const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 1.2, palco.alto ? 1.6 : 1.7, 0.2, 4)
     // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
     const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : 0
+    if (pend) tavolaRef.current = riquadro(tav.map((_, i): V3 => [gr.at(i)[0], 0, gr.at(i)[1] + zc]), gr.s * 0.6, gr.s * 0.95)
     tav.forEach((c, i) => {
       const [x, z] = gr.at(i)
       const presa = pend?.take.includes(c)
@@ -214,7 +232,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       const bloccata = s.lock?.card === c
       const onTap = mossa ? undefined : magnet?.give && !(bloccata && lockedFor(s)) ? () => m.submit({ t: 'magnet', give: magnet.give!, get: c }) : pick === 'lock' ? () => m.submit({ t: 'lock', card: c }) : undefined
       if (bloccata) segno = [x + gr.s * 0.42, 0.1, z + zc - gr.s * 0.7]
-      T.metti(c, { su: true, p: [x, presa ? 0.34 : 0.02, z + zc], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, onTap, luce: mossa ? '#ff4fc0' : presa || onTap || bloccata ? '#ffd166' : opz ? '#3ff0ff' : null, peso: mossa ? weightOf(heavy) || 0.0001 : undefined, attesa: deal.dealing ? i * 90 : 0 })
+      T.metti(c, { su: true, p: [x, presa ? 0.34 : 0.02, z + zc], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, onTap, luce: mossa ? tinta('suo') : presa || onTap || bloccata ? '#ffd166' : opz ? tinta('mio') : null, peso: mossa ? weightOf(heavy) || 0.0001 : undefined, attesa: deal.dealing ? i * 90 : 0 })
     })
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), captureTeam === t ? capture : [])
   }

@@ -1,3 +1,4 @@
+import type { CardId } from '../core/cards'
 import { usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
@@ -6,7 +7,7 @@ import type { BotLevel } from '../core/brand'
 import type { Engine, GameId, GameResult } from '../core/engine'
 import { moodOf, type MoodChoice } from '../core/moods'
 import { speedFactor } from '../core/settings'
-import { briscola, decisiveTrick, type BriscolaState } from '../games/briscola/engine'
+import { briscola, cardPoints, decisiveTrick, type BriscolaState } from '../games/briscola/engine'
 import { dama, type DamaMove } from '../games/dama/engine'
 import { forza4 } from '../games/forza4/engine'
 import { rubamazzo } from '../games/rubamazzo/engine'
@@ -73,7 +74,10 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'briscola') {
     if (typeof move !== 'string') return 0 // poteri: niente carta da mostrare
     const s = state as BriscolaState
-    return s.table.length === s.n - 1 ? (decisiveTrick(s) ? 2300 : 1150) : 0
+    if (s.table.length !== s.n - 1) return 0
+    if (decisiveTrick(s)) return 2300
+    // un carico si guarda da vicino: resta in tavola un po' di più
+    return cardPoints([...s.table.map((x) => x.card), move as CardId]) >= 21 ? 2100 : 1150
   }
   // l'ultima carta della presa si vede sul tavolo prima di volare via
   if (game === 'chiamata') return (move as ChiamataMove).t === 'play' && (state as { table: unknown[] }).table.length === 4 ? 1150 : 0
@@ -81,7 +85,8 @@ function stageMs(game: GameId, state: unknown, move: unknown) {
     const s = state as ScopaState
     const m = move as ScopaMove
     if (!isPlay(m) || !m.take.length) return 0
-    return m.take.length === s.table.length ? 1500 : 950
+    if (m.take.length === s.table.length) return 1500
+    return m.card === 'D7' || m.take.includes('D7') ? 1900 : 950
   }
   return 0
 }

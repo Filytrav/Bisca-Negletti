@@ -13,6 +13,8 @@ import { HAT, XMAS_ART } from '../core/natale'
 import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
 
 const COLORS = ['#ff2bd6', '#2f7bff', '#9b30ff', '#3ff0ff', '#ffd166', '#ff6b3d', '#7dff9b', '#ff4f8b']
+/** gli stessi posti, coi colori del bar: velluto, panno, ottone, terracotta */
+const COLORI_BAR = ['#d9574a', '#4f9a94', '#c98a4b', '#7fb98a', '#ffc765', '#e8853a', '#a9c15c', '#d97b6c']
 
 /**
  * Avatar illustrati: le immagini in public/avatars/<id>.webp elencate in public/avatars/index.json
@@ -41,7 +43,7 @@ export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avata
 export function colorFor(name: string) {
   let h = 0
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) | 0
-  return COLORS[Math.abs(h) % COLORS.length]
+  return (useSettings.getState().theme === 'bar' ? COLORI_BAR : COLORS)[Math.abs(h) % COLORS.length]
 }
 
 interface AvatarProps {

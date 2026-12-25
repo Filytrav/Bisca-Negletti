@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Coins } from 'lucide-react'
@@ -11,7 +12,7 @@ import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Personaggio } from '../tre/giocatori'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { riquadro, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import type { Place } from './Seats'
 import { DON_FICHES } from '../ui/DonFiches'
@@ -75,6 +76,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   // fine mano: si scopre il banco e si pagano le puntate, poi "Prossima mano"
   const [reveal, setReveal] = useState<BJHandResult | null>(null)
   const handsSeen = useRef(0)
+  const bancoRef = useRef<V3>([0, 0, -2])
   const bjCount = useRef(0)
   useEffect(() => {
     if (!s.lastHand || s.hand <= handsSeen.current) return
@@ -89,7 +91,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     if (mine.includes('blackjack')) {
       bjCount.current++
       clutch('BLACKJACK!', 'gold')
-    } else if (lh.dealerBJ) clutch('BLACKJACK DEL BANCO', 'pink')
+    } else if (lh.dealerBJ) clutch('BLACKJACK DEL BANCO', 'pink', riquadro([bancoRef.current], 1.9, 1.3))
     const d = lh.delta[viewer]
     if (d > 0) {
       sfx('chips')
@@ -231,12 +233,13 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
   }
   const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : 1.85)]
+  bancoRef.current = banco
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator })
   const f3 = (c: BJCard) => `${rankOf(c)}-${suitOf(c)}`
   const sc = palco.alto ? (n > 4 ? 0.8 : 0.92) : 1.1
   dealer.forEach((c, i) => {
     const passo = Math.min(0.95, 3.2 / Math.max(1, dealer.length)) * (palco.alto ? 1.05 : 1.2)
-    T.metti(c, { faccia: f3(c), su: !(hideHole && i === 1), p: [(i - (dealer.length - 1) / 2) * passo, 0.02 + i * 0.02, banco[2]], s: palco.alto ? 1.2 : 1.32, da: sabot, attesa: i < 2 ? (shown ? 250 : (i * (k + 1) + k) * STEP * 1000) : (0.9 + (i - 2) * 0.75) * 1000, luce: result?.dealerBJ ? '#ff4fc0' : null })
+    T.metti(c, { faccia: f3(c), su: !(hideHole && i === 1), p: [(i - (dealer.length - 1) / 2) * passo, 0.02 + i * 0.02, banco[2]], s: palco.alto ? 1.2 : 1.32, da: sabot, attesa: i < 2 ? (shown ? 250 : (i * (k + 1) + k) * STEP * 1000) : (0.9 + (i - 2) * 0.75) * 1000, luce: result?.dealerBJ ? tinta('suo') : null })
   })
   for (const p of others) {
     const hs = handsOf(p)

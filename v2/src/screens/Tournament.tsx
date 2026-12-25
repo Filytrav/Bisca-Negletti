@@ -297,7 +297,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className={clsx('neon-panel rounded-2xl p-4 text-left transition', preset === p.id && 'neon-panel-pink shadow-[0_0_24px_rgb(255_43_214/0.4)]')}
+            className={clsx('neon-panel rounded-2xl p-4 text-left transition', preset === p.id && 'neon-panel-pink shadow-[0_0_24px_color-mix(in_srgb,var(--suo)_40%,transparent)]')}
           >
             <p className="font-display text-lg">{p.name}</p>
             <p className="text-sm text-muted">{p.text}</p>

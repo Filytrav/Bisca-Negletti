@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -158,7 +159,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       da: [0, 3, -palco.d / 2 - 2],
       attesa: s.moveCount === 0 ? i * 22 : 0,
       spenta: owner !== null && !(s.last?.match && (s.last.a === i || s.last.b === i)),
-      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? '#ff4fc0' : owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : i === s.open || i === s.open2 ? '#3ff0ff' : null,
+      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? tinta('suo') : owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : i === s.open || i === s.open2 ? tinta('mio') : null,
       onTap: canPlay && covered(s, i) ? () => flip(i) : undefined,
       etichetta: `Carta ${i + 1}`,
     }

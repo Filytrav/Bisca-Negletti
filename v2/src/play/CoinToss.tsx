@@ -97,7 +97,7 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
         )}
         {landed && (
           <motion.div className="flex flex-col items-center gap-1" initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
-            <span className="font-display text-4xl uppercase text-neon-gold" style={{ textShadow: '0 0 16px #ffd166' }}>
+            <span className="scritta font-display text-4xl uppercase">
               {face}!
             </span>
             <span className="font-display text-lg">{cfg.mode !== 'local' && first === me ? 'Inizi tu' : `Inizia ${starter.name}`}</span>

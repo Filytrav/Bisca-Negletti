@@ -259,7 +259,7 @@ export function ScoreChip({ label, value, color = 'blue' }: { label: string; val
     if (num !== null && prev.current !== null && num > prev.current) setUp((x) => x + 1)
     prev.current = num
   }, [num])
-  const glow = color === 'blue' ? '#3ff0ff' : '#ff2bd6'
+  const glow = color === 'blue' ? 'var(--mio)' : 'var(--suo)'
   return (
     <div className={clsx('relative flex items-center gap-1 rounded-full border bg-night-900/70 px-2 py-1 text-xs max-[374px]:px-1.5 max-[374px]:text-xs sm:gap-1.5 sm:px-3', color === 'blue' ? 'border-neon-blue/60' : 'border-neon-pink/60')}>
       <span className="max-w-[6.5rem] truncate text-muted max-[374px]:max-w-[4.5rem]">{label}</span>
@@ -337,11 +337,10 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
         >
           <motion.span
-            className={clsx('rounded-2xl border-4 font-display', at === 'top' ? 'bg-night-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
+            className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-night-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
             initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
             animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 380, damping: 14 }}
-            style={{ boxShadow: '0 0 30px currentColor, inset 0 0 20px currentColor' }}
           >
             {text}
           </motion.span>
@@ -609,7 +608,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
                 className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20', outcome === 'lose' && 'end-glitch')}
               >
-                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_rgb(155_48_255/0.5)]" />}
+                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_0_24px_color-mix(in_srgb,var(--viola)_50%,transparent)]" />}
                 {outcome === 'win' && (
                   /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
                   <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-neon-gold" style={{ filter: 'drop-shadow(0 0 8px #ffd166)' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
@@ -715,7 +714,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!packed && earned.length > 0 && (
               <div className="mt-4 space-y-2">
                 {earned.map((a, i) => (
-                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_rgb(63_240_255/0.5)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
+                  <motion.button key={a.id} onClick={() => setMedalOpen(a.id)} initial={{ x: -30, opacity: 0 }} animate={{ x: 0, opacity: 1 }} transition={{ delay: late + i * 0.35 }} className={clsx('relative flex w-full items-center gap-3 overflow-hidden rounded-xl border px-3 py-2 text-left', a.tier === 'platino' ? 'border-neon-cyan bg-gradient-to-r from-neon-cyan/20 via-white/10 to-neon-pink/20 shadow-[0_0_24px_color-mix(in_srgb,var(--mio)_50%,transparent)]' : 'border-neon-gold/60 bg-neon-gold/10')}>
                     {/* medaglia nuova: entra girando e brilla */}
                     <motion.div
                       initial={{ rotateY: 540, scale: 0.3 }}
@@ -1028,7 +1027,7 @@ export function Shout({ text = 'BUGIARDO!', className }: { text?: string; classN
   useEffect(() => shake(SHAKE.medio), [])
   return (
     <motion.div
-      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-neon-pink bg-night-950/95 px-3 py-1 font-display text-sm text-neon-pink shadow-[0_0_20px_rgb(255_43_214/0.6)] sm:text-base', className)}
+      className={clsx('pointer-events-none absolute z-30 whitespace-nowrap rounded-2xl border-2 border-neon-pink bg-night-950/95 px-3 py-1 font-display text-sm text-neon-pink shadow-[0_0_20px_color-mix(in_srgb,var(--suo)_60%,transparent)] sm:text-base', className)}
       initial={{ scale: 0, rotate: -12, opacity: 0 }}
       animate={{ scale: [0, 1.35, 1], rotate: [-12, 6, -3], opacity: [0, 1, 1, 0] }}
       transition={{ duration: 1.6, times: [0, 0.15, 0.3, 1], opacity: { duration: 1.6, times: [0, 0.1, 0.8, 1] } }}
@@ -1068,7 +1067,7 @@ export function TableSpotlight() {
         <motion.div
           // si sposta con transform (niente ricalcolo del layout) e senza fusione dei colori, più leggera
           className="pointer-events-none fixed left-0 top-0 z-[11] h-[340px] w-[340px] rounded-full will-change-transform"
-          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, rgb(63 240 255 / 0.16), rgb(155 48 255 / 0.07) 40%, transparent 70%)' }}
+          style={{ marginLeft: -170, marginTop: -170, background: 'radial-gradient(circle, color-mix(in srgb,var(--mio) 16%,transparent), color-mix(in srgb,var(--viola) 7%,transparent) 40%, transparent 70%)' }}
           initial={{ opacity: 0, x: pos.x, y: pos.y }}
           animate={{ opacity: 1, x: pos.x, y: pos.y }}
           exit={{ opacity: 0 }}
@@ -1099,7 +1098,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
       {a && g && (
         <motion.div className="fixed inset-0 z-[80] flex flex-col items-center justify-center overflow-hidden bg-night-950/92 p-6 text-center backdrop-blur-sm" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={onClose}>
           {/* raggi di luce che girano */}
-          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, rgb(63 240 255 / 0.16) 0deg 8deg, transparent 8deg 20deg, rgb(255 43 214 / 0.12) 20deg 28deg, transparent 28deg 40deg)', WebkitMask: 'radial-gradient(circle, #000 0%, transparent 55%)', mask: 'radial-gradient(circle, #000 0%, transparent 55%)' }} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, rotate: 360 }} transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.8 }, rotate: { repeat: Infinity, duration: 30, ease: 'linear' } }} />
+          <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-[160vmax] w-[160vmax] -translate-x-1/2 -translate-y-1/2" style={{ background: 'repeating-conic-gradient(from 0deg, color-mix(in srgb,var(--mio) 16%,transparent) 0deg 8deg, transparent 8deg 20deg, color-mix(in srgb,var(--suo) 12%,transparent) 20deg 28deg, transparent 28deg 40deg)', WebkitMask: 'radial-gradient(circle, #000 0%, transparent 55%)', mask: 'radial-gradient(circle, #000 0%, transparent 55%)' }} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, rotate: 360 }} transition={{ opacity: { delay: 0.5, duration: 0.6 }, scale: { delay: 0.5, duration: 0.8 }, rotate: { repeat: Infinity, duration: 30, ease: 'linear' } }} />
           {/* bagliore */}
           <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-neon-cyan/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
           <motion.p className="relative font-tech text-xs uppercase tracking-[0.4em] text-neon-cyan" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
@@ -1111,7 +1110,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
               <Medal id={a.id} size={190} />
             </motion.div>
           </motion.div>
-          <motion.h2 className="relative font-display text-5xl text-white sm:text-6xl" style={{ textShadow: '0 0 18px #3ff0ff, 0 0 36px #ff2bd6' }} initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 14 }}>
+          <motion.h2 className="scritta relative font-display text-5xl sm:text-6xl" initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 14 }}>
             PLATINO!
           </motion.h2>
           <motion.p className="relative mt-1 font-display text-xl text-neon-cyan" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>

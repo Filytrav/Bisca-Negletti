@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
@@ -176,14 +177,14 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
     ultime.forEach((c, i) => {
       const k = i - (ultime.length - 1) / 2
       const vera = s.kinds[c] === table || s.kinds[c] === 'J'
-      T.metti(`b${c}`, { faccia: faccia(c), su: !!shown, p: shown ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? '#ffd166' : '#ff4fc0') : '#ff4fc0' })
+      T.metti(`b${c}`, { faccia: faccia(c), su: !!shown, p: shown ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? '#ffd166' : tinta('suo')) : tinta('suo') })
     })
     if (!shown) {
       for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, s.hands[p].map((c) => `b${c}`), () => ({ faccia: undefined }))
       T.mia(hand.map((c) => `b${c}`), mano, (id, i) => {
         const c = hand[i]
         const on = sel.includes(c)
-        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? '#ff4fc0' : s.kinds[c] === s.table || s.kinds[c] === 'J' ? '#ffd166' : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
+        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? '#ffd166' : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
       })
     }
   }

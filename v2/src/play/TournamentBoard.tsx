@@ -142,7 +142,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
           return (
             <motion.li
               key={i}
-              className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5', current ? 'border-neon-pink/70 bg-neon-pink/10 shadow-[0_0_18px_rgb(255_43_214/0.25)]' : 'border-white/10 bg-night-900/50')}
+              className={clsx('flex items-center gap-3 rounded-2xl border px-3 py-2.5', current ? 'border-neon-pink/70 bg-neon-pink/10 shadow-[0_0_18px_color-mix(in_srgb,var(--suo)_25%,transparent)]' : 'border-white/10 bg-night-900/50')}
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.15 + i * 0.05 }}

@@ -50,12 +50,12 @@ export function WinRing({ pct, size = 64, stroke = 7, label = true }: { pct: num
           initial={{ strokeDashoffset: c }}
           animate={{ strokeDashoffset: c * (1 - pct / 100) }}
           transition={{ duration: 1, ease: 'easeOut', delay: 0.15 }}
-          style={{ filter: 'drop-shadow(0 0 4px rgb(63 240 255 / 0.6))' }}
+          style={{ filter: 'drop-shadow(0 0 4px color-mix(in srgb,var(--mio) 60%,transparent))' }}
         />
         <defs>
           <linearGradient id="ring-grad" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#3ff0ff" />
-            <stop offset="100%" stopColor="#ff2bd6" />
+            <stop offset="0%" style={{ stopColor: 'var(--mio)' }} />
+            <stop offset="100%" style={{ stopColor: 'var(--suo)' }} />
           </linearGradient>
         </defs>
       </svg>
@@ -633,7 +633,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
           const plat = !!unlocked[PLATINUM[g].id]
           const isOpen = open === g
           return (
-            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-neon-cyan/70 shadow-[0_0_18px_rgb(63_240_255/0.25)]' : 'border-white/10')}>
+            <div key={g} className={clsx('overflow-hidden rounded-2xl border', plat ? 'border-neon-cyan/70 shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_25%,transparent)]' : 'border-white/10')}>
               <button onClick={() => setOpen(isOpen ? null : g)} className="relative flex w-full items-center gap-3 p-3 text-left">
                 <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-20" />
                 <div className="absolute inset-0 bg-gradient-to-r from-night-950 via-night-950/85 to-night-950/60" />

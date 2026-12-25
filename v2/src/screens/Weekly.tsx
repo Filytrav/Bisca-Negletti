@@ -64,7 +64,7 @@ export function GuidedCard() {
   const t = totalsOf(useStats())
   if (loadLast() || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
   return (
-    <motion.div className="neon-panel flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'rgb(63 240 255 / 0.6)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+    <motion.div className="neon-panel flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
       <span className="text-3xl" aria-hidden>🎓</span>
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>
@@ -132,7 +132,7 @@ export function ThemedCard() {
   const won = n >= e.need
   const left = eventDaysLeft(e)
   return (
-    <motion.div className="neon-panel rounded-3xl p-3" style={{ borderColor: 'rgb(255 43 214 / 0.55)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+    <motion.div className="neon-panel rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--suo) 55%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
       <div className="mb-2 flex items-center gap-3">
         <span className="pt-3">
           <Avatar name="Tu" avatar={`${avatar.split('~')[0]}~~${e.accessory.id}`} size={46} />
@@ -238,7 +238,7 @@ export function ChampionCard() {
   return (
     <>
       <motion.button onClick={() => setPeek(true)} className="neon-panel flex items-center gap-3 rounded-3xl border-neon-gold/50 p-3 text-left" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-        <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(#ffd166, #ff2bd6, #3ff0ff, #ffd166)', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
+        <span className="relative shrink-0 rounded-full p-0.5" style={{ background: 'conic-gradient(#ffd166, var(--suo), var(--mio), #ffd166)', boxShadow: '0 0 16px rgb(255 209 102 / 0.5)' }}>
           <Avatar name={champ.name} avatar={champ.avatar} size={46} />
           <Crown size={18} fill="currentColor" className="absolute -top-3 left-1/2 -translate-x-1/2 -rotate-12 text-neon-gold drop-shadow-[0_0_6px_#ffd166]" />
         </span>

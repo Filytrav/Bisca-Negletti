@@ -128,7 +128,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
               {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o platina un gioco per riempire la bacheca.'}</p>}
             </div>
             {/* mensola */}
-            <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_rgb(155_48_255/0.35),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
+            <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_color-mix(in_srgb,var(--viola)_35%,transparent),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
           </div>
         ))}
       </div>

@@ -60,7 +60,7 @@ export function GuideTip({ text }: { text: string | null }) {
         <motion.div
           key={text}
           role="status"
-          className="pointer-events-auto absolute bottom-full right-3 z-30 mb-2 w-[min(72%,22rem)] rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2 text-[13px] leading-snug shadow-[0_0_18px_rgb(63_240_255/0.35)]"
+          className="pointer-events-auto absolute bottom-full right-3 z-30 mb-2 w-[min(72%,22rem)] rounded-2xl border border-neon-cyan/70 bg-night-900/95 px-3 py-2 text-[13px] leading-snug shadow-[0_0_18px_color-mix(in_srgb,var(--mio)_35%,transparent)]"
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: 8 }}

@@ -51,7 +51,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
     return (
       <Modal open onClose={onClose} title={`Cornice ${GAME_NAMES[g].classic}`}>
         <div className="flex flex-col items-center gap-2 text-center">
-          <Showcase color="#3ff0ff" locked={!got} size={120}>
+          <Showcase color="var(--mio)" locked={!got} size={120}>
             <div className={clsx(!got && 'opacity-40 grayscale')}>
               <Avatar name={nickname || 'Ospite'} avatar={`${avatar}~${g}`} size={120} />
             </div>
@@ -83,7 +83,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
   return (
     <Modal open onClose={onClose} title={`${c.kind === 'back' ? 'Retro' : 'Tavolo'} ${c.name}`}>
       <div className="flex flex-col gap-2">
-        <Showcase color={c.kind === 'back' ? '#ff2bd6' : '#3ff0ff'} locked={!ok} size={130}>
+        <Showcase color={c.kind === 'back' ? 'var(--suo)' : 'var(--mio)'} locked={!ok} size={130}>
           <div className={clsx(!ok && 'opacity-40 grayscale')}>
             {c.kind === 'back' ? <CardView faceUp={false} back={c.id as CardBack} width={110} /> : <div data-table-preview={c.id} className="table-swatch neon-table felt h-32 w-52 rounded-2xl" />}
           </div>

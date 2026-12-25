@@ -8,7 +8,7 @@ import { Ancora } from './ancore'
 import { onda } from './effetti'
 import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
 import { fedele, useTex, type Fedele } from './risorse'
-import { basso, InScena, useQualita, useVista, type V3 } from './scena'
+import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, type V3 } from './scena'
 
 /**
  * Le carte in 3D. Ogni gioco dice solo dove deve stare ogni carta (CartaSpec): il volo, il giro,
@@ -371,7 +371,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       b.position.y += (-tr.dy / larga - b.position.y) * 0.5
     } else {
       b.position.x -= b.position.x * a
-      b.position.y += (su * (k.mano ? 1 : 0) + onde - b.position.y) * a
+      b.position.y += ((k.mano && (usePrimoPiano.getState().punti || vicino.k > 0.16) ? -2.6 : su * (k.mano ? 1 : 0) + onde) - b.position.y) * a
     }
     b.position.z += ((h ? (k.mano ? 0.22 : su) : 0) - b.position.z) * a
     tE.set(h && !lite ? -h.y * 0.42 : 0, h && !lite ? h.x * 0.6 : 0, k.mano && !lite ? Math.sin(t * 1.1 + v.seme) * 0.012 : 0)

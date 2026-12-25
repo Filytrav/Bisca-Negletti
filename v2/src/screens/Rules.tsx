@@ -559,7 +559,7 @@ function Forza4Demo() {
   const cell = 40
   return (
     <div className="flex flex-col items-center gap-3">
-      <div className="relative rounded-2xl border-2 border-neon-purple bg-night-950/70 p-2 shadow-[0_0_20px_rgb(155_48_255/0.4)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
+      <div className="relative rounded-2xl border-2 border-neon-purple bg-night-950/70 p-2 shadow-[0_0_20px_color-mix(in_srgb,var(--viola)_40%,transparent)]" style={{ width: cell * 7 + 16, height: cell * 6 + 16 }}>
         {Array.from({ length: 42 }, (_, i) => (
           <span key={i} className="absolute rounded-full border border-neon-purple/40" style={{ left: 8 + (i % 7) * cell + 3, top: 8 + Math.floor(i / 7) * cell + 3, width: cell - 6, height: cell - 6 }} />
         ))}
@@ -926,7 +926,7 @@ function NavaleDemo() {
             <motion.span
               key={k}
               className="absolute rounded-full"
-              style={{ left: 4 + c * cell + cell * 0.2, top: 4 + r * cell + cell * 0.2, width: cell * 0.6, height: cell * 0.6, background: sh.hit ? 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)' : 'rgb(63 240 255 / .7)', boxShadow: sh.hit ? '0 0 10px #ff5d3b' : undefined }}
+              style={{ left: 4 + c * cell + cell * 0.2, top: 4 + r * cell + cell * 0.2, width: cell * 0.6, height: cell * 0.6, background: sh.hit ? 'radial-gradient(circle, #ffd166, #ff5d3b 60%, #8a1a10)' : 'color-mix(in srgb,var(--mio) 70%,transparent)', boxShadow: sh.hit ? '0 0 10px #ff5d3b' : undefined }}
               initial={{ scale: 0, y: -40 }}
               animate={{ scale: sh.hit ? [0, 1.8, 1] : [0, 1], y: 0 }}
               transition={{ duration: 0.5 }}

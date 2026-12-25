@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -102,7 +103,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       const L = s.last?.player === p && s.last.take.kind !== 'none' ? s.last : null
       s.piles[p].forEach((c, i) => {
         const cima = i === s.piles[p].length - 1
-        T.metti(c, { su: cima, p: [at[0], pila(i), at[2]], rot: cima ? 0 : ((i * 13) % 11) - 5, s: palco.alto && n > 2 ? 1 : 1.25, luce: cima && L ? (p === viewer ? '#3ff0ff' : '#ff4fc0') : null, attesa: L ? Math.max(0, i - (s.piles[p].length - 1 - L.stolen - L.got.length)) * 45 : 0 })
+        T.metti(c, { su: cima, p: [at[0], pila(i), at[2]], rot: cima ? 0 : ((i * 13) % 11) - 5, s: palco.alto && n > 2 ? 1 : 1.25, luce: cima && L ? (p === viewer ? tinta('mio') : tinta('suo')) : null, attesa: L ? Math.max(0, i - (s.piles[p].length - 1 - L.stolen - L.got.length)) * 45 : 0 })
       })
     }
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, deal.intro ? [] : s.hands[p])

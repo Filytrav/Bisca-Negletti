@@ -1,3 +1,4 @@
+import { colori } from './tinta'
 import confetti from 'canvas-confetti'
 import effettiUrl from '../assets/audio/effetti.mp3'
 import festaUrl from '../assets/audio/festa.mp3'
@@ -117,14 +118,13 @@ export function vibrate(pattern: number | number[]) {
   if (useSettings.getState().vibrationOn && 'vibrate' in navigator) navigator.vibrate(pattern)
 }
 
-const NEON = ['#ff2bd6', '#2f7bff', '#3ff0ff', '#9b30ff', '#ffd166']
 const reduced = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
 
 const lite = () => useSettings.getState().lite
 
 export function burst(x = 0.5, y = 0.5, count = 60) {
   if (reduced()) return
-  confetti({ particleCount: lite() ? Math.ceil(count * 0.35) : count, spread: 70, startVelocity: 35, origin: { x, y }, colors: NEON, scalar: 0.9, ticks: 120 })
+  confetti({ particleCount: lite() ? Math.ceil(count * 0.35) : count, spread: 70, startVelocity: 35, origin: { x, y }, colors: colori(), scalar: 0.9, ticks: 120 })
 }
 
 export function victoryConfetti() {
@@ -135,8 +135,8 @@ export function victoryConfetti() {
   }
   const end = Date.now() + 1800
   const frame = () => {
-    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: NEON })
-    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors: NEON })
+    confetti({ particleCount: 5, angle: 60, spread: 60, origin: { x: 0, y: 0.75 }, colors: colori() })
+    confetti({ particleCount: 5, angle: 120, spread: 60, origin: { x: 1, y: 0.75 }, colors: colori() })
     if (Date.now() < end) requestAnimationFrame(frame)
   }
   frame()

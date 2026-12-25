@@ -52,7 +52,7 @@ html[data-theme="light"] .targa { background: #fff; }
 .chip-oro { border-color: #ffd166; color: #ffd166; }
 html[data-theme="light"] .chip { background: #fff; }
 .mazzetto { display: block; white-space: nowrap; border-radius: .5rem; padding: .05rem .5rem; font: 600 .75rem var(--font-tech); background: #191433e6; border: 1.5px solid; color: #e8ecff; }
-.mazzetto-blu { color: #6fe3ff; } .mazzetto-rosa { color: #ff8ad4; } .mazzetto-oro { color: #ffd166; }
+.mazzetto-blu { color: color-mix(in srgb, var(--mio) 80%, #fff); } .mazzetto-rosa { color: color-mix(in srgb, var(--suo) 70%, #fff); } .mazzetto-oro { color: var(--oro); }
 .conta { text-shadow: 0 3px 0 rgb(0 0 0 / .75), 0 0 20px currentColor; white-space: nowrap; }
 .consiglio { color: #e8ecff; border-radius: .9rem; background: #191433ee; border: 2px solid #4a3d8c; padding: .35rem .9rem; font-size: .85rem; text-align: center; }
 
@@ -209,3 +209,40 @@ html.ribalta .premi-dietro { visibility: hidden; }
 .premi-titolo.is-persa { color: #e9e4f5; -webkit-text-stroke: 0; text-shadow: 0 3px 0 #3a3350, 0 6px 16px rgb(0 0 0 / .85); }
 .premi-nome { padding: .3rem .75rem .35rem; border-radius: .8rem; text-align: center; color: #fff; background: rgb(16 9 6 / .88); border: 2px solid rgb(255 255 255 / .28); }
 .premi-nome.is-primo { border-color: #ffd166; color: #ffd166; box-shadow: 0 0 18px rgb(255 200 90 / .4); }
+
+/* ---- scritte dei momenti forti: accese nei temi al neon, dipinte su legno nella Sera da bar ---- */
+.scritta { color: #fff; text-shadow: 0 0 18px var(--suo), 0 0 36px var(--mio); }
+.timbro { box-shadow: 0 0 30px currentColor, inset 0 0 20px currentColor; }
+.lampo-scritta { color: var(--sc); text-shadow: 0 0 24px var(--sc), 0 0 4px #fff; }
+.cartello { background: rgb(4 4 12 / .9); border: 1px solid var(--sc); }
+.medaglione { border: 3px solid var(--sc); box-shadow: 0 0 36px var(--sc), inset 0 0 26px color-mix(in srgb, var(--sc) 40%, transparent); }
+.vs-fondo { background: #0b0820; }
+.vs-mio { background: linear-gradient(90deg, #0fb6d8, #1b2f8f); }
+.vs-suo { background: linear-gradient(270deg, #ff3fb4, #5a1a80); }
+html[data-theme="light"] .timbro { text-shadow: none; }
+html[data-theme="bar"] {
+  --lettera: #fff0d2;
+  /* lettere piene, bordo scuro e un po' di spessore: come l'insegna fuori dal locale */
+  & :is(.scritta, .lampo-scritta, .conta) { -webkit-text-stroke: .11em #2a1408; paint-order: stroke fill; text-shadow: 0 .07em 0 #2a1408, 0 .16em .22em rgb(0 0 0 / .7); }
+  & .scritta { color: #ffd98a; }
+  /* tavola di legno con le venature, il bordo d'ottone nel colore di chi festeggia e due viti */
+  & :is(.timbro, .lampo-scritta, .cartello) {
+    position: relative; border: 3px solid color-mix(in srgb, var(--sc, currentColor) 78%, #5a3018); border-bottom-width: 6px;
+    background: radial-gradient(circle at .75rem 50%, #ffe2a0 0 .13rem, #8a5a1c .14rem .2rem, transparent .22rem), radial-gradient(circle at calc(100% - .75rem) 50%, #ffe2a0 0 .13rem, #8a5a1c .14rem .2rem, transparent .22rem),
+      repeating-linear-gradient(178deg, rgb(0 0 0 / .13) 0 2px, transparent 2px 7px, rgb(255 210 150 / .05) 7px 9px, transparent 9px 15px), linear-gradient(#7a4a28, #4a2812);
+    box-shadow: 0 10px 22px rgb(0 0 0 / .55), inset 0 2px 0 rgb(255 226 180 / .28), inset 0 -8px 14px rgb(0 0 0 / .28);
+  }
+  & .timbro { -webkit-text-stroke: .09em #2a1408; paint-order: stroke fill; text-shadow: 0 .07em 0 #2a1408; padding-inline: 1.7rem; }
+  & .timbro.text-neon-pink { color: var(--suo); } & .timbro.text-neon-cyan { color: var(--mio); }
+  & .lampo-scritta { padding: .3em 1em .34em; border-radius: .35em; }
+  & .cartello { padding-inline: 1.7rem; }
+  & .medaglione { border: 5px solid #b07a34; box-shadow: 0 0 0 4px #4a2812, 0 0 0 6px color-mix(in srgb, var(--sc) 70%, #4a2812), 0 14px 28px rgb(0 0 0 / .6); }
+  & .vs-fondo { background: #1c110a; }
+  & .vs-mio { background: linear-gradient(90deg, #2f6b4a, #14301f); }
+  & .vs-suo { background: linear-gradient(270deg, #a83c26, #42140c); }
+  & .vs-targa { border-color: #ffe6b0; }
+}
+
+/* primo piano: per un attimo parla solo il tavolo, targhe e tasti si tolgono */
+.hud > :not(.fixed) { transition: opacity .25s; }
+html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }

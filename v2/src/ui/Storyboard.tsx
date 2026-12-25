@@ -125,7 +125,7 @@ function Board({ size, cell }: { size: number; cell: number }) {
 }
 
 function Piece({ color, king, size, hl }: { color: 'cyan' | 'pink'; king?: boolean; size: number; hl: boolean }) {
-  const c = color === 'cyan' ? '#3ff0ff' : '#ff2bd6'
+  const c = color === 'cyan' ? 'var(--mio)' : 'var(--suo)'
   return (
     <div
       className="flex items-center justify-center rounded-full"
@@ -135,7 +135,7 @@ function Piece({ color, king, size, hl }: { color: 'cyan' | 'pink'; king?: boole
         marginLeft: -size / 2,
         marginTop: -size / 2,
         border: `3px solid ${c}`,
-        background: `radial-gradient(circle at 35% 30%, ${c}55, #0a0a1f 70%)`,
+        background: `radial-gradient(circle at 35% 30%, color-mix(in srgb, ${c} 33%, transparent), #0a0a1f 70%)`,
         boxShadow: `0 0 ${hl ? 18 : 8}px ${c}`,
       }}
     >

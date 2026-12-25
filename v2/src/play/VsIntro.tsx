@@ -50,30 +50,29 @@ export function VsIntro({ cfg, onDone }: { cfg: MatchConfig; onDone: () => void 
 
   return (
     <motion.div
-      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden bg-[#0b0820]"
+      className="fixed inset-0 z-50 flex flex-col items-center justify-center overflow-hidden vs-fondo"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       onClick={onDone}
     >
-      {/* fasci di luce diagonali, ciano e magenta */}
-      <motion.div className="absolute inset-y-0 left-0 w-[58%] bg-gradient-to-r from-[#0fb6d8] to-[#1b2f8f]" initial={{ x: '-100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(0 0, 100% 0, 72% 100%, 0 100%)' }} />
-      <motion.div className="absolute inset-y-0 right-0 w-[58%] bg-gradient-to-l from-[#ff3fb4] to-[#5a1a80]" initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(28% 0, 100% 0, 100% 100%, 0 100%)' }} />
+      {/* fasci diagonali nei colori del tema */}
+      <motion.div className="absolute inset-y-0 left-0 w-[58%] vs-mio" initial={{ x: '-100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(0 0, 100% 0, 72% 100%, 0 100%)' }} />
+      <motion.div className="absolute inset-y-0 right-0 w-[58%] vs-suo" initial={{ x: '100%' }} animate={{ x: 0 }} transition={{ duration: 0.5 }} style={{ clipPath: 'polygon(28% 0, 100% 0, 100% 100%, 0 100%)' }} />
       <motion.p className="relative mb-4 px-4 text-center font-display text-2xl neon-text sm:text-4xl" initial={{ y: -30, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ delay: 0.15 }}>
         {GAME_NAMES[cfg.game].name}
       </motion.p>
       <div className="relative flex w-full max-w-4xl flex-col items-center justify-around gap-6 px-4 sm:flex-row">
-        {side(left, -1, '#3ff0ff')}
+        {side(left, -1, 'var(--mio)')}
         <motion.span
-          className="font-display text-6xl text-white sm:text-8xl"
-          style={{ textShadow: '0 0 18px #ff2bd6, 0 0 36px #3ff0ff' }}
+          className="scritta font-display text-6xl sm:text-8xl"
           initial={{ scale: 4, opacity: 0, rotate: -20 }}
           animate={{ scale: [4, 0.9, 1.1, 1], opacity: [0, 1, 1, 1], rotate: [-20, 0, 0, 0] }}
           transition={{ delay: 0.4 * f, duration: 0.5 }}
         >
           VS
         </motion.span>
-        {side(right, 1, '#ff2bd6')}
+        {side(right, 1, 'var(--suo)')}
       </div>
       {solo && (
         <motion.p className="relative mt-6 font-tech text-xs uppercase tracking-[0.3em] text-muted" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}>

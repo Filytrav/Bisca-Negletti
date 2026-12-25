@@ -320,7 +320,7 @@ export function EventCreate() {
         {!natale && (
           <PrizeEditor value={prize} onChange={setPrize} kind="evento">
             <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
+              <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[var(--mio)]" />
               Il vincitore riceve anche la cornice dell’evento
               <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} />
             </label>

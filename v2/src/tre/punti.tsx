@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
@@ -19,7 +20,7 @@ interface Volo {
 }
 const useVoli = create<{ l: Volo[] }>(() => ({ l: [] }))
 let id = 0
-const C = { blu: '#3ff0ff', rosa: '#ff4fc0', oro: '#ffd166' }
+const VOCE = { blu: 'mio', rosa: 'suo', oro: 'oro' } as const
 export function contaPunti(at: V3, n: number, tono: Volo['tono'], prima = '+', dopo = '') {
   if (n <= 0) return
   const v = { id: ++id, at, n, tono, prima, dopo }
@@ -35,14 +36,14 @@ function Uno({ v }: { v: Volo }) {
       setTimeout(() => {
         setK(Math.round(((i + 1) / passi) * v.n))
         countNote((i + 1) / 9)
-        scintille([v.at[0], v.at[1] + 0.4, v.at[2]], C[v.tono], 5, 0.6)
+        scintille([v.at[0], v.at[1] + 0.4, v.at[2]], tinta(VOCE[v.tono]), 5, 0.6)
       }, i * 75 * f),
     )
     return () => ts.forEach(clearTimeout)
   }, [v])
   return (
     <Ancora at={[v.at[0], v.at[1] + 1.1, v.at[2]]} className="pointer-events-none z-40">
-      <motion.span className={clsx('conta block font-display')} style={{ color: C[v.tono], fontSize: `${Math.min(3.4, 1.7 + v.n / 14)}rem` }} initial={{ scale: 0, y: 20 }} animate={{ scale: [0, 1.35, 1], y: 0 }} exit={{ opacity: 0, y: -40, scale: 0.7 }} transition={{ duration: 0.35 }}>
+      <motion.span className={clsx('conta block font-display')} style={{ color: `var(--${VOCE[v.tono]})`, fontSize: `${Math.min(3.4, 1.7 + v.n / 14)}rem` }} initial={{ scale: 0, y: 20 }} animate={{ scale: [0, 1.35, 1], y: 0 }} exit={{ opacity: 0, y: -40, scale: 0.7 }} transition={{ duration: 0.35 }}>
         <motion.span key={k} className="inline-block" initial={{ scale: 1.4 }} animate={{ scale: 1 }} transition={{ duration: 0.12 }}>
           {v.prima}{k}{v.dopo}
         </motion.span>

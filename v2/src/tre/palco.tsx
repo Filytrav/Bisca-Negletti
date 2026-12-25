@@ -8,7 +8,7 @@ import type { Seat } from '../play/useMatch'
 import { Tavolo, useSala } from './bisca'
 import { Ancora } from './ancore'
 import { gesto, Personaggio, Targa, type PostoVero } from './giocatori'
-import { basso, Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
+import { basso, basta, Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
 
 /**
  * Il palco di una partita: misura il tavolo sullo schermo, mette a sedere gli avversari, sistema la camera.
@@ -82,7 +82,10 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   }, [w, d, alto, viewer, n])
   useEffect(() => {
     useSala.setState({ modo: 'tavolo' })
-    return () => useSala.setState({ modo: 'menu' })
+    return () => {
+      useSala.setState({ modo: 'menu' })
+      basta()
+    }
   }, [])
   return useMemo(() => ({ ...palco, vista }), [palco, vista]) as Palco & { vista: typeof vista }
 }

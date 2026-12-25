@@ -11,7 +11,7 @@ import { Carte, GIRATA, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { riquadro, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useDealIntro, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
@@ -34,6 +34,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const [introHand, setIntroHand] = useState(0)
   const deal = useDealIntro(`${cfg.seed}-${introHand}`, m.hold)
   const handsSeen = useRef(0)
+  const zonaRef = useRef<(p: number) => V3>(() => [0, 0, 0])
   useEffect(() => {
     const done = s.hand
     if (!s.lastHand || done <= handsSeen.current) return
@@ -42,7 +43,10 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     setReveal(lh)
     lh.delta.forEach((x, p) => (x > 0 ? cheer(cfg.seats[p]) : lh.bust[p] ? cheer(cfg.seats[p], 'bad') : null))
     const d = lh.delta[viewer]
-    if (lh.reale.some((r, p) => r && !lh.bust[p])) clutch('SETTE E MEZZO REALE!', lh.reale[viewer] ? 'gold' : 'pink')
+    if (lh.reale.some((r, p) => r && !lh.bust[p])) {
+      const chi = lh.reale.findIndex((r, p) => r && !lh.bust[p])
+      clutch('SETTE E MEZZO REALE!', lh.reale[viewer] ? 'gold' : 'pink', chi === viewer || lh.reale[viewer] ? [] : riquadro([zonaRef.current(chi)], 1.6, 1.3))
+    }
     if (lh.reale[viewer] && !lh.bust[viewer]) sfx('sette')
     else if (lh.bust[viewer]) sfx('bust')
     if (d > 0) {
@@ -136,6 +140,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     const lato = o.place === 'left' ? -1 : o.place === 'right' ? 1 : 0
     return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.05 : 1.7)), 0, palco.alto ? o.at[2] + 2.05 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
   }
+  zonaRef.current = zona
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? 1.5 : 2.6, 0, palco.d / 2 - 0.8]
     const z = zona(p)

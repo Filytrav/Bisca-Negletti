@@ -15,7 +15,7 @@ import { Comandi, Partita, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
 import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
-import { CardView } from '../ui/CardView'
+import { CardView, SUIT_COLOR } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
@@ -25,7 +25,6 @@ import { trickOffset } from './Seats'
 import { useMatch } from './useMatch'
 
 const SUITS: Suit[] = ['C', 'D', 'S', 'B']
-const SUIT_COLOR: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#9b30ff' }
 
 export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<ChiamataState, ChiamataMove>(cfg, remoteMoves)

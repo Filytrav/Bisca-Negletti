@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import { usePausa } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -19,7 +20,7 @@ import { useTappeto } from '../tre/bisca'
 import { onda, scintille } from '../tre/effetti'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
 import { Disco } from '../tre/pezzi'
-import type { V3 } from '../tre/scena'
+import { riquadro, type V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
 
@@ -230,15 +231,15 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       timers.push(
         window.setTimeout(() => {
           const p = casaRef.current(sq)
-          scintille([p[0], p[1] + 0.3, p[2]], moverWhite ? '#ff2bd6' : '#3ff0ff', 16, 1)
+          scintille([p[0], p[1] + 0.3, p[2]], moverWhite ? tinta('suo') : tinta('mio'), 16, 1)
           onda([p[0], p[1] + 0.05, p[2]], '#ffd166', 1.3)
           shake(0.16)
         }, (i + 0.5) * 300 * f),
       ),
     )
     if (mv.captures.length >= 2) cheer(cfg.seats[moverSeat])
-    if (mv.captures.length >= 3) timers.push(window.setTimeout(() => clutch(`PRESA MULTIPLA ×${mv.captures.length}`, moverSeat === viewer ? 'cyan' : 'pink'), 150))
-    else if (m.over && mv.captures.length) timers.push(window.setTimeout(() => clutch('ULTIMA PEDINA!', moverSeat === viewer ? 'gold' : 'pink'), 150))
+    if (mv.captures.length >= 3) timers.push(window.setTimeout(() => clutch(`PRESA MULTIPLA ×${mv.captures.length}`, moverSeat === viewer ? 'cyan' : 'pink', riquadro(mv.path.map(casaRef.current), 1.1)), 150))
+    else if (m.over && mv.captures.length) timers.push(window.setTimeout(() => clutch('ULTIMA PEDINA!', moverSeat === viewer ? 'gold' : 'pink', riquadro(mv.path.map(casaRef.current), 1.3)), 150))
     if (mv.captures.length === 2) {
       timers.push(window.setTimeout(() => {
         setStamp(`COMBO ×${mv.captures.length}`)
@@ -375,7 +376,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
             const mossa = !!s.lastMove && p.sq === lastPath[lastPath.length - 1] && lastPath.length > 1
             return (
               <Pedina key={p.id} percorso={mossa ? lastPath.map(casa) : [casa(p.sq)]} k={`${s.moveCount}`} mangia={!!s.lastMove?.captures.length} scelta={sel === p.sq || swapA === p.sq} viva={attivo(p) && (mustCapture || !!power)} onClick={() => clickSquare(p.sq)}>
-                <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? '#ffd166' : attivo(p) && canPlay ? (p.v > 0 ? '#3ff0ff' : '#ff4fc0') : null} />
+                <Disco tipo={Math.abs(p.v) === 2 ? (p.v > 0 ? 'dama-ciano' : 'dama-magenta') : p.v > 0 ? 'ciano' : 'magenta'} r={0.43} h={0.2} luce={sel === p.sq || swapA === p.sq ? '#ffd166' : attivo(p) && canPlay ? (p.v > 0 ? tinta('mio') : tinta('suo')) : null} />
                 {Math.abs(p.v) === 2 && <group position-y={0.2}><Disco tipo={p.v > 0 ? 'dama-ciano' : 'dama-magenta'} r={0.43} h={0.2} /></group>}
                 {s.frozen?.sq === p.sq && (
                   <mesh position-y={0.25}>

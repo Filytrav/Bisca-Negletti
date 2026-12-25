@@ -40,13 +40,13 @@ export function FlyPoints({ points, tone, sparks }: { points: number; tone: 'blu
     return () => ts.forEach(clearTimeout)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const color = tone === 'blue' ? '#3ff0ff' : '#ff2bd6'
+  const color = tone === 'blue' ? 'var(--mio)' : 'var(--suo)'
   const shown = got >= n ? points : Math.round((points * got) / n)
   return (
     <>
       <span ref={here} className="pointer-events-none absolute left-1/2 z-20 -translate-x-1/2" style={{ top: tone === 'blue' ? -30 : 'calc(100% + 2px)', marginLeft: nudge }}>
         {got > 0 && (
-          <motion.span key={got} className="block whitespace-nowrap font-display text-xl font-bold" style={{ color, textShadow: `0 0 10px ${color}, 0 2px 3px #000` }} initial={{ scale: 1.5 }} animate={{ scale: 1 }} transition={{ duration: 0.16 * f }}>
+          <motion.span key={got} className="conta block font-display text-xl font-bold" style={{ color }} initial={{ scale: 1.5 }} animate={{ scale: 1 }} transition={{ duration: 0.16 * f }}>
             +{shown}
           </motion.span>
         )}

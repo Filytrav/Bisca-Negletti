@@ -8,7 +8,10 @@ import { useSettings, type CardBack } from '../core/settings'
 import { NegFace } from './NegFace'
 import { useTilt } from './useTilt'
 
-export const SUIT_COLOR: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#9b30ff' }
+/** colori dei semi per scritte, icone e medaglioni: cambiano col tema (index.css) */
+export const SUIT_COLOR: Record<Suit, string> = { C: 'var(--seme-c)', D: 'var(--seme-d)', S: 'var(--seme-s)', B: 'var(--seme-b)' }
+/** il mazzo al neon resta al neon: è un disegno scelto da chi gioca */
+const NEON_SEME: Record<Suit, string> = { C: '#ff2bd6', D: '#ffd166', S: '#3ff0ff', B: '#9b30ff' }
 const RANK_LABEL: Record<Rank, string> = { 1: 'A', 2: '2', 3: '3', 4: '4', 5: '5', 6: '6', 7: '7', 8: '8', 9: '9', 10: '10' }
 
 interface CardViewProps extends Omit<HTMLMotionProps<'div'>, 'children'> {
@@ -97,7 +100,7 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
   )
 }
 
-const HL = { blue: '#3ff0ff', pink: '#ff2bd6', gold: '#ffd166' }
+const HL = { blue: 'var(--mio)', pink: 'var(--suo)', gold: 'var(--oro)' }
 
 function Face({ card }: { card: CardId }) {
   const deckId = useSettings((s) => s.deckId)
@@ -166,14 +169,14 @@ function SuitPath({ suit, color }: { suit: Suit; color: string }) {
     case 'C': // coppa
       return (
         <g {...p}>
-          <path d="M-9 -10 H9 C9 -1 5 3 0 3 C-5 3 -9 -1 -9 -10 Z" fill={`${color}33`} />
+          <path d="M-9 -10 H9 C9 -1 5 3 0 3 C-5 3 -9 -1 -9 -10 Z" fill={color} fillOpacity={0.2} />
           <path d="M0 3 V8 M-6 11 H6 M-4 8 H4" />
         </g>
       )
     case 'D': // denaro
       return (
         <g {...p}>
-          <circle r="10.5" fill={`${color}22`} />
+          <circle r="10.5" fill={color} fillOpacity={0.13} />
           <circle r="6" />
           <path d="M0 -3 L3 0 L0 3 L-3 0 Z" fill={color} stroke="none" />
         </g>
@@ -181,14 +184,14 @@ function SuitPath({ suit, color }: { suit: Suit; color: string }) {
     case 'S': // spada
       return (
         <g {...p}>
-          <path d="M0 -12 L2.5 -8 V5 H-2.5 V-8 Z" fill={`${color}33`} />
+          <path d="M0 -12 L2.5 -8 V5 H-2.5 V-8 Z" fill={color} fillOpacity={0.2} />
           <path d="M-7 5 H7 M0 5 V11 M-2 12 H2" />
         </g>
       )
     case 'B': // bastone
       return (
         <g {...p} transform="rotate(-35)">
-          <path d="M-2.6 -12 C1.5 -12 3 -10 3 -7 V11 C3 12.5 -3 12.5 -3 11 V-7 C-4 -9 -4.5 -12 -2.6 -12 Z" fill={`${color}33`} />
+          <path d="M-2.6 -12 C1.5 -12 3 -10 3 -7 V11 C3 12.5 -3 12.5 -3 11 V-7 C-4 -9 -4.5 -12 -2.6 -12 Z" fill={color} fillOpacity={0.2} />
           <path d="M3 -3 h2.5 M-3 2 h-2.5 M3 6 h2" />
         </g>
       )
@@ -209,7 +212,7 @@ const PIPS: Record<number, [number, number][]> = {
 export const NeonFace = memo(function NeonFace({ card }: { card: CardId }) {
   const suit = suitOf(card)
   const rank = rankOf(card)
-  const c = SUIT_COLOR[suit]
+  const c = NEON_SEME[suit]
   const id = `g-${card}`
   const pips = PIPS[rank]
   const pipSize = rank === 1 ? 46 : rank <= 3 ? 26 : 22

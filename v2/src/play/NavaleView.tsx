@@ -397,7 +397,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       {gioco && !moving && radar.map((r) => (
         <Ancora key={`${r.k}${r.live}`} at={mondo(vSua, r.cell, 0.4)} className="pointer-events-none">
           {r.live
-            ? <motion.span className="block font-display text-5xl text-white" style={{ textShadow: '0 0 4px #04222e, 0 0 14px #3ff0ff' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.35, 1], opacity: 1 }} transition={{ delay: 0.9 * f, duration: 0.4 }}>{r.count}</motion.span>
+            ? <motion.span className="block font-display text-5xl text-white" style={{ textShadow: '0 0 4px #04222e, 0 0 14px var(--mio)' }} initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.35, 1], opacity: 1 }} transition={{ delay: 0.9 * f, duration: 0.4 }}>{r.count}</motion.span>
             : <span className={clsx('flex h-5 min-w-5 items-center justify-center rounded-full border bg-[#04222e]/90 px-1 font-display text-xs leading-none', r.left ? 'border-neon-cyan text-neon-cyan' : 'border-white/30 text-white/70')}>{r.left}</span>}
         </Ancora>
       ))}

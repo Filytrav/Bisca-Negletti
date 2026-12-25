@@ -115,13 +115,37 @@ export const FOV = 34
 /** telefono tenuto di traverso: poca altezza, tanto spazio ai lati */
 export const basso = (w: number, h: number) => h < 480 && w > h
 /** dove sta andando la camera (senza tremori): la mano del giocatore si aggancia qui */
-export const useVista = create<Vista & { aspect: number; w: number; h: number; zoom: number }>(() => ({ pos: [0, 4.2, 15], look: [0, 3.4, 0], fov: FOV, aspect: 1.6, w: 1280, h: 800, zoom: 0 }))
-/** avvicinamento breve nei momenti decisivi (0 = niente) */
-export function avvicina(q: number, ms = 1500) {
-  if (useSettings.getState().lite) return
-  useVista.setState({ zoom: q })
-  setTimeout(() => useVista.setState({ zoom: 0 }), ms)
+export const useVista = create<Vista & { aspect: number; w: number; h: number }>(() => ({ pos: [0, 4.2, 15], look: [0, 3.4, 0], fov: FOV, aspect: 1.6, w: 1280, h: 800 }))
+/**
+ * Primo piano: la camera scende verso quello che è appena successo, lo inquadra e poi torna al suo posto.
+ * punti = gli angoli di ciò che si deve vedere (le carte della presa, i quattro gettoni...), in coordinate del tavolo.
+ * Intanto la mano di chi gioca si abbassa: la camera ci passerebbe attraverso.
+ */
+export const usePrimoPiano = create<{ punti: V3[] | null }>(() => ({ punti: null }))
+/** quanto è vicina adesso la camera (0-1): la mano risale solo quando è tornata indietro */
+export const vicino = { k: 0 }
+let fine = 0
+export function avvicina(punti: V3[], ms = 1500) {
+  if (useSettings.getState().lite || !punti.length) return
+  clearTimeout(fine)
+  usePrimoPiano.setState({ punti })
+  document.documentElement.classList.add('primo-piano')
+  fine = window.setTimeout(basta, ms)
 }
+/** la camera torna al suo posto (anche se la partita si chiude a metà di un primo piano) */
+export function basta() {
+  clearTimeout(fine)
+  usePrimoPiano.setState({ punti: null })
+  document.documentElement.classList.remove('primo-piano')
+}
+/** gli angoli di un riquadro disteso sul tavolo, attorno a uno o più punti */
+export function riquadro(at: V3[], largo = 1, lungo = largo): V3[] {
+  const x = at.map((p) => p[0]), z = at.map((p) => p[2]), y = Math.max(...at.map((p) => p[1]))
+  const [a, b, c, d] = [Math.min(...x) - largo, Math.max(...x) + largo, Math.min(...z) - lungo, Math.max(...z) + lungo]
+  return [[a, y, c], [b, y, c], [a, y, d], [b, y, d]]
+}
+/** da dove si guarda un primo piano: quasi dalla stessa altezza di prima, sotto resta il posto per la scritta */
+export const vistaPrimoPiano = (punti: V3[], w: number, h: number): Vista => inquadra(punti, w < h ? 38 : 30, w, h, { su: h * 0.17, giu: h * 0.3, lati: w * 0.08 })
 
 const P = new THREE.PerspectiveCamera()
 /** trova da dove guardare perché tutti i punti stiano nello schermo, tolti i margini (in pixel) per scritte e mano */
@@ -172,7 +196,7 @@ function Regia() {
   const pos = useRef(new THREE.Vector3(0, 6, 20))
   const look = useRef(new THREE.Vector3(0, 3, 0))
   const scossa = useRef({ key: 0, t: 0, forza: 0 })
-  const zoom = useRef(0)
+  const primo = useRef<{ k: number; punti: V3[] | null; v: Vista | null }>({ k: 0, punti: null, v: null })
   const allaRibalta = useRef(false)
   useLayoutEffect(() => {
     useVista.setState({ aspect: size.width / size.height, w: size.width, h: size.height })
@@ -181,7 +205,7 @@ function Regia() {
   useFrame((st, dt) => {
     const base = useVista.getState()
     const rib = useRibalta.getState().vista
-    const c = rib ? { ...rib, zoom: 0 } : base
+    const c = rib ?? base
     // dal tavolo al podio e ritorno si stacca, come al cinema (il buio copre il taglio)
     const stacco = !!rib !== allaRibalta.current
     allaRibalta.current = !!rib
@@ -191,10 +215,18 @@ function Regia() {
     const k = fermo || stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? 1.5 : 3.4))
     pos.current.lerp(v.p.set(...c.pos), k)
     look.current.lerp(v.l.set(...c.look), k)
-    zoom.current += (c.zoom - zoom.current) * k * 1.4
+    const pp = primo.current
+    const punti = rib ? null : usePrimoPiano.getState().punti
+    if (punti && punti !== pp.punti) pp.v = vistaPrimoPiano(punti, size.width, size.height)
+    pp.punti = punti
+    pp.k += ((punti && !fermo ? 1 : 0) - pp.k) * (stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (punti ? 5.5 : 3)))
     cam.position.copy(pos.current)
     v.l.copy(look.current)
-    if (zoom.current > 0.001) cam.position.lerp(look.current, zoom.current)
+    vicino.k = pp.k
+    if (pp.k > 0.001 && pp.v) {
+      cam.position.lerp(v.p.set(...pp.v.pos), pp.k)
+      v.l.lerp(v.p.set(...pp.v.look), pp.k)
+    }
     const s = useShakeStore.getState()
     if (s.key !== scossa.current.key) scossa.current = { key: s.key, t: 0, forza: s.key && !fermo ? s.trauma : 0 }
     const sc = scossa.current

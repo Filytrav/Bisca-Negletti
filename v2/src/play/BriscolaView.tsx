@@ -1,3 +1,5 @@
+import { tinta } from '../core/tinta'
+import { avvicina, riquadro, type V3 } from '../tre/scena'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
@@ -8,7 +10,7 @@ import { SUIT_NAMES, fullDeck, sortHand, type CardId } from '../core/cards'
 import { teamOf } from '../core/engine'
 import { sfx } from '../core/fx'
 import { hasPower, powerLeft } from '../core/picks'
-import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, decisiveTrick, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
+import { briscolaCost, BRISCOLA_MAX_ENERGY, cardPoints, decisiveTrick, trickWinner, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import { availableSigns, liveSigns, SIGN_INFO, signsFor } from '../games/briscola/signs'
 import { SuitIcon } from '../ui/CardView'
 import { Ancora } from '../tre/ancore'
@@ -17,7 +19,7 @@ import { scintille } from '../tre/effetti'
 import { Comandi, Partita, pila, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
 import { HOT, useHotStreak } from './hot'
-import { useHeavyLanding, weightOf } from './weight'
+import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
 import { TrumpReveal } from './TrumpReveal'
 import { PointTally, type TallySide } from './Tally'
@@ -48,7 +50,25 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   const table = m.pending && pendingCard ? [...s.table, { player: m.pending.player, card: pendingCard }] : s.table
   // la carta che chiude la presa cade col peso dei punti in tavola
   const closing = m.pending && pendingCard && table.length === n && !decisiveTrick(s) ? pendingCard : null
-  useHeavyLanding(closing, closing ? cardPoints(table.map((x) => x.card)) : 0)
+  const inPalio = closing ? cardPoints(table.map((x) => x.card)) : 0
+  useHeavyLanding(closing, inPalio)
+  // carico: la camera scende sulle carte mentre cade l'ultima, e la scritta esce quando tocca il tavolo
+  const carico = inPalio >= 21 && !s.insured?.length
+  const caricoVisto = useRef(-1)
+  const presaRef = useRef<V3[]>([])
+  useEffect(() => {
+    if (!carico) return
+    caricoVisto.current = s.tricksPlayed + 1
+    // prima la carta parte dalla mano, poi la camera le va dietro
+    const v = setTimeout(() => avvicina(presaRef.current, 1900 * speedFactor()), 240 * speedFactor())
+    const mia = teamOf(trickWinner(table, s.trump), n) === myTeam
+    const t = setTimeout(() => clutch(`CARICO! +${inPalio}`, mia ? 'gold' : 'pink', presaRef.current), LAND_MS * speedFactor())
+    return () => {
+      clearTimeout(v)
+      clearTimeout(t)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [carico])
   const hand = (p: number) => (deal.intro ? [] : s.hands[p].filter((c) => c !== pendingCard))
   // poteri: carte avversarie viste con Sbircia (solo da chi le ha viste)
   const peeked = new Set((s.peeks ?? []).filter((pk) => pk.by === viewer && !cfg.spectator).map((pk) => pk.card))
@@ -131,7 +151,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
     // l'esito lo racconta la barra del testa a testa
     if (m.over && wasDecisive.current) return
-    if (s.lastTrick.points >= 21) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
+    if (s.lastTrick.points >= 21 && caricoVisto.current !== trickKey) clutch(`CARICO! +${s.lastTrick.points}`, teamOf(s.lastTrick.winner, n) === myTeam ? 'gold' : 'pink')
     if (s.lastTrick.points >= 20 && s.lastTrick.points < 21) {
       setStamp(`+${s.lastTrick.points}`)
       const t = setTimeout(() => setStamp(null), 1100)
@@ -183,7 +203,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!trickKey || !s.lastTrick) return
     const mie = teamOf(s.lastTrick.winner, n) === myTeam
     const pts = s.lastTrick.points
-    const t = setTimeout(() => (pts ? contaPunti(palco.prese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), '#8f9cff', 5, 0.5)), 420 * speedFactor())
+    const t = setTimeout(() => (pts ? contaPunti(palco.prese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), tinta('viola'), 5, 0.5)), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trickKey])
@@ -226,9 +246,10 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
     // la presa in corso, grande al centro
     const T = palco.alto ? 1.75 : 1.84
+    presaRef.current = riquadro([[0.1, 0, palco.alto ? -0.5 : 0]], n > 2 ? 2.6 : 1.9, n > 2 ? 2.5 : 2)
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
-      metti(card, { su: true, p: [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
+      metti(card, { su: true, p: [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
     })
     // mazzetti delle prese
     for (const t of [0, 1]) {

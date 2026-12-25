@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
@@ -13,7 +14,7 @@ import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
 import { Partita, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
-import { avvicina } from '../tre/scena'
+import { avvicina, riquadro } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
@@ -34,7 +35,7 @@ export const fmtThirds = (t: number) => {
 export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver, offline, series, nextLabel }: GameViewProps) {
   const m = useMatch<TressetteState, CardId>(cfg as MatchConfig, remoteMoves)
   const s = m.state
-  /** ultima mano: la camera si avvicina */
+  /** ultima presa della smazzata */
   const ultima = s.deck.length === 0 && s.hands.every((h) => h.length <= 1)
   const n = s.n
 
@@ -90,10 +91,12 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     if (histLen) sfx('card')
   }, [histLen])
   const [stamp, setStamp] = useState<string | null>(null)
+  // ultima presa: quando cade l'ultima carta la camera ci va sopra
+  const chiude = !!ultima && !!m.pending && table.length === n
   useEffect(() => {
-    if (ultima && s.tricksPlayed) avvicina(0.12, 2600)
+    if (chiude) avvicina(riquadro([[0, 0, -0.3]], n > 2 ? 2.6 : 1.9, n > 2 ? 2.5 : 2), 1700 * speedFactor())
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ultima])
+  }, [chiude])
   const wonPoints = Math.floor(thirdsOf(s.lastTrick?.cards.map((c) => c.card) ?? []) / 3)
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
@@ -148,7 +151,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
     const mie = teamOf(s.lastTrick.winner, n) === myTeam
-    const t = setTimeout(() => (wonPoints ? contaPunti(palco.prese(mie), wonPoints, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), mie ? '#3ff0ff' : '#ff4fc0', 5, 0.5)), 420 * speedFactor())
+    const t = setTimeout(() => (wonPoints ? contaPunti(palco.prese(mie), wonPoints, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 5, 0.5)), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.tricksPlayed, s.round])
@@ -169,7 +172,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     const G = palco.alto ? 1.75 : 1.84
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? '#ff4fc0' : null })
+      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * 1.42 + (palco.alto ? -0.5 : 0)], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
     })
     // solo prese di questa smazzata: quelle di prima sono già state rimescolate
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick.cards.map((c) => c.card) : [])

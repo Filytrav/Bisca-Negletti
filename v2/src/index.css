@@ -25,6 +25,15 @@
 
 :root {
   color-scheme: dark;
+  /* effetti e scritte dei giochi (gli stessi valori, per la scena 3D, sono in core/tinta.ts) */
+  --mio: #3ff0ff;
+  --suo: #ff2bd6;
+  --viola: #9b30ff;
+  --oro: #ffd166;
+  --seme-c: #ff2bd6;
+  --seme-d: #ffd166;
+  --seme-s: #3ff0ff;
+  --seme-b: #b06bff;
 }
 
 html,
@@ -225,6 +234,14 @@ html[data-theme="bar"] {
   --color-muted: #b49d88;
   --shadow-neon-blue: 0 0 0 1px rgb(217 164 65 / 0.6);
   --shadow-neon-pink: 0 0 0 1px rgb(224 86 107 / 0.6);
+  --mio: #8fd6b4;
+  --suo: #f07a55;
+  --viola: #c08a55;
+  --oro: #ffc765;
+  --seme-c: #f0846c;
+  --seme-d: #ffc765;
+  --seme-s: #9cc9d6;
+  --seme-b: #a9c47a;
 }
 html[data-theme="bar"] .neon-room {
   background: radial-gradient(ellipse 70% 50% at 50% 0%, rgb(255 190 110 / 0.14), transparent 70%), linear-gradient(180deg, #1d1411, #0e0907);
@@ -519,9 +536,6 @@ html[data-table="salaoro"] .neon-table:not(.table-swatch), html[data-table="sala
 }
 
 /* momento clou: il tavolo zooma piano (vedi Clutch.tsx) */
-.neon-table { transition: transform 0.6s cubic-bezier(.2,.8,.2,1); }
-html.clutch-zoom .neon-table { transform: scale(1.04); }
-@media (prefers-reduced-motion: reduce) { html.clutch-zoom .neon-table { transform: none; } }
 
 /* Home: copertine che respirano e riflesso di luce */
 .cover-drift { animation: cover-drift 22s ease-in-out infinite alternate; }

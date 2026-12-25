@@ -71,14 +71,14 @@ export function LastTrick({ show, over, mine, theirs, left }: { show: boolean; /
               {face(mine, over && diff > 0, over && diff < 0, false)}
               <div className="min-w-0 flex-1">
                 <div className="mb-1 flex items-end justify-between px-2.5 font-display text-2xl leading-none">
-                  <span className="text-neon-cyan">{mine.points}</span>
+                  <span className="text-[var(--mio)]">{mine.points}</span>
                   {!over && <span className="whitespace-nowrap text-xs text-neon-gold">{left} in palio</span>}
-                  <span className="text-neon-pink">{theirs.points}</span>
+                  <span className="text-[var(--suo)]">{theirs.points}</span>
                 </div>
                 <div className="relative h-5 overflow-hidden rounded-full bg-night-800">
                   <motion.div className="absolute inset-0" style={{ background: 'linear-gradient(180deg, #fff3c4, #ffd166 45%, #d98e04)' }} animate={beating && !lite ? { opacity: [0.65, 1, 0.65] } : { opacity: 1 }} transition={{ duration: 1, repeat: beating ? Infinity : 0 }} />
-                  <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[#1d6fa8] to-neon-cyan" initial={false} animate={{ width: pct(mine.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
-                  <motion.div className="absolute inset-y-0 right-0 bg-gradient-to-l from-[#8a1c7a] to-neon-pink" initial={false} animate={{ width: pct(theirs.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
+                  <motion.div className="absolute inset-y-0 left-0 bg-gradient-to-r from-[color-mix(in_srgb,var(--mio)_55%,#000)] to-[var(--mio)]" initial={false} animate={{ width: pct(mine.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
+                  <motion.div className="absolute inset-y-0 right-0 bg-gradient-to-l from-[color-mix(in_srgb,var(--suo)_55%,#000)] to-[var(--suo)]" initial={false} animate={{ width: pct(theirs.points) }} transition={{ delay: 0.25, duration: 0.55, ease: 'easeInOut' }} />
                   {/* il traguardo: metà dei punti */}
                   <span className="absolute inset-y-0 left-1/2 w-[3px] -translate-x-1/2 bg-white shadow-[0_0_6px_#000]" />
                 </div>

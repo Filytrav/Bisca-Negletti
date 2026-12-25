@@ -332,7 +332,7 @@ function SyncPanel({ google: googleName, onGoogle }: { google: string | null; on
                 <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete={tab === 'new' ? 'new-password' : 'current-password'} placeholder="Password (almeno 6 caratteri)" className="h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />
                 {tab === 'new' && <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" placeholder="Ripeti la password" className="h-11 w-full rounded-xl border border-neon-blue/50 bg-night-950/70 px-4 text-text focus:border-neon-cyan focus:outline-none" />}
                 <label className="flex items-center gap-2 text-sm text-muted">
-                  <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} className="h-4 w-4 accent-[#3ff0ff]" />
+                  <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} className="h-4 w-4 accent-[var(--mio)]" />
                   Resta collegato su questo dispositivo
                 </label>
                 <div className="flex flex-wrap items-center gap-2 pt-1">

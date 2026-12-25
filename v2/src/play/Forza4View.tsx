@@ -57,7 +57,7 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
       const winner = s.winner!
       t.push(window.setTimeout(() => {
         sfx(winner === viewer || cfg.mode === 'local' ? 'sette' : 'bust')
-        clutch('QUATERNA!', winner === viewer ? 'gold' : 'pink')
+        clutch('QUATERNA!', winner === viewer ? 'gold' : 'pink', s.line!.flatMap((i) => { const [x, y] = [(i % COLS) - (COLS - 1) / 2, GH - 0.72 - Math.floor(i / COLS)]; return [[x - 1, y - 0.8, 0], [x + 1, y + 0.8, 0]] as V3[] }))
         if (winner === viewer || cfg.mode === 'local') burst(0.5, 0.45, 70)
         vibrate([40, 40, 80])
         cheer(cfg.seats[winner])

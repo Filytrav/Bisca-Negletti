@@ -1,3 +1,4 @@
+import { tinta } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { useFrame } from '@react-three/fiber'
@@ -279,7 +280,7 @@ function Pulsantone({ at, s, resta, acceso, urgente, premuto, onClick }: { at: V
   const im = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
-    const viva = new THREE.Color(urgente ? '#ff2bd6' : '#3ff0ff'), morta = new THREE.Color('#2b2260')
+    const viva = new THREE.Color(urgente ? tinta('suo') : tinta('mio')), morta = new THREE.Color('#2b2260')
     for (let i = 0; i < spicchi; i++) {
       const a = (i / spicchi) * Math.PI * 2
       o.position.set(Math.sin(a) * 1.42, 0.06, -Math.cos(a) * 1.42)
