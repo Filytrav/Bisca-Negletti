@@ -136,10 +136,10 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       const prende = canPlay && optionsFor(s, c).some((o) => o.kind !== 'none')
       return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, onTap: canPlay ? () => play(c) : undefined }
     })
-    const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 3.3 : 2) : palco.w - 6.4, palco.alto ? palco.d * 0.4 : palco.d - 1.8, palco.alto ? 1.45 : 1.7, 0.2, 3)
+    const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 3.3 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * 0.4 : palco.d - (palco.d < 7 ? 3.4 : 1.8), palco.alto ? 1.45 : 1.7, 0.2, 3)
     s.table.forEach((c, i) => {
       const [x, z] = gr.at(i)
-      T.metti(c, { su: true, p: [x, 0.02, z + (palco.alto ? 0.1 : 0.2)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
+      T.metti(c, { su: true, p: [x, 0.02, z + (palco.alto ? 0.1 : palco.d < 7 ? -0.5 : 0.2)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
     })
   }
 

@@ -134,7 +134,7 @@ function Lampada({ chi }: { chi: Seat }) {
       <mesh position={[0, 3, -2.4]}><planeGeometry args={[30, 14]} /><meshBasicMaterial color={new THREE.Color(muro).multiplyScalar(0.35)} /></mesh>
       <mesh position={[0, -0.35, 1.5]}><boxGeometry args={[14, 0.3, 2.2]} /><meshStandardMaterial color={legno} roughness={0.55} /></mesh>
       <pointLight position={[0, 4.4, 1.6]} intensity={p >= 1 ? 26 : 0} color="#ffe2a8" distance={9} />
-      <Personaggio seat={chi} posto={92} at={[0, -0.35, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
+      <Personaggio vicino seat={chi} posto={92} at={[0, -0.35, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
       <group ref={lamp} position={[0, 8, 0.9]}>
         <mesh position-y={2}><cylinderGeometry args={[0.025, 0.025, 4, 6]} /><meshStandardMaterial color="#1d1712" /></mesh>
         <mesh position-y={-0.1}><coneGeometry args={[0.85, 0.6, 32, 1, true]} /><meshStandardMaterial color="#2f5f40" side={THREE.DoubleSide} roughness={0.4} /></mesh>

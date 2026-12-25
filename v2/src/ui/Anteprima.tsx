@@ -47,7 +47,7 @@ export default function Anteprima({ avatar, nome, className }: { avatar: string;
         <directionalLight position={[1.5, 6, 7]} intensity={2.2} color={t.lampada} />
         <pointLight position={[-4, 3, 1]} color={t.a} intensity={14} />
         <pointLight position={[4, 3, 1]} color={t.b} intensity={14} />
-        <Personaggio key={avatar.split('~')[0]} seat={seat} at={[0, -0.42, 0]} yaw={lato ? 0.72 : 0} s={1.18} entra guarda={0} prova={prova} segui={lite ? undefined : segui} />
+        <Personaggio vicino key={avatar.split('~')[0]} seat={seat} at={[0, -0.42, 0]} yaw={lato ? 0.72 : 0} s={1.18} entra guarda={0} prova={prova} segui={lite ? undefined : segui} />
         <group position={[0, 0, 3.55]}><Tavolo w={7} d={5.2} /></group>
       </Canvas>
       <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 p-2">

@@ -278,7 +278,7 @@ if (typeof window !== 'undefined') {
 const presenti = new Map<string, number>()
 const vTesta = new THREE.Vector3()
 
-export function Personaggio({ vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
+export function Personaggio({ vicino, vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** riempie lo schermo: usa sempre il disegno grande, anche in qualità bassa */ vicino?: boolean; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
   const { sedia } = SALA
   const vivo = VIVI[b.id]
@@ -286,7 +286,9 @@ export function Personaggio({ vizio: mestiere, lontano, prova, segui, curioso, e
   const lato = Math.abs(yaw) > 0.4
   const giro = vivo && lato ? yaw * 0.35 : yaw
   const attore = useMemo(() => new Attore(Math.random, INDOLE[b.id], b.id), [b.id])
-  const tex = useTex(vivo ? `v2/personaggi/${b.id}${q === 'alta' ? '' : '-basso'}.webp` : `v2/busti/${b.id}.webp`)
+  const base = useTex(vivo ? `v2/personaggi/${b.id}${q === 'alta' ? '' : '-basso'}.webp` : `v2/busti/${b.id}.webp`)
+  const grande = useTex(vicino && vivo && q !== 'alta' ? `v2/personaggi/${b.id}.webp` : null)
+  const tex = grande ?? base
   const fr = b.cornice && b.cornice in FRAMES ? b.cornice : null
   const cornice = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
   const acc = b.hat && ACCESSORIES[b.hat]?.art ? ACCESSORIES[b.hat] : null

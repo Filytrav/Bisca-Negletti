@@ -313,8 +313,8 @@ function Duello({ chi }: { chi: Duellante[] }) {
         <group key={k}>
           {/* il muro dietro, color tramonto */}
           <mesh position={[k ? DOVE : -DOVE, 2.6, -2.6]}><planeGeometry args={[13, 9]} /><meshBasicMaterial color="#7a3416" /></mesh>
-          <mesh position={[(k ? DOVE : -DOVE) + (k ? 1.7 : -1.7), 2.9, -2.5]}><circleGeometry args={[1.5, 40]} /><meshBasicMaterial color="#e08a3a" /></mesh>
-          <Personaggio seat={c.seat} posto={90 + k} at={[k ? DOVE : -DOVE, -0.42, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
+          <mesh position={[(k ? DOVE : -DOVE) + (k ? 1.7 : -1.7), 2.9, -2.5]}><circleGeometry args={[1.5, 96]} /><meshBasicMaterial color="#e08a3a" /></mesh>
+          <Personaggio vicino seat={c.seat} posto={90 + k} at={[k ? DOVE : -DOVE, -0.42, 0]} yaw={0} s={1.35} prova={{ key: 1, cosa: 5 }} />
         </group>
       ))}
     </>
