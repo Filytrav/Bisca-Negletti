@@ -2,13 +2,13 @@ import { useFrame } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { speedFactor } from '../core/settings'
+import { FICHE } from '../tema'
 import { pittura } from './risorse'
 import { useQualita, type V3 } from './scena'
 
 /** Gettoni della bisca: pile che crescono, puntate e voli da un giocatore all'altro. */
 const R = 0.27
 const H = 0.085
-export const COLORI_FICHE: Record<number, string> = { 1: '#e9e6f5', 5: '#e0325c', 10: '#2f7dff', 25: '#18a86b', 50: '#8d46ff', 100: '#1d1b2c', 500: '#ffb52e' }
 const TAGLI = [500, 100, 50, 25, 10, 5, 1]
 let faccia: THREE.Texture | null = null
 const texFaccia = () =>
@@ -61,7 +61,7 @@ export function taglia(v: number, max = 14) {
 
 export function Fiche({ v, ...p }: { v: number } & Omit<React.ComponentProps<'mesh'>, 'args'>) {
   const q = useQualita()
-  const c = COLORI_FICHE[v] ?? '#ffb52e'
+  const c = FICHE[v] ?? FICHE[500]
   return (
     <mesh geometry={GEO} castShadow={q === 'alta'} {...p}>
       <meshStandardMaterial attach="material-0" color={c} map={texFianco()} emissive={c} emissiveIntensity={0.16} roughness={0.45} />

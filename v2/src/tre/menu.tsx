@@ -131,7 +131,7 @@ function Copertina({ g, i, poteri, apri }: { g: GameId; i: number; poteri: boole
       </mesh>
       <mesh geometry={FILO}><meshBasicMaterial ref={filo} toneMapped={false} /></mesh>
       <mesh geometry={FACCIA} position-z={0.18}>
-        {tex ? <meshBasicMaterial key="t" ref={img} map={tex} toneMapped={false} /> : <meshBasicMaterial color="#2a1f55" />}
+        {tex ? <meshBasicMaterial key="t" ref={img} map={tex} toneMapped={false} /> : <meshBasicMaterial color="#3a2416" />}
       </mesh>
     </group>
   )

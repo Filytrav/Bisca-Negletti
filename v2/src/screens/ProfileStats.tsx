@@ -524,7 +524,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
           </div>}
           <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-10 -mx-1 mb-2 flex gap-1 bg-fondo-900/95 px-1 py-1.5">
             {FRIEND_TABS.filter(([id]) => id !== 'contro' || uid !== me).map(([id, label]) => (
-              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 flex-auto whitespace-nowrap rounded-full border px-1 text-[11px] font-semibold tracking-tight transition min-[400px]:text-xs sm:text-[13px]', tab === id ? 'border-suo bg-suo/15 text-text' : 'border-white/15 text-muted')}>
+              <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-10 flex-auto whitespace-nowrap rounded-full border px-1 text-[11px] font-semibold tracking-tight transition min-[400px]:text-xs sm:text-[13px]', tab === id ? 'border-oro bg-oro/15 text-text' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}

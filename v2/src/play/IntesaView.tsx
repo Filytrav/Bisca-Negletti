@@ -286,7 +286,7 @@ function Pulsantone({ at, s, resta, acceso, urgente, premuto, onClick }: { at: V
   const im = useRef<THREE.InstancedMesh>(null)
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
-    const viva = new THREE.Color(urgente ? tinta('suo') : tinta('mio')), morta = new THREE.Color('#2b2260')
+    const viva = new THREE.Color(urgente ? tinta('suo') : tinta('mio')), morta = new THREE.Color('#3a2416')
     for (let i = 0; i < spicchi; i++) {
       const a = (i / spicchi) * Math.PI * 2
       o.position.set(Math.sin(a) * 1.42, 0.06, -Math.cos(a) * 1.42)
@@ -310,8 +310,8 @@ function Pulsantone({ at, s, resta, acceso, urgente, premuto, onClick }: { at: V
       <mesh position-y={0.16} castShadow><cylinderGeometry args={[1.16, 1.24, 0.32, 40]} /><meshStandardMaterial color="#5a3520" roughness={0.35} metalness={0.5} /></mesh>
       <mesh position-y={0.33} rotation-x={Math.PI / 2}><torusGeometry args={[1.06, 0.05, 8, 48]} /><meshBasicMaterial color={ORO} toneMapped={false} /></mesh>
       <group ref={testa} position-y={0.38} onClick={onClick && ((e) => { e.stopPropagation(); onClick() })}>
-        <mesh castShadow><cylinderGeometry args={[0.92, 0.94, 0.3, 40]} /><meshStandardMaterial color="#7a0a20" roughness={0.3} /></mesh>
-        <mesh position-y={0.14} scale={[1, 0.34, 1]} castShadow><sphereGeometry args={[0.92, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial ref={m} color="#c4122f" emissive="#ff1f45" roughness={0.22} /></mesh>
+        <mesh castShadow><cylinderGeometry args={[0.92, 0.94, 0.3, 40]} /><meshStandardMaterial color="#6e1a12" roughness={0.3} /></mesh>
+        <mesh position-y={0.14} scale={[1, 0.34, 1]} castShadow><sphereGeometry args={[0.92, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshStandardMaterial ref={m} color="#b8291c" emissive="#e0402a" roughness={0.22} /></mesh>
       </group>
     </group>
   )

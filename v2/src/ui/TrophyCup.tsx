@@ -9,7 +9,7 @@ export const TROPHY_COLORS: Record<TrophyColor, { name: string; c: [string, stri
   bronzo: { name: 'Bronzo', c: ['#ffd9b8', '#e0955a', '#7a3f18'] },
   // si chiamava Neon: il nome salvato resta quello, così chi ce l'ha non la perde
   neon: { name: 'Rame', c: ['#ffd9b0', '#d97b4a', '#6e2a12'] },
-  rubino: { name: 'Rubino', c: ['#ffc2cf', '#ff4d74', '#7d0b28'] },
+  rubino: { name: 'Rubino', c: ['#ffc9bd', '#d8402e', '#6e1410'] },
   smeraldo: { name: 'Smeraldo', c: ['#c9ffe7', '#3ee6a0', '#0b6b47'] },
 }
 

@@ -1,4 +1,4 @@
-.voto { flex: 1; min-height: 48px; border-radius: 14px; border: 2px solid #8a5a34; background: #3a2316; color: #fbf1d9; font-family: 'Russo One', sans-serif; font-size: clamp(14px, 4.4vw, 17px); padding-inline: 2px; transition: background .15s, scale .1s; }
+.voto { flex: 1; min-height: 48px; border-radius: 14px; border: 2px solid #8a5a34; background: #3a2316; color: #fbf1d9; font-family: 'Lilita One', sans-serif; font-size: clamp(14px, 4.4vw, 17px); padding-inline: 2px; transition: background .15s, scale .1s; }
 .voto:active { scale: .96; }
 .voto-si[aria-pressed='true'] { background: #2f7a4d; border-color: #8fd6b4; }
 .voto-forse[aria-pressed='true'] { background: #c98f1f; border-color: #ffe08a; color: #22130a; }

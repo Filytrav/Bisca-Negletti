@@ -413,7 +413,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
                 {s.frozen?.sq === p.sq && (
                   <mesh position-y={0.25}>
                     <icosahedronGeometry args={[0.52, 0]} />
-                    <meshStandardMaterial color="#bff9ff" transparent opacity={0.42} roughness={0.1} metalness={0.1} emissive="#ffd98a" emissiveIntensity={0.35} />
+                    <meshStandardMaterial color="#ffe6b8" transparent opacity={0.42} roughness={0.1} metalness={0.1} emissive="#ffd98a" emissiveIntensity={0.35} />
                   </mesh>
                 )}
                 {armored.has(p.sq) && (
@@ -568,7 +568,7 @@ function Clock({ ms, total, active, color }: { ms: number; total: number; active
   const s = Math.ceil(ms / 1000)
   const text = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
   const low = s <= 30
-  const c = low ? '#ff2b5e' : color === 'cyan' ? tinta('mio') : tinta('suo')
+  const c = low ? '#e8452f' : color === 'cyan' ? tinta('mio') : tinta('suo')
   return (
     <motion.span className={clsx('tabular inline-flex items-center gap-1 rounded-full border-2 px-1.5 font-cifre text-[12px]', !active && 'opacity-60')} style={{ borderColor: c, color: c }} animate={active && low ? { scale: [1, 1.1, 1] } : { scale: 1 }} transition={active && low ? { repeat: Infinity, duration: 1 } : undefined}>
       <i className="h-1.5 w-7 overflow-hidden rounded-full bg-white/15"><i className="block h-full rounded-full" style={{ width: `${(ms / total) * 100}%`, background: c }} /></i>

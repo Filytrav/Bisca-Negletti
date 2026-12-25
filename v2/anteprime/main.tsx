@@ -1,6 +1,6 @@
 import '@fontsource/russo-one'
-import '@fontsource/orbitron/600.css'
-import '@fontsource-variable/inter'
+import '@fontsource/lilita-one'
+import '@fontsource-variable/rubik'
 import { ChevronLeft, ChevronRight, LayoutList, MessageSquare, RotateCcw, X } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createRoot } from 'react-dom/client'

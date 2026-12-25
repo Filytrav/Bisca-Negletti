@@ -112,7 +112,7 @@ function HatModal({ open, onClose }: { open: boolean; onClose: () => void }) {
       }
     >
       <div className="flex flex-col items-center text-center">
-        <Showcase color="#ff4d6d" size={150}>
+        <Showcase color="#e0523a" size={150}>
           <div className="pt-6">
             <Avatar name={s.nickname || 'Ospite'} avatar={myAvatarId({ avatar: s.avatar, frame: s.frame, hat: HAT })} size={120} />
           </div>

@@ -137,7 +137,7 @@ function scafo(len: number, largo: number, alto: number) {
 const CORPO = new THREE.MeshStandardMaterial({ color: '#8f9a9c', roughness: 0.45, metalness: 0.45 })
 const PONTE = new THREE.MeshStandardMaterial({ color: '#c3cdf2', roughness: 0.5, metalness: 0.25 })
 const SCURO = new THREE.MeshStandardMaterial({ color: '#3f3a36', roughness: 0.5, metalness: 0.5 })
-const SPENTO = new THREE.MeshStandardMaterial({ color: '#262a48', roughness: 0.9 })
+const SPENTO = new THREE.MeshStandardMaterial({ color: '#3a342e', roughness: 0.9 })
 
 function Torretta({ x, verso = 1, m }: { x: number; verso?: number; m: THREE.Material }) {
   return (
@@ -158,7 +158,7 @@ export function Modello({ len, colore, spenta }: { len: number; colore: string; 
       {len === 5 ? (
         <>
           <mesh material={c} position={[-0.1, 0.28, 0]}><boxGeometry args={[4.1, 0.08, 0.64]} /></mesh>
-          {[-1.6, -0.9, -0.2, 0.5, 1.2].map((x) => <mesh key={x} position={[x, 0.325, 0.08]}><boxGeometry args={[0.34, 0.012, 0.045]} /><meshBasicMaterial color={spenta ? '#3a3f66' : '#fff'} /></mesh>)}
+          {[-1.6, -0.9, -0.2, 0.5, 1.2].map((x) => <mesh key={x} position={[x, 0.325, 0.08]}><boxGeometry args={[0.34, 0.012, 0.045]} /><meshBasicMaterial color={spenta ? '#544a40' : '#fff'} /></mesh>)}
           <mesh material={b} castShadow position={[0.35, 0.5, -0.2]}><boxGeometry args={[0.7, 0.38, 0.2]} /></mesh>
           <mesh material={c} position={[0.3, 0.8, -0.2]}><cylinderGeometry args={[0.02, 0.03, 0.34, 6]} /></mesh>
           {[-1.3, -0.65].map((x) => <mesh key={x} material={b} position={[x, 0.36, -0.12]} rotation-y={0.4}><coneGeometry args={[0.14, 0.06, 3]} /></mesh>)}
@@ -201,7 +201,7 @@ export function Nave({ cells, sunk, fra, colore, stato, scelta }: { cells: numbe
       const k = (t.current - giu.current) / AFFONDA
       if (Math.floor(prima * 7) !== Math.floor(t.current * 7) && k > 0 && k < 0.95) {
         const w = o.localToWorld(new THREE.Vector3((Math.random() - 0.5) * len * 0.8, 0, 0))
-        onda([w.x, w.y + 0.1, w.z], '#bff9ff', 0.8)
+        onda([w.x, w.y + 0.1, w.z], '#e6efe6', 0.8)
       }
       o.visible = k < 1
       const c = Math.max(0, k)
@@ -288,7 +288,7 @@ export function Colpo({ shot, fresco, at, modo, relitto, relittoFra, verso }: { 
         scintille([w.x, w.y + 0.3, w.z], '#ff5d3b', 10, 0.8)
         onda([w.x, w.y + 0.08, w.z], '#ffb347', (grande ? 3.4 : 2) * sc)
       } else {
-        scintille([w.x, w.y + 0.2, w.z], '#bff9ff', 12, 0.8)
+        scintille([w.x, w.y + 0.2, w.z], '#e6efe6', 12, 0.8)
         onda([w.x, w.y + 0.06, w.z], '#cfe8e0', 1.5 * sc)
         window.setTimeout(() => onda([w.x, w.y + 0.06, w.z], '#cfe8e0', 2.1 * sc), 160)
       }

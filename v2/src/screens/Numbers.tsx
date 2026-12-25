@@ -73,7 +73,7 @@ export default function Numbers() {
           </Panel>
           <div role="group" aria-label="Partite da contare" className="mt-4 grid grid-cols-2 gap-2">
             {([[false, 'Tutte le partite'], [true, 'Solo online']] as const).map(([v, label]) => (
-              <button key={label} aria-pressed={online === v} onClick={() => setOnline(v)} className={clsx('min-h-11 rounded-xl border text-sm font-semibold', online === v ? 'border-suo bg-suo/15' : 'border-white/15 text-muted')}>
+              <button key={label} aria-pressed={online === v} onClick={() => setOnline(v)} className={clsx('min-h-11 rounded-xl border text-sm font-semibold', online === v ? 'border-oro bg-oro/15' : 'border-white/15 text-muted')}>
                 {label}
               </button>
             ))}

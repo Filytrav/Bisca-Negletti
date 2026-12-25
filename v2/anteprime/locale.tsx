@@ -297,7 +297,7 @@ export function Ricercato() {
     for (let i = 0; i < 240; i++) { c.fillStyle = `rgba(${i % 2 ? '120,80,30' : '255,240,200'},.07)`; c.beginPath(); c.arc((i * 137) % W, (i * 211) % H, 6 + (i % 34), 0, 7); c.fill() }
     c.strokeStyle = '#4a2d1a'; c.lineWidth = 8; c.strokeRect(30, 30, W - 60, H - 60)
     c.fillStyle = '#3a2012'; c.textAlign = 'center'
-    const r = (t: string, y: number, px: number) => { c.font = `${px}px "Russo One", sans-serif`; c.fillText(t, W / 2, y, W - 110) }
+    const r = (t: string, y: number, px: number) => { c.font = `${px}px "Lilita One", sans-serif`; c.fillText(t, W / 2, y, W - 110) }
     r('RICERCATO', 140, 110); r('Cugino All-In', 730, 76); r('per rilanci a occhi chiusi', 790, 38); r('TAGLIA: 3 BIRRE', 900, 72)
     c.fillStyle = '#c9ae76'; c.fillRect(140, 175, 440, 470); c.strokeRect(140, 175, 440, 470)
   }, [])

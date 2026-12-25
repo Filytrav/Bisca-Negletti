@@ -191,7 +191,7 @@ function DamaScene({ m }: { m: CoachMoment }) {
           ))}
         </defs>
         {Array.from({ length: 64 }, (_, i) => (
-          <rect key={i} x={i % 8} y={Math.floor(i / 8)} width={1} height={1} fill={(Math.floor(i / 8) + (i % 8)) % 2 ? '#1b1d4a' : '#070818'} />
+          <rect key={i} x={i % 8} y={Math.floor(i / 8)} width={1} height={1} fill={(Math.floor(i / 8) + (i % 8)) % 2 ? '#5a3a22' : '#1f130b'} />
         ))}
         {s.board.map((v, sq) => {
           if (!v) return null
@@ -217,7 +217,7 @@ function Forza4Scene({ m }: { m: CoachMoment }) {
         {Array.from({ length: ROWS * COLS }, (_, i) => (
           <span
             key={i}
-            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-mio bg-mio/15 text-[10px] font-bold text-mio' : i === mine ? 'border-dashed border-suo bg-suo/15 text-[10px] font-bold text-suo' : 'border-white/10')}
+            className={clsx('flex aspect-square items-center justify-center rounded-full border', i === best ? 'border-dashed border-mio bg-mio/15 text-[10px] font-bold text-mio' : i === mine ? 'border-dashed border-oro bg-oro/15 text-[10px] font-bold text-oro' : 'border-white/10')}
           >
             {s.board[i] === 1 || s.board[i] === 2 ? <img src={PIECE(s.board[i] === 1 ? 1 : -1)} alt="" className="h-full w-full" /> : i === best ? 'Sì' : i === mine ? 'Tu' : null}
           </span>

@@ -41,7 +41,7 @@ export function Bisca({ q }: { q: Qualita }) {
       <pointLight position={[10, 4, -7]} color={t.b} intensity={62 * t.forza} distance={26} decay={1.7} />
       <Stanza t={t} q={q} />
       <Insegna t={t} />
-      <Neon t={t} />
+      <Targhe t={t} />
       <Bancone t={t} q={q} />
       <Banco t={t} />
       <Barista />
@@ -107,14 +107,14 @@ function Stanza({ t, q }: { t: Sala; q: Qualita }) {
           <meshStandardMaterial map={mattoni} color={t.muro} roughness={0.9} />
         </mesh>
       ))}
-      {/* battiscopa di legno con filo al neon */}
+      {/* battiscopa di legno con la sua bacchetta d'ottone */}
       <mesh position={[0, -1.2, MURO_Z + 0.15]}>
         <boxGeometry args={[64, 4.4, 0.3]} />
         <meshStandardMaterial map={assi} color={t.legno} roughness={0.6} />
       </mesh>
       <mesh position={[0, 1.08, MURO_Z + 0.35]}>
-        <boxGeometry args={[64, 0.09, 0.09]} />
-        <meshBasicMaterial color={t.a} toneMapped={false} />
+        <boxGeometry args={[64, 0.12, 0.09]} />
+        <Ottone t={t} scuro />
       </mesh>
       <Pozza x={0} z={MURO_Z + 3} c={t.a} s={26} o={0.35} />
       <Pozza x={-11} z={-6} c={t.a} s={13} o={0.35} />
@@ -122,7 +122,7 @@ function Stanza({ t, q }: { t: Sala; q: Qualita }) {
     </group>
   )
 }
-/** riflesso di un neon sul pavimento */
+/** riflesso di una luce sul pavimento */
 function Pozza({ x, z, c, s, o }: { x: number; z: number; c: string; s: number; o: number }) {
   return (
     <mesh rotation-x={-Math.PI / 2} position={[x, PAVIMENTO + 0.02, z]}>
@@ -132,7 +132,10 @@ function Pozza({ x, z, c, s, o }: { x: number; z: number; c: string; s: number; 
   )
 }
 
-/** insegna: il nostro logo acceso sul muro, con lo sfarfallio dei neon veri */
+/** ottone del locale: metallo vero, che prende la luce delle lampade e non ne fa di sua */
+const Ottone = ({ t, scuro }: { t: Sala; scuro?: boolean }) => <meshStandardMaterial color={t.ottone} roughness={0.36} metalness={0.42} emissive={t.ottone} emissiveIntensity={scuro ? 0.03 : 0.1} />
+
+/** insegna: la tavola di legno col nostro logo in ottone, sotto la sua lampada */
 function Insegna({ t }: { t: Sala }) {
   const logo = useTex('v2/insegna.webp')
   const m = useRef<THREE.MeshBasicMaterial>(null)
@@ -140,62 +143,117 @@ function Insegna({ t }: { t: Sala }) {
   const posto = useRef<THREE.Group>(null)
   useFrame(({ clock, size }, dt) => {
     // da PC, nel menu, si sposta un po' a sinistra: se no la fascia degli eventi la copre
-    const x = useSala.getState().modo === 'menu' && size.width > size.height ? -2.2 : 0
-    if (posto.current) posto.current.position.x += (x - posto.current.position.x) * (1 - Math.exp(-dt * 4))
-    const s = clock.elapsedTime
-    const buco = s % 11 < 0.09 || (s % 11 > 0.2 && s % 11 < 0.26)
-    const v = buco ? 0.35 : 1 + Math.sin(s * 2.1) * 0.05
-    m.current?.color.setScalar(v * 1.35)
-    if (al.current) al.current.opacity = 0.42 * v
+    // e si fa più piccola e più bassa: deve starci tutta
+    const largo = useSala.getState().modo === 'menu' && size.width > size.height
+    const g = posto.current, k = 1 - Math.exp(-dt * 4)
+    if (g) {
+      g.position.x += ((largo ? -2.2 : 0) - g.position.x) * k
+      g.position.y += ((largo ? 5.75 : 6.6) - g.position.y) * k
+      g.scale.setScalar(g.scale.x + ((largo ? 0.62 : 0.86) - g.scale.x) * k)
+    }
+    const v = 1 + Math.sin(clock.elapsedTime * 1.3) * 0.03
+    m.current?.color.setScalar(v * 0.92)
+    if (al.current) al.current.opacity = 0.3 * v
   })
-  // tema bar: stesso disegno, ma tubi d'ottone acceso invece dei neon rosa e blu
-  const ottone = t.ottone
-  const tubi = useMemo(() => (sh: THREE.WebGLProgramParametersWithUniforms) => {
-    if (!ottone) return
-    sh.uniforms.ottone = { value: new THREE.Color(ottone) }
-    sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 ottone;')
-      .replace('#include <map_fragment>', 'vec3 tinta = diffuseColor.rgb;\n#include <map_fragment>\nvec3 d = diffuseColor.rgb / max(tinta, vec3(0.001));\ndiffuseColor.rgb = tinta * max(d.r, max(d.g, d.b)) * ottone;')
-  }, [ottone])
   return (
     <group ref={posto} position={[0, 7, MURO_Z + 0.5]}>
-      <mesh position-z={-0.2}>
-        <planeGeometry args={[22, 15]} />
-        <meshBasicMaterial ref={al} map={texAlone()} color={t.c} transparent opacity={0.42} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      <mesh position={[0, 1.4, -0.3]}>
+        <planeGeometry args={[19, 14]} />
+        <meshBasicMaterial ref={al} map={texAlone()} color={t.lampada} transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      </mesh>
+      {/* l'ombra della tavola sui mattoni */}
+      <mesh position={[0.35, -0.5, -0.2]}>
+        <planeGeometry args={[11.4, 11.4]} />
+        <meshBasicMaterial map={texAlone()} color="#000" transparent opacity={0.75} depthWrite={false} fog={false} />
       </mesh>
       {logo && (
         <mesh>
-          <planeGeometry args={[8.6, 8.6]} />
-          <meshBasicMaterial key={ottone ?? 'neon'} ref={m} map={logo} onBeforeCompile={tubi} customProgramCacheKey={() => `insegna-${ottone ?? ''}`} transparent blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+          <planeGeometry args={[7.8, 7.8]} />
+          <meshBasicMaterial ref={m} map={logo} transparent toneMapped={false} fog={false} />
         </mesh>
       )}
+      {/* la lampada da quadro: asta d'ottone e luce che scende sulla tavola */}
+      <mesh position={[0, 4.35, 0.75]} rotation-z={Math.PI / 2}>
+        <capsuleGeometry args={[0.17, 3.4, 6, 14]} />
+        <Ottone t={t} />
+      </mesh>
+      {[-1, 1].map((s) => (
+        <mesh key={s} position={[s * 1.1, 4.25, 0.35]} rotation-x={1.25}>
+          <cylinderGeometry args={[0.05, 0.05, 0.9, 8]} />
+          <Ottone t={t} scuro />
+        </mesh>
+      ))}
+      <mesh position={[0, 4.2, 0.8]} rotation-z={Math.PI / 2}>
+        <capsuleGeometry args={[0.07, 3.1, 4, 8]} />
+        <meshBasicMaterial color="#fff0d0" toneMapped={false} fog={false} />
+      </mesh>
+      <mesh position={[0, 2.1, 0.1]}>
+        <planeGeometry args={[7.6, 5]} />
+        <meshBasicMaterial map={texAlone()} color={t.lampada} transparent opacity={0.3} blending={THREE.AdditiveBlending} depthWrite={false} toneMapped={false} fog={false} />
+      </mesh>
     </group>
   )
 }
 
-/* ---- neon: semi delle carte fatti di tubi ---- */
-const linea = (pts: [number, number][], chiuso = true) => new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), chiuso, 'catmullrom', 0.35)
-const SEMI: { k: string; c: [number, number][][]; aperti?: boolean }[] = [
-  { k: 'coppa', c: [[[-1, 1.2], [1, 1.2], [0.75, 0.1], [0.12, -0.35], [0.12, -0.95], [0.6, -1.2], [-0.6, -1.2], [-0.12, -0.95], [-0.12, -0.35], [-0.75, 0.1]]] },
-  { k: 'denaro', c: [Array.from({ length: 16 }, (_, i) => [Math.cos((i / 16) * 6.283) * 1.15, Math.sin((i / 16) * 6.283) * 1.15] as [number, number]), Array.from({ length: 12 }, (_, i) => [Math.cos((i / 12) * 6.283) * 0.55, Math.sin((i / 12) * 6.283) * 0.55] as [number, number])] },
-  { k: 'spada', c: [[[0, 1.5], [0.2, 1.1], [0.2, -0.5], [0.75, -0.55], [0.75, -0.75], [0.14, -0.75], [0.14, -1.3], [-0.14, -1.3], [-0.14, -0.75], [-0.75, -0.75], [-0.75, -0.55], [-0.2, -0.5], [-0.2, 1.1]]] },
-  { k: 'bastone', c: [[[-0.3, 1.35], [0.25, 1.4], [0.42, 0.9], [0.3, 0.2], [0.62, 0.35], [0.3, 0], [0.22, -1.3], [-0.22, -1.3], [-0.3, -0.2], [-0.6, -0.05], [-0.32, -0.45], [-0.4, 0.8]]] },
+/* ---- i quattro semi, targhe tonde di noce con il rilievo d'ottone ---- */
+type P2 = [number, number]
+const giro = (n: number, r: number): P2[] => Array.from({ length: n }, (_, i) => [Math.cos((i / n) * 6.283) * r, Math.sin((i / n) * 6.283) * r])
+const sagoma = (pts: P2[], dolce = 0.35) =>
+  new THREE.CatmullRomCurve3(pts.map(([x, y]) => new THREE.Vector3(x, y, 0)), true, 'catmullrom', dolce).getPoints(72).map((v) => new THREE.Vector2(v.x, v.y))
+const SEMI: { sbalzo: P2[][]; foro?: P2[] }[] = [
+  { sbalzo: [[[-0.95, 1.15], [0.95, 1.15], [0.72, 0.1], [0.14, -0.35], [0.12, -0.9], [0.62, -1.15], [-0.62, -1.15], [-0.12, -0.9], [-0.14, -0.35], [-0.72, 0.1]]] },
+  { sbalzo: [giro(28, 1.12), giro(16, 0.5)], foro: giro(24, 0.78) },
+  { sbalzo: [[[0, 1.3], [0.2, 0.95], [0.18, -0.5], [0.74, -0.52], [0.74, -0.74], [0.15, -0.76], [0.15, -1.22], [-0.15, -1.22], [-0.15, -0.76], [-0.74, -0.74], [-0.74, -0.52], [-0.18, -0.5], [-0.2, 0.95]]] },
+  { sbalzo: [[[-0.3, 1.18], [0.25, 1.22], [0.42, 0.8], [0.3, 0.2], [0.64, 0.35], [0.32, -0.02], [0.24, -1.18], [-0.24, -1.18], [-0.3, -0.2], [-0.62, -0.05], [-0.34, -0.45], [-0.4, 0.7]]] },
 ]
-function Neon({ t }: { t: Sala }) {
-  const geo = useMemo(() => SEMI.map((s) => s.c.map((c) => new THREE.TubeGeometry(linea(c), 90, 0.075, 6, true))), [])
-  const posti: [number, number, number, string][] = [[-13.6, 7.4, 0, t.a], [-8.6, 8.4, 0.12, t.c], [8.6, 8.4, -0.1, t.b], [13.6, 7.4, 0, t.a]]
+function Targhe({ t }: { t: Sala }) {
+  const geo = useMemo(
+    () =>
+      SEMI.map((s) => {
+        const forme = s.sbalzo.map((c, k) => {
+          const f = new THREE.Shape(sagoma(c))
+          if (!k && s.foro) f.holes.push(new THREE.Path(sagoma(s.foro)))
+          return f
+        })
+        return new THREE.ExtrudeGeometry(forme, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.09, bevelSize: 0.06, bevelSegments: 3, curveSegments: 4 })
+      }),
+    [],
+  )
+  const venatura = usePittura(256, 256, (g) => {
+    g.fillStyle = '#b08a68'
+    g.fillRect(0, 0, 256, 256)
+    for (let i = 0; i < 46; i++) {
+      g.strokeStyle = `rgba(60,28,10,${0.1 + ((i * 37) % 10) / 45})`
+      g.lineWidth = 1 + ((i * 13) % 3)
+      g.beginPath()
+      g.moveTo(0, i * 5.6)
+      g.bezierCurveTo(80, i * 5.6 + ((i * 29) % 14) - 7, 170, i * 5.6 - ((i * 17) % 12) + 6, 256, i * 5.6)
+      g.stroke()
+    }
+  }, [])
+  const posti: [number, number][] = [[-13.4, 7.2], [-8.4, 8.5], [8.4, 8.5], [13.4, 7.2]]
   return (
     <>
-      {posti.map(([x, y, r, c], i) => (
-        <group key={i} position={[x, y, MURO_Z + 0.4]} rotation-z={r} scale={1.15}>
-          {geo[i].map((g, k) => (
-            <mesh key={k} geometry={g}>
-              <meshBasicMaterial color={c} toneMapped={false} fog={false} />
-            </mesh>
-          ))}
-          <mesh position-z={-0.25}>
-            <planeGeometry args={[6.5, 6.5]} />
-            <meshBasicMaterial map={texAlone()} color={c} transparent opacity={0.32} blending={THREE.AdditiveBlending} depthWrite={false} fog={false} />
+      {posti.map(([x, y], i) => (
+        <group key={i} position={[x, y, MURO_Z + 0.35]}>
+          <mesh position={[0.2, -0.3, -0.12]}>
+            <planeGeometry args={[5.4, 5.4]} />
+            <meshBasicMaterial map={texAlone()} color="#000" transparent opacity={0.6} depthWrite={false} />
+          </mesh>
+          <mesh rotation-x={Math.PI / 2}>
+            <cylinderGeometry args={[1.72, 1.78, 0.22, 44]} />
+            <meshStandardMaterial map={venatura} color={t.cornice} roughness={0.55} />
+          </mesh>
+          <mesh position-z={0.12}>
+            <circleGeometry args={[1.7, 44]} />
+            <meshStandardMaterial map={venatura} color={t.legno} roughness={0.6} />
+          </mesh>
+          <mesh position-z={0.12}>
+            <torusGeometry args={[1.72, 0.1, 10, 48]} />
+            <Ottone t={t} />
+          </mesh>
+          <mesh geometry={geo[i]} position-z={0.16} scale={0.92}>
+            <Ottone t={t} />
           </mesh>
         </group>
       ))}
@@ -242,8 +300,13 @@ function Bancone({ t, q }: { t: Sala; q: Qualita }) {
               <meshStandardMaterial color={t.legno} roughness={0.5} />
             </mesh>
             <mesh position={[0, -0.1, 0.45]}>
-              <boxGeometry args={[10.6, 0.05, 0.05]} />
-              <meshBasicMaterial color={s < 0 ? t.a : t.b} toneMapped={false} />
+              <boxGeometry args={[10.6, 0.07, 0.07]} />
+              <Ottone t={t} />
+            </mesh>
+            {/* la luce dietro alle bottiglie */}
+            <mesh position={[0, 0.75, -0.55]}>
+              <planeGeometry args={[13, 3]} />
+              <meshBasicMaterial map={texAlone()} color={t.lampada} transparent opacity={0.34} blending={THREE.AdditiveBlending} depthWrite={false} />
             </mesh>
           </group>
         )),
@@ -265,14 +328,14 @@ function Bancone({ t, q }: { t: Sala; q: Qualita }) {
           </mesh>
           <mesh position-y={2.28}>
             <torusGeometry args={[1.9, 0.05, 6, 32]} />
-            <meshBasicMaterial color={i % 2 ? t.b : t.a} toneMapped={false} />
+            <Ottone t={t} scuro />
           </mesh>
           <mesh position-y={1.2}>
             <cylinderGeometry args={[0.16, 0.5, 2.4, 10]} />
-            <meshStandardMaterial color="#26243c" metalness={0.7} roughness={0.35} />
+            <meshStandardMaterial color="#2a211c" metalness={0.7} roughness={0.35} />
           </mesh>
           {[-1, 1].map((s) => (
-            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={t.cuscini[i % 2]} filo={i % 2 ? t.b : t.a} />
+            <Sgabello key={s} p={[s * 2.7, 0, 0.6]} colore={t.cuscini[i % 2]} t={t} />
           ))}
         </group>
       ))}
@@ -280,21 +343,21 @@ function Bancone({ t, q }: { t: Sala; q: Qualita }) {
   )
 }
 
-/** sgabello da bar: cuscino bombato, filo acceso, gamba e base di metallo */
+/** sgabello da bar: cuscino bombato, giro d'ottone, gamba e base di metallo */
 const CUSCINO = new THREE.LatheGeometry([[0, 0.42], [0.45, 0.4], [0.72, 0.3], [0.8, 0.14], [0.76, 0], [0, 0]].map(([x, y]) => new THREE.Vector2(x, y)), 24)
 const GAMBA = new THREE.LatheGeometry([[0.62, 0], [0.6, 0.08], [0.14, 0.2], [0.09, 0.5], [0.09, 1.7], [0.3, 1.78]].map(([x, y]) => new THREE.Vector2(x, y)), 18)
-function Sgabello({ p, colore, filo }: { p: [number, number, number]; colore: string; filo: string }) {
+function Sgabello({ p, colore, t }: { p: [number, number, number]; colore: string; t: Sala }) {
   return (
     <group position={p}>
       <mesh geometry={GAMBA}>
-        <meshStandardMaterial color="#8d8aa8" metalness={0.75} roughness={0.32} />
+        <meshStandardMaterial color="#9c9186" metalness={0.75} roughness={0.32} />
       </mesh>
       <mesh geometry={CUSCINO} position-y={1.78}>
         <meshStandardMaterial color={colore} roughness={0.5} />
       </mesh>
       <mesh position-y={1.84} rotation-x={Math.PI / 2}>
-        <torusGeometry args={[0.8, 0.028, 6, 30]} />
-        <meshBasicMaterial color={new THREE.Color(filo).multiplyScalar(0.5)} toneMapped={false} />
+        <torusGeometry args={[0.8, 0.04, 6, 30]} />
+        <Ottone t={t} scuro />
       </mesh>
     </group>
   )
@@ -302,20 +365,17 @@ function Sgabello({ p, colore, filo }: { p: [number, number, number]; colore: st
 
 /** banco del bar davanti al muro: in partita è lo sfondo dietro agli avversari */
 function Banco({ t }: { t: Sala }) {
-  const luci = useRef<THREE.InstancedMesh>(null)
-  const N = 27
+  const specchi = useRef<THREE.InstancedMesh>(null)
+  const N = 14
   useLayoutEffect(() => {
     const o = new THREE.Object3D()
-    const a = new THREE.Color(t.a), b = new THREE.Color(t.b), c = new THREE.Color()
     for (let i = 0; i < N; i++) {
-      o.position.set(-19.5 + i * 1.5, 0, 0)
+      o.position.set(-19 + i * 2.92, 0, 0)
       o.updateMatrix()
-      luci.current!.setMatrixAt(i, o.matrix)
-      luci.current!.setColorAt(i, c.copy(a).lerp(b, i / (N - 1)).multiplyScalar(i % 3 ? 0.14 : 0.5))
+      specchi.current!.setMatrixAt(i, o.matrix)
     }
-    luci.current!.instanceMatrix.needsUpdate = true
-    luci.current!.instanceColor!.needsUpdate = true
-  }, [t])
+    specchi.current!.instanceMatrix.needsUpdate = true
+  }, [])
   return (
     <group position={[0, PAVIMENTO, MURO_Z + 4]}>
       <mesh position-y={1.35}>
@@ -327,15 +387,20 @@ function Banco({ t }: { t: Sala }) {
         <meshStandardMaterial color={t.legno} roughness={0.3} metalness={0.2} />
       </mesh>
       <mesh position={[0, 2.62, 1.02]}>
-        <boxGeometry args={[42, 0.07, 0.07]} />
-        <meshBasicMaterial color={t.caldo} toneMapped={false} />
+        <boxGeometry args={[42, 0.09, 0.07]} />
+        <Ottone t={t} />
       </mesh>
-      <instancedMesh ref={luci} args={[undefined, undefined, N]} position={[0, 1.35, 0.78]} frustumCulled={false}>
-        <boxGeometry args={[0.07, 2, 0.05]} />
-        <meshBasicMaterial toneMapped={false} />
+      {/* gli specchi di legno del bancone e il poggiapiedi */}
+      <instancedMesh ref={specchi} args={[undefined, undefined, N]} position={[0, 1.42, 0.78]} frustumCulled={false}>
+        <boxGeometry args={[2.3, 1.7, 0.12]} />
+        <meshStandardMaterial color={t.legno} roughness={0.5} />
       </instancedMesh>
+      <mesh position={[0, 0.5, 1.25]} rotation-z={Math.PI / 2}>
+        <cylinderGeometry args={[0.09, 0.09, 41, 10]} />
+        <Ottone t={t} />
+      </mesh>
       {[-10.5, -7.2, -3.9, 3.9, 7.2, 10.5].map((x, i) => (
-        <Sgabello key={x} p={[x, 0, 2.2]} colore={t.cuscini[i % 2]} filo={x < 0 ? t.a : t.b} />
+        <Sgabello key={x} p={[x, 0, 2.2]} colore={t.cuscini[i % 2]} t={t} />
       ))}
     </group>
   )
@@ -357,7 +422,7 @@ function Lampadario({ t }: { t: Sala }) {
     <group ref={g} position={[0, 16, -2]}>
       <mesh position-y={-3.6}>
         <cylinderGeometry args={[0.03, 0.03, 7, 5]} />
-        <meshBasicMaterial color="#15131f" />
+        <meshBasicMaterial color="#17110d" />
       </mesh>
       <mesh position-y={-7.5}>
         <cylinderGeometry args={[0.45, 2.3, 1.25, 36, 1, true]} />
@@ -485,7 +550,7 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
         <meshStandardMaterial color={tp.bordo} roughness={0.7} />
       </mesh>
       <mesh geometry={filo} position-z={-0.45}>
-        <meshBasicMaterial color={tp.filo} toneMapped={false} />
+        <meshStandardMaterial color={tp.filo} roughness={0.32} metalness={0.35} emissive={tp.filo} emissiveIntensity={0.16} />
       </mesh>
       <mesh position-z={-2.4} rotation-x={Math.PI / 2}>
         <cylinderGeometry args={[Math.min(w, d) * 0.16, Math.min(w, d) * 0.24, 2.6, 20]} />

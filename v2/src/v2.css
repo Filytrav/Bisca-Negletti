@@ -24,6 +24,7 @@ button, a, input, select, textarea, label, [data-tocco], .pannello, .power-panel
   box-shadow: 0 14px 0 -6px rgb(0 0 0 / .35), 0 22px 40px rgb(0 0 0 / .45), inset 0 2px 0 rgb(255 255 255 / .1);
 }
 .pannello-acceso { border-color: #b0563c; }
+.pannello.scelto { border-color: var(--oro); background: linear-gradient(180deg, #7a4a1b, #4e2c0e); box-shadow: 0 0 22px rgb(255 199 101 / .35), inset 0 2px 0 rgb(255 255 255 / .14); }
 
 /* tasti: hanno uno spessore e scendono quando li premi */
 html .tasto:active:not(:disabled) { translate: 0 4px; box-shadow: 0 1px 0 var(--tasto-lato), 0 3px 8px rgb(0 0 0 / .4), inset 0 2px 0 rgb(255 255 255 / .3); }
@@ -62,7 +63,7 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
 .voce-icona { display: grid; place-items: center; width: 2.4rem; height: 2.4rem; flex-shrink: 0; border-radius: .75rem; background: rgb(0 0 0 / .24); }
 .voce-grande .voce-icona { width: 3.4rem; height: 3.4rem; }
 @media (max-width: 1023px) { .voce:not(.voce-grande) .voce-icona { width: 2rem; height: 2rem; } .voce:not(.voce-grande) { gap: .5rem; padding-inline: .55rem; } }
-.tondo { display: grid; place-items: center; width: 2.85rem; height: 2.85rem; flex-shrink: 0; border-radius: 999px; color: #fff; background: linear-gradient(180deg, #3a2f74, var(--legno-notte)); border: 2px solid var(--bordo-su); box-shadow: 0 4px 0 var(--buio), 0 8px 14px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .2); transition: translate .1s, filter .15s; }
+.tondo { display: grid; place-items: center; width: 2.85rem; height: 2.85rem; flex-shrink: 0; border-radius: 999px; color: #fff; background: linear-gradient(180deg, #5a3c28, var(--legno-notte)); border: 2px solid var(--bordo-su); box-shadow: 0 4px 0 var(--buio), 0 8px 14px rgb(0 0 0 / .4), inset 0 1px 0 rgb(255 255 255 / .2); transition: translate .1s, filter .15s; }
 .tondo:hover { filter: brightness(1.25); } .tondo:active { translate: 0 3px; }
 .filtro { flex-shrink: 0; border-radius: 999px; padding: .45rem .95rem; font: 400 .85rem var(--font-display); border: 2px solid var(--bordo); }
 .tasto-lato { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .15rem; min-width: 4.9rem; padding: .4rem .7rem; border-radius: 1rem; font-size: .78rem; font-weight: 600; color: var(--crema); background: color-mix(in srgb, var(--legno-notte) 93%, transparent); border: 2px solid var(--bordo-su); box-shadow: 0 4px 0 var(--buio); }
@@ -209,7 +210,7 @@ html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }
 .lavagna .text-lg, .lavagna .text-xl { font-size: 1.75rem; line-height: 1.1; }
 .lavagna .text-3xl { font-size: 2.3rem; line-height: 1; }
 .lavagna .text-muted { color: #cfd8c8; }
-.lavagna .text-mio, .lavagna .text-filo { color: #a9e2f5; text-shadow: none; }
+.lavagna .text-mio, .lavagna .text-filo { color: #cfe6dc; text-shadow: none; }
 .lavagna .text-suo { color: #ffc1a6; text-shadow: none; }
 .lavagna .text-oro { color: #ffe08a; text-shadow: none; }
 .lavagna tr.border-t { border-top: 2px dashed rgb(244 241 228 / .22); }

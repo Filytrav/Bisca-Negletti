@@ -94,7 +94,7 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
         <h2 className="mb-3 font-display text-xl insegna">Avatar</h2>
         <div className="grid grid-cols-6 gap-3 lg:grid-cols-8">
           {Array.from({ length: 12 }, (_, i) => (
-            <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-suo ring-offset-2 ring-offset-fondo-900' : 'opacity-70 hover:opacity-100')}>
+            <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-oro ring-offset-2 ring-offset-fondo-900' : 'opacity-70 hover:opacity-100')}>
               <Avatar name={nome} avatar={avatarId(i)} size={48} />
             </button>
           ))}
@@ -185,7 +185,7 @@ export default function Profile() {
     <Screen title="Profilo" back="/">
       <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-fondo-950/85 px-4 py-2 backdrop-blur-md">
         {PROFILE_TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-suo bg-suo/15 text-text shadow-[var(--shadow-suo)]' : 'border-white/15 text-muted')}>
+          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-oro bg-oro/15 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}>
             {label}
           </button>
         ))}

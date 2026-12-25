@@ -15,7 +15,7 @@ const dayBefore = (date: string) => new Date(at(date).getTime() - 86_400_000).to
 export function CalendarPage({ date, small }: { date: string; small?: boolean }) {
   return (
     <div className={clsx('overflow-hidden bg-[#f6f1e4] text-center text-[#2b1a10]', small ? 'w-14 rounded-xl' : 'w-48 rounded-2xl shadow-[0_10px_26px_rgb(0_0_0/0.6)]')}>
-      <p className={clsx('bg-[#d61f69] font-display uppercase text-white', small ? 'py-0.5 text-[11px]' : 'py-2 text-xl')}>{say(date, { month: small ? 'short' : 'long' })}</p>
+      <p className={clsx('bg-[#b8392b] font-display uppercase text-white', small ? 'py-0.5 text-[11px]' : 'py-2 text-xl')}>{say(date, { month: small ? 'short' : 'long' })}</p>
       <p className={clsx('font-display leading-none', small ? 'py-1.5 text-2xl' : 'pb-1 pt-4 text-8xl')}>{Number(date.slice(8))}</p>
       {!small && <p className="pb-4 text-lg font-semibold">{say(date, { weekday: 'long' })}</p>}
     </div>

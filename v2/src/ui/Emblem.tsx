@@ -46,7 +46,7 @@ export function EmblemSvg({ emblem = DEFAULT_EMBLEM, bg = EMBLEM_BGS[0], cx, cy,
   if (emblem === 'logo') return <image href={`${base}${BRAND.logo}`} x={cx - r} y={cy - r} width={r * 2} height={r * 2} preserveAspectRatio="xMidYMid slice" />
   if ((GAME_IDS as readonly string[]).includes(emblem)) return <image href={coverUrl(emblem as GameId)} x={cx - r * 1.35} y={cy - r} width={r * 2.7} height={r * 2} preserveAspectRatio="xMidYMid slice" />
   const light = [ORO, '#f0deb4'].includes(bg)
-  const fg = light ? '#0b0b1f' : '#ffffff'
+  const fg = light ? '#1a110b' : '#ffffff'
   if (emblem.startsWith('txt:')) {
     const t = emblem.slice(4).slice(0, 3).toUpperCase()
     return (

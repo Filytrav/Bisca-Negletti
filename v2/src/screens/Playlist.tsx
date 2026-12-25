@@ -150,7 +150,7 @@ export default function PlaylistSetup() {
           </AnimatePresence>
         </ul>
         {list.length > 1 && (
-          <button onClick={() => setRandom((v) => !v)} aria-pressed={random} className={clsx('mt-3 flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition', random ? 'border-suo bg-suo/10 text-suo' : 'border-white/15 text-muted')}>
+          <button onClick={() => setRandom((v) => !v)} aria-pressed={random} className={clsx('mt-3 flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition', random ? 'border-oro bg-oro/10 text-oro' : 'border-white/15 text-muted')}>
             <Shuffle size={16} className="shrink-0" />
             <span>{random ? 'Ordine casuale: si mescolano quando crei la stanza' : 'Gioca in ordine casuale'}</span>
           </button>

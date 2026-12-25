@@ -14,7 +14,6 @@ import { totalsOf, useStats } from '../core/stats'
 import { Info, Lock } from 'lucide-react'
 import { Panel, Screen } from '../ui/Screen'
 import { Seg, Toggle, Volume } from '../ui/Controlli'
-import { APP_VERSION } from '../core/appVersion'
 import { firebaseEnabled } from '../online/config'
 import { CHANGELOG } from '../core/changelog'
 
@@ -64,7 +63,7 @@ export default function SettingsScreen() {
           <p className="mb-4 text-xs text-muted">Quelli col lucchetto si sbloccano giocando.</p>
           <div className="flex flex-wrap gap-3">
             {([['negletti', 'Negletti'], ['logo', 'Insegna'], ['deck', 'Del mazzo']] as [CardBack, string][]).map(([id, label]) => (
-              <button key={id} onClick={() => s.set({ cardBack: id })} aria-pressed={s.cardBack === id} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === id ? 'bg-suo/15 ring-2 ring-suo' : 'bg-fondo-950/40 hover:bg-fondo-950/70')}>
+              <button key={id} onClick={() => s.set({ cardBack: id })} aria-pressed={s.cardBack === id} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70')}>
                 <CardView faceUp={false} back={id} width={64} />
                 <span className="text-xs font-medium">{label}</span>
               </button>
@@ -72,7 +71,7 @@ export default function SettingsScreen() {
             {COSMETICS.filter((c) => c.kind === 'back' && isListed(c, totals)).map((c) => {
               const ok = isUnlocked(c, totals)
               return (
-                <button key={c.id} onClick={() => (ok ? s.set({ cardBack: c.id as CardBack }) : setInfo({ type: 'cosmetic', id: c.id }))} aria-pressed={s.cardBack === c.id} title={c.text} className={clsx('relative flex w-[84px] flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === c.id ? 'bg-suo/15 ring-2 ring-suo' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !ok && 'cursor-not-allowed')}>
+                <button key={c.id} onClick={() => (ok ? s.set({ cardBack: c.id as CardBack }) : setInfo({ type: 'cosmetic', id: c.id }))} aria-pressed={s.cardBack === c.id} title={c.text} className={clsx('relative flex w-[84px] flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === c.id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !ok && 'cursor-not-allowed')}>
                   <div className={clsx(!ok && 'opacity-35 grayscale')}>
                     <CardView faceUp={false} back={c.id as CardBack} width={64} />
                   </div>
@@ -92,7 +91,7 @@ export default function SettingsScreen() {
           <p className="mb-4 text-xs text-muted">Il tappeto su cui si gioca.</p>
           <div className="grid grid-cols-3 gap-3 sm:grid-cols-3">
             {[{ id: null as string | null, name: 'Panno verde', text: '', ok: true, prog: '' }, ...COSMETICS.filter((c) => c.kind === 'table' && isListed(c, totals)).map((c) => ({ id: c.id as string | null, name: c.name, text: c.text, ok: isUnlocked(c, totals), prog: `${Math.min(c.need(totals), c.target)}/${c.target}` }))].map((t) => (
-              <button key={t.id ?? 'panno'} onClick={() => (t.ok ? s.set({ table: t.id }) : t.id && setInfo({ type: 'cosmetic', id: t.id }))} aria-pressed={s.table === t.id} className={clsx('relative flex flex-col items-center gap-1.5 rounded-2xl p-2 transition', s.table === t.id ? 'bg-suo/15 ring-2 ring-suo' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !t.ok && 'cursor-not-allowed')}>
+              <button key={t.id ?? 'panno'} onClick={() => (t.ok ? s.set({ table: t.id }) : t.id && setInfo({ type: 'cosmetic', id: t.id }))} aria-pressed={s.table === t.id} className={clsx('relative flex flex-col items-center gap-1.5 rounded-2xl p-2 transition', s.table === t.id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !t.ok && 'cursor-not-allowed')}>
                 <div data-table-preview={t.id ?? undefined} className={clsx('table-swatch panno felt h-14 w-full rounded-xl', !t.ok && 'opacity-50')} />
                 {!t.ok && <Lock size={16} className="absolute left-1/2 top-6 -translate-x-1/2 text-text" />}
                 <span className="text-center text-xs font-medium leading-tight">{t.name}</span>
@@ -128,15 +127,12 @@ export default function SettingsScreen() {
           </div>
           <Link to="/mazzo" className="mt-2 inline-block text-sm text-mio underline">Guarda i mazzi (italiano e francese)</Link>
           {deck?.credits && <p className="mt-2 text-xs text-muted">Crediti: {deck.credits}</p>}
-          <p className="mt-2 text-xs text-muted">
-            Per aggiungere un mazzo (ad esempio le Napoletane) leggi <code className="text-mio">public/decks/LEGGIMI.md</code>.
-          </p>
         </Panel>
         <Panel className="sm:col-span-2" id="novita">
           <h2 className="mb-1 font-display text-xl">Novità</h2>
-          <p className="mb-3 text-sm text-muted">Stai usando la versione {APP_VERSION}.</p>
+          <p className="mb-3 text-sm text-muted">Stai usando la versione {CHANGELOG[0].v}.</p>
           <ul className="space-y-3">
-            {CHANGELOG.slice(0, allNews ? undefined : 4).map((c) => (
+            {CHANGELOG.slice(0, allNews ? undefined : 1).map((c) => (
               <li key={c.v}>
                 <p className="font-cifre text-xs uppercase tracking-widest text-mio">Versione {c.v} · {c.date}</p>
                 <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
@@ -145,8 +141,8 @@ export default function SettingsScreen() {
               </li>
             ))}
           </ul>
-          {!allNews && CHANGELOG.length > 4 && (
-            <button onClick={() => setAllNews(true)} className="mt-3 text-sm text-mio underline">Mostra tutte</button>
+          {!allNews && CHANGELOG.length > 1 && (
+            <button onClick={() => setAllNews(true)} className="mt-3 text-sm text-mio underline">Mostra anche quelle di prima</button>
           )}
         </Panel>
       </div>

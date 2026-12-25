@@ -226,7 +226,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     if (!faccia) return
     const { fr, i } = cella(faccia)
     const t = fr ? fogli.fr : fogli.it
-    if (!t) return void mats.f.color.set('#1a1c3a')
+    if (!t) return void mats.f.color.set('#3a2416')
     const m = ritaglio(t, i, 8, fr ? 7 : 5)
     mats.f.map = m
     mats.f.color.set('#fff')
@@ -234,7 +234,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     return () => m.dispose()
   }, [faccia, fogli.fr, fogli.it, mats])
   useLayoutEffect(() => {
-    if (!fogli.retri) return void mats.b.color.set('#1a1c3a')
+    if (!fogli.retri) return void mats.b.color.set('#3a2416')
     const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
     mats.b.map = m
     mats.b.color.set('#fff')

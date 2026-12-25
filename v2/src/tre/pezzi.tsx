@@ -1,4 +1,5 @@
 import { ORO } from '../core/tinta'
+import { PEDINE } from '../tema'
 import * as THREE from 'three'
 import { disegnaPezzo, PEZZI } from '../core/pezzi'
 import { pittura } from './risorse'
@@ -24,7 +25,7 @@ const zigrino = (() => {
   }
 })()
 export type TipoDisco = 'ciano' | 'magenta' | 'dama-ciano' | 'dama-magenta' | 'jolly' | 'muro'
-const LATO: Record<TipoDisco, string> = { ciano: '#24507e', magenta: '#4b2a6e', 'dama-ciano': '#24507e', 'dama-magenta': '#4b2a6e', jolly: '#c9952a', muro: '#5b647c' }
+const LATO: Record<TipoDisco, string> = { ciano: PEDINE.lati[0], magenta: PEDINE.lati[1], 'dama-ciano': PEDINE.lati[0], 'dama-magenta': PEDINE.lati[1], jolly: '#c9952a', muro: '#6b5f54' }
 
 /** le misure sono poche: una forma sola per misura, condivisa da tutte le pedine e da tutte le partite */
 const forme = new Map<string, { c: THREE.BufferGeometry; t: THREE.BufferGeometry }>()

@@ -9,7 +9,7 @@ export interface Prize {
   emblem: string
   emblemBg: string
 }
-export const DEFAULT_PRIZE: Prize = { color: 'oro', emblem: 'logo', emblemBg: '#2a1f5c' }
+export const DEFAULT_PRIZE: Prize = { color: 'oro', emblem: 'logo', emblemBg: '#4b3022' }
 
 const COLORS = Object.keys(TROPHY_COLORS) as TrophyColor[]
 

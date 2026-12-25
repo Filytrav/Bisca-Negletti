@@ -211,7 +211,7 @@ function InGroppa({ len }: { len: number }) {
   })
   return (
     <>
-      <Mare vasca={{ at: [0, 0, 0], s: 1.05 }} colore="#c99a45" fondo="#0b3a55" attiva={false} />
+      <Mare vasca={{ at: [0, 0, 0], s: 1.05 }} colore="#c99a45" fondo="#123033" attiva={false} />
       {/* la camera resta a guardare la nave che va giù */}
       <Dopo ms={1720}><Camera pos={[2.4, 3.2, FONDO + (alto ? 9.6 : 6.6)]} look={[0, 0.6, FONDO]} segui={3} /></Dopo>
       <group ref={nave} position={[0, Y - 0.07, FONDO]} scale={1.25}><Modello len={len} colore="#e0705a" /></group>

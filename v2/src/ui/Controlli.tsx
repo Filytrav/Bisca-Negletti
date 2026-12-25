@@ -17,7 +17,7 @@ export function Toggle({ label, checked, onChange }: { label: string; checked: b
   return (
     <div className="flex items-center justify-between gap-4">
       <span>{label}</span>
-      <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('presa relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-suo shadow-[var(--shadow-suo)]' : 'bg-fondo-700 ring-1 ring-muted/40')}>
+      <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('presa relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-mio shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)]' : 'bg-fondo-700 ring-1 ring-muted/40')}>
         <span className={clsx('absolute top-1 h-5 w-5 rounded-full bg-white transition-all', checked ? 'left-6' : 'left-1')} />
       </button>
     </div>
@@ -36,7 +36,7 @@ export function Volume({ label, value, onChange, onEnd }: { label: string; value
         onChange={(e) => onChange(Number(e.target.value) / 100)}
         onPointerUp={onEnd}
         onKeyUp={onEnd}
-        className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-fondo-700 accent-[var(--color-suo)]"
+        className="h-1.5 min-w-0 flex-1 cursor-pointer appearance-none rounded-full bg-fondo-700 accent-[var(--color-filo)]"
         aria-label={label}
       />
       <span className="tabular w-9 text-right">{Math.round(value * 100)}</span>

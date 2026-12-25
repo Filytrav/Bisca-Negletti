@@ -17,7 +17,7 @@ export function MoodPicker({ moods: list, value, onChange }: { moods: BotMood[];
             key={o.label}
             onClick={() => onChange(o.id)}
             aria-pressed={value === o.id}
-            className={clsx('rounded-xl border px-3 py-2 text-sm font-semibold transition', value === o.id ? 'border-suo bg-suo/10 text-text shadow-[var(--shadow-suo)]' : 'border-white/15 bg-fondo-950/40 text-muted hover:border-filo/60')}
+            className={clsx('rounded-xl border px-3 py-2 text-sm font-semibold transition', value === o.id ? 'border-oro bg-oro/10 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 bg-fondo-950/40 text-muted hover:border-filo/60')}
           >
             {o.label}
           </button>

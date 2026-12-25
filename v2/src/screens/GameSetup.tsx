@@ -33,7 +33,6 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   useEffect(() => {
     const base = import.meta.env.BASE_URL
     const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
-    if (gameId === 'dama' || gameId === 'forza4') urls.push(...['pedina-ciano', 'pedina-magenta', 'dama-ciano', 'dama-magenta'].map((p) => `${base}pieces/${p}.webp`))
     const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
     if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa')
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
@@ -258,7 +257,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
                     key={l}
                     onClick={() => setLevel(l)}
                     aria-pressed={level === l}
-                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-suo bg-suo/10 shadow-[var(--shadow-suo)]' : 'border-white/15 bg-fondo-950/40 hover:border-filo/60')}
+                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-oro bg-oro/10 shadow-[var(--shadow-filo)]' : 'border-white/15 bg-fondo-950/40 hover:border-filo/60')}
                   >
                     <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={34} bot />
                     <span>

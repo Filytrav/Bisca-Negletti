@@ -438,7 +438,7 @@ export function Gettoni() {
   const n = (testo: string, fondo: string, bordo: string, segno: string) => (c: CanvasRenderingContext2D) => {
     c.fillStyle = fondo; c.beginPath(); c.arc(128, 128, 128, 0, 7); c.fill()
     c.strokeStyle = bordo; c.lineWidth = 12; c.beginPath(); c.arc(128, 128, 104, 0, 7); c.stroke(); c.lineWidth = 4; c.beginPath(); c.arc(128, 128, 88, 0, 7); c.stroke()
-    c.font = '110px "Russo One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = segno; c.fillText(testo, 128, 138)
+    c.font = '110px "Lilita One", sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = segno; c.fillText(testo, 128, 138)
   }
   const avorio = usePittura(256, 256, n('N', '#f0deb4', '#a8713f', '#8a4a24'), []), rosso = usePittura(256, 256, n('N', '#b0301f', '#ffc765', '#ffc765'), [])
   const Nuovo = ({ t, l }: { t: THREE.Texture; l: string }) => (

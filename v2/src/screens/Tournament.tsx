@@ -139,7 +139,7 @@ export default function TournamentSetup() {
               disabled={m.disabled}
               onClick={() => setMode(m.id)}
               aria-pressed={mode === m.id}
-              className={clsx('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition disabled:opacity-40', mode === m.id ? 'border-suo bg-suo/10 text-text shadow-[var(--shadow-suo)]' : 'border-white/15 text-muted')}
+              className={clsx('flex items-center gap-2 rounded-xl border px-3 py-2 text-sm font-semibold transition disabled:opacity-40', mode === m.id ? 'border-oro bg-oro/10 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}
             >
               {m.icon} {m.title}
             </button>
@@ -152,7 +152,7 @@ export default function TournamentSetup() {
                 key={l}
                 onClick={() => setLevel(l)}
                 aria-pressed={level === l}
-                className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-suo bg-suo/10' : 'border-white/15 bg-fondo-950/40')}
+                className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-oro bg-oro/10' : 'border-white/15 bg-fondo-950/40')}
               >
                 <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={30} bot />
                 <span className="text-sm font-semibold">{BOTS[l].name}</span>
@@ -297,7 +297,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: i * 0.05 }}
-            className={clsx('pannello rounded-2xl p-4 text-left transition', preset === p.id && 'pannello-acceso shadow-[0_0_24px_color-mix(in_srgb,var(--suo)_40%,transparent)]')}
+            className={clsx('pannello rounded-2xl p-4 text-left transition', preset === p.id && 'scelto')}
           >
             <p className="font-display text-lg">{p.name}</p>
             <p className="text-sm text-muted">{p.text}</p>
@@ -330,16 +330,16 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
                 {info && <p className="text-[11px] text-mio">{info}</p>}
               </div>
               {fields.length > 0 && (
-                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('flex h-10 w-10 items-center justify-center rounded-full border transition', openOpts === g ? 'border-mio bg-mio/15 text-mio' : 'border-white/15 text-muted')}>
+                <button onClick={() => setOpenOpts((o) => (o === g ? null : g))} aria-label={`Regole ${name}`} aria-expanded={openOpts === g} className={clsx('flex h-10 w-10 items-center justify-center rounded-full border transition', !counts[g] && 'max-sm:hidden', openOpts === g ? 'border-mio bg-mio/15 text-mio' : 'border-white/15 text-muted')}>
                   <SlidersHorizontal size={18} />
                 </button>
               )}
               <div className="flex items-center gap-2">
-                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-filo/50 text-mio disabled:opacity-30">
+                <button onClick={() => change(g, -1)} disabled={!counts[g]} aria-label={`Meno ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-filo/50 text-oro disabled:opacity-30 max-sm:disabled:hidden">
                   <Minus size={18} />
                 </button>
-                <span className="w-5 text-center font-display text-lg tabular">{counts[g]}</span>
-                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-suo/50 text-suo disabled:opacity-30">
+                <span className={clsx('w-5 text-center font-display text-lg tabular', !counts[g] && 'max-sm:hidden')}>{counts[g]}</span>
+                <button onClick={() => change(g, 1)} disabled={counts[g] >= 3 || total >= MAX_MATCHES} aria-label={`Più ${name}`} className="flex h-10 w-10 items-center justify-center rounded-full border border-filo/50 text-oro disabled:opacity-30">
                   <Plus size={18} />
                 </button>
               </div>
@@ -358,7 +358,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
             )
           })}
         </ul>
-        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-suo bg-suo/10 text-suo' : 'border-white/15 text-muted')}>
+        <button onClick={() => setShuffled((v) => !v)} aria-pressed={shuffled} className={clsx('mt-3 flex items-center gap-2 rounded-xl border px-3 py-2 text-sm transition', shuffled ? 'border-oro bg-oro/10 text-oro' : 'border-white/15 text-muted')}>
           <Shuffle size={16} /> Ordine a sorpresa
         </button>
       </Panel>

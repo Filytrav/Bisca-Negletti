@@ -47,7 +47,7 @@ html .panno {
 /* ---------- Stili alternativi del mazzo Negletti ---------- */
 /* Fumetto: contorni neri spessi e colori pieni */
 .v-pop :is(path, circle, ellipse, rect):not(.frame *):not([fill="none"]) {
-  stroke: #15151f !important;
+  stroke: #1a110b !important;
   stroke-width: 1.3px !important;
   stroke-linejoin: round;
 }
@@ -120,7 +120,7 @@ html.lite .avatar-alive { animation: none; }
 @media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }
 
 /* ---- Battaglia navale: mare a onde e griglia ---- */
-.navale-sea { background: linear-gradient(rgb(2 6 20 / 0.62), rgb(2 6 20 / 0.62)), url('/art/tables/mare.webp') center / cover, radial-gradient(ellipse at 50% 30%, #0e3a66, #061a33 70%); border: 2px solid var(--color-filo); box-shadow: 0 10px 24px rgb(0 0 0 / 0.45), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+.navale-sea { background: linear-gradient(rgb(8 12 12 / 0.55), rgb(8 12 12 / 0.55)), url('/art/tables/mare.webp') center / cover, radial-gradient(ellipse at 50% 30%, #1d3f42, #0c1a1b 70%); border: 2px solid var(--color-filo); box-shadow: 0 10px 24px rgb(0 0 0 / 0.45), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
 .navale-sea::before { content: ''; position: absolute; inset: 0 0 0 -88px; will-change: transform; background: repeating-linear-gradient(115deg, rgb(255 240 210 / 0.03) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }
 .navale-grid { background-image: linear-gradient(rgb(255 232 190 / 0.18) 1px, transparent 1px), linear-gradient(90deg, rgb(255 232 190 / 0.18) 1px, transparent 1px); background-size: 10% 10%; border: 1px solid rgb(255 232 190 / 0.3); }
 @keyframes navaleWaves { to { transform: translateX(88px); } }
