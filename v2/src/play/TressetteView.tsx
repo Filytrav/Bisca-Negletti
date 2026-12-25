@@ -19,6 +19,7 @@ import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
+import { basso, useVista } from '../tre/scena'
 import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer, facce, isMe } from './common'
 import { trickOffset } from './Seats'
 import { useFacts, useMatch, type MatchConfig } from './useMatch'
@@ -162,6 +163,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const mia = sortHand(s.hands[viewer])
   const mano = useMano(deal.intro ? 10 : mia.length, { maxW: 126 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
+  const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   // le prese volano via con i punti contati uno alla volta
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
@@ -210,10 +212,11 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         <ConVoce
           palco={palco}
           chiave={s.tricksPlayed}
-          className="flex items-center gap-1.5"
+          // sui telefoni piccoli di lato, accanto alla targhetta c'è il mazzo: le pescate vanno in alto a sinistra
+          className={clsx('flex items-center gap-1.5', stretto && 'fixed left-2 top-14 z-20')}
           voce={pescate.length > 0 && (
             <>
-              <span className="hidden text-xs text-muted min-[390px]:inline">Pescate</span>
+              <span className="hidden text-xs text-muted min-[430px]:inline">Pescate</span>
               {pescate.map((d) => (
                 <span key={d.card} className="flex flex-col items-center">
                   <CardView card={d.card} width={26} />

@@ -159,14 +159,16 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
   }
   const barraH = s.phase === 'pronti' ? 230 : typed ? 150 : 170
   const corto = useVista((v) => basso(v.w, v.h))
+  const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   const palco = usePalco(n, viewer ?? -1, { mano: barraH, posti, gradi: [29, 40], largo: [13, 7], alto: [7.6, 8.4] })
   const ruolo = (i: number) => {
     const r = s.phase === 'pronti' ? (next?.guesser === i ? 'indovino' : next && s.teams[next.team].includes(i) ? 'suggeritore' : 'avversario') : roleOf(s, i)
     return <span className={clsx('font-cifre uppercase', r === 'indovino' ? 'text-oro' : r === 'suggeritore' ? 'text-mio' : 'text-muted')}>{s.coop || r !== 'avversario' ? r : `sq. ${teamOfIn('intesa', i, n) + 1}`}</span>
   }
   const intero = s.phase === 'gioco' || s.phase === 'prenotato' ? Math.max(0, Math.min(1, left / Math.max(1, massimo.current))) : 1
-  const bottone: V3 = corto ? [palco.w * 0.37, 0, palco.d * 0.2] : [0, 0, palco.d * (palco.alto ? 0.3 : 0.27)]
-  const clessidra: V3 = corto ? [-palco.w * 0.39, 0, palco.d * 0.2] : [palco.w / 2 - (palco.alto ? 0.95 : 1.9), 0, bottone[2] - 0.1]
+  const soloIndizi = stretto && typed && !counting && !showWord
+  const bottone: V3 = corto ? [palco.w * (stretto ? 0.42 : 0.37), 0, palco.d * 0.2] : palco.alto ? [0, 0, palco.d * 0.33] : [palco.w * 0.4, 0, palco.d * 0.14]
+  const clessidra: V3 = corto ? [-palco.w * 0.39, 0, palco.d * 0.2] : palco.alto ? [palco.w / 2 - 0.95, 0, bottone[2] - 0.1] : [-palco.w * 0.4, 0, palco.d * 0.14]
   return (
     <Partita
       game="intesa"
@@ -196,17 +198,19 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     >
       {s.phase !== 'pronti' && s.phase !== 'fine' && (
         <>
-          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.1 : corto ? 0.07 : 0.18)]} className="z-20">
-            <div className="flex w-[min(90vw,34rem)] [@media(max-height:480px)_and_(orientation:landscape)]:w-[19rem] flex-col items-center gap-1.5 text-center">
-              <div className="insegna-parola relative flex min-h-16 w-full items-center justify-center px-4 py-2 [@media(max-height:480px)_and_(orientation:landscape)]:min-h-11 [@media(max-height:480px)_and_(orientation:landscape)]:py-0.5">
+          {/* parte dal bordo lontano e cresce verso di noi: così non sale mai sulle targhette */}
+          <Ancora at={[0, 0.1, -palco.d * (palco.alto ? 0.41 : 0.4)]} verso="giu" className="z-20">
+            <div className="flex w-[min(90vw,34rem)] landscape:w-[28rem] [@media(max-height:480px)_and_(orientation:landscape)]:w-[19rem] flex-col items-center gap-1.5 text-center">
+              {/* telefono piccolo di lato: a chi indovina bastano gli indizi, l'insegna ruberebbe il loro posto */}
+              {soloIndizi ? s.double && <span className="rounded-full bg-oro px-2 font-display text-xs text-fondo-950">×2</span> : <div className="insegna-parola relative flex min-h-14 w-full items-center justify-center px-4 py-1 [@media(max-height:480px)_and_(orientation:landscape)]:min-h-11 [@media(max-height:480px)_and_(orientation:landscape)]:py-0.5">
                 <AnimatePresence mode="wait">
                   <motion.p key={counting ? 'pronti' : showWord ? s.word : 'nascosta'} className={clsx('break-words font-display uppercase', showWord ? 'text-3xl text-white sm:text-4xl' : 'text-xl text-muted sm:text-3xl')} initial={{ rotateX: 90, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} exit={{ rotateX: -90, opacity: 0 }} transition={{ duration: 0.18 }}>
                     {counting ? 'Pronti…' : showWord ? s.word : typed ? 'Leggi gli indizi…' : 'Ascolta gli indizi…'}
                   </motion.p>
                 </AnimatePresence>
                 {s.double && <span className="absolute right-2 top-1 rounded-full bg-oro px-2 py-0.5 font-display text-xs text-fondo-950">×2</span>}
-              </div>
-              {typed && !counting && <Clues s={s} now={now} bot={bot} names={names} />}
+              </div>}
+              {typed && !counting && <Clues s={s} now={now} bot={bot} names={names} stretti={corto || palco.alto} />}
             </div>
           </Ancora>
           <Ancora at={[bottone[0], 0.75, bottone[2]]} className="pointer-events-none z-20">
@@ -242,7 +246,8 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
           </motion.div>
         ) : s.phase !== 'fine' ? (
           <>
-            <p className="consiglio !py-1 !text-xs text-muted">
+            {/* di lato sui telefoni piccoli lo spazio serve agli indizi: il conto sta già in alto a destra */}
+            <p className={clsx('consiglio !py-1 !text-xs text-muted', stretto && 'hidden')}>
               {man?.spareggio ? 'Spareggio, una parola' : `Manche ${Math.min(played, total)} di ${total}`}{turnTeam !== undefined && !s.coop ? ` · Squadra ${turnTeam + 1}` : ''} · Indovinate: {man?.parole.filter((p) => p.esito === 'giusta').length ?? 0}
             </p>
             {typed ? (
@@ -370,13 +375,13 @@ function Riepilogo({ s, names }: { s: IntesaState; names: string[] }) {
 }
 
 /** gli indizi della parola in corso: scritti dai suggeritori o detti dai bot, una parola ogni 2,5 secondi */
-function Clues({ s, now, bot, names }: { s: IntesaState; now: number; bot: boolean; names: string[] }) {
+function Clues({ s, now, bot, names, stretti }: { s: IntesaState; now: number; bot: boolean; names: string[]; /** poco spazio: dal quarto indizio in poi scritte più piccole */ stretti?: boolean }) {
   const list = bot ? botClues(s, now).map((w, i) => ({ by: 1 + (i % 2), w })) : s.clues
   return (
-    <div className="flex min-h-9 w-full flex-wrap justify-center gap-1.5">
+    <div className="flex min-h-7 w-full flex-wrap justify-center gap-1">
       <AnimatePresence>
         {list.map((c, i) => (
-          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-fondo-950/90 font-semibold', list.length > 5 ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', i % 2 ? 'border-suo/60 text-suo' : 'border-filo/60 text-mio')} title={names[c.by]}>
+          <motion.span key={`${s.word}-${i}`} initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className={clsx('rounded-full border-2 bg-fondo-950/90 font-semibold', list.length > (stretti ? 2 : 5) ? 'px-2 py-0.5 text-xs' : 'px-3 py-1 text-sm', i % 2 ? 'border-suo/60 text-suo' : 'border-filo/60 text-mio')} title={names[c.by]}>
             {c.w}
           </motion.span>
         ))}

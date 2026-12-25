@@ -190,6 +190,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   /* ---------------- tavolo in 3D ---------------- */
   const mano = useMano(Math.max(3, s.hands[viewer].length), { maxW: 124, sopra: 64 })
   const corto = useVista((v) => basso(v.w, v.h))
+  const piccolo = useVista((v) => v.w < v.h && v.h < 600)
   const palco = usePalco(n, viewer, { mano: mano.alta })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator || handoff.needCover })
   // durante la sfida la pila resta com'era prima della nuova distribuzione
@@ -259,7 +260,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       }
     >
       <Carte carte={T.tutte} />
-      {(!s.lastPlay || shown) && <Ancora at={[carta[0], 0, carta[2] + G * 0.8]} verso="giu" className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>}
+      {/* sui telefoni bassi qui sotto c'è la mia targhetta: cosa si gioca lo dice già la barra in alto */}
+      {(!s.lastPlay || shown) && !piccolo && <Ancora at={[carta[0], 0, carta[2] + G * 0.8]} verso="giu" className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>}
       {!s.lastPlay && !shown && !busy && <Ancora at={[palco.alto ? 0 : centro[0], 0.1, centro[2] + (palco.alto ? G * 1.75 : 0)]} className="pointer-events-none z-20"><p className="consiglio whitespace-nowrap">{myTurn ? 'Apri tu il giro' : `Apre ${cfg.seats[m.current].name}…`}</p></Ancora>}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       

@@ -120,7 +120,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
   const TAB = alto ? { at: [-1.55, 0, -3.3] as V3, w: 5.5 } : { at: [-5, 0, corto ? -1.15 : -1.7] as V3, w: 5.5 }
   const GABBIA: V3 = alto ? [3.2, 0, -5] : [5, 0, -2.6]
   dovE.current = { at: GABBIA, s: alto ? 0.82 : 1.1 }
-  const PALLA: V3 = alto ? [3.1, 0, -2.35] : [0.6, 0, -1.7]
+  const PALLA: V3 = alto ? [3.1, 0, -2.35] : corto ? [2.7, 0, -0.75] : [0.6, 0, -1.7]
   const k = Math.max(1, mine.length)
   const largaC = alto ? 9 : k === 1 ? 8.6 : k === 2 ? 7.6 : 5.35
   const altaC = largaC * (330 / 930)
@@ -137,7 +137,8 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
       over={m.over}
       vincitori={m.over && m.result ? m.result.winners : null}
       mano={barraH}
-      info={(p) => (s.cards[p].length ? alto && n > 5 ? `${s.cards[p].length} cart.` : `${s.cards[p].length} ${s.cards[p].length === 1 ? 'cartella' : 'cartelle'}` : 'sceglie…')}
+      // coi telefoni di lato, quando si estrae, resta solo il nome: due righe finirebbero sulle facce o sul tabellone
+      info={(p) => (s.cards[p].length ? corto && s.phase === 'draw' ? undefined : alto && n > 5 ? `${s.cards[p].length} cart.` : `${s.cards[p].length} ${s.cards[p].length === 1 ? 'cartella' : 'cartelle'}` : 'sceglie…')}
       me={<span className="hidden" />}
       barra={
         <>
@@ -155,7 +156,7 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
         </>
       }
     >
-      <Ancora at={[PALLA[0], 0.1, PALLA[2] + (alto ? 1.25 : 1.35)]} className="pointer-events-none z-20">
+      <Ancora at={[PALLA[0] + (corto ? 1.4 : 0), 0.1, PALLA[2] + (alto ? 1.25 : corto ? 0 : 1.35)]} verso={corto ? 'giu' : 'centro'} className="pointer-events-none z-20">
         <AnimatePresence mode="wait">
           <motion.p key={last ?? s.phase} className="consiglio max-w-[8.5rem] !px-2 !py-1 !text-xs text-text sm:max-w-[16rem] sm:!text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>
             {s.phase === 'buy' ? `${DON_FICHES}: comprate le cartelle!` : last ? `«${SMORFIA[last]}»` : 'Si mescola il sacchetto…'}

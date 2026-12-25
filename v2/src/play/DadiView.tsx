@@ -245,6 +245,8 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     const { place } = palco.posto(p)
     // in cinque o sei sul panno non c'è posto: chi sta in fondo se lo tiene davanti, dietro alla targhetta
     if (n > 4 && place !== 'left' && place !== 'right') return [0, 0, -1.2]
+    // per largo e in tanti va verso l'esterno: più in dentro coprirebbe i dadi di chi siede in fondo
+    if ((place === 'left' || place === 'right') && n > 4 && !palco.alto) return [place === 'left' ? -0.95 : 0.95, 0, -1.3]
     if (place === 'left' || place === 'right') return [place === 'left' ? 0.2 : -0.2, 0, palco.alto ? -1.2 : -1.5]
     return [(place === 'topLeft' ? -1 : 1) * (palco.alto ? (n > 2 ? 1.05 : 1.35) : 2), 0, 0]
   }
@@ -279,7 +281,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   })
   // la puntata: tanti dadi quanti ne dichiara, in fila al centro
   const nb = bid?.q ?? 0
-  const perFila = palco.alto ? (n > 2 && nb < 17 ? 4 : 5) : 8
+  const perFila = palco.alto ? (n > 2 && nb < 17 ? 4 : 5) : n > 4 ? 6 : 8
   const righe = Math.ceil(nb / perFila)
   const sb = nb > 16 ? 0.75 : nb > 8 ? 0.95 : palco.alto && n > 4 ? 0.95 : 1.15
   // le file crescono verso chi gioca: sopra ci sono i dadi degli altri
