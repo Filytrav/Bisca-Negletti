@@ -162,7 +162,8 @@ export function GameView(props: GameViewProps) {
     <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-filo/30 border-t-suo" /></div>}>
       <VoliDiPunti />
       <>
-        <View {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
+        {/* key: alla rivincita il tavolo riparte da zero. Senza, restava il conto delle mani già viste e i riepiloghi venivano saltati */}
+        <View key={props.cfg.seed} {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
       </>
       <TableSnow />
       <ClutchLayer />

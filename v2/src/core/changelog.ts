@@ -6,7 +6,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     items: [
       'Scritte, carte e dadi al loro posto su ogni schermo, dal telefono piccolo al PC: niente si copre più, e chi parla o vince lo dice accanto al suo nome',
       'Lavagna dei punti e lancio della moneta si leggono anche col telefono di lato',
-      'Alla rivincita la lavagna di fine smazzata aspetta di nuovo che tu prema Avanti',
+      'Alla rivincita i riepiloghi di fine mano e di fine smazzata non vengono più saltati',
       'La sala è tutta nuova: scaffali illuminati, bancone di mogano, poltrone in pelle e tavoli di legno vero, con luci e ombre calcolate una per una',
       'Fine partita nuova: si accende una lampada su chi ha vinto, e chi perde paga da bere',
       'I personaggi si muovono meglio: testa e collo vanno insieme e chi beve porta davvero il bicchiere alla bocca',
