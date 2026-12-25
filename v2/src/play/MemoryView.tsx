@@ -1,4 +1,4 @@
-import { tinta } from '../core/tinta'
+import { tinta, tintaPosto } from '../core/tinta'
 import clsx from 'clsx'
 import { Eye, Layers, Lock, RotateCw, Shuffle } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -11,7 +11,6 @@ import { Carte, type CartaSpec } from '../tre/carte'
 import { scintille } from '../tre/effetti'
 import { Partita, pila, usePalco } from '../tre/palco'
 import type { V3 } from '../tre/scena'
-import { SEAT_COLORS } from '../ui/Dice'
 import { shake } from './shake'
 import { conMomenti, momento } from '../tre/momenti/regia'
 import { cheer, EndModal, PlayerTag, Stamp, TurnBanner, isMe } from './common'
@@ -160,7 +159,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
     const L = s.last
     if (!L?.match || s.open !== null) return
     if (conMomenti()) return
-    const t = window.setTimeout(() => [L.a, L.b].forEach((i) => scintille(posto(i), SEAT_COLORS[L.by % SEAT_COLORS.length], 12, 0.9)), 300 * f)
+    const t = window.setTimeout(() => [L.a, L.b].forEach((i) => scintille(posto(i), tintaPosto(L.by), 12, 0.9)), 300 * f)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
@@ -221,12 +220,12 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       da: [0, 3, -palco.d / 2 - 2],
       attesa: s.moveCount === 0 ? i * 22 : 0,
       spenta: owner !== null && !(s.last?.match && (s.last.a === i || s.last.b === i)),
-      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? tinta('suo') : owner !== null ? SEAT_COLORS[owner % SEAT_COLORS.length] : i === s.open || i === s.open2 ? tinta('mio') : null,
+      luce: segnate.has(i) ? '#ffd166' : peek.includes(i) ? tinta('suo') : owner !== null ? tintaPosto(owner) : i === s.open || i === s.open2 ? tinta('mio') : null,
       onTap: canPlay && covered(s, i) ? () => flip(i) : undefined,
       etichetta: `Carta ${i + 1}`,
     }
   })
-  const punti = (p: number) => <b className="ml-1.5 font-display text-base tabular" style={{ color: SEAT_COLORS[p % SEAT_COLORS.length] }}>{s.scores[p]}</b>
+  const punti = (p: number) => <b className="ml-1.5 font-display text-base tabular" style={{ color: tintaPosto(p) }}>{s.scores[p]}</b>
 
   return (
     <Partita

@@ -38,7 +38,7 @@ const TINTE: Record<Theme, Tinte> = {
 export const useTinte = () => TINTE[useSettings((s) => s.theme)] ?? TINTE.soft
 
 /** quanto è accesa la sala: in partita la luce si stringe sul tavolo */
-export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean }>(() => ({ modo: 'menu', mare: false }))
+export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean; /** si lancia la moneta: il tavolo c'è già, la partita no */ moneta?: boolean }>(() => ({ modo: 'menu', mare: false }))
 
 export { PAVIMENTO }
 const MURO_Z = -17

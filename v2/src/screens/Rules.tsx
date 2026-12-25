@@ -1,3 +1,4 @@
+import { tintaPosto } from '../core/tinta'
 import { usePezzi } from '../core/pezzi'
 import { SIGN_INFO } from '../games/briscola/signs'
 import clsx from 'clsx'
@@ -9,7 +10,7 @@ import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { CardView } from '../ui/CardView'
 import { FrenchCard } from '../ui/FrenchCard'
-import { Cup, Die, SEAT_COLORS } from '../ui/Dice'
+import { Cup, Die } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
 import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
@@ -634,11 +635,11 @@ function DadiDemo() {
       <div className="flex w-full justify-around">
         {DADI_HANDS.map((h, p) => (
           <div key={p} className="flex flex-col items-center">
-            <Cup color={SEAT_COLORS[p]} n={5} lifted={st.reveal} shaking={i === 0} size={48} />
+            <Cup color={tintaPosto(p)} n={5} lifted={st.reveal} shaking={i === 0} size={48} />
             {st.reveal && (
               <div className="-mt-5 flex gap-0.5">
                 {h.map((d, k) => (
-                  <Die key={k} v={d} size={18} color={SEAT_COLORS[p]} hit={d === 4 || d === 1} dim={!(d === 4 || d === 1)} />
+                  <Die key={k} v={d} size={18} color={tintaPosto(p)} hit={d === 4 || d === 1} dim={!(d === 4 || d === 1)} />
                 ))}
               </div>
             )}
@@ -989,7 +990,7 @@ function MemoryDemo() {
     <div className="flex flex-col items-center gap-3">
       <div className="grid grid-cols-3 gap-2">
         {MEM_CARDS.map((c, k) => (
-          <motion.div key={k} animate={{ opacity: taken.includes(k) ? 0.45 : 1, scale: taken.includes(k) ? 0.9 : 1 }} className="relative rounded-[10%/6.25%]" style={taken.includes(k) ? { boxShadow: `0 0 0 2px ${SEAT_COLORS[k === 0 || k === 4 ? 0 : 1]}` } : undefined}>
+          <motion.div key={k} animate={{ opacity: taken.includes(k) ? 0.45 : 1, scale: taken.includes(k) ? 0.9 : 1 }} className="relative rounded-[10%/6.25%]" style={taken.includes(k) ? { boxShadow: `0 0 0 2px ${tintaPosto(k === 0 || k === 4 ? 0 : 1)}` } : undefined}>
             <CardView card={c} faceUp={up.includes(k) || taken.includes(k)} width={58} />
           </motion.div>
         ))}

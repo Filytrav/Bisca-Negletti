@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber'
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { DON_FICHES } from '../ui/DonFiches'
 import { useSettings } from '../core/settings'
@@ -28,6 +28,8 @@ const FA_IL_BANCO = [
 ]
 /** dove si ferma: col telefono dritto si vede solo il pezzo di banco in mezzo */
 const POSTI = [[-7.2, -4.4, 4.4, 7.2], [-2.6, 0, 0, 2.6]]
+/** durante la partita sta di lato: in mezzo spunterebbe dietro a chi gioca */
+const DI_LATO = [-9, -7.4, 7.4, 9]
 /** al Blackjack e alla Tombola Don Fiches è al tavolo: al bancone ci va qualcun altro */
 const COL_DON = new Set(['blackjack', 'tombola'])
 
@@ -35,7 +37,7 @@ export function Barista() {
   const modo = useSala((s) => s.modo)
   const { seats, game } = useEndSeats()
   const lite = useSettings((s) => s.lite)
-  const tavolo = modo === 'tavolo'
+  const tavolo = useSala((s) => !!s.moneta) || modo === 'tavolo'
   const stretto = useVista((v) => v.aspect < 0.86)
   const chi = useMemo(() => {
     const giu = new Set(tavolo ? seats.map((x) => bustoDi(x).id) : [])
@@ -45,6 +47,9 @@ export function Barista() {
   const seat = useMemo(() => ({ ...chi, kind: 'bot' as const }), [chi])
   const g = useRef<THREE.Group>(null), birra = useRef<THREE.Group>(null)
   const st = useRef({ x: 0, meta: 0, prossimo: 6, lancio: -1, t: 0, da: 0, a: 0, passo: 0 })
+  useLayoutEffect(() => {
+    st.current.x = st.current.meta = tavolo ? 7.4 : 0
+  }, [tavolo])
   useFrame((_, dt0) => {
     const c = st.current, dt = Math.min(dt0, 0.05)
     c.t += dt
@@ -57,7 +62,7 @@ export function Barista() {
         const v = c.x < 0 ? 1 : -1
         Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: c.x + v * (5.5 + Math.random() * 3) })
         if (useSala.getState().modo === 'menu') suono('scivola')
-      } else c.meta = POSTI[stretto ? 1 : 0][Math.floor(Math.random() * 4)]
+      } else c.meta = (tavolo ? DI_LATO : POSTI[stretto ? 1 : 0])[Math.floor(Math.random() * 4)]
     }
     const d = c.meta - c.x
     const v = Math.sign(d) * Math.min(Math.abs(d) * 1.8, 1.7)
@@ -76,10 +81,11 @@ export function Barista() {
     b.scale.setScalar(0.62 * Math.min(1, q / 0.15) * Math.min(1, Math.max(0, (13 - q) / 0.4)))
     if (q > 13) c.lancio = -1
   })
-  if (modo === 'pagina' || modo === 'giochi') return null
+  // col telefono dritto, in partita, si vedrebbe solo il gilet sotto ai tasti
+  if (modo === 'pagina' || modo === 'giochi' || (tavolo && stretto)) return null
   return (
     <>
-      <group ref={g}><Personaggio key={chi.avatar} seat={seat} at={[0, PIANO - 0.5, DIETRO]} yaw={0} s={1.5} vizio="bicchiere" lontano /></group>
+      <group ref={g}><Personaggio key={chi.avatar} seat={seat} at={[0, PIANO - (tavolo ? 0.75 : 0.5), DIETRO]} yaw={0} s={tavolo ? 1.15 : 1.5} vizio="bicchiere" lontano /></group>
       <group ref={birra} position={[0, PIANO, DAVANTI]} visible={false}><Boccale /></group>
       {!lite && <GattoSulBanco />}
     </>

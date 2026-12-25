@@ -374,3 +374,4 @@ button.polaroid:hover, button.polaroid:focus-visible { rotate: 0deg; scale: 1.06
 .polaroid-grande { margin-top: 8px; width: min(270px, 74vw); padding: 12px 12px 10px; }
 .polaroid-grande > span:last-child { font-size: 1.5rem; }
 .muro-mensola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 14px; margin: 24px -4px 0; padding: 0 8px; border-bottom: 9px solid var(--cornice); box-shadow: 0 7px 8px -4px rgb(0 0 0 / .45); }
+html[data-theme="bar"] .end-glitch-text::before { color: #ffd98a; } html[data-theme="bar"] .end-glitch-text::after { color: #d8552f; }

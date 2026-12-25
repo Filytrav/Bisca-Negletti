@@ -13,6 +13,12 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
       'Fine torneo sul podio: si sale uno alla volta, rullo di tamburi e la coppa che scende dall’alto',
       'Dopo ogni partita del torneo la classifica si muove e vedi i sorpassi',
       'Sui carichi, sul settebello e sulle mosse decisive la camera scende davvero sulle carte, e le scritte seguono il tema che hai scelto',
+      'All’apertura si accendono le luci del bar, con una compagnia diversa ogni volta; Don Fiches sta al bancone e ogni tanto passa il gatto',
+      'La scopa spazza davvero il tavolo, la briscola taglia col suo seme, il mazzetto si ruba col lazo, e la Briscola decisa all’ultima carta è un duello',
+      'Blackjack col rastrello, Dadi e Carte bugiarde sotto la lampada, bicchiere da scuotere, siluro da cavalcare, asta col martelletto e tante altre scene nuove',
+      'Si entra al tavolo dalle porte del locale; la conta dei punti è sulla lavagna; Forza 4 si gioca coi gettoni e Dama coi tappi',
+      'I personaggi tengono in mano le loro cose, si parlano tra loro e con ognuno hai un conto in sospeso',
+      'Nel Profilo c’è il muro dei ricordi con le foto dei tuoi colpi; nei giochi di carte la moviola rivede il più bello al rallentatore',
     ],
   },
   {

@@ -4,8 +4,6 @@ import { useId } from 'react'
 import { useSettings } from '../core/settings'
 import { useUiScale } from './uiScale'
 
-/** colori dei posti (bicchieri, puntate) */
-export const SEAT_COLORS = ['#3ff0ff', '#ff2bd6', '#ffd166', '#9b30ff', '#4dff88', '#ff8a3d']
 
 const PIPS: Record<number, [number, number][]> = {
   1: [[50, 50]],

@@ -10,7 +10,7 @@ import type { GameViewProps } from './GameView'
 import TressetteView from './TressetteView'
 import { ENGINES, type MatchConfig } from './useMatch'
 
-vi.mock('../core/fx', () => ({ sfx: () => {}, vibrate: () => {}, burst: () => {}, victoryConfetti: () => {}, countNote: () => {}, initAudio: () => {} }))
+vi.mock('../core/fx', () => ({ sfx: () => {}, vibrate: () => {}, burst: () => {}, victoryConfetti: () => {}, countNote: () => {}, initAudio: () => {}, thump: () => {} }))
 
 class RO {
   observe() {}

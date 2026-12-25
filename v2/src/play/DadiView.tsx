@@ -1,3 +1,4 @@
+import { tintaPosto } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Ban, Dices, Eye, Minus, Plus, RefreshCw, Umbrella } from 'lucide-react'
@@ -11,7 +12,7 @@ import { Bicchiere, Dado } from '../tre/dadi3d'
 import { Partita, usePalco } from '../tre/palco'
 import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
-import { Die, SEAT_COLORS } from '../ui/Dice'
+import { Die } from '../ui/Dice'
 import { cheer, Shout, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useHandoff, isMe } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -232,7 +233,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.05 : 1.75)), 0, o.at[2] + (palco.alto ? 2.05 : 1)]
     return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
   }
-  const colore = (p: number) => SEAT_COLORS[p % SEAT_COLORS.length]
+  const colore = (p: number) => tintaPosto(p)
   const giusto = (d: number) => aperto && !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
   const sd = palco.alto ? (n > 4 ? 0.62 : 0.72) : 0.88
   const oggetti = cfg.seats.map((_, p) => {

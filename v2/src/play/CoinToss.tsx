@@ -4,7 +4,7 @@ import { sfx, vibrate } from '../core/fx'
 import { createRng } from '../core/rng'
 import { speedFactor } from '../core/settings'
 import { Avatar } from '../ui/Avatar'
-import { Tavolo } from '../tre/bisca'
+import { Tavolo, useSala } from '../tre/bisca'
 import { Personaggio } from '../tre/giocatori'
 import { CADE, FERMA, Moneta, POSTO_MONETA } from '../tre/moneta'
 import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
@@ -38,6 +38,10 @@ export function CoinToss({ cfg, onDone, subtitle }: { cfg: MatchConfig; onDone: 
   const flipping = !choose || call !== null
   const first = choose ? (face === call ? me : 1 - me) : face === 'testa' ? 0 : 1
 
+  useEffect(() => {
+    useSala.setState({ moneta: true })
+    return () => useSala.setState({ moneta: false })
+  }, [])
   useEffect(() => {
     if (!flipping) return
     sfx('coin')
