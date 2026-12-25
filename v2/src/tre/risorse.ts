@@ -42,10 +42,11 @@ export function carica(url: string) {
   }
   return p
 }
-/** i mobili della sala, fatti da strumenti/sala: numeri interi in fila, senza dover leggere un formato 3D intero */
+/** i mobili della sala, fatti da strumenti/sala: numeri interi in fila, scritti come testo perché certi siti non servono i file binari */
 export function caricaForma(url: string) {
   partite++
-  const p = fetch(BASE + url).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(new Error(url)))).then((b) => {
+  const p = fetch(BASE + url).then((r) => (r.ok ? (r.json() as Promise<{ b: string }>) : Promise.reject(new Error(url)))).then((r) => {
+    const b = Uint8Array.from(atob(r.b), (c) => c.charCodeAt(0)).buffer
     const [n, m] = new Uint32Array(b, 0, 2), l = new Float32Array(b, 8, 6)
     const largo = n > 65535, uv = new Uint16Array(b, 32, n * 2), dopo = 32 + n * 4
     const idx = largo ? new Uint32Array(b, dopo, m) : new Uint16Array(b, dopo + n * 6, m)

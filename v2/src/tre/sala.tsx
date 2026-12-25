@@ -30,7 +30,7 @@ function Pezzo({ id, doppio, q }: { id: string; doppio: boolean; q: Qualita }) {
   useEffect(() => {
     let vivo = true
     let p = forme.get(id)
-    if (!p) forme.set(id, (p = caricaForma(`v2/sala/${id}.bin`)))
+    if (!p) forme.set(id, (p = caricaForma(`v2/sala/${id}.json`)))
     p.then((x) => vivo && setF(x)).catch(() => forme.delete(id))
     return () => void (vivo = false)
   }, [id])
