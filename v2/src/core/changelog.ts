@@ -12,6 +12,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
       'Fine partita con i personaggi: riflettori su chi vince, e chi perde la prende a modo suo',
       'Fine torneo sul podio: si sale uno alla volta, rullo di tamburi e la coppa che scende dall’alto',
       'Dopo ogni partita del torneo la classifica si muove e vedi i sorpassi',
+      'Sui carichi, sul settebello e sulle mosse decisive la camera scende davvero sulle carte, e le scritte seguono il tema che hai scelto',
     ],
   },
   {

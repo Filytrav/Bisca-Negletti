@@ -497,7 +497,8 @@ export const nomeCarta = (f?: string) => {
   return cardName(f as CardId)
 }
 
-function Tutte({ carte }: { carte: CartaSpec[] }) {
+/** solo i disegni, per chi è già dentro alla scena 3D */
+export function Tutte({ carte }: { carte: CartaSpec[] }) {
   const fogli = useFogli()
   return carte.map((c) => <Carta key={c.id} c={c} fogli={fogli} />)
 }

@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Bisca 2: animazioni da scegliere</title>
+    <meta name="claude:search" content="Nove animazioni proposte per un gioco di carte da bar in 3D, da guardare una alla volta con le frecce: scopa, spizzicata, brindisi, lavagna, taglio di briscola, pugno sul tavolo, porte del locale, tappi e gettoni." />
+    <script>
+      for (const nome of ['localStorage', 'sessionStorage']) {
+        try { window[nome].setItem('bisca:prova', '1'); window[nome].removeItem('bisca:prova') } catch {
+          const m = new Map()
+          Object.defineProperty(window, nome, { configurable: true, value: { getItem: (k) => (m.has(String(k)) ? m.get(String(k)) : null), setItem: (k, v) => void m.set(String(k), String(v)), removeItem: (k) => void m.delete(String(k)), clear: () => m.clear(), key: (i) => [...m.keys()][i] ?? null, get length() { return m.size } } })
+        }
+      }
+    </script>
+  </head>
+  <body style="background:#120b08">
+    <div id="root"></div>
+    <script type="module" src="/anteprime/main.tsx"></script>
+  </body>
+</html>
