@@ -130,7 +130,11 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
   /* ---------------- tavolo in 3D ---------------- */
   const n = cfg.seats.length
   const barra = s.powers ? 152 : 52
-  const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54], largo: [13.4, 8.2], alto: [6.8, 9.8] })
+  // in quattro sul telefono si siedono tutti in fondo: ai lati coprivano le carte da girare
+  const posti = (alto: boolean, _w: number, d: number) => (alto && n === 4
+    ? Object.fromEntries([1, 2, 3].map((i) => [(viewer + i) % n, { at: [(i - 2) * 2.2, -0.42, -d / 2 - 0.95] as V3, yaw: (2 - i) * 0.12, s: 0.95, place: 'top' as const }]))
+    : {})
+  const palco = usePalco(n, viewer, { mano: barra, gradi: [44, 54], largo: [13.4, 8.2], alto: [6.8, 9.8], posti })
   // la griglia che dà le carte più grandi, sempre con le file piene
   const LW = palco.w - 0.5, LD = palco.d - 2.1
   const cols = [3, 4, 5, 6, 8, 9, 10, 12].filter((c) => total % c === 0).map((c) => ({ c, s: Math.min((LW / c) * 0.9, (LD / (total / c) / 1.6) * 0.92, 1.7) })).reduce((x, y) => (y.s > x.s * 1.01 ? y : x), { c: 4, s: 0 })

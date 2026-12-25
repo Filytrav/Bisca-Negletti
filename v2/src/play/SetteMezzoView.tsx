@@ -139,13 +139,13 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
     const lato = o.place === 'left' ? -1 : o.place === 'right' ? 1 : 0
-    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.05 : 1.7)), 0, palco.alto ? o.at[2] + 2.05 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
+    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.05 : 1.7)), 0, palco.alto ? o.at[2] + 2.5 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
   }
   zonaRef.current = zona
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? 1.5 : 2.6, 0, palco.d / 2 - 0.8]
     const z = zona(p)
-    return [z[0] * 0.62 + (z[0] ? 0 : 1.6), 0, z[2] + (z[0] ? 0.9 : 0.2)]
+    return [z[0] * 0.62 + (z[0] ? 0 : 1.6), 0, z[2] + (z[0] ? 0.9 : palco.alto ? 1.05 : 0.2)]
   }
   if (hiding) T.mescola(fullDeck())
   else {
