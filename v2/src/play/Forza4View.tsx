@@ -14,7 +14,7 @@ import { Partita, TastiNascosti, usePalco } from '../tre/palco'
 import { PEZZI } from '../core/pezzi'
 import { Disco } from '../tre/pezzi'
 import { formaTonda } from '../tre/risorse'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { PowerBar, type PowerDef } from './PowerBar'
 import { cheer, EndModal, PlayerTag, ScoreChip, Stamp, teamNames } from './common'
 import { clutch } from './Clutch'
@@ -146,7 +146,8 @@ export default function Forza4View({ cfg, remoteMoves, onRematch, elo, onOver, o
   const ghost = puntata !== null && power !== 'block' ? { c: puntata, r: power === 'under' ? ROWS - 1 : dropRow(s.board, puntata) } : null
 
   /* ---------------- tavolo in 3D ---------------- */
-  const barraH = s.powers ? 150 : 56
+  const corto = useVista((v) => basso(v.w, v.h))
+  const barraH = s.powers && !corto ? 150 : 56
   const palco = usePalco(2, viewer, {
     mano: barraH, gradi: [17, 17], largo: [12.4, 6.4], alto: [8.6, 6.4],
     posti: (alto, w, d) => ({ [avversario]: alto ? { at: [0, GH - 0.55, -d / 2 - 0.4], yaw: 0, s: 1.35, place: 'top' } : { at: [-w * 0.44, 0.2, -d / 2 - 0.6], yaw: 0.35, s: 1.75, place: 'topLeft' } }),

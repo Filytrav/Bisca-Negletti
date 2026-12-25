@@ -86,7 +86,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     if (p === viewer) return palco.prese(true)
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.05 : 1.6)), 0, palco.alto ? o.at[2] + 2.5 : -palco.d / 2 + 1.7]
-    return [o.at[0] + (palco.alto ? 1.5 : 2.2), 0, -palco.d / 2 + (palco.alto ? 1.35 : 1.3)]
+    return [o.at[0] + (palco.alto ? 1.5 : palco.d < 7 ? 3.6 : 2.2), 0, -palco.d / 2 + (palco.alto ? 1.35 : 1.3)]
   }
   // una scintilla per carta guadagnata, fino al mazzetto
   useEffect(() => {
@@ -167,7 +167,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       <Carte carte={T.tutte} />
       {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {cfg.seats.map((_, p) => s.piles[p].length > 0 && (
-        <Ancora key={p} at={[mucchio(p)[0], 0.1, mucchio(p)[2] + (palco.alto && n > 2 ? 0.95 : 1.15)]} className="pointer-events-none">
+        <Ancora key={p} at={[mucchio(p)[0], 0.1, mucchio(p)[2] + (palco.alto && n > 2 ? 0.75 : 0.95)]} verso="giu" className="pointer-events-none">
           <span className={clsx('mazzetto', p === viewer ? 'mazzetto-blu' : 'mazzetto-rosa')}>{p === viewer && !cfg.spectator ? 'tuo · ' : ''}{s.piles[p].length}</span>
         </Ancora>
       ))}

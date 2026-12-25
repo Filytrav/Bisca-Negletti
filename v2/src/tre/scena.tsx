@@ -114,6 +114,14 @@ export interface Vista {
 export const FOV = 34
 /** telefono tenuto di traverso: poca altezza, tanto spazio ai lati */
 export const basso = (w: number, h: number) => h < 480 && w > h
+/**
+ * Quanto si ingrandiscono barre e tasti (hud) e le scritte appese al tavolo. Le misure sono pensate per un telefono:
+ * su tablet e PC crescono con lo schermo, sui telefoni piccoli le scritte sul tavolo si stringono un po'.
+ */
+export function scala(w: number, h: number) {
+  const hud = Math.min(1.5, Math.max(1, w / h < 0.86 ? Math.min(w / 600, h / 900) : Math.min(h / 590, w / 1080)))
+  return { hud, scritte: hud > 1 ? hud : basso(w, h) || w < 370 || (w < h && h < 600) ? 0.9 : 1 }
+}
 /** dove sta andando la camera (senza tremori): la mano del giocatore si aggancia qui */
 export const useVista = create<Vista & { aspect: number; w: number; h: number }>(() => ({ pos: [0, 4.2, 15], look: [0, 3.4, 0], fov: FOV, aspect: 1.6, w: 1280, h: 800 }))
 /**
@@ -206,6 +214,9 @@ function Regia() {
   const ultimoTaglio = useRef<number | undefined>(undefined)
   useLayoutEffect(() => {
     useVista.setState({ aspect: size.width / size.height, w: size.width, h: size.height })
+    const k = scala(size.width, size.height), st = document.documentElement.style
+    st.setProperty('--hud', k.hud.toFixed(3))
+    st.setProperty('--scritte', k.scritte.toFixed(3))
   }, [size])
   const v = useMemo(() => ({ p: new THREE.Vector3(), l: new THREE.Vector3() }), [])
   useFrame((st, dt) => {

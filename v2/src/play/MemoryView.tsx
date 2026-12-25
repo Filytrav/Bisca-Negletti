@@ -10,7 +10,7 @@ import { Ancora } from '../tre/ancore'
 import { Carte, type CartaSpec } from '../tre/carte'
 import { scintille } from '../tre/effetti'
 import { Partita, pila, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { shake } from './shake'
 import { conMomenti, momento } from '../tre/momenti/regia'
 import { cheer, EndModal, PlayerTag, Stamp, TurnBanner, isMe } from './common'
@@ -129,7 +129,8 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   /* ---------------- tavolo in 3D ---------------- */
   const n = cfg.seats.length
-  const barra = s.powers ? 152 : 52
+  const corto = useVista((v) => basso(v.w, v.h))
+  const barra = s.powers && !corto ? 152 : 52
   // in quattro sul telefono si siedono tutti in fondo: ai lati coprivano le carte da girare
   const posti = (alto: boolean, _w: number, d: number) => (alto && n === 4
     ? Object.fromEntries([1, 2, 3].map((i) => [(viewer + i) % n, { at: [(2 - i) * 2.2, -0.42, -d / 2 - 0.95] as V3, yaw: (i - 2) * 0.12, s: 0.95, place: 'top' as const }]))

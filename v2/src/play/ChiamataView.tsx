@@ -222,17 +222,17 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
           {/* asta e scelta del seme */}
           <AnimatePresence>
             {myTurn && s.phase === 'auction' && (
-              <motion.div className="pannello scelta-asta absolute inset-x-3 z-30 mx-auto flex max-w-md flex-col items-center gap-3 rounded-3xl [@media(max-height:620px)]:gap-2 !border-oro/70 p-4 [@media(max-height:620px)]:p-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
+              <motion.div className="pannello scelta-asta absolute inset-x-3 z-30 mx-auto flex w-fit max-w-[min(28rem,calc(100%-1.5rem))] flex-col items-center gap-2 rounded-3xl !border-oro/70 px-5 py-3" style={{ bottom: mano.alta + 8 }} initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.8, opacity: 0 }}>
                 <p className="font-display text-lg text-oro">{s.call ? `Si è arrivati al ${RANK_NAMES[s.call]}` : 'Apri l’asta'}</p>
-                <p className="text-center text-xs text-muted">Chiama un valore più basso per prenderti l’asta, oppure passa</p>
-                <div className="flex flex-wrap justify-center gap-2">
+                <p className="text-center text-xs text-muted">Chiama un valore più basso, oppure passa</p>
+                <div className="flex flex-wrap items-center justify-center gap-2">
                   {legal.filter((x): x is { t: 'call'; rank: Rank } => x.t === 'call').map((x) => (
                     <button data-mossa key={x.rank} onClick={() => m.submit(x)} className="chip chip-oro min-h-10 !text-base font-display text-sm text-oro hover:bg-oro/15">
                       {RANK_NAMES[x.rank]}
                     </button>
                   ))}
+                  {legal.some((x) => x.t === 'pass') && <Button data-mossa variant="ghost" onClick={() => m.submit({ t: 'pass' })}>Passo</Button>}
                 </div>
-                {legal.some((x) => x.t === 'pass') && <Button data-mossa variant="ghost" onClick={() => m.submit({ t: 'pass' })}>Passo</Button>}
               </motion.div>
             )}
             {myTurn && s.phase === 'suit' && !batte && (

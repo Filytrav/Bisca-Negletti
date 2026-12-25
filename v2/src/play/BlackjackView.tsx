@@ -1,6 +1,6 @@
 import { ORO, tinta } from '../core/tinta'
 import clsx from 'clsx'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
 import { Coins } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx } from '../core/fx'
@@ -11,7 +11,7 @@ import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Personaggio } from '../tre/giocatori'
-import { Comandi, Partita, usePalco } from '../tre/palco'
+import { Comandi, ConVoce, Partita, usePalco } from '../tre/palco'
 import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import type { Place } from './Seats'
@@ -28,7 +28,7 @@ import { Legno, Ottone } from '../tre/legno'
 
 const OUTCOME_TEXT: Record<BJOutcome, string> = { blackjack: 'Blackjack!', win: 'Vinta', push: 'Pari', lose: 'Persa', bust: 'Sballato' }
 
-function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideSecond?: boolean; outcome?: BJOutcome; big?: boolean }) {
+function TotalPill({ cards, hideSecond, outcome, vinto, big }: { cards: BJCard[]; hideSecond?: boolean; outcome?: BJOutcome; /** fiches vinte o perse, accanto al totale */ vinto?: number; big?: boolean }) {
   if (!cards.length) return null
   const t = totalOf(hideSecond ? cards.slice(0, 1) : cards)
   const bust = t.total > 21
@@ -37,8 +37,14 @@ function TotalPill({ cards, hideSecond, outcome, big }: { cards: BJCard[]; hideS
     <span className={clsx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 font-display tabular', big ? 'text-lg' : 'text-xs', bust ? 'bg-suo/20 text-suo' : bj ? 'bg-oro/25 text-oro' : 'bg-fondo-950/75 text-mio')}>
       {hideSecond ? `${t.total} + ?` : bj ? 'BJ' : t.soft && t.total < 21 ? `${t.total - 10}/${t.total}` : t.total}
       {outcome && <span className={clsx('font-cifre text-xs uppercase', outcome === 'win' || outcome === 'blackjack' ? 'text-oro' : outcome === 'push' ? 'text-text' : 'text-suo')}>{OUTCOME_TEXT[outcome]}</span>}
+      {vinto !== undefined && <span className={clsx('text-sm', vinto > 0 ? 'text-oro' : vinto < 0 ? 'text-suo' : 'font-cifre text-xs text-text')}>{vinto > 0 ? `+${vinto}` : vinto || 'pari'}</span>}
     </span>
   )
+}
+
+/** com'è andata la mano per me, accanto al mio nome */
+function Esito({ d, gioca }: { d: number; gioca: boolean }) {
+  return <span className={clsx('block font-display leading-tight', d ? 'whitespace-nowrap text-2xl' : 'text-sm', d > 0 ? 'text-oro' : d < 0 ? 'text-suo' : 'text-text')}>{d ? <>{d > 0 ? '+' : ''}{d}<span className="max-[380px]:hidden"> fiches</span></> : gioca ? 'Riprendi la puntata' : 'Mano finita'}</span>
 }
 
 /** posti attorno al tavolo: in cima c'è il banco, gli altri ai lati */
@@ -243,21 +249,25 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const mieCarte = myHands.reduce((t, h) => t + h.cards.length, 0) + Math.max(0, myHands.length - 1)
   const mano = useMano(Math.max(2, mieCarte), { maxW: 112, sopra: betting ? 118 : 66 })
   const posti = useMemo(() => postiBJ(n, viewer), [n, viewer])
-  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW: 112, sopra: 66 }).alta + 20, posti, largo: n > 3 ? [14, 7.8] : undefined })
+  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW: 112, sopra: 66 }).alta + (n > 3 ? 44 : 30), posti, largo: n > 3 ? [14, 7.8] : undefined })
   const corto = useVista((v) => basso(v.w, v.h))
   const sabot: V3 = [palco.w / 2 - 0.9, 0.35, -palco.d / 2 + 0.9]
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') {
       const l = o.place === 'left' ? -1 : 1
-      return [l * (palco.w / 2 - (palco.alto ? 1.2 : 1.9)), 0, o.at[2] + (palco.alto ? 2.25 : 0.9)]
+      return [l * (palco.w / 2 - (palco.alto ? 1.65 : 1.9)), 0, o.at[2] + (palco.alto ? (n > 3 ? (o.at[2] < -1 ? 2.65 : 2.1) : 2.45) : 0.9)]
     }
     return [o.at[0], 0, -palco.d / 2 + (corto ? 1.95 : 1.5)]
   }
+  /** in orizzontale chi siede in fondo ha il totale sulla targhetta, come il banco: sotto alle sue carte ci sono quelle di chi sta davanti */
+  const dietro = (p: number) => !palco.alto && n > 3 && zona(p)[2] < -1.2
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? (n === 4 || n === 5 ? 0 : 1.4) : 2.4, 0, palco.d / 2 - 0.7]
     const z = zona(p)
-    return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : 1.9), 0, z[2] + (palco.alto ? 0.35 : 0.5)]
+    // sul telefono chi siede vicino a me ha la puntata davanti alle carte: di fianco finivano tutte una sull'altra
+    if (palco.alto && z[2] > 1) return [z[0] * 0.55, 0, z[2] - 1.15]
+    return [z[0] - Math.sign(z[0]) * (palco.alto ? 1.15 : dietro(p) ? 1.4 : 1.9), 0, z[2] + (palco.alto ? 0.35 : dietro(p) ? 0.75 : 0.5)]
   }
   const banco: V3 = [0, 0, -palco.d / 2 + (palco.alto ? 2.15 : corto ? 2.15 : 1.85)]
   bancoRef.current = banco
@@ -293,6 +303,8 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   // le fiches vanno dal banco a chi vince e da chi perde al banco
   const voli = result ? result.delta.flatMap((d, p) => (d && !(grossa && p === viewer) ? [{ id: `${s.hand}-${p}`, da: d > 0 ? banco : puntata(p), a: d > 0 ? puntata(p) : banco, n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }] : [])) : []
   const D = DON
+  /** i miei totali: in verticale accanto al nome, se no sopra le carte */
+  const miei = !dealing && myHands.some((h) => h.cards.length) ? myHands.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />) : null
 
   return (
     <Partita
@@ -306,8 +318,17 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       vincitori={m.over && m.result ? m.result.winners : null}
       mosse={m.history}
       mano={mano.alta}
-      info={(p) => <span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[p]}</span>}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[viewer]}</span>} />}
+      info={(p) => <span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[p]}{!dealing && dietro(p) && handsOf(p).map((h, i, l) => <TotalPill key={i} cards={h.cards} vinto={l.length < 2 ? result?.delta[p] : undefined} />)}</span>}
+      me={
+        <ConVoce palco={palco} chiave={`${s.hand}-${!!result}`} className="text-left" voce={(result || (palco.alto && miei)) && (
+          <span className="flex items-center gap-2">
+            {palco.alto && miei}
+            {result && <Esito d={result.delta[viewer]} gioca={!!result.hands[viewer]?.length} />}
+          </span>
+        )}>
+          <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !shown} align="left" info={<span className="inline-flex items-center gap-1 text-oro"><Coins size={11} /> {s.chips[viewer]}</span>} />
+        </ConVoce>
+      }
       barra={
         <>
           <ScoreChip label="Mano" value={`${Math.min(s.hand + 1, s.hands)}/${s.hands}`} />
@@ -336,16 +357,16 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       }
     >
       <Carte carte={T.tutte} />
-      <Ancora at={[0, 0.1, -palco.d / 2 + 0.2]}><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: ORO }}><b className="font-display text-[12px] text-oro">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
+      <Ancora at={[0, 0.1, -palco.d / 2 + 0.3]} verso="su"><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: ORO }}><b className="font-display text-[12px] text-oro">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
       {others.map((p) => {
         const hs = handsOf(p)
         const z = zona(p)
         const d = result?.delta[p]
         return (
-          <Ancora key={p} at={[z[0], 0.1, z[2] + sc * 0.98]} className="pointer-events-none">
-            <span className="flex flex-col items-center gap-0.5">
-              {!dealing && hs.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[p]?.[i]} />)}
-              {!!d && <b className={clsx('conta font-display text-base', d > 0 ? 'text-oro' : 'text-suo')}>{d > 0 ? '+' : ''}{d}</b>}
+          <Ancora key={p} at={[z[0], 0, z[2] + sc * 0.8]} verso="giu" className="pointer-events-none">
+            <span className="flex items-center gap-1">
+              {!dealing && !dietro(p) && hs.map((h, i) => <TotalPill key={i} cards={h.cards} vinto={hs.length < 2 ? d : undefined} />)}
+              {!!d && hs.length > 1 && <b className={clsx('conta font-display text-base', d > 0 ? 'text-oro' : 'text-suo')}>{d > 0 ? '+' : ''}{d}</b>}
               {!hs.length && s.chips[p] < 5 && <span className="mazzetto border-white/30">Senza fiches</span>}
             </span>
           </Ancora>
@@ -358,17 +379,9 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
       })}
       <TurnBanner show={betting} text="Punta!" low />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
-      {/* sotto le carte del banco: si leggono tutte e due */}
-      {result && (
-        <Ancora at={[0, 0.1, banco[2] + (palco.alto ? 3.1 : corto ? 1.8 : 2.75)]} className="pointer-events-none z-30">
-        <motion.p key={s.hand} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.5, type: 'spring', stiffness: 400, damping: 14 }} className={clsx('conta whitespace-nowrap text-center font-display', corto ? 'text-xl' : 'text-3xl', result.delta[viewer] > 0 ? 'text-oro' : result.delta[viewer] < 0 ? 'text-suo' : 'text-text')}>
-          {result.delta[viewer] > 0 ? `+${result.delta[viewer]} fiches` : result.delta[viewer] < 0 ? `${result.delta[viewer]} fiches` : (result.hands[viewer]?.length ?? 0) ? 'Pari: riprendi la puntata' : 'Mano finita'}
-        </motion.p>
-        </Ancora>
-      )}
       <Comandi mano={mano.alta - 14}>
         <div className="flex items-center gap-8">
-          {!dealing && myHands.map((h, i) => <TotalPill key={i} cards={h.cards} outcome={result?.outcomes[viewer]?.[i]} big />)}
+          {!palco.alto && miei}
           {!myHands.length && s.chips[viewer] < 5 && s.phase === 'bet' && !cfg.spectator && <p className="consiglio">Hai finito le fiches: guardi la mano.</p>}
         </div>
       </Comandi>

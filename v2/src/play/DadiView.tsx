@@ -10,7 +10,8 @@ import { DADI_COST, DADI_MAX_ENERGY, matches, totalDice, validRaise, type DadiMo
 import { Ancora } from '../tre/ancore'
 import { Bicchiere, Dado } from '../tre/dadi3d'
 import { forseTic } from '../tre/giocatori'
-import { Partita, usePalco } from '../tre/palco'
+import { ConVoce, Partita, usePalco } from '../tre/palco'
+import { basso, useVista } from '../tre/scena'
 import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { Die } from '../ui/Dice'
@@ -228,14 +229,21 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
 
 
   /* ---------------- tavolo in 3D ---------------- */
-  const barra = meOut ? 64 : s.powers ? 212 : 118
-  const palco = usePalco(n, viewer, { mano: barra, gradi: [31, 43] })
+  const corto = useVista((v) => basso(v.w, v.h))
+  const barra = meOut ? 64 : s.powers && !corto ? 212 : 118
+  const palco = usePalco(n, viewer, { mano: barra + (corto ? 0 : 44), gradi: [31, 43] })
   /** dove stanno bicchiere e dadi di un posto */
   const zona = (p: number): V3 => {
     if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]
     const o = palco.posto(p)
-    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.05 : 1.75)), 0, o.at[2] + (palco.alto ? 2.05 : 1)]
+    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.15 : 1.75)), 0, o.at[2] + (palco.alto ? 2.4 : 1)]
     return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
+  }
+  /** dove si corica il bicchiere quando si scoprono i dadi */
+  const posa = (p: number): V3 => {
+    const { place } = palco.posto(p)
+    if (place === 'left' || place === 'right') return [place === 'left' ? 0.2 : -0.2, 0, palco.alto ? -1.2 : -1.5]
+    return [(place === 'topLeft' ? -1 : 1) * (palco.alto ? (n > 2 ? 1.05 : 1.35) : n > 4 ? 1.75 : 2), 0, 0]
   }
   const colore = (p: number) => tintaPosto(p)
   const giusto = (d: number) => aperto && !!shown && (d === shown.bid.v || (d === 1 && !shown.noJoker))
@@ -255,7 +263,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
     }
     return (
       <group key={p}>
-        <Bicchiere at={z} colore={colore(p)} s={palco.alto ? (n > 4 ? 0.85 : 1) : 1.25} alzato={aperto} scuote={scuote} />
+        <Bicchiere at={z} colore={colore(p)} s={palco.alto ? (n > 4 ? 0.85 : 1) : n > 4 ? 0.95 : 1.25} alzato={aperto} scuote={scuote} posa={posa(p)} />
         {aperto && dice.map((d, i) => {
           const col = Math.min(3, dice.length)
           const r = Math.floor(i / 3)
@@ -268,10 +276,11 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   })
   // la puntata: tanti dadi quanti ne dichiara, in fila al centro
   const nb = bid?.q ?? 0
-  const perFila = palco.alto ? 5 : 8
+  const perFila = palco.alto ? (n > 2 && nb < 17 ? 4 : 5) : 8
   const righe = Math.ceil(nb / perFila)
   const sb = nb > 16 ? 0.75 : nb > 8 ? 0.95 : 1.15
-  const zb = palco.alto ? 0.3 : 0.15
+  // le file crescono verso chi gioca: sopra ci sono i dadi degli altri
+  const zb = (palco.alto ? (n > 2 ? 0.95 : 0.1) : 0.2) + ((righe - 1) / 2) * (palco.alto ? 0.5 : 0.35) * sb
   const puntati = bid && Array.from({ length: Math.min(nb, 40) }, (_, i) => {
     const r = Math.floor(i / perFila)
     const inR = Math.min(perFila, nb - r * perFila)
@@ -305,7 +314,25 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
           </>
         )
       }}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !busy} align="left" info={s.chute?.[viewer] ? 'paracadute aperto' : s.powers ? `⚡${s.energy![viewer]}` : myTurn ? 'tocca a te' : undefined} />}
+      me={
+        <ConVoce
+          palco={palco}
+          chiave={bid ? `${bid.q}-${bid.v}-${bid.by}` : undefined}
+          colore={bid ? colore(shown ? shown.caller : bid.by) : undefined}
+          className="flex items-center gap-2"
+          voce={bid && (
+            <>
+              <span className="min-w-0 text-left text-xs leading-tight">
+                <span className="block text-balance">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : `Dice ${names[bid.by]}`}</span>
+                <span className={clsx('block', s.noJoker ? 'text-oro' : 'text-muted')}>{s.noJoker ? 'gli 1 non valgono' : 'gli 1 valgono'}</span>
+              </span>
+              <span className="flex shrink-0 items-center gap-1.5"><b className="font-display text-2xl leading-none">{bid.q} ×</b><Die v={bid.v} size={26} /></span>
+            </>
+          )}
+        >
+          <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !busy} align="left" info={s.chute?.[viewer] ? 'paracadute aperto' : s.powers ? `⚡${s.energy![viewer]}` : myTurn ? 'tocca a te' : undefined} />
+        </ConVoce>
+      }
       barra={
         <>
           <ScoreChip label="In gioco" value={total} />
@@ -314,24 +341,12 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       }
       scena={<>{oggetti}{puntati}</>}
     >
-      <Ancora at={[0, 0.1, zb - 0.55 * righe * sb - 0.75]} className="pointer-events-none z-20">
-        {bid ? (
-          <motion.span key={`${bid.q}-${bid.v}-${bid.by}`} className="consiglio flex flex-wrap items-center justify-center gap-x-2 text-center sm:whitespace-nowrap max-[420px]:max-w-[7.8rem]" style={{ borderColor: colore(bid.by) }} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 14 }}>
-            <span className="text-xs text-muted">{shown ? (names[shown.caller] === 'Tu' ? 'Tu non ci credi' : `${names[shown.caller]} non ci crede`) : names[bid.by] === 'Tu' ? 'La tua puntata' : names[bid.by]}</span>
-            <b className="font-display text-2xl leading-none">{bid.q} ×</b><Die v={bid.v} size={26} />
-          </motion.span>
-        ) : !busy && <span className="consiglio block text-center">{myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}</span>}
-      </Ancora>
-      <Ancora at={[0, 0.1, zb + 0.45 * righe * sb + 0.6]} className="z-20">
-        <span className="flex flex-col items-center gap-2">
-          {!shown && <span className={clsx('mazzetto', s.noJoker ? 'mazzetto-oro' : 'border-white/20 text-text/75')}>{s.noJoker ? 'In questo giro gli 1 non sono jolly' : 'Gli 1 valgono come jolly'}</span>}
-        </span>
-      </Ancora>
+      {!bid && !busy && <Ancora at={[0, 0.1, 0.3]} className="pointer-events-none z-20"><span className="consiglio block max-w-[15rem] text-balance text-center">{myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}</span></Ancora>}
       {mio && <Scuoti alto={barra} online={cfg.mode === 'online'} premi={!!premi} setPremi={setPremi} fine={() => setRolling(false)} at={zona(viewer)} />}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <TurnBanner show={myTurn && !s.bid} low />
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: barra + 40 }}><Shout key={calls} className="bottom-0" /></div>}
-      <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center justify-end gap-2 px-2 pb-2">
+      <div className={clsx('absolute bottom-0 z-30 flex flex-col justify-end gap-2 px-2 pb-2', corto ? 'right-0 items-end' : 'inset-x-0 items-center')}>
         {shown && aperto && (
             <motion.p className="max-w-[88vw] rounded-2xl bg-oro px-4 py-1 text-center font-display text-sm text-balance text-fondo-950 sm:text-base" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.8 * f }}>
               {shown.count === 1 ? 'Ce n’è 1' : shown.count ? `Ce ne sono ${shown.count}` : 'Non ce n’è nessuno'} · {names[shown.loser]} {shown.saved ? (names[shown.loser] === 'Tu' ? 'ti salvi col paracadute' : 'si salva col paracadute') : names[shown.loser] === 'Tu' ? 'perdi un dado' : 'perde un dado'}
@@ -340,6 +355,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         {s.powers && !meOut && (
           <PowerBar
+            angolo="centro"
             powers={[
               { id: 'peek' as const, name: 'Occhiata', text: 'un dado altrui', icon: <Eye size={18} />, cost: DADI_COST.peek, off: (s.peeks ?? []).filter((x) => x.by === viewer).length >= total - s.dice[viewer].length },
               { id: 'reroll' as const, name: 'Nuovi dadi', text: 'ritiri i tuoi', icon: <RefreshCw size={18} />, cost: DADI_COST.reroll },

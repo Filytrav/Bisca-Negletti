@@ -1,3 +1,4 @@
+import { Ottone } from './legno'
 import { useFrame } from '@react-three/fiber'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
@@ -90,7 +91,7 @@ export function Dado({ at, v, s = 1, tiro, da, ritardo = 0, luce, spento, colore
   })
   return (
     <>
-      <group ref={g} scale={s}>
+      <group ref={g} scale={s} name="pezzo:dado">
         <mesh geometry={GEO} material={mats} castShadow={q === 'alta'} />
       </group>
       {luce && (
@@ -107,8 +108,8 @@ const PROFILO = [[0, 1.02], [0.44, 1.02], [0.5, 0.98], [0.62, 0.1], [0.69, 0.06]
 const BICCHIERE = new THREE.LatheGeometry(PROFILO, 32)
 const ANELLO = new THREE.TorusGeometry(0.585, 0.03, 8, 40)
 
-/** bicchiere capovolto sopra i dadi: si scuote, sbatte e si alza */
-export function Bicchiere({ at, colore, s = 1, alzato, scuote }: { at: V3; colore: string; s?: number; alzato?: boolean; scuote?: boolean }) {
+/** bicchiere di cuoio capovolto sopra i dadi: si scuote, sbatte, poi si alza e si corica dove dice `posa` */
+export function Bicchiere({ at, colore, s = 1, alzato, scuote, posa }: { at: V3; /** spostamento da dove copriva i dadi a dove resta coricato */ posa?: V3; colore: string; s?: number; alzato?: boolean; scuote?: boolean }) {
   const q = useQualita()
   const g = useRef<THREE.Group>(null)
   useFrame((st, dt) => {
@@ -116,21 +117,25 @@ export function Bicchiere({ at, colore, s = 1, alzato, scuote }: { at: V3; color
     if (!o) return
     const k = 1 - Math.exp(-dt * 11)
     const t = st.clock.elapsedTime
-    const y = alzato ? 1.5 : scuote ? 0.75 + Math.abs(Math.sin(t * 17)) * 0.3 : 0
+    // prima si alza, poi va di lato e si corica: i dadi restano liberi e non finisce in faccia a chi gioca
+    const giu = !!alzato && !!posa
+    const strada = giu ? Math.min(1, Math.hypot(o.position.x - at[0] - posa[0], o.position.z - at[2] - posa[2]) / (Math.hypot(posa[0], posa[2]) || 1)) : 0
+    const y = giu ? 0.6 * s + strada * 0.9 : alzato ? 1.5 : scuote ? 0.75 + Math.abs(Math.sin(t * 17)) * 0.3 : 0
     o.position.y += (at[1] + y - o.position.y) * k
-    o.position.x += (at[0] + (scuote ? Math.sin(t * 31) * 0.16 : 0) - o.position.x) * (scuote ? 0.6 : k)
-    o.position.z += (at[2] - (alzato ? 0.75 : 0) - o.position.z) * k
-    o.rotation.z += ((scuote ? Math.sin(t * 27) * 0.35 : 0) - o.rotation.z) * k
-    o.rotation.x += ((alzato ? -0.75 : 0) - o.rotation.x) * k
+    const ki = giu ? k * 0.55 : k
+    o.position.x += (at[0] + (giu ? posa[0] : 0) + (scuote ? Math.sin(t * 31) * 0.16 : 0) - o.position.x) * (scuote ? 0.6 : ki)
+    o.position.z += (at[2] + (giu ? posa[2] : alzato ? -0.75 : 0) - o.position.z) * ki
+    o.rotation.z += ((giu ? (posa[0] < 0 ? 1.62 : -1.62) : scuote ? Math.sin(t * 27) * 0.35 : 0) - o.rotation.z) * ki
+    o.rotation.x += ((giu ? 0 : alzato ? -0.75 : 0) - o.rotation.x) * k
   })
   return (
     <group ref={g} position={at} scale={s}>
       <mesh geometry={BICCHIERE} castShadow={q === 'alta'}>
-        <meshStandardMaterial color={'#54291a'} roughness={0.42} metalness={0} side={THREE.DoubleSide} emissive={colore} emissiveIntensity={0.04} />
+        <meshStandardMaterial color="#2b140c" roughness={0.62} envMapIntensity={0.55} side={THREE.DoubleSide} />
       </mesh>
       {[0.24, 0.72].map((y) => (
         <mesh key={y} geometry={ANELLO} position-y={y} rotation-x={Math.PI / 2} scale={y > 0.5 ? 0.94 : 1.04}>
-          <meshBasicMaterial color={colore} toneMapped={false} />
+          {y > 0.5 ? <Ottone /> : <meshBasicMaterial color={colore} toneMapped={false} />}
         </mesh>
       ))}
     </group>

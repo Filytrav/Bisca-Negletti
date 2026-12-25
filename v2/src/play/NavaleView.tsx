@@ -19,7 +19,7 @@ import { shake as scossa } from './shake'
 import { Ancora } from '../tre/ancore'
 import { Angoli, Bolla, caselle, Colpo, Fascio, Mare, Modello, mondo, Nave, Siluro, Velo, type Vasca } from '../tre/mare'
 import { Partita, TastiNascosti, usePalco } from '../tre/palco'
-import type { V3 } from '../tre/scena'
+import { basso, useVista, type V3 } from '../tre/scena'
 import { PowerBar, type PowerDef } from './PowerBar'
 import { hasPower, powerLeft } from '../core/picks'
 
@@ -316,8 +316,11 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
 
   /* ---------------- tavolo in 3D ---------------- */
   const gioco = s.phase === 'battle'
-  const barraH = s.powers && gioco ? 158 : gioco ? 56 : 116
-  const palco = usePalco(2, viewer, { mano: barraH, gradi: [52, 60], largo: [19.4, 11.8], alto: [11.2, 17.2], punti: (alto, w, d) => (alto ? [[w / 2 + 0.1, 0, d / 2], [-w / 2 - 0.1, 0, d / 2], [0, 2.6, -d / 2 - 1]] : [[w / 2 - 0.6, 0, d / 2], [-w / 2 + 0.6, 0, d / 2], [0, 3.3, -d / 2 - 0.9]]) })
+  /** in verticale la mia targhetta sta sotto al tavolo: sopra copriva la mia flotta */
+  const verticale = useVista((v) => v.w < v.h)
+  const corto = useVista((v) => basso(v.w, v.h))
+  const barraH = s.powers && gioco && !corto ? 158 : gioco ? 56 : 116
+  const palco = usePalco(2, viewer, { mano: barraH + (verticale ? 30 : 0), gradi: [52, 60], largo: [19.4, 11.8], alto: [11.2, 17.2], punti: (alto, w, d) => (alto ? [[w / 2 + 0.1, 0, d / 2], [-w / 2 - 0.1, 0, d / 2], [0, 2.6, -d / 2 - 1]] : [[w / 2 - 0.6, 0, d / 2], [-w / 2 + 0.6, 0, d / 2], [0, 3.3, -d / 2 - 0.9]]) })
   const GRANDE: Vasca = palco.alto ? { at: [0, 0, -2.75], s: 0.96 } : { at: [-3.45, 0, 0.1], s: 0.98 }
   const PICCOLA: Vasca = palco.alto ? { at: [-2.45, 0, 5.55], s: 0.5 } : { at: [5.9, 0, 2.35], s: 0.56 }
   const MEZZO: Vasca = palco.alto ? { at: [0, 0, 0.4], s: 0.96 } : { at: [0, 0, 0.1], s: 1 }

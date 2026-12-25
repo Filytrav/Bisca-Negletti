@@ -15,7 +15,7 @@ import { Carte, griglia, nomeCarta, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
 import { Comandi, Partita, usePalco } from '../tre/palco'
-import { avvicina, riquadro, type V3 } from '../tre/scena'
+import { avvicina, basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
 import { attesaScopa, spazza } from '../tre/momenti/carte'
@@ -202,7 +202,8 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
 
   /* ---------------- tavolo in 3D ---------------- */
   const mia = sortHand(s.hands[viewer])
-  const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: s.powers ? 106 : 0 })
+  const corto = useVista((v) => basso(v.w, v.h))
+  const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: s.powers && !corto ? 106 : 0 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
   // una scintilla per carta presa
   const prese = s.taken[0].length + s.taken[1].length
@@ -312,6 +313,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       {s.powers && (
         <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-2 pb-1.5">
             <PowerBar
+            angolo="mano"
               powers={[
                 { id: 'peek' as const, name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: SCOPA_COST.peek, off: s.hands.every((h, p) => teamOf(p, n) === myTeam || h.every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c))) },
                 { id: 'magnet' as const, name: 'Calamita', text: 'scambia col tavolo', icon: <Magnet size={18} />, cost: SCOPA_COST.magnet, off: !s.table.length },

@@ -1,4 +1,5 @@
 import clsx from 'clsx'
+import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import type { GameId } from '../core/engine'
@@ -8,7 +9,7 @@ import type { Seat } from '../play/useMatch'
 import { Tavolo, useSala } from './bisca'
 import { Ancora } from './ancore'
 import { gesto, Personaggio, Targa, type PostoVero } from './giocatori'
-import { basso, basta, Inquadra, InScena, inquadra, useVista, type V3 } from './scena'
+import { basso, basta, Inquadra, InScena, inquadra, scala, useVista, type V3 } from './scena'
 
 /**
  * Il palco di una partita: misura il tavolo sullo schermo, mette a sedere gli avversari, sistema la camera.
@@ -35,10 +36,11 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const alto = sw / sh < 0.86
   const corto = basso(sw, sh)
   const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
-  const mano = o.mano ?? 0
+  const K = scala(sw, sh).hud
+  const mano = (o.mano ?? 0) * K
   const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? 29)
   const senza = !!o.senzaPersone
-  const suM = o.su ?? 54
+  const suM = (o.su ?? 54) * K
   const vista = useMemo(() => {
     const X = w / 2 + 0.45, Z = d / 2 + 0.45
     const punti: V3[] = [[X, 0, Z], [-X, 0, Z], [X, 0, -Z], [-X, 0, -Z]]
@@ -77,7 +79,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
         const lato = place === 'left' || place === 'right'
         return [at[0] * k * (lato ? 0.8 : 0.9), 0, (lato ? z * 0.6 : z * 0.72) * k]
       },
-      mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.27 : 0.6],
+      mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.21 : 0.6],
       scrittaPrese: (mie) => {
         const stretto = alto && !mie && n > 3
         return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 1.1 : 0.86)]
@@ -131,6 +133,7 @@ export interface PartitaProps {
 export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, scena, senzaTavolo, senzaPersone, targheALato, children }: PartitaProps) {
   const altri = seats.map((_, i) => i).filter((i) => i !== viewer)
   const vista = (palco as Palco & { vista: Parameters<typeof Inquadra>[0]['vista'] }).vista
+  const corto = useVista((v) => basso(v.w, v.h))
   const n = mosse?.length ?? 0
   const visto = useRef(n)
   useEffect(() => {
@@ -155,10 +158,27 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
         return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} aLato={targheALato && o.place === 'top'} />
       })}
       <TopBar game={game}>{barra}</TopBar>
-      <div className="pointer-events-none absolute left-0 z-20 flex justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : mano * 0.4) }}>
+      <div className="pointer-events-none absolute left-0 z-20 flex max-w-full justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : corto ? 0 : mano * 0.4) }}>
         {me ?? <PlayerTag seat={seats[viewer]} active={current === viewer && !over} align="left" info={current === viewer && !over ? 'tocca a te' : undefined} />}
       </div>
       {children}
+    </div>
+  )
+}
+
+/**
+ * La mia targhetta con accanto quello che si è appena detto o vinto. Sta fuori dal panno apposta:
+ * lì sopra ci sono carte e dadi, e una scritta grande sul telefono li copriva sempre.
+ */
+export function ConVoce({ palco, voce, chiave, colore, className, children }: { palco: Palco; /** il testo; niente = solo la targhetta */ voce?: React.ReactNode; /** cambia a ogni frase nuova, che così rientra in scena */ chiave?: string | number; colore?: string; className?: string; children: React.ReactNode }) {
+  return (
+    <div className={clsx('flex min-w-0', palco.alto ? 'items-center gap-2' : 'flex-col-reverse items-start gap-2')}>
+      {children}
+      {voce && (
+        <motion.div key={chiave} className={clsx('consiglio min-w-0 !px-3 !py-1', className)} style={{ borderColor: colore }} initial={{ scale: 0.6 }} animate={{ scale: 1 }} transition={{ type: 'spring', stiffness: 300, damping: 18 }}>
+          {voce}
+        </motion.div>
+      )}
     </div>
   )
 }

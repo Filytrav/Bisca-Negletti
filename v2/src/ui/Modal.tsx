@@ -36,7 +36,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
             role="dialog"
             aria-modal="true"
             aria-labelledby={titleId}
-            className="relative flex max-h-full w-full max-w-md flex-col"
+            className="ingrandita relative flex max-h-full w-full max-w-md flex-col"
             initial={{ y: 60, scale: 0.94, opacity: 0 }}
             animate={{ y: 0, scale: 1, opacity: 1 }}
             exit={{ y: 40, scale: 0.96, opacity: 0 }}

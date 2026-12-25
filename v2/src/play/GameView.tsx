@@ -202,20 +202,21 @@ function PowersIntro({ game, picks }: { game: GameId; picks?: string[] }) {
     <AnimatePresence>
       {open && (
         <motion.div className="fixed inset-0 z-[60] flex items-center justify-center bg-fondo-950/80 p-4" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-          <motion.div className="power-panel w-full max-w-md rounded-3xl p-5" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
+          <motion.div className="power-panel ingrandita flex max-h-full w-full max-w-md flex-col rounded-3xl p-5 max-sm:p-4 [@media(max-height:480px)]:max-w-3xl" initial={{ scale: 0.8, y: 30 }} animate={{ scale: 1, y: 0 }} exit={{ scale: 0.9, opacity: 0 }}>
             <p className="font-cifre text-xs uppercase tracking-widest text-oro">Sala dei poteri · prima partita</p>
             <h2 className="mt-1 flex items-center gap-2 font-display text-2xl">⚡ Come funziona</h2>
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-2 text-sm text-muted [@media(max-height:480px)]:mt-1 [@media(max-height:480px)]:text-xs">
               Sotto il tavolo c’è la barra dell’<b className="text-oro">energia</b> (massimo 6): +1 {powerEvery(game)} e {POWER_CHARGE[game]}. Quando un potere si accende, toccalo e poi scegli dove usarlo. Si ricaricano: li usi tutte le volte che vuoi.
             </p>
-            <ul className="mt-3 space-y-1.5">
+            {/* sui telefoni piccoli scorre l’elenco: il tasto per cominciare si vede sempre */}
+            <ul className="mt-3 grid min-h-0 flex-1 gap-1.5 overflow-y-auto overscroll-contain [@media(max-height:480px)]:grid-cols-2">
               {(POWER_INFO[game] ?? []).filter((p) => !picks || picks.includes(p.id)).map((p) => (
                 <li key={p.id} className="rounded-xl bg-fondo-950/60 px-3 py-2 text-sm">
                   <b className="text-mio">{p.name} ⚡{p.cost}</b> <span className="text-muted">{p.text}</span>
                 </li>
               ))}
             </ul>
-            <button onClick={close} className="tasto mt-4 w-full rounded-2xl py-3 font-display text-lg">
+            <button onClick={close} className="tasto mt-4 w-full shrink-0 rounded-2xl py-3 font-display text-lg [@media(max-height:480px)]:mt-2 [@media(max-height:480px)]:py-2">
               Ho capito, si gioca!
             </button>
           </motion.div>

@@ -1,0 +1,17 @@
+# Giro sugli schermi
+
+Gioca un po' una partita contro i bot, poi la guarda ferma su 10 schermi (telefoni in piedi e di traverso, iPad, PC).
+Per ognuno salva una foto e scrive cosa non va.
+
+    sh strumenti/schermi/costruisci.sh
+    node strumenti/schermi/giro.mjs scopa 4 10
+    node strumenti/schermi/giro.mjs dadi 6 60 "Prossimo giro"      # si ferma quando compare quel tasto
+    OPTS='{"poteri":true}' node strumenti/schermi/giro.mjs navale 2 6
+    V='[["mio",393,723]]' node strumenti/schermi/giro.mjs dama 2 8   # uno schermo solo
+
+Foto ed `esito.txt` finiscono in `/tmp/schermi/foto`. Voci: FUORI e TASTO FUORI (esce dallo schermo), TAGLIATA, PICCOLA
+(sotto 10,5 px), SOPRA (due scritte una sull'altra), COPRE (scritta sopra a una carta o a un dado, con la percentuale coperta).
+Le carte coperte che i bot tengono in mano dietro alla loro targhetta non sono un errore.
+
+Regole per le scritte nuove: quello che si dice o si vince sta accanto al proprio nome (`ConVoce` in src/tre/palco.tsx), le
+etichette dei pezzi usano `<Ancora verso="su|giu">` così crescono lontano dal pezzo, i fumetti escono sopra la testa.

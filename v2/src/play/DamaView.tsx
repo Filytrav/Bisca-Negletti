@@ -22,7 +22,7 @@ import { Partita, TastiNascosti, usePalco } from '../tre/palco'
 import { PEZZI } from '../core/pezzi'
 import { Disco, type TipoDisco } from '../tre/pezzi'
 import { catena, SALTO } from '../tre/momenti/tavolo'
-import { riquadro, type V3 } from '../tre/scena'
+import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
 import { Legno, Ottone } from '../tre/legno'
@@ -338,7 +338,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const powerHint = power === 'armor' ? 'Tocca il pezzo da corazzare' : power === 'swap' ? (swapA === null ? 'Tocca il primo pezzo' : 'Tocca il secondo (diverso)') : power === 'freeze' ? 'Tocca il pezzo da gelare' : power === 'retreat' ? (swapA === null ? 'Tocca la pedina' : 'Tocca la casa dietro') : canPlay && s.frozen?.owner === m.current ? 'Un tuo pezzo è gelato' : s.double?.stage === 'second' && s.double.by === m.current ? 'Doppio passo: muovi ancora!' : null
 
   /* ---------------- tavolo in 3D ---------------- */
-  const barraH = s.powers ? 150 : 56
+  const corto = useVista((v) => basso(v.w, v.h))
+  const barraH = s.powers && !corto ? 150 : 56
   const palco = usePalco(2, viewer, { mano: barraH, gradi: [37, 48], largo: [13, 9.6], alto: [9.2, 10.2], punti: (alto, w) => (alto ? [[w / 2 + 0.1, 0, 5.2], [-w / 2 - 0.1, 0, 5.2], [0, 3.2, -6.2]] : [[5.4, 0, 5.3], [-5.4, 0, 5.3], [0, 3.4, -5.8]]) })
   const casa = (sq: number): V3 => {
     const [r, c] = rc(flip ? 63 - sq : sq)

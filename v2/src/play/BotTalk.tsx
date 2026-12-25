@@ -92,13 +92,14 @@ export const talkAtStart = (cfg: MatchConfig) => {
 interface Bubble {
   key: string
   text: string
+  /** centro della targhetta */
   x: number
+  /** di fianco: distanza dall'alto; sopra la testa: distanza dal fondo dello schermo */
   y: number
-  below: boolean
-  /** sopra la testa di chi sta di lato: stretto, per non coprire chi sta in fondo */
-  stretto: boolean
-  /** chi sta di fronte parla a fianco della testa: sotto coprirebbe le carte e le pedine */
+  /** chi sta in cima allo schermo non ha posto sopra la testa */
   fianco: boolean
+  /** mezza targhetta: di fianco si parte da lì */
+  largo: number
 }
 
 /** Fumetto che esce dall'avatar del bot e sparisce da solo. */
@@ -109,13 +110,12 @@ export function BotTalk() {
     if (!talk.key) return
     const rect = document.querySelector(`[data-player-tag][data-seat="${talk.seat}"]`)?.getBoundingClientRect()
     if (!rect?.width) return
-    // sopra la targhetta ci sono la faccia e le carte del personaggio: il fumetto esce sotto
-    const x = rect.left + rect.width / 2, W = window.innerWidth
-    // telefono in piedi, in quattro: ai lati sotto la targhetta ci sono le carte in tavola, si parla sopra la testa
-    const testa = W < window.innerHeight && Math.abs(x - W / 2) > W * 0.2 && document.querySelectorAll('[data-player-tag]').length <= 4 && rect.top > 190
-    const fianco = Math.abs(x - W / 2) < W * 0.12 && rect.top > 104
-    const below = !testa && !fianco && rect.bottom + 60 < window.innerHeight
-    setBubble({ key: talk.key, text: talk.text, x, y: testa ? rect.top - 142 : fianco ? rect.top - 72 : below ? rect.bottom + 6 : rect.top - 40, below, stretto: testa || fianco, fianco })
+    // si parla sopra la testa; chi sta in cima allo schermo di fianco. Mai sotto: lì ci sono carte, dadi e punti
+    const cima = document.querySelector(`[data-testa="${talk.seat}"]`)?.getBoundingClientRect()
+    const x = rect.left + rect.width / 2
+    const testa = cima?.top ?? rect.top - 92
+    const fianco = testa < 104
+    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(56, (testa + rect.top) / 2 - 30) : window.innerHeight - testa + 2, largo: rect.width / 2 })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)
@@ -125,21 +125,26 @@ export function BotTalk() {
     zitti()
     useBotTalk.setState({ key: null })
   }, [])
-  const right = !!bubble && (bubble.fianco || bubble.x > window.innerWidth / 2)
+  const W = window.innerWidth
+  // sopra la testa il fumetto cresce verso il centro; di fianco ci va tutto, perché ai bordi non c'è posto
+  const destra = !!bubble && bubble.x > W * (bubble.fianco ? 0.62 : 0.5)
   return (
     <AnimatePresence>
       {bubble && (
         <motion.div
           key={bubble.key}
           data-bot-talk
-          className={clsx('pointer-events-none fixed z-40', bubble.stretto ? 'max-w-[min(34vw,220px)]' : 'max-w-[min(70vw,260px)]')}
-          style={{ top: bubble.y, ...(right ? { right: Math.max(8, window.innerWidth - bubble.x + (bubble.fianco ? 58 : -24)) } : { left: Math.max(8, bubble.x - 24) }) }}
-          initial={{ y: bubble.below ? -12 : 12, opacity: 0, scale: 0.6 }}
+          className="pointer-events-none fixed z-40 max-w-[min(46vw,calc(15rem*var(--hud,1)))]"
+          style={{
+            ...(bubble.fianco ? { top: bubble.y } : { bottom: bubble.y }),
+            ...(destra ? { right: Math.max(8, W - bubble.x + (bubble.fianco ? bubble.largo : -52)) } : { left: Math.max(8, bubble.x + (bubble.fianco ? bubble.largo : -52)) }),
+          }}
+          initial={{ y: 12, opacity: 0, scale: 0.6 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}
           exit={{ opacity: 0, scale: 0.9, transition: { duration: 0.12 } }}
           transition={{ type: 'spring', stiffness: 320, damping: 22 }}
         >
-          <div className={clsx('rounded-2xl border border-suo/70 bg-fondo-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-suo)]', bubble.below ? (right ? 'rounded-tr-sm' : 'rounded-tl-sm') : right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{bubble.text}</div>
+          <div className={clsx('rounded-2xl border border-suo/70 bg-fondo-950/95 px-3 py-1.5 text-balance font-semibold leading-snug text-text shadow-[var(--shadow-suo)]', destra ? 'rounded-br-sm' : 'rounded-bl-sm')} style={{ fontSize: 'calc(.875rem * var(--hud, 1))' }}>{bubble.text}</div>
         </motion.div>
       )}
     </AnimatePresence>

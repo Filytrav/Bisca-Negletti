@@ -7,6 +7,8 @@ interface Agg {
   el: HTMLElement
   at: THREE.Vector3
   dentro: boolean
+  /** da che parte del punto sta la scritta: 0 al centro, -1 tutta sopra, 1 tutta sotto */
+  verso: number
   w: number
   h: number
   /** targhette dei giocatori: se si toccano si spostano di lato */
@@ -26,7 +28,7 @@ export function aggiornaAncore(cam: THREE.Camera, w: number, h: number) {
   for (const a of tutte) {
     v.copy(a.at).project(cam)
     let x = ((v.x + 1) / 2) * w
-    let y = ((1 - v.y) / 2) * h
+    let y = ((1 - v.y) / 2) * h + (a.verso * a.h) / 2
     if (a.dentro) {
       x = Math.max(a.w / 2 + 4, Math.min(w - a.w / 2 - 4, x))
       y = Math.max(a.h / 2 + 52, Math.min(h - a.h / 2 - 4, y))
@@ -62,12 +64,13 @@ function metti(a: Agg) {
   a.el.style.visibility = a.dietro ? 'hidden' : 'visible'
 }
 
-export function Ancora({ at, children, className, dentro = true, style }: { at: readonly [number, number, number]; children: React.ReactNode; className?: string; /** resta sempre dentro lo schermo */ dentro?: boolean; style?: React.CSSProperties }) {
+const VERSI = { su: -1, centro: 0, giu: 1 }
+export function Ancora({ at, children, className, dentro = true, verso = 'centro', style }: { at: readonly [number, number, number]; children: React.ReactNode; className?: string; /** resta sempre dentro lo schermo */ dentro?: boolean; /** su = la scritta sta tutta sopra al punto, giu = tutta sotto: così cresce lontano da quello che indica */ verso?: 'su' | 'giu' | 'centro'; style?: React.CSSProperties }) {
   const ref = useRef<HTMLDivElement>(null)
   const agg = useRef<Agg | null>(null)
   useLayoutEffect(() => {
     const el = ref.current!
-    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, w: el.offsetWidth, h: el.offsetHeight, larga: !!el.querySelector('.targa'), dietro: false, x: 0, y: 0 }
+    const a: Agg = { el, at: new THREE.Vector3(...at), dentro, verso: VERSI[verso], w: el.offsetWidth, h: el.offsetHeight, larga: !!el.querySelector('.targa'), dietro: false, x: 0, y: 0 }
     agg.current = a
     tutte.add(a)
     ro?.observe(el)
@@ -76,14 +79,14 @@ export function Ancora({ at, children, className, dentro = true, style }: { at: 
       ro?.unobserve(el)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dentro])
+  }, [dentro, verso])
   useLayoutEffect(() => {
     agg.current?.at.set(...at)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [at[0], at[1], at[2]])
   return (
-    <div ref={ref} className={clsx('absolute left-0 top-0 z-10 w-max will-change-transform', className)} style={{ visibility: 'hidden', ...style }}>
-      {children}
+    <div ref={ref} className={clsx('ancora absolute left-0 top-0 z-10 w-max will-change-transform', className)} style={{ visibility: 'hidden', ...style }}>
+      <div className="ancora-in">{children}</div>
     </div>
   )
 }

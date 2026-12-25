@@ -9,7 +9,7 @@ import { Ancora } from './ancore'
 import { onda } from './effetti'
 import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
 import { fedele, useTex, type Fedele } from './risorse'
-import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, type V3 } from './scena'
+import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, scala, type V3 } from './scena'
 
 /**
  * Le carte in 3D. Ogni gioco dice solo dove deve stare ogni carta (CartaSpec): il volo, il giro,
@@ -433,7 +433,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }
   const tocca = c.onTap || c.mano
   return (
-    <group ref={g}>
+    // il nome serve al giro sugli schermi (strumenti/schermi.mjs), che cerca le scritte sopra alle carte
+    <group ref={g} name={c.mano ? 'pezzo:mano' : 'pezzo:carta'}>
       <group ref={corpo}>
         {/* più grande della carta: sul telefono il dito prende meglio */}
         <group
@@ -550,8 +551,9 @@ export function useMano(n: number, { maxW = 120, sopra = 0, piega = 1 }: { maxW?
     // larghezza delle carte: grandi se sono poche, sovrapposte se sono tante
     const giro90 = basso(v.w, v.h)
     // di traverso i tasti stanno a destra della mano, non sotto
-    const sotto = giro90 ? 0 : sopra
-    const W = Math.min(maxW, v.h * (giro90 ? 0.195 : 0.155), n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW)
+    const K = scala(v.w, v.h).hud
+    const sotto = giro90 ? 0 : sopra * K
+    const W = Math.min(maxW * K, v.h * (giro90 ? 0.195 : 0.155), n > 0 ? larga / Math.max(3.1, n * 0.52 + 0.6) : maxW * K)
     const passo = n > 1 ? Math.min(W * 0.93, (larga - W * (n > 6 ? 1.45 : 1.1)) / (n - 1)) : 0
     const mid = (n - 1) / 2
     const giro = (n > 7 ? 2 : n > 4 ? 3 : 5) * piega
@@ -563,7 +565,8 @@ export function useMano(n: number, { maxW = 120, sopra = 0, piega = 1 }: { maxW?
       const q = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-0.08, 0, (-k * giro * Math.PI) / 180)))
       return { p: [l.x, l.y, l.z], q, s: W * px }
     }
-    return { posto, W, alta: W * 1.6 + sotto + 14 }
+    // l'altezza torna nelle misure delle barre, che poi il CSS ingrandisce
+    return { posto, W, alta: (W * 1.6 + sotto + 14) / K }
   }, [v.pos, v.look, v.fov, v.w, v.h, n, maxW, sopra, piega])
 }
 

@@ -110,8 +110,11 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 .fine-velo { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(26 16 10 / .4), rgb(10 6 4 / .88)); }
 .fine-barra { border-top: 2px solid rgb(255 255 255 / 0.08); }
 
-/* telefono di traverso: targhe piccole, così si vedono le facce */
-@media (max-height: 430px) { .targa { zoom: 0.78; } }
+/* barre e tasti crescono con lo schermo; le scritte appese al tavolo si adattano per conto loro (tre/scena.tsx, scala) */
+.hud > :not(.fixed, .ancora) { zoom: var(--hud, 1); }
+/* finestre: su tablet e PC crescono come il resto */
+.ingrandita { zoom: var(--hud, 1); }
+.ancora-in { zoom: var(--scritte, 1); }
 
 /* stanza: i posti sono sedie intorno al tavolo, non caselle di un modulo */
 .posto { min-height: 11.5rem; border: 2px dashed rgb(168 113 63 / .45); }
@@ -130,7 +133,7 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 /* telefono di traverso: i tasti vanno a destra della mano invece che sotto */
 @media (max-height: 479px) and (orientation: landscape) {
   .fila-tasti { left: auto; right: .5rem; max-width: 34vw; flex-direction: column; flex-wrap: nowrap; align-items: stretch; justify-content: flex-end; text-align: center; }
-  .scelta-asta { left: 50%; right: auto; width: min(92vw, 40rem); max-width: none; translate: -50% 0; gap: .35rem; padding: .5rem; }
+  .scelta-asta { left: 50%; right: auto; width: fit-content; max-width: min(92vw, 40rem); translate: -50% 0; gap: .35rem; padding: .5rem; }
   .scelta-asta p:nth-of-type(2) { display: none; }
 }
 /* il regolamento dentro la finestra di pausa: una colonna sola */

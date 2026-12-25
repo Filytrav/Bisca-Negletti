@@ -1,5 +1,6 @@
+import clsx from 'clsx'
 import { ORO, tinta } from '../core/tinta'
-import { AnimatePresence, motion } from 'motion/react'
+import { AnimatePresence } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { burst, sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
@@ -10,7 +11,7 @@ import { Ancora } from '../tre/ancore'
 import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { forseTic } from '../tre/giocatori'
-import { Comandi, Partita, usePalco } from '../tre/palco'
+import { Comandi, ConVoce, Partita, usePalco } from '../tre/palco'
 import { basso, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { FRENCH_SUITS, type FrenchFigure, type FrenchSuit } from '../ui/FrenchCard'
@@ -196,8 +197,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   if (!shown) pilaPrima.current = s.pile
   const ultime = shown ? shown.cards : (s.lastPlay?.cards ?? [])
   const sotto = pilaPrima.current.filter((c) => !ultime.includes(c))
-  const centro: V3 = palco.alto ? [1.15, 0, -0.6] : [1.7, 0, 0.35]
-  const carta: V3 = palco.alto ? [-1.75, 0, -0.6] : [-2.3, 0, 0.3]
+  const centro: V3 = palco.alto ? [1.15, 0, -0.6] : [1.7, 0, corto ? -0.75 : 0.1]
+  const carta: V3 = palco.alto ? [-1.75, 0, -0.6] : [-2.3, 0, corto ? -0.8 : 0.05]
   const G = palco.alto ? 1.5 : 1.75
   const faccia = (c: number) => (s.kinds[c] === 'J' ? 'jolly' : `${FIG[s.kinds[c] as Exclude<Kind, 'J'>]}-${FRENCH_SUITS[c % 4]}`)
   T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, luce: ORO, da: [0, 0, 0] })
@@ -233,7 +234,23 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       mano={mano.alta}
       info={(p) => <span className="flex flex-col items-center">{s.lives[p] === 0 && !(shown && shown.loser === p) ? 'eliminato' : carte(s.hands[p].length)}<Lives n={s.lives[p]} size={11} /></span>}
       extra={(p) => shown && shown.caller === p && <Shout key={calls} className="bottom-full left-1/2 -translate-x-1/2" />}
-      me={<PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !busy} align="left" info={<Lives n={s.lives[viewer]} />} />}
+      me={
+        <ConVoce
+          palco={palco}
+          chiave={shown && aperto ? 'esito' : s.moveCount}
+          className={clsx('text-left', shown && aperto && '!border-oro')}
+          voce={shown && aperto ? (
+            <span className="block text-balance font-display text-sm text-oro">{names[shown.loser]} {shown.loser === viewer && !cfg.spectator ? 'perdi' : 'perde'} un gettone</span>
+          ) : s.lastPlay && (
+            <>
+              <span className="block text-xs text-muted">{names[s.lastPlay.by]} {s.lastPlay.by === viewer && !cfg.spectator ? 'hai giocato' : 'gioca'} {s.lastPlay.cards.length} {s.lastPlay.cards.length === 1 ? 'carta' : 'carte'}</span>
+              <span className="block font-display text-lg leading-tight">“{claim(s.lastPlay.cards.length, s.table)}!”</span>
+            </>
+          )}
+        >
+          <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over && !busy} align="left" info={<Lives n={s.lives[viewer]} />} />
+        </ConVoce>
+      }
       barra={
         <>
           <span className="chip chip-oro"><span className="text-muted max-sm:hidden">Si gioca</span> {KIND_PLURAL[table]}</span>
@@ -242,25 +259,8 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       }
     >
       <Carte carte={T.tutte} />
-      {(!s.lastPlay || shown) && <Ancora at={[carta[0], 0.1, carta[2] + G * 0.98]} className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>}
-      {/* cosa è successo */}
-      <Ancora at={corto ? [palco.w * 0.27, 0.1, 0.4] : [palco.alto ? 0 : centro[0], 0.1, centro[2] + G * (palco.alto ? 1.75 : 1.2)]} className="z-30">
-        <div className="flex flex-col items-center gap-2">
-          {shown && aperto ? (
-            <motion.p className="whitespace-nowrap rounded-full bg-oro px-4 py-1 text-center font-display text-sm text-fondo-950" initial={{ scale: 0 }} animate={{ scale: 1 }} transition={{ delay: 0.9 * f }}>
-              {names[shown.loser]} {shown.loser === viewer && !cfg.spectator ? 'perdi' : 'perde'} un gettone
-            </motion.p>
-          ) : s.lastPlay ? (
-            <motion.div key={s.moveCount} className="consiglio whitespace-nowrap" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
-              <p className="text-xs text-muted">{names[s.lastPlay.by]} {s.lastPlay.by === viewer && !cfg.spectator ? 'hai giocato' : 'gioca'} {s.lastPlay.cards.length} {s.lastPlay.cards.length === 1 ? 'carta coperta' : 'carte coperte'}</p>
-              <p className="font-display text-lg">“{claim(s.lastPlay.cards.length, s.table)}!”</p>
-            </motion.div>
-          ) : (
-            !busy && <p className="consiglio whitespace-nowrap">{myTurn ? 'Apri tu il giro' : `Apre ${cfg.seats[m.current].name}…`}</p>
-          )}
-          {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
-        </div>
-      </Ancora>
+      {(!s.lastPlay || shown) && <Ancora at={[carta[0], 0, carta[2] + G * 0.8]} verso="giu" className="pointer-events-none"><span className="mazzetto mazzetto-oro !text-xs">Si gioca {WITH_ART[table]}</span></Ancora>}
+      {!s.lastPlay && !shown && !busy && <Ancora at={[palco.alto ? 0 : centro[0], 0.1, centro[2] + (palco.alto ? G * 1.75 : 0)]} className="pointer-events-none z-20"><p className="consiglio whitespace-nowrap">{myTurn ? 'Apri tu il giro' : `Apre ${cfg.seats[m.current].name}…`}</p></Ancora>}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       
       {shown && shown.caller === viewer && <div className="absolute inset-x-0 z-30 flex justify-center" style={{ bottom: mano.alta }}><Shout key={calls} className="bottom-0" /></div>}
@@ -274,6 +274,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
         {myTurn && canCall && (
           <Button data-mossa className="max-[400px]:!px-3 max-[400px]:!text-sm" variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
         )}
+        {shown && reveal && !s.over && canGo && <GateButton gate={gate} label="Prossimo giro" />}
         {!meOut && !myTurn && !m.over && !busy && <p className="consiglio text-muted">{m.current === viewer && !cfg.spectator ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`}</p>}
       </div>
       {myTurn && !canPlay && <Comandi mano={mano.alta}><p className="consiglio text-suo">Nessuno ha più carte: devi andare a vedere</p></Comandi>}

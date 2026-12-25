@@ -1,5 +1,5 @@
 import { ORO, tinta } from '../core/tinta'
-import { avvicina, riquadro, type V3 } from '../tre/scena'
+import { avvicina, basso, riquadro, useVista, type V3 } from '../tre/scena'
 import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
@@ -229,7 +229,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => setSwapPick(null), [s.tricksPlayed, canPlay])
 
   /* ---------------- tavolo in 3D ---------------- */
-  const sotto = s.powers ? 106 : s.signs ? 48 : 0
+  const corto = useVista((v) => basso(v.w, v.h))
+  const sotto = s.powers ? (corto ? 0 : 106) : s.signs ? 48 : 0
   const mia = sortHand(s.hands[viewer])
   const mano = useMano(deal.intro ? 3 : mia.length, { maxW: 132, sopra: sotto })
   const palco = usePalco(n, viewer, { mano: mano.alta })
@@ -303,6 +304,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   }
   const poteri = s.powers && (
     <PowerBar
+            angolo="mano"
               powers={[
                 { id: 'peek' as const, name: 'Sbircia', text: 'una sua carta', icon: <Eye size={18} />, cost: briscolaCost(s).peek, off: s.hands[(viewer + 1) % n].every((c) => (s.peeks ?? []).some((x) => x.by === viewer && x.card === c)) },
                 { id: 'swap' as const, name: 'Cambio', text: 'prendi la briscola', icon: <Repeat size={18} />, cost: briscolaCost(s).swap, off: !(s.deck.length > 1 && s.deck[s.deck.length - 1] === s.briscolaCard) },
