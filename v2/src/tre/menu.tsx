@@ -100,7 +100,7 @@ function Copertina({ g, i, poteri, apri }: { g: GameId; i: number; poteri: boole
   const alone = useRef<THREE.MeshBasicMaterial>(null)
   const tex = useTex(coverUrl(g).replace(import.meta.env.BASE_URL, ''))
   const t = SALA
-  const colore = useMemo(() => new THREE.Color(poteri ? ORO : i % 2 ? t.b : t.a), [poteri, i, t])
+  const colore = useMemo(() => new THREE.Color(poteri ? ORO : t.ottone), [poteri, t])
   const z = useRef(0)
   useFrame(({ clock, pointer }, dt) => {
     const m = o.current

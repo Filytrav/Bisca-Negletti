@@ -36,8 +36,9 @@ OCCHI = {
 }
 
 
-def iridi(prima, dopo, nome):
-    """`prima` è l'originale (dice dov'è l'occhio aperto), `dopo` il disegno già ricolorato"""
+def iridi(prima, dopo, nome, stretto=False):
+    """`prima` è l'originale (dice dov'è l'occhio aperto), `dopo` il disegno già ricolorato;
+    `stretto` quando accanto all'occhio c'è altra luce azzurra (il bordo del viso, le cuffie)"""
     if nome not in OCCHI:
         return dopo
     occhi, colore, dove = OCCHI[nome]
@@ -45,13 +46,19 @@ def iridi(prima, dopo, nome):
     p = np.asarray(prima.convert('RGB'), np.float32) / 255
     # l'occhio aperto è azzurro o quasi bianco: la pelle ha sempre più rosso che blu
     chiaro = (p[..., 2] > .5) & (p[..., 2] > p[..., 0] - .06)
+    if stretto:
+        chiaro &= p[..., 2] > .72
+    kx, ky = (.52, .62) if stretto else (.75, 1.05)
     for cx, cy, w, h in occhi:
-        x0, x1, y0, y1 = (int(round(v * W)) for v in (cx - w * .75, cx + w * .75, cy - h * 1.05, cy + h * 1.05))
+        x0, x1, y0, y1 = (int(round(v * W)) for v in (cx - w * kx, cx + w * kx, cy - h * ky, cy + h * ky))
         m = np.zeros(chiaro.shape, bool); m[y0:y1, x0:x1] = chiaro[y0:y1, x0:x1]
         l, n = ndimage.label(ndimage.binary_closing(m, iterations=max(1, W // 300)) | m)
         if not n:
             continue
-        g = 1 + np.argmax(ndimage.sum(m, l, range(1, n + 1)))
+        # la macchia più grossa, ma vicina al punto: il filo di luce sul bordo del viso è azzurro anche lui
+        qy, qx = np.array(ndimage.center_of_mass(np.ones(l.shape), l, range(1, n + 1))).T
+        lontano = np.hypot(qx - cx * W, qy - cy * W) / (w * W * .3)
+        g = 1 + np.argmax(ndimage.sum(m, l, range(1, n + 1)) / (1 + lontano ** 2))
         m = ndimage.binary_fill_holes(l == g)
         ys, xs = np.nonzero(m)
         ax, bx, ay, by = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
