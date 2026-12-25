@@ -9,6 +9,22 @@ const BASE = import.meta.env.BASE_URL
 const loader = new THREE.TextureLoader()
 const cache = new Map<string, Promise<THREE.Texture>>()
 const pronte = new Map<string, THREE.Texture>()
+let partite = 0, finite = 0, ultima = 0
+const finita = () => {
+  finite++
+  ultima = performance.now()
+}
+/** la sala è pronta quando tutte le immagini chieste sono arrivate (al massimo dopo `max` ms) */
+export const salaPronta = (max: number) =>
+  new Promise<void>((ok) => {
+    const da = performance.now()
+    const t = setInterval(() => {
+      const ora = performance.now()
+      if (!(partite && finite >= partite && ora - ultima > 160) && ora - da < max) return
+      clearInterval(t)
+      ok()
+    }, 60)
+  })
 
 export function carica(url: string) {
   let p = cache.get(url)
@@ -19,6 +35,8 @@ export function carica(url: string) {
       pronte.set(url, t)
       return t
     })
+    partite++
+    p.then(finita, finita)
     p.catch(() => cache.delete(url))
     cache.set(url, p)
   }

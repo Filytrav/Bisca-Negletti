@@ -18,7 +18,7 @@ const prima = () => {
     return false
   }
 }
-export const useApertura = create<{ in: boolean }>(() => ({ in: prima() }))
+export const useApertura = create<{ in: boolean; /** il cartello all'ingresso è andato via: si può accendere */ via: boolean }>(() => ({ in: prima(), via: false }))
 
 /** bancone, insegna, lampada sul tavolo: centro nella sala e larghezza della luce, in metri */
 const LUCI: { at: THREE.Vector3; rx: number; ry: number }[] = [
@@ -34,6 +34,7 @@ export function Apertura() {
 }
 function Buio() {
   const [k, setK] = useState(0)
+  const via = useApertura((s) => s.via)
   const ell = useRef<(SVGEllipseElement | null)[]>([])
   const chiudi = () => useApertura.setState({ in: false })
   useEffect(() => {
@@ -43,8 +44,12 @@ function Buio() {
       /* niente */
     }
     document.documentElement.classList.add('ribalta')
-    // si parte quando la schermata di caricamento è sfumata via
-    const da = Math.max(0, 1500 - performance.now()) + 500
+    return () => document.documentElement.classList.remove('ribalta')
+  }, [])
+  // si parte quando il cartello all'ingresso è sparito: prima è solo buio
+  useEffect(() => {
+    if (!via) return
+    const da = 260
     const t = [0, 1, 2, 3].map((i) => setTimeout(() => {
       setK(i + 1)
       suono('leva')
@@ -56,11 +61,8 @@ function Buio() {
       }
     }, da + i * PASSO))
     t.push(setTimeout(chiudi, da + 3 * PASSO + 750))
-    return () => {
-      t.forEach(clearTimeout)
-      document.documentElement.classList.remove('ribalta')
-    }
-  }, [])
+    return () => t.forEach(clearTimeout)
+  }, [via])
   return (
     <div className={`apertura${k > 3 ? ' is-accesa' : ''}`} onClick={chiudi} role="presentation">
       <InScena><Proietta ell={ell} /></InScena>

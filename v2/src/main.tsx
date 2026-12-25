@@ -12,6 +12,8 @@ import { initMusic } from './core/music'
 import './index.css'
 import './v2.css'
 import { avviaDiscord, inDiscord } from './discord/attivita'
+import { useApertura } from './tre/apertura'
+import { salaPronta } from './tre/risorse'
 import { startUpdateWatch } from './core/appVersion'
 
 // Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
@@ -71,12 +73,16 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !inDiscord && locati
   })
 }
 
-// schermata di caricamento: resta almeno un attimo, poi sfuma
+// schermata di caricamento, una sola: il cartello CHIUSO resta finché la sala non è pronta, si gira su APERTO e lascia il posto alle luci
 const splash = document.getElementById('splash')
 if (splash) {
-  const wait = Math.max(0, 1500 - performance.now())
-  setTimeout(() => {
-    splash.classList.add('out')
-    setTimeout(() => splash.remove(), 500)
-  }, wait)
+  const almeno = new Promise((r) => setTimeout(r, Math.max(0, 1100 - performance.now())))
+  Promise.all([salaPronta(6000), almeno]).then(() => {
+    splash.classList.add('aperto')
+    setTimeout(() => splash.classList.add('out'), 950)
+    setTimeout(() => {
+      splash.remove()
+      useApertura.setState({ via: true })
+    }, 1350)
+  })
 }
