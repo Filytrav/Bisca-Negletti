@@ -26,6 +26,8 @@ interface SettingsState {
   animSpeed: AnimSpeed
   soundOn: boolean
   musicOn: boolean
+  /** brusio del bar in sottofondo (solo su questo dispositivo) */
+  brusioOn: boolean
   /** volumi da 0 a 1 */
   musicVolume: number
   sfxVolume: number
@@ -99,6 +101,7 @@ export const useSettings = create<SettingsState>()(
       animSpeed: 'normale',
       soundOn: true,
       musicOn: false,
+      brusioOn: true,
       musicVolume: 0.5,
       sfxVolume: 0.8,
       vibrationOn: true,

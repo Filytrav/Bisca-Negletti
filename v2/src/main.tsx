@@ -9,6 +9,7 @@ import { HashRouter } from 'react-router-dom'
 import App from './App'
 import { initSounds } from './core/fx'
 import { initMusic } from './core/music'
+import { initBrusio } from './core/brusio'
 import './index.css'
 import './v2.css'
 import { avviaDiscord, inDiscord } from './discord/attivita'
@@ -62,6 +63,7 @@ else parti()
 
 initSounds()
 initMusic()
+initBrusio()
 
 // versione nuova pubblicata: la Home ricarica la pagina da sola (mai durante una partita)
 startUpdateWatch()

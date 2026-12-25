@@ -50,4 +50,5 @@ Servono `python3` con `pillow`, `numpy` e `scipy`. Gli originali sono quelli del
 - `npx tsc -b`, `npx vitest run`, `npx vite build`.
 - Schermata principale, una partita a carte, una con le fiches e una con le pedine, sul telefono e sul computer.
 - Il nome vecchio non deve restare da nessuna parte: `grep -rn "Negletti" src index.html`. Restano solo il nome interno dei salvataggi (`bisca-negletti:…`) e del mazzo (`negletti`), che non si vedono e non vanno cambiati in una copia già in uso.
-- I suoni sono in `src/assets/audio`; crediti in `public/crediti-audio.txt`.
+- Il brusio di sottofondo si rifà con `python3 strumenti/brusio.py` (voci, bicchieri, vapore: sono tutti numeri in cima e in fondo al file).
+- Gli altri suoni sono in `src/assets/audio`; crediti in `public/crediti-audio.txt`.

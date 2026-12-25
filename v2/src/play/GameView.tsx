@@ -20,6 +20,7 @@ import { Momenti } from '../tre/momenti/regia'
 import { conPremi } from './Premiazione'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
+import { brusioInPartita } from '../core/brusio'
 
 export interface GameViewProps {
   cfg: MatchConfig
@@ -92,6 +93,10 @@ export function GameView(props: GameViewProps) {
     const first = toss && toss.seed === props.cfg.seed ? { first: toss.first } : null
     return first || picks ? { ...props.cfg, opts: { ...props.cfg.opts, ...first, ...(picks ? { picks } : {}) } } : props.cfg
   }, [props.cfg, toss, picks])
+  useEffect(() => {
+    brusioInPartita(true)
+    return () => brusioInPartita(false)
+  }, [])
   // musica del gioco, poi si torna a quella del menu. Nei tornei e nelle serate ci pensa la pagina che li ospita
   useEffect(() => {
     if (props.nextLabel !== undefined) return
