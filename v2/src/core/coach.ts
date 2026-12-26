@@ -1,3 +1,7 @@
+import { blackjack, cardPoints, totalOf, type BJMove, type BlackjackState } from '../games/blackjack/engine'
+import { valoriBlackjack, type ValoriMano } from '../games/blackjack/valori'
+import { rateSetteMezzo } from '../games/settemezzo/bot'
+import { cardValue, fmt, MATTA, scoreOf, settemezzo, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { briscola, POINTS, trickWinner, type BriscolaState } from '../games/briscola/engine'
 import { rateBriscola } from '../games/briscola/bot'
 import { dama, type DamaMove, type DamaState } from '../games/dama/engine'
@@ -51,7 +55,7 @@ export interface CoachReport {
 
 const MAX_MOMENTS = 3
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ENGINES: Record<CoachGame, Engine<any, any>> = { briscola, scopa, tressette, dama, forza4 }
+const ENGINES: Record<CoachGame, Engine<any, any>> = { briscola, scopa, tressette, dama, forza4, blackjack, settemezzo }
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 const num = (x: number) => (x >= 3 ? String(Math.round(x)) : String(Math.round(x * 2) / 2).replace('.', ','))
@@ -221,6 +225,66 @@ function judgeBoard(game: 'dama' | 'forza4', s: unknown, move: unknown, ms: numb
   }
 }
 
+/** fiches perse in media, a parole */
+const fiches = (x: number) => (x < 0.75 ? 'mezza fiche' : x < 1.5 ? '1 fiche' : `${Math.round(x)} fiches`)
+const inCento = (x: number) => `${Math.round(x * 100)} volte su 100`
+
+export function blackjackText(s: BlackjackState, played: BJMove, best: BJMove, v: ValoriMano): string {
+  const { total, soft } = totalOf(s.seats[s.turn][s.sub].cards)
+  const su = cardPoints(s.dealer[0])
+  const contro = su === 1 ? 'un asso' : su === 10 ? 'un 10' : `un ${su}`
+  if (best.t === 'split') return su >= 7 || su === 1 ? `Da dividere: ${total} è una mano brutta, due mani nuove partono meglio.` : `Contro ${contro} conveniva dividere: il banco sballa ${inCento(v.bancoSballa)} e giochi due mani invece di una.`
+  if (best.t === 'double') return soft ? `Con l’asso non rischi di sballare e il banco con ${contro} è messo male: conveniva raddoppiare.` : `Con ${total} contro ${contro} eri favorito: conveniva raddoppiare la puntata e prendere una carta sola.`
+  const prima = played.t === 'double' ? 'Non era una mano da raddoppiare. ' : played.t === 'split' ? 'Meglio non dividere. ' : ''
+  if (best.t === 'stand') {
+    if (total >= 17) return `${prima}Con ${total} meglio fermarsi: ${v.sballo ? `un’altra carta ti fa sballare ${inCento(v.sballo)}` : 'è già una mano buona'}.`
+    return `${prima}Con ${contro} il banco sballa ${inCento(v.bancoSballa)}. Con ${total} meglio stare e lasciar rischiare lui.`
+  }
+  if (!soft && total <= 11) return `${prima}Con ${total} non puoi sballare: una carta in più va sempre presa.`
+  if (soft) return `${prima}Con l’asso che vale anche 1 non puoi sballare: ${total} si poteva migliorare senza rischi.`
+  return `${prima}Contro ${contro} fermarsi a ${total} si perde quasi sempre: il banco sballa solo ${inCento(v.bancoSballa)}. Meglio rischiare una carta.`
+}
+
+/** da quante puntate di differenza (media) vale la pena dirlo */
+const LEAST_BET = 0.08
+
+function judgeBlackjack(s: BlackjackState, move: BJMove): Found | null {
+  const v = valoriBlackjack(s)
+  if (!v) return null
+  const p = v.mosse.findIndex((m) => m.t === move.t)
+  if (p < 0) return null
+  const b = v.resa.reduce((x, r, i) => (r > v.resa[x] ? i : x), 0)
+  const lost = v.resa[b] - v.resa[p]
+  if (lost < LEAST_BET) return null
+  const chips = lost * s.seats[s.turn][s.sub].bet
+  // prima gli errori grossi, a parità quelli con più fiches sopra
+  return { best: v.mosse[b], text: blackjackText(s, move, v.mosse[b], v), cost: `Costa in media ${fiches(chips)}`, weight: lost * 10 + chips / 10 }
+}
+
+export function setteMezzoText(s: SetteMezzoState, played: SMove, best: SMove): string {
+  const mie = s.cards[s.turn]
+  const punti = scoreOf(mie)
+  if (best.t === 'bet') {
+    const alta = played.t === 'bet' && best.a > played.a
+    const prima = mie[0] === MATTA ? 'la matta coperta' : cardValue(mie[0]) === 0.5 ? 'una figura coperta' : rankOf(mie[0]) === 1 ? 'un asso coperto' : `un ${rankOf(mie[0])} coperto`
+    return alta ? `Avevi ${prima}: è una partenza forte, si poteva puntare di più.` : `Con ${prima} parti male: meglio puntare poco.`
+  }
+  const banco = s.turn === s.banco
+  if (best.t === 'card') return punti <= 4 && mie.every((c) => c !== MATTA) ? `Con ${fmt(punti)} si sballa di rado e ${banco ? 'chi è rimasto ha quasi sempre di più' : 'il pari va al banco'}: meglio un’altra carta.` : banco ? `Con ${fmt(punti)} battevi troppo poco di quello che c’era sul tavolo: conveniva rischiare una carta.` : `Con ${fmt(punti)} vinci poche volte, perché il pari va al banco: conveniva rischiare una carta.`
+  return banco ? `Con ${fmt(punti)} vincevi già abbastanza, e il pari è tuo: meglio fermarsi.` : `Con ${fmt(punti)} una carta ti fa sballare troppo spesso: meglio fermarsi e lasciar rischiare il banco.`
+}
+
+/** da quante fiches di differenza: un quinto di quello che c'è in gioco, e mai spiccioli */
+function judgeSetteMezzo(s: SetteMezzoState, move: SMove, samples: number, rand: () => number) {
+  const { moves, runs } = rateSetteMezzo(s, samples, rand)
+  const played = moves.findIndex((m) => same(m, move))
+  if (played < 0) return null
+  const avg = runs.map(mean)
+  const best = avg.reduce((b, v, i) => (v > avg[b] ? i : b), 0)
+  const stake = move.t === 'bet' ? 15 : s.turn === s.banco ? s.bets.reduce((t, x) => t + x, 0) : s.bets[s.turn]
+  return { best: moves[best], least: Math.max(1, stake * 0.18), ...gap(runs, best, played, 1) }
+}
+
 /** tempo di ricerca per mossa: primo giro veloce su tutte, secondo giro attento solo su quelle sospette */
 const FAST_MS = { dama: 250, forza4: 200 }
 const SLOW_MS = { dama: 1200, forza4: 700 }
@@ -234,7 +298,9 @@ export function coachMatch(m: CoachMatch, onProgress?: (done: number) => void): 
   const mine: { at: number; state: unknown; move: unknown }[] = []
   m.moves.forEach((json, at) => {
     const move = JSON.parse(json)
-    if (engine.current(s) === m.me && engine.legalMoves(s).length > 1) mine.push({ at, state: s, move })
+    // le puntate del Blackjack non si giudicano: a carte coperte sono tutte uguali
+    const scelta = !(game === 'blackjack' && move.t === 'bet') && engine.legalMoves(s).length > 1
+    if (engine.current(s) === m.me && scelta) mine.push({ at, state: s, move })
     s = engine.apply(s, move)
   })
 
@@ -245,6 +311,12 @@ export function coachMatch(m: CoachMatch, onProgress?: (done: number) => void): 
     if (board) {
       const f = judgeBoard(game, x.state, x.move, FAST_MS[game])
       if (f) doubts.push({ x, size: f.weight })
+    } else if (game === 'blackjack') {
+      const f = judgeBlackjack(x.state as BlackjackState, x.move as BJMove)
+      if (f) doubts.push({ x, size: f.weight })
+    } else if (game === 'settemezzo') {
+      const r = judgeSetteMezzo(x.state as SetteMezzoState, x.move as SMove, 60, rand)
+      if (r && r.mean > r.least * 0.7) doubts.push({ x, size: r.mean })
     } else {
       const r = judgeCards(game, x.state, x.move, CARDS[game].first, rand)
       if (r && r.mean > CARDS[game].least * 0.7) doubts.push({ x, size: r.mean })
@@ -253,12 +325,20 @@ export function coachMatch(m: CoachMatch, onProgress?: (done: number) => void): 
   })
   // secondo giro, con mondi nuovi: così un errore non si segnala solo per sfortuna del primo giro
   doubts.sort((a, b) => b.size - a.size)
-  const check = doubts.slice(0, 6)
+  // nel Blackjack i conti sono già esatti: si tengono tutti
+  const check = game === 'blackjack' ? doubts : doubts.slice(0, 6)
   const found: CoachMoment[] = []
   check.forEach(({ x }, i) => {
     if (board) {
       const f = judgeBoard(game, x.state, x.move, SLOW_MS[game])
       if (f) found.push({ at: x.at, state: x.state, played: x.move, ...f })
+    } else if (game === 'blackjack') {
+      found.push({ at: x.at, state: x.state, played: x.move, ...judgeBlackjack(x.state as BlackjackState, x.move as BJMove)! })
+    } else if (game === 'settemezzo') {
+      const w = x.state as SetteMezzoState
+      const r = judgeSetteMezzo(w, x.move as SMove, 500, rand)
+      if (r && r.mean >= r.least && r.sure > r.least * 0.3)
+        found.push({ at: x.at, state: w, played: x.move, best: r.best, text: setteMezzoText(w, x.move as SMove, r.best), cost: `Costa in media ${fiches(r.mean)}`, weight: r.mean })
     } else {
       const { least, second } = CARDS[game]
       const r = judgeCards(game, x.state, x.move, second, rand)

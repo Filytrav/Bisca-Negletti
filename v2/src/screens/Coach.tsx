@@ -12,10 +12,13 @@ import { loadReplays, type Replay } from '../core/replays'
 import type { BriscolaState } from '../games/briscola/engine'
 import type { DamaMove, DamaState } from '../games/dama/engine'
 import { COLS, dropRow, ROWS, type Forza4State } from '../games/forza4/engine'
+import { isBlackjack, rankOf as bjRango, suitOf as bjSeme, totalOf, type BJCard, type BJMove, type BlackjackState } from '../games/blackjack/engine'
+import { fmt, scoreOf, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import type { ScopaPlay, ScopaState } from '../games/scopa/engine'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { FrenchCard, FrenchPipCard, type FrenchRank } from '../ui/FrenchCard'
 import { Panel, Screen } from '../ui/Screen'
 
 /** Allenatore: i momenti della partita in cui si poteva fare molto meglio, spiegati dal Professore Glitch. */
@@ -58,7 +61,7 @@ export default function CoachScreen() {
   const foes = r.seats.filter((_, i) => i !== r.mySeat).map((s) => s.name).join(', ')
   return (
     <Screen title="Allenatore" back="/replay">
-      <p className="-mt-4 mb-5 text-muted">{GAME_NAMES[r.game].classic} contro {foes}</p>
+      <p className="-mt-4 mb-5 text-muted">{GAME_NAMES[r.game].classic} contro {foes || 'il banco'}</p>
       <div className="mx-auto w-full max-w-xl">
         <Panel>
           <div className="flex items-center gap-3">
@@ -85,7 +88,7 @@ export default function CoachScreen() {
           <motion.div key={m.at} className="mt-4" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 * i }}>
             <Panel>
               <div data-coach-moment className="mb-3 flex items-baseline justify-between gap-3">
-                <h2 className="shrink-0 font-display text-lg">Mossa {m.at + 1}</h2>
+                <h2 className="shrink-0 font-display text-lg">{conFiches(r) ? `Mano ${(m.state as { hand: number }).hand + 1}` : `Mossa ${m.at + 1}`}</h2>
                 <span className="text-right text-xs font-semibold text-suo">{m.cost}</span>
               </div>
               <Scene r={r} m={m} />
@@ -96,7 +99,7 @@ export default function CoachScreen() {
 
         {report && (
           <>
-            {['briscola', 'scopa', 'tressette'].includes(r.game) && report.moments.length > 0 && (
+            {!['dama', 'forza4'].includes(r.game) && report.moments.length > 0 && (
               <p className="mt-4 text-xs text-muted">Conta solo quello che potevi sapere tu: le carte uscite e quelle che avevi in mano. I costi sono medie: con un po’ di fortuna la tua mossa poteva andare bene lo stesso.</p>
             )}
             <div className="mt-6 flex justify-center">
@@ -119,7 +122,74 @@ function verdict({ judged, good, moments }: CoachReport) {
 function Scene({ r, m }: { r: Replay; m: CoachMoment }) {
   if (r.game === 'dama') return <DamaScene m={m} />
   if (r.game === 'forza4') return <Forza4Scene m={m} />
+  if (r.game === 'blackjack') return <BlackjackScene m={m} />
+  if (r.game === 'settemezzo') return <SetteMezzoScene r={r} m={m} />
   return <CardScene r={r} m={m} />
+}
+
+const conFiches = (r: Replay) => r.game === 'blackjack' || r.game === 'settemezzo'
+
+const CartaBJ = ({ c }: { c: BJCard }) => {
+  const f = bjRango(c)
+  return f === 'J' || f === 'Q' || f === 'K' ? <FrenchCard figure={f} suit={bjSeme(c)} width={46} /> : <FrenchPipCard rank={f as FrenchRank} suit={bjSeme(c)} width={46} />
+}
+
+/** le due scelte a confronto: qui non ci sono carte da indicare */
+function Scelte({ tu, prof }: { tu: string; prof: string }) {
+  return (
+    <div className="mt-4 grid grid-cols-2 gap-2 text-center text-sm">
+      <p className="rounded-xl border border-suo/60 px-2 py-1.5"><span className="block text-[11px] text-suo">Tu</span>{tu}</p>
+      <p className="rounded-xl border border-mio/60 px-2 py-1.5"><span className="block text-[11px] text-mio">Professore</span>{prof}</p>
+    </div>
+  )
+}
+
+function Mano({ titolo, children }: { titolo: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 text-center text-xs text-muted">{titolo}</p>
+      <div className="flex flex-wrap justify-center gap-1.5">{children}</div>
+    </div>
+  )
+}
+
+const DICO: Record<Exclude<BJMove['t'], 'bet'>, string> = { hit: 'Carta', stand: 'Sto', double: 'Raddoppio', split: 'Divido' }
+
+function BlackjackScene({ m }: { m: CoachMoment }) {
+  const s = m.state as BlackjackState
+  const h = s.seats[s.turn][s.sub]
+  const { total } = totalOf(h.cards)
+  const dico = (x: unknown) => DICO[(x as { t: keyof typeof DICO }).t]
+  return (
+    <>
+      <div className="flex flex-wrap justify-center gap-x-10 gap-y-4">
+        <Mano titolo="Il banco"><CartaBJ c={s.dealer[0]} /><CardView card="C1" faceUp={false} width={46} /></Mano>
+        <Mano titolo={`Tu · ${isBlackjack(h) ? 'blackjack' : total} · puntata ${h.bet}`}>{h.cards.map((c) => <CartaBJ key={c} c={c} />)}</Mano>
+      </div>
+      <Scelte tu={dico(m.played)} prof={dico(m.best)} />
+    </>
+  )
+}
+
+function SetteMezzoScene({ r, m }: { r: Replay; m: CoachMoment }) {
+  const s = m.state as SetteMezzoState
+  const dico = (x: unknown) => ((x as SMove).t === 'bet' ? `Punto ${(x as { a: number }).a}` : (x as SMove).t === 'card' ? 'Carta' : 'Sto')
+  const io = r.mySeat
+  return (
+    <>
+      <div className="flex flex-wrap justify-center gap-x-8 gap-y-4">
+        {s.cards.map((l, p) => p !== io && (
+          <Mano key={p} titolo={`${r.seats[p].name}${p === s.banco ? ' · banco' : s.bets[p] ? ` · punta ${s.bets[p]}` : ''}${s.status[p] === 'bust' ? ' · sballato' : ''}`}>
+            {l.map((c, i) => <CardView key={c} card={c} faceUp={i > 0 || s.status[p] === 'bust'} width={38} />)}
+          </Mano>
+        ))}
+      </div>
+      <div className="mt-4">
+        <Mano titolo={`Tu · ${fmt(scoreOf(s.cards[io]))}${io === s.banco ? ' · banco' : s.bets[io] ? ` · puntata ${s.bets[io]}` : ''}`}>{s.cards[io].map((c) => <CardView key={c} card={c} width={46} />)}</Mano>
+      </div>
+      <Scelte tu={dico(m.played)} prof={dico(m.best)} />
+    </>
+  )
 }
 
 /** legenda: la tua mossa in rosa, quella del Professore in ciano */

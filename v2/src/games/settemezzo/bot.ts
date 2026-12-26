@@ -143,3 +143,21 @@ function levelMove(s: SetteMezzoState, level: BotLevel, rand: () => number): SMo
   if (winNow >= atStake * 0.5) return { t: 'stop' }
   return bustChance(s, me) < 0.55 ? { t: 'card' } : { t: 'stop' }
 }
+
+/**
+ * Per l'allenatore: quanto rende ogni mossa nella mano, in tanti mondi possibili (gli stessi per tutte), in fiches.
+ * Per le puntate basta provarne una: la resa è proporzionale a quanto si mette.
+ */
+export function rateSetteMezzo(s: SetteMezzoState, samples: number, rand: () => number): { moves: SMove[]; runs: number[][] } {
+  const me = s.turn
+  const moves = settemezzo.legalMoves(s)
+  const runs: number[][] = moves.map(() => [])
+  for (let i = 0; i < samples; i++) {
+    const mondo = determinize(s, me, rand)
+    if (moves[0].t === 'bet') {
+      const uno = playout(mondo, moves[0], me, rand) / moves[0].a
+      moves.forEach((m, k) => runs[k].push(uno * (m as { a: number }).a))
+    } else moves.forEach((m, k) => runs[k].push(playout(mondo, m, me, rand)))
+  }
+  return { moves, runs }
+}
