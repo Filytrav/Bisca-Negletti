@@ -2,6 +2,7 @@ import { teamOf, type Engine, type GameId } from './engine'
 import { scopa, type ScopaState } from '../games/scopa/engine'
 import { tressette, type TressetteState } from '../games/tressette/engine'
 import { settemezzo, type SetteMezzoState } from '../games/settemezzo/engine'
+import { blackjack, type BlackjackState } from '../games/blackjack/engine'
 import { dama, type DamaState } from '../games/dama/engine'
 import { dadi, type DadiState } from '../games/dadi/engine'
 import { bugie, isTruthful, type BugieState } from '../games/bugie/engine'
@@ -23,6 +24,9 @@ export interface MatchFacts {
   bestRound: number
   /** Sette e mezzo: almeno un sette e mezzo reale non sballato */
   reale: boolean
+  /** Sette e mezzo: quanti reali; Blackjack: quanti 21 con due carte */
+  reali: number
+  blackjack: number
   /** Dama: pedine diventate dama e presa più lunga, fatte da me */
   kingsMade: number
   bestCapture: number
@@ -38,10 +42,10 @@ export interface MatchFacts {
   bestRun: number
 }
 
-const EMPTY: MatchFacts = { scope: 0, settebelli: 0, bestRound: 0, reale: false, kingsMade: 0, bestCapture: 0, caught: 0, bluffs: 0, steals: 0, bombSunk: false, bestRun: 0 }
+const EMPTY: MatchFacts = { scope: 0, settebelli: 0, bestRound: 0, reale: false, reali: 0, blackjack: 0, kingsMade: 0, bestCapture: 0, caught: 0, bluffs: 0, steals: 0, bombSunk: false, bestRun: 0 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
-const ENGINES: Partial<Record<GameId, Engine<any, any>>> = { scopa, tressette, settemezzo, dama, dadi, bugie, rubamazzo, navale, memory }
+const ENGINES: Partial<Record<GameId, Engine<any, any>>> = { scopa, tressette, settemezzo, dama, dadi, bugie, rubamazzo, navale, memory, blackjack }
 
 export interface FactsInput {
   game: GameId
@@ -86,7 +90,15 @@ export function matchFacts({ game, seed, seats, opts, moves, viewer }: FactsInpu
       }
       case 'settemezzo': {
         const lh = (next as SetteMezzoState).lastHand
-        if (lh && lh !== (s as SetteMezzoState).lastHand && lh.reale[viewer] && !lh.bust[viewer]) f.reale = true
+        if (lh && lh !== (s as SetteMezzoState).lastHand && lh.reale[viewer] && !lh.bust[viewer]) {
+          f.reale = true
+          f.reali++
+        }
+        break
+      }
+      case 'blackjack': {
+        const lh = (next as BlackjackState).lastHand
+        if (lh && lh !== (s as BlackjackState).lastHand && lh.outcomes[viewer]?.includes('blackjack')) f.blackjack++
         break
       }
       case 'dama': {

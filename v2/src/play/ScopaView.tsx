@@ -181,7 +181,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
         online: cfg.mode === 'online',
         powers: !!s.powers,
         powersUsed: s.used?.[viewer] ?? 0,
-        flags: s.powers && m.result.winners[0] === myTeam && s.lastPower?.by === viewer && s.played!.reduce((a, b) => a + b, 0) - s.lastPower.at <= n ? ['potere-finale'] : [],
+        flags: [...(s.target === 11 ? ['a-11'] : []), ...(s.powers && m.result.winners[0] === myTeam && s.lastPower?.by === viewer && s.played!.reduce((a, b) => a + b, 0) - s.lastPower.at <= n ? ['potere-finale'] : [])],
       },
       live: () => {
         const x = facts()

@@ -14,7 +14,8 @@ import { currentRun, KEEP, topCard, topShots } from '../core/faceoff'
 import { MOMENTS } from '../core/moments'
 import { CardView } from '../ui/CardView'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
+import { IMPOSSIBILI } from '../core/impossibili'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, VETERANO, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
@@ -686,7 +687,10 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       </div>
 
       <h3 className="mb-2 mt-6 font-display text-lg">Generali</h3>
-      {grid(GENERAL_ACHIEVEMENTS)}
+      {grid(unlocked[VETERANO.id] ? [VETERANO, ...GENERAL_ACHIEVEMENTS] : GENERAL_ACHIEVEMENTS)}
+      <h3 className="mb-1 mt-6 font-display text-lg">Quasi impossibili</h3>
+      <p className="mb-2 text-xs text-muted">Non servono a nessun platino. Chi ne ha una se la può tirare per anni.</p>
+      {grid(IMPOSSIBILI)}
       {xmas.length > 0 && (
         <>
           <h3 className="mb-2 mt-6 font-display text-lg">Natale 2026</h3>

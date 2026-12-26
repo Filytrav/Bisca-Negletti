@@ -115,7 +115,10 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
       },
-      live: () => ({ reale: facts().reale }),
+      live: () => {
+        const x = facts()
+        return { reale: x.reale, reali: x.reali }
+      },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

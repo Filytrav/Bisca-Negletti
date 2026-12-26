@@ -24,6 +24,7 @@ import { ReplayRow } from './Replay'
 import { MuroRicordi } from './MuroRicordi'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
+import { CORNICE_VETERANI } from '../core/veterani'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 import { Vuoto } from '../ui/Vuoto'
 
@@ -55,6 +56,7 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
   const cornici = [
     ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince col platino di ${GAME_NAMES[g].classic}.`, vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
     // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
+    ...(all.unlocked[CORNICE_VETERANI] ? [{ id: CORNICE_VETERANI, nome: 'Dalla 1', ok: true, come: '', vedi: () => {}, info: false }] : []),
     ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale, info: false })),
     // vinte agli eventi
     ...[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => ({ id: f, nome: 'Evento', ok: true, come: '', vedi: natale, info: false })),

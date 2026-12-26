@@ -904,7 +904,7 @@ const TIER_RING: Record<Tier, string> = {
   platino: 'conic-gradient(from 0deg, #fbf4e6, #b9c4c9, #ffffff, #d9b878, #fbf4e6, #8d989d, #fbf4e6)',
 }
 const TIER_GLOW: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: ORO, platino: '#f3ead8' }
-const KIND_ICON = { veterano: Shield, serie: Flame, prof: GraduationCap, speciale: Star, platino: Crown } as const
+const KIND_ICON = { veterano: Shield, serie: Flame, prof: GraduationCap, speciale: Star, platino: Crown, impossibile: Star } as const
 
 /** Medaglia di un obiettivo: illustrazione se c'è, altrimenti disegnata (copertina del gioco nell'anello del suo metallo). */
 export function Medal({ id, size = 40, locked }: { id: string; size?: number; locked?: boolean }) {

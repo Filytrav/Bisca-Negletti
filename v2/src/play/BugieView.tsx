@@ -173,7 +173,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       summary: { game: 'bugie' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
       live: () => {
         const x = facts()
-        return { flags: [...(s.lives[viewer] === 3 ? ['vite-intatte'] : []), ...(x.caught >= 3 ? ['smaschera-3'] : [])], bluffs: x.bluffs }
+        return { flags: [...(s.lives[viewer] === 3 ? ['vite-intatte'] : []), ...(x.caught >= 3 ? ['smaschera-3'] : []), ...(cfg.mode === 'bot' && cfg.seats.filter((y) => y.kind === 'bot' && y.level === 'difficile').length >= 3 ? ['tre-prof'] : [])], bluffs: x.bluffs }
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

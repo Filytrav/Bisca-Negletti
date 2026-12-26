@@ -21,7 +21,7 @@ import { clutch } from './Clutch'
 import { rastrello } from '../tre/momenti/tavolo'
 import { GIOCA } from '../tre/recita'
 import { conMomenti } from './pausa'
-import { useMatch, type MatchConfig } from './useMatch'
+import { useFacts, useMatch, type MatchConfig } from './useMatch'
 import { GateButton, useRoundGate } from './roundGate'
 import type { GameViewProps } from './GameView'
 import { Legno, Ottone } from '../tre/legno'
@@ -92,7 +92,6 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const handsSeen = useRef(0)
   const bancoRef = useRef<V3>([0, 0, -2])
   const campo = useRef({ banco: [0, 0, -2] as V3, meta: [0, 0, 2] as V3, d: 8, s: 1 })
-  const bjCount = useRef(0)
   useEffect(() => {
     if (!s.lastHand || s.hand <= handsSeen.current) return
     handsSeen.current = s.hand
@@ -104,7 +103,6 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     lh.delta.forEach((d, p) => (d > 0 ? cheer(cfg.seats[p]) : d < 0 ? cheer(cfg.seats[p], 'bad') : null))
     const mine = lh.outcomes[viewer] ?? []
     if (mine.includes('blackjack')) {
-      bjCount.current++
       clutch('BLACKJACK!', 'gold')
     } else if (lh.dealerBJ) clutch('BLACKJACK DEL BANCO', 'pink', riquadro([bancoRef.current], 1.9, 1.3))
     const d = lh.delta[viewer]
@@ -218,6 +216,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   }, [histLen])
 
   const names = n === 1 ? ['Tu', DON_FICHES] : cfg.seats.map((x, i) => (i === viewer && !cfg.spectator ? 'Tu' : x.name))
+  const facts = useFacts(cfg, m.history, viewer)
   const endInfo = useMemo(() => {
     if (!m.result) return null
     return {
@@ -230,7 +229,10 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
         vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined,
         online: cfg.mode === 'online',
       },
-      live: () => ({ flags: bjCount.current > 0 ? ['blackjack'] : [] }),
+      live: () => {
+        const { blackjack } = facts()
+        return { flags: blackjack ? ['blackjack'] : [], blackjack }
+      },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

@@ -12,7 +12,7 @@ export function NearMini() {
   const t = totalsOf(useStats())
   const [list, setList] = useState(false)
   const [medal, setMedal] = useState<string | null>(null)
-  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id])
+  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id] && a.kind !== 'impossibile')
     .map((a) => {
       const p = progressOf(a.id, t)
       return { a, p, r: p ? progressRatio(p) : 0 }

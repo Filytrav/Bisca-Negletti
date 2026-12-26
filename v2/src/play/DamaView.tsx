@@ -326,7 +326,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       },
       live: () => {
         const x = facts()
-        return { kingsMade: x.kingsMade, bestCapture: x.bestCapture }
+        return { kingsMade: x.kingsMade, bestCapture: x.bestCapture, persi: captured[1 - viewer] }
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps

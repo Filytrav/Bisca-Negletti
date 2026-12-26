@@ -55,7 +55,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
   const a = id ? achievementOf(id) : null
   const got = a ? u[a.id] : undefined
   const tier = a?.tier ?? 'oro'
-  const color = TIER_COLOR[tier]
+  const color = a?.kind === 'impossibile' ? 'var(--suo)' : TIER_COLOR[tier]
   const siblings = a?.game ? [...GAME_ACHIEVEMENTS[a.game], PLATINUM[a.game]] : []
   const have = a?.game ? GAME_ACHIEVEMENTS[a.game].filter((m) => u[m.id]).length : 0
 
@@ -76,7 +76,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
             )}
             <span className="flex items-center gap-1 rounded-full border border-white/15 py-0.5 pl-0.5 pr-2 text-[11px] text-muted">
               {a.game ? <img src={coverUrl(a.game)} alt="" className="h-4 w-5 rounded-full object-cover" /> : null}
-              {a.game ? GAME_NAMES[a.game].classic : a.limited ? 'Natale 2026' : 'Generale'}
+              {a.game ? GAME_NAMES[a.game].classic : a.limited === 'natale' ? 'Natale 2026' : a.kind === 'impossibile' ? 'Quasi impossibile' : a.limited ? 'Versione 1' : 'Generale'}
             </span>
           </div>
           <h3 className="mt-2 font-display text-2xl" style={{ color: got ? color : undefined }}>{a.title}</h3>
@@ -87,6 +87,8 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
           </p>
           {t && <MedalProgress id={a.id} totals={t} got={!!got} className="mt-2 max-w-[16rem] text-center" />}
           {a.tier === 'platino' && a.game && <p className="mt-1 text-xs text-suo">{got ? `Hai sbloccato la cornice ${GAME_NAMES[a.game].classic}: la trovi in Cornice.` : `Sblocca anche la cornice ${GAME_NAMES[a.game].classic}.`}</p>}
+
+          {a.limited === 'uno' && got && <p className="mt-1 text-xs text-suo">C’è anche la sua cornice: la trovi in Cornice.</p>}
 
           {siblings.length > 0 && (
             <div className="mt-4 w-full rounded-2xl bg-fondo-950/50 p-3">

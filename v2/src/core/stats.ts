@@ -5,7 +5,9 @@ import { BRAND, GAME_NAMES } from './brand'
 import { GAME_IDS, type GameId } from './engine'
 import { isXmas, XMAS_CHALLENGES, xmasCount } from './natale'
 import { announceWeekly, announceXmas } from './nataleUi'
+import { giroDelBar, IMPOSSIBILI, meglioImpossibili, PIU_BASSO, progressoImpossibile } from './impossibili'
 import { themedHits } from './themed'
+import { eraDellaUno } from './veterani'
 import { weeklyHits, weeksFull } from './weekly'
 
 export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
@@ -18,9 +20,9 @@ export interface Achievement {
   game?: GameId
   tier?: Tier
   /** tipo, per l'icona della medaglia disegnata */
-  kind?: 'veterano' | 'serie' | 'prof' | 'speciale' | 'platino'
-  /** medaglia di un evento a tempo: finito l'evento la vede solo chi ce l'ha */
-  limited?: 'natale'
+  kind?: 'veterano' | 'serie' | 'prof' | 'speciale' | 'platino' | 'impossibile'
+  /** medaglia di un evento a tempo: finito l'evento la vede solo chi ce l'ha. 'uno' = chi c'era dalla versione 1 */
+  limited?: 'natale' | 'uno'
 }
 
 /** medaglie generali, valgono per tutti i giochi */
@@ -46,6 +48,9 @@ export const XMAS_ACHIEVEMENTS: Achievement[] = [
   { id: 'natale-re', title: 'Re del Natale', text: 'Vinci la Coppa di Natale', limited: 'natale' },
   { id: 'natale-2026', title: 'Natale 2026', text: 'Apri il gioco il 25 dicembre 2026 e scarta il regalo', limited: 'natale' },
 ]
+
+/** per chi c'era dalla versione 1: la vede solo chi ce l'ha (vedi core/veterani.ts) */
+export const VETERANO: Achievement = { id: 'dalla-uno', title: 'C’ero dalla 1', text: `Eri al bancone quando ${BRAND.locale} era ancora la versione 1`, limited: 'uno' }
 
 /** sfida del giorno in corso (la imposta la partita): serve a contarla tra le vittorie */
 let currentDaily: string | null = null
@@ -99,10 +104,10 @@ export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
   GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
-export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
+export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, VETERANO, ...IMPOSSIBILI, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
 export const achievementOf = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)
 /** le medaglie a tempo si contano solo durante l'evento o se si hanno già */
-export const visibleMedal = (a: Achievement, unlocked: Record<string, number>) => !a.limited || !!unlocked[a.id] || isXmas()
+export const visibleMedal = (a: Achievement, unlocked: Record<string, number>) => !a.limited || !!unlocked[a.id] || (a.limited === 'natale' && isXmas())
 
 export interface GameStats {
   played: number
@@ -135,6 +140,8 @@ export interface HistoryEntry {
   /** punti miei e migliore avversario */
   me?: number
   opp?: number
+  /** Sala dei poteri */
+  p?: true
 }
 
 const settebelliOf = (m: { settebello?: boolean; settebelli?: number }) => m.settebelli ?? (m.settebello ? 1 : 0)
@@ -170,6 +177,15 @@ export interface MatchSummary {
   powers?: boolean
   /** poteri usati in questa partita */
   powersUsed?: number
+  /** per le medaglie quasi impossibili: conteggi di tutta la partita */
+  reali?: number
+  blackjack?: number
+  /** Memory: coppie di fila nello stesso turno */
+  fila?: number
+  /** Battaglia navale: colpi sparati */
+  colpi?: number
+  /** Dama: pezzi persi */
+  persi?: number
   /** quanto è durata, in secondi (assente se la partita è stata ripresa a metà) */
   seconds?: number
 }
@@ -282,7 +298,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
 })
 
 /** record dove vale il valore più basso (meno punti concessi, meno gettoni) */
-const LOWER_BETTER = new Set(['cappotto', 'forza4-lampo'])
+const LOWER_BETTER = new Set(['cappotto', 'forza4-lampo', ...PIU_BASSO])
 
 /** Avanzamento verso una medaglia: conteggio (9/15) o record personale (tuo record 2 su 3). */
 export interface Progress {
@@ -326,6 +342,8 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
     case 'rubamazzo-gigante': return rec(26, 'carte')
     case 'forza4-lampo': return r[id] === undefined ? null : rec(6, 'gettoni')
   }
+  const imp = progressoImpossibile(id, t)
+  if (imp !== undefined) return imp
   for (const g of GAME_IDS) {
     if (id === `${g}-veterano`) return { cur: t.games[g]?.won ?? 0, goal: 15, unit: 'vittorie' }
     if (id === `${g}-serie`) return { cur: t.games[g]?.bestStreak ?? 0, goal: 5, record: true, unit: 'di fila' }
@@ -361,6 +379,8 @@ export function owedMedals(t: StatsSnapshot): string[] {
   give('online', GAME_IDS.some((g) => (t.games[g]?.online?.[1] ?? 0) > 0))
   // i platini per ultimi: contano anche le medaglie appena date
   for (const g of GAME_IDS) give(PLATINUM[g].id, reached(PLATINUM[g].id))
+  give('imp-platini', reached('imp-platini'))
+  give(VETERANO.id, eraDellaUno(t))
   return out
 }
 
@@ -569,6 +589,12 @@ export const useStats = create<StatsState>()(
         best('blackjack-banco', sc0, win && m.game === 'blackjack')
         best('rubamazzo-gigante', sc0, m.game === 'rubamazzo')
         best('forza4-lampo', m.discsUsed, win && m.game === 'forza4')
+        const now = Date.now()
+        const entry: HistoryEntry = { g: m.game, o: m.outcome, t: now, ...(m.online ? { online: true } : {}), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}), ...(m.powers ? { p: true } : {}) }
+        const history = [entry, ...(s.history ?? [])].slice(0, 60)
+        // le quasi impossibili arrivano da qui: claimOwed guarda i record
+        for (const [id, v] of Object.entries(meglioImpossibili(m))) best(id, v)
+        best('imp-giro', giroDelBar(history))
 
         const earned: string[] = []
         const everywhere = totalsOf(s).unlocked
@@ -630,11 +656,9 @@ export const useStats = create<StatsState>()(
           check(`${gid}-platino`, perPlatino(gid).every((a) => have(a.id)))
         }
 
-        const now = Date.now()
-        const entry: HistoryEntry = { g: m.game, o: m.outcome, t: now, ...(m.online ? { online: true } : {}), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}) }
         set({
           dailyWins,
-          history: [entry, ...(s.history ?? [])].slice(0, 60),
+          history,
           games: { ...s.games, [m.game]: g },
           streak,
           totalScope,

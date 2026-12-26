@@ -101,7 +101,7 @@ export default function MemoryView({ cfg, remoteMoves, onRematch, elo, onOver, o
       viewerTeam: viewer,
       teamNames: names,
       details: <p className="text-center text-muted">Coppie trovate su {pairs}</p>,
-      live: () => ({ flags: flags() }),
+      live: () => ({ flags: flags(), fila: facts().bestRun }),
       summary: { game: 'memory' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
