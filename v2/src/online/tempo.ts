@@ -26,7 +26,7 @@ export function restaTempo(x: { tempo: number; ultima: number; scena?: number; r
 }
 
 /** le ore del server della partita in corso, dalla schermata della stanza: inizio e ogni mossa */
-export const useOreServer = create<{ inizio?: number; mosse: (number | undefined)[] }>(() => ({ mosse: [] }))
+export const useOreServer = create<{ inizio?: number; mosse: (number | undefined)[]; /** chi è nella stanza adesso (uid) */ qui: string[] }>(() => ({ mosse: [], qui: [] }))
 
 /** quanto resta a chi è di turno (ora locale della scadenza), per l'orologino in alto */
 export const useTempo = create<{ fine: number | null; /** secondi pieni della mossa: finché l'orologio non parte si vedono questi */ pieno?: number; mio: boolean; /** il bot ha appena giocato per questo nome */ scaduto: string | null }>(() => ({ fine: null, mio: false, scaduto: null }))

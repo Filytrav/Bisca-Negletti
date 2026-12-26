@@ -4,6 +4,7 @@ import { BRAND } from '../tema'
 import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
 import { TEMPO_BASE } from './tempo'
+import { inCalma } from './calma'
 import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
@@ -106,7 +107,8 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
-  if (prev) await deleteRoom(prev).catch(() => {})
+  // (una partita con calma invece resta: gli altri la stanno ancora giocando)
+  if (prev && !(prev in useSettings.getState().calme)) await deleteRoom(prev).catch(() => {})
   for (let attempt = 0; attempt < (codice ? 1 : 5); attempt++) {
     const code = codice ?? newCode()
     const res = await runTransaction(roomRef(code), (cur) => {
@@ -175,7 +177,11 @@ export async function savePicks(room: Room, seat: number, game: GameId, picks: s
   if (room.status === 'lobby' || room.host === user.uid) await set(roomRef(room.code, `/seats/${seat}/picks/${game}`), picks)
   else await setReady(room.code, picksCode(game, picks))
 }
-export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, pause: null, rematchVotes: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
+export async function startRoom(room: Room) {
+  // con calma si può partire anche se chi ospita non c'è: il suo posto lo prende chi preme
+  if (inCalma(room) && room.host !== (await ensureUser()).uid) await claimHost(room.code)
+  await update(roomRef(room.code), { status: 'playing', moves: null, pause: null, rematchVotes: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
+}
 /** "Un attimo": ferma la partita per tutti (le regole ne danno una a testa per partita) */
 export async function chiediAttimo(code: string) {
   const user = await ensureUser()

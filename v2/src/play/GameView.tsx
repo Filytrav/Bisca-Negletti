@@ -141,7 +141,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
   }, [])
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)
-  const saved = resuming && !props.cfg.guest ? loadSaved() : null
+  const saved = resuming && props.cfg.mode !== 'online' ? loadSaved() : null
   const [wins, setWins] = useState(saved?.series?.wins ?? [0, 0])
   const [game, setGame] = useState(saved?.series?.game ?? 1)
   // la serie si salva insieme alla partita

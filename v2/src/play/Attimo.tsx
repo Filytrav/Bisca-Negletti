@@ -3,6 +3,7 @@ import { Hourglass, Timer } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import clsx from 'clsx'
 import { sfx } from '../core/fx'
+import { GIORNO_S } from '../online/calma'
 import { useAttimo } from '../online/attimo'
 import { serverNow } from '../online/clock'
 import { useTempo } from '../online/tempo'
@@ -63,7 +64,8 @@ export function OrologioMossa() {
   }, [scaduto])
   return (
     <>
-      {fine !== null && (
+      {/* con calma ci sono giorni: qui non serve */}
+      {fine !== null && (pieno ?? 0) < GIORNO_S && (
         <span role="timer" aria-label={`${mio ? 'Ti restano' : 'Gli restano'} ${mancano} secondi`} className={clsx('tabular flex items-center gap-1 rounded-full border px-1.5 py-1 font-cifre text-xs', poco ? 'border-suo text-suo' : 'border-white/20 text-muted')}>
           <Timer size={13} className="max-[389px]:hidden" /> {orologio(mancano)}
         </span>

@@ -28,6 +28,7 @@ import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
 import { useAttimo } from '../online/attimo'
+import { GIORNO_S } from '../online/calma'
 import { AVVIO_MS, AVVIO_POTERI_MS, restaTempo, TEMPO_GRAZIA_MS, tempoVale, useOreServer, useTempo } from '../online/tempo'
 import { serverNow } from '../online/clock'
 
@@ -378,9 +379,12 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     const resta = restaTempo({ tempo, ultima: ultima ?? serverNow(), scena: n ? scenaRef.current : 0, ripresa: ripresaRef.current.n === n ? ripresaRef.current.ora : 0, fermi }, serverNow())
     useTempo.setState({ pieno: tempo / 1000, fine: Date.now() + Math.max(0, resta), mio: !cfg.spectator && current === (cfg.mySeat ?? 0) })
     const key = appliedRef.current
+    const conCalma = tempo >= GIORNO_S * 1000
     const t = setTimeout(() => {
-      useTempo.setState({ scaduto: nome })
+      if (!conCalma) useTempo.setState({ scaduto: nome })
       if (!cfg.isHost || botSentRef.current === key) return
+      // con calma: chi è tornato, anche in ritardo, la sua mossa la fa lui
+      if (conCalma && (cfg.seats[current]?.kind === 'human' || useOreServer.getState().qui.includes(cfg.seats[current]?.uid ?? ''))) return
       botSentRef.current = key
       askBot<M>(cfg.game, 'medio', state, undefined).then((move) => {
         // intanto la mossa vera può essere arrivata

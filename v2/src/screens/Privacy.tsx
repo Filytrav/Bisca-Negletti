@@ -68,7 +68,7 @@ export default function Privacy() {
         <Pezzo titolo="Per quanto tempo">
           <ul>
             <li><b>Account, profilo e progressi</b>: finché non li cancelli.</li>
-            <li><b>Stanze e chat</b>: di solito spariscono quando esce l’ultimo o quando chi ospita ne apre un’altra. Se una partita si interrompe possono restare più a lungo.</li>
+            <li><b>Stanze e chat</b>: di solito spariscono quando esce l’ultimo o quando chi ospita ne apre un’altra. Se una partita si interrompe possono restare più a lungo. Quelle con calma restano finché si giocano, poi una settimana.</li>
             <li><b>Errori e segnalazioni</b>: si tengono solo gli ultimi 10 errori e le ultime 6 segnalazioni.</li>
             <li><b>Copie di sicurezza</b>: ogni tanto si salva una copia privata di profili e tornei, per rimediare a un guasto. Le password non ci sono.</li>
           </ul>

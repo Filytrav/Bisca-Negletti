@@ -10,6 +10,8 @@ import { useSettings } from '../core/settings'
 import { useDiscord } from '../discord/accesso'
 import { useChiamata } from '../discord/attivita'
 import { firebaseEnabled } from '../online/config'
+import { useCalme } from '../online/calma'
+import { CalmeRow, useSegueCalme } from './Calme'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -23,11 +25,14 @@ export function ContinueRow() {
   const [room, setRoom] = useState(false)
   const chiamata = useChiamata((c) => !!c.istanza) && firebaseEnabled
   const [saved, setSaved] = useState(() => !!loadSaved())
+  useSegueCalme()
+  const calme = useCalme((s) => !!s.lista?.some((c) => c.tocca))
   return (
     <>
       <RoomResumeBanner onAlive={setRoom} />
       {!room && chiamata && <TavoloChiamata />}
-      {!room && !chiamata && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
+      {!room && !chiamata && calme && <CalmeRow />}
+      {!room && !chiamata && !calme && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
     </>
   )
 }

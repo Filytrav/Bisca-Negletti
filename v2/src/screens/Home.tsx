@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Coffee, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
@@ -21,6 +21,8 @@ import { CarteCompagnia, Compagnia, Giostra, giostra } from '../tre/menu'
 import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { CalmeModal, useSegueCalme } from './Calme'
+import { useCalme } from '../online/calma'
 import { useDaily } from './Daily'
 import { EventBand } from './EventBand'
 import { ContinueRow, JoinModal, LiveButton, OrganizzaModal, PublicRoomsModal } from './HomePezzi'
@@ -443,6 +445,10 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
   const [join, setJoin] = useState(false)
   const [pub, setPub] = useState(false)
   const [organizza, setOrganizza] = useState(false)
+  const [lente, setLente] = useState(false)
+  useSegueCalme()
+  const calme = useCalme((s) => s.lista) ?? []
+  const daFare = calme.filter((c) => c.tocca).length
   const [apro, setApro] = useState<'no' | 'si' | 'errore'>('no')
   // si entra subito: il gioco lo si sceglie dentro, insieme
   const stanza = async () => {
@@ -467,10 +473,12 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Entri subito, il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled} onClick={stanza} />
         <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Quelle dei tuoi amici e quelle per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />
+        {calme.length > 0 && <Voce i={3} icona={<Coffee size={22} />} titolo="Con calma" testo={daFare ? `${daFare === 1 ? 'Una partita ti aspetta' : `${daFare} partite ti aspettano`} · ${calme.length === 1 ? '1 aperta' : `${calme.length} aperte`}` : 'Adesso tocca agli altri'} colore="var(--v-viola)" onClick={() => setLente(true)} />}
         <Voce i={3} icona={<Trophy size={22} />} titolo="Organizza" testo="Serata o torneo, adesso o per un altro giorno" colore="var(--v-oro)" onClick={() => setOrganizza(true)} />
         <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/profilo')}><Users size={18} /> Amici</button>
       </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />
+      <CalmeModal open={lente} onClose={() => setLente(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
       <OrganizzaModal open={organizza} onClose={() => setOrganizza(false)} />
     </motion.div>

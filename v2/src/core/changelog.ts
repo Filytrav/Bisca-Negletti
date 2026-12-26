@@ -1,6 +1,14 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.5,
+    date: '26/12/2026',
+    items: [
+      'Partite con calma: in una stanza scegli “3 giorni” come tempo per mossa, e ognuno apre, gioca e chiude quando vuole. Il menu ti dice quando tocca a te',
+      'App per Windows: da adesso si aggiorna da sola',
+    ],
+  },
+  {
     v: 2.4,
     date: '26/12/2026',
     items: [

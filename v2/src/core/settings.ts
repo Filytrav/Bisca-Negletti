@@ -50,6 +50,8 @@ interface SettingsState {
   snow: boolean
   /** tavolo sbloccato al posto di quello del tema (null = del tema) */
   table: string | null
+  /** partite con calma aperte: codice → seme dell'ultima già contata (online/calma.ts) */
+  calme: Record<string, number>
   /** amici salvati (uid dell'account, nome e avatar visti l'ultima volta) */
   friends: Friend[]
   /** ultima modifica, per decidere quale versione tenere tra più dispositivi */
@@ -68,7 +70,7 @@ function slowDevice() {
 }
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends', 'calme'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -112,6 +114,7 @@ export const useSettings = create<SettingsState>()(
       cardBack: 'negletti',
       deckId: 'negletti',
       friends: [],
+      calme: {},
       updatedAt: 0,
       at: {},
       set: (patch) =>

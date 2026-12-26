@@ -61,10 +61,14 @@ jobs:
           Add-AppxPackage -Register pacchetto\AppxManifest.xml
           $p = Get-AppxPackage Negletti.Bisca
           $p | Format-List Name, Version, PackageFullName, Status
-          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
+          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
           Start-Sleep 25
-          $vive = Get-Process | Where-Object { $_.Path -like "*pacchetto*" }
-          if (-not $vive) { throw "l'app dello Store non resta aperta" }
+          $vive = Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" }
+          $vive | Format-Table Id, ProcessName, MainWindowTitle, Path
+          if (-not $vive) {
+            Get-WinEvent -LogName "Microsoft-Windows-TWinUI/Operational", "Microsoft-Windows-AppModel-Runtime/Admin", Application -MaxEvents 15 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+            throw "l'app dello Store non resta aperta"
+          }
           "aperta: $($vive.Count) processi"
           $vive | Stop-Process -Force
       - uses: actions/upload-artifact@v4

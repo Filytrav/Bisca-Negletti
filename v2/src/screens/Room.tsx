@@ -2,7 +2,7 @@ import { nellApp } from '../core/aggiornaApp'
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
+import { Bot, Copy, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -25,7 +25,7 @@ import { useStatoDiscord } from '../discord/stato'
 import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
-import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
+import { CoinToss, codeSeed } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
 import { ENGINES, type MatchConfig } from '../play/useMatch'
 import { PrizeBox } from '../ui/PrizeBox'
@@ -49,7 +49,9 @@ import { momentsOf, type Moment } from '../core/moments'
 import { BetPanel } from './BetPanel'
 import { PlaylistBoard } from './Playlist'
 import { StanzaGioco, TempoPerMossa } from './StanzaGioco'
-import { tempoVale, useOreServer } from '../online/tempo'
+import { giaViste, inCalma, scordaCalma, segnaCalma } from '../online/calma'
+import { opzioniStanza } from '../play/opzioniStanza'
+import { tempoVale, useOreServer, useTempo } from '../online/tempo'
 import { attimoInCorso, trattiFermi, useAttimo } from '../online/attimo'
 import { serverNow } from '../online/clock'
 import { Seg } from '../ui/Controlli'
@@ -58,12 +60,8 @@ import { Vuoto } from '../ui/Vuoto'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 import { useRoomReady } from '../play/roundGate'
 import { cleanOpts, saveLast } from '../core/lastMatch'
-import { withRules } from '../core/replays'
 
 const BOT_REPLACE_MS = 60_000
-
-/** giochi dove non c'è il lancio della moneta */
-const NO_COIN: GameId[] = ['settemezzo', 'blackjack', 'tombola', 'intesa']
 
 /** come si chiama la stanza negli inviti e in Home: il torneo, la serata o il gioco, se è già scelto */
 const nomeStanza = (r: RoomT) => (r.tour ? `Torneo ${BRAND.dei}` : r.playlist ? r.playlist.name : r.daScegliere ? 'Gioco da scegliere' : `${GAME_NAMES[r.game].classic}${r.opts?.poteri ? ' coi poteri' : ''}`)
@@ -108,6 +106,7 @@ export default function Room() {
   }, [code, nickname])
 
   // "Torna al tavolo" in Home: ricorda la stanza finché la partita è aperta e tu sei seduto
+  const calma = !!room && inCalma(room)
   const seatedHere = !!room && !!uid && room.seats.some((x) => x?.uid === uid)
   // gli amici vedono in che stanza sono
   useEffect(() => {
@@ -118,10 +117,17 @@ export default function Room() {
   }, [seatedHere, code, room?.game, room?.daScegliere])
 
   useEffect(() => {
+    if (room === null) scordaCalma(code)
     if (room === null || room?.status === 'finished') return clearLastRoom(code)
     if (!room || !seatedHere) return
+    // quelle con calma hanno il loro elenco nel menu
+    if (calma) {
+      segnaCalma(code)
+      return clearLastRoom(code)
+    }
+    scordaCalma(code)
     saveLastRoom({ code, game: room.game, label: nomeStanza(room), at: Date.now() })
-  }, [room?.status, room?.game, room?.daScegliere, seatedHere, code, room === null])
+  }, [room?.status, room?.game, room?.daScegliere, seatedHere, code, room === null, calma])
 
   // uscendo dalla lobby: l'host rimasto solo chiude la stanza, gli altri liberano il posto
   const latest = useRef<{ room: RoomT | null | undefined; uid: string | null }>({ room: undefined, uid: null })
@@ -129,7 +135,7 @@ export default function Room() {
   useEffect(
     () => () => {
       const { room: r, uid: me } = latest.current
-      if (!r || !me || r.status !== 'lobby') return
+      if (!r || !me || r.status !== 'lobby' || inCalma(r)) return
       clearLastRoom(r.code)
       const seat = r.seats.findIndex((s) => s?.uid === me)
       const others = r.seats.some((s) => s?.kind === 'human' && s.uid !== me)
@@ -463,13 +469,14 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               </select>
             </label>
           )}
-          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion || !!room.daScegliere} onClick={() => startRoom(room)}>
+          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion || !!room.daScegliere} onClick={() => startRoom(room).catch(console.error)}>
             {room.daScegliere ? 'Scegli il gioco' : !full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
           </Button>
         </div>
       ) : (
         <p className="mt-6 text-center text-muted">{room.daScegliere ? 'Aspetta che chi ospita scelga il gioco.' : 'Aspetta che l’host avvii la partita.'}</p>
       )}
+      {inCalma(room) && <p className="mt-3 text-center text-sm text-oro">{full ? 'Ci siete tutti: si può partire anche se qualcuno adesso non c’è.' : 'Puoi uscire: il posto resta tuo, e la stanza la ritrovi nel menu.'}</p>}
       <p className="mt-3 text-center text-[11px] text-muted">Tocca l’avatar di un giocatore per vedere il profilo e aggiungerlo agli amici.</p>
       <PlayerProfileModal uid={peek} me={uid} onClose={() => setPeek(null)} />
     </Screen>
@@ -480,11 +487,14 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   // chi muove i bot: l'host se c'è, altrimenti il primo giocatore collegato
   const isHost = effectiveHost(room) === uid
   const nickname = useSettings((x) => x.nickname) || 'Ospite'
+  /** ognuno gioca quando può: chi non c'è non è "uscito" */
+  const calma = inCalma(room)
+  const contata = () => wasCounted(room.code, room.seed) || (calma && useSettings.getState().calme[room.code] === room.seed)
   const [elo, setElo] = useState<{ delta: number; elo: number } | null>(null)
   const recordedSeed = useRef<number | null>(null)
   /** partita finita (seme): non è più da guardare finché non parte la rivincita */
   // sono tornato in una partita già finita: aspetto la rivincita senza rivedere (e ricontare) tutte le mosse
-  const [backSeed] = useState(() => (mySeat >= 0 && !room.tour && !room.playlist && (recall === room.seed || wasCounted(room.code, room.seed)) ? room.seed : null))
+  const [backSeed] = useState(() => (mySeat >= 0 && !room.tour && !room.playlist && (recall === room.seed || contata()) ? room.seed : null))
   const [overSeed, setOverSeed] = useState<number | null>(backSeed)
 
   // serata: un gioco può usare solo alcuni posti (gli altri guardano) o aggiungere dei bot
@@ -498,11 +508,9 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     if (!guest && !room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seed])
-  // chi entra a guardare salta subito alle mosse già giocate
+  // chi entra a guardare salta subito alle mosse già giocate, chi torna a una partita con calma a quelle dopo la sua
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const resume = useMemo(() => (guest ? room.moves.map((m) => m.m) : undefined), [room.seed])
-  // partite a due: chi comincia lo dice la moneta della partita, uguale per tutti e anche nella rivincita
-  const coin = room.coin && room.n === 2 && !room.tour && !room.playlist && !NO_COIN.includes(room.game) ? { first: tossFace(room.seed) === 'testa' ? 0 : 1 } : {}
+  const resume = useMemo(() => (guest ? room.moves.map((m) => m.m) : calma ? giaViste(room.moves, uid) : undefined), [room.seed])
   const cfg: MatchConfig = useMemo(
     () => ({
       game: room.game,
@@ -512,9 +520,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
         return s?.kind === 'bot' ? { name: s.name, kind: 'bot', level: s.level, avatar: s.avatar, ...(s.mood ? { mood: s.mood } : {}) } : { name: s?.name ?? `Giocatore ${ri + 1}`, kind: s?.uid === uid ? 'human' : 'remote', uid: s?.uid, avatar: s?.avatar }
       }),
       seed: room.seed,
-      // torneo: la moneta (uguale per tutti) decide chi inizia la prima partita, poi si alterna
-      // torneo: in due comincia chi ha vinto il lancio della moneta e poi si alterna; in più si gira il tavolo
-      opts: withRules({ opts: room.tour ? { ...room.opts, ...(room.picks ? { picks: room.picks } : {}), first: room.n === 2 ? ((tossFace(codeSeed(room.code)) === 'testa' ? 0 : 1) + room.tour.idx) % 2 : room.tour.idx % room.n } : room.picks ? { ...room.opts, ...coin, picks: room.picks } : { ...room.opts, ...coin } }, room.rules).opts,
+      opts: opzioniStanza(room),
       mode: 'online',
       roomCode: room.code,
       isHost,
@@ -522,7 +528,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
       // chi guarda vede il tavolo dal primo posto, senza poter giocare
       mySeat: spectator ? 0 : gameSeat,
       ...(spectator ? { spectator: true } : {}),
-      ...(guest ? { guest: true, resume } : {}),
+      ...(guest ? { guest: true } : {}),
+      ...(resume?.length || guest ? { resume } : {}),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup), room.rules, room.tempo],
@@ -530,7 +537,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])
   useAttimoDellaStanza(room, uid, !guest)
-  useLayoutEffect(() => useOreServer.setState({ inizio: room.startedAt, mosse: remoteTimes }), [room.startedAt, remoteTimes])
+  useLayoutEffect(() => useOreServer.setState({ inizio: room.startedAt, mosse: remoteTimes, qui: Object.keys(room.presence) }), [room.startedAt, remoteTimes, room.presence])
   const tour = room.tour
   const playlist = room.playlist
   const lista = tour ?? playlist
@@ -587,12 +594,13 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
         scores: room.seats.map((_, ri) => (lineup.includes(ri) ? (result.teamScores[teamOfIn(room.game, lineup.indexOf(ri), lineup.length)] ?? 0) : 0)),
         moments: listMoments(result),
       }).catch(console.error)
-    if (nelCanale && !tour && !playlist && room.game !== 'intesa' && !wasCounted(room.code, room.seed))
+    if (nelCanale && !tour && !playlist && room.game !== 'intesa' && !contata())
       scriviRisultato({ tipo: 'partita', titolo: nomeStanza(room), chiave: `${room.code}-${room.seed}`, giocatori: room.seats.map((s, i) => ({ nome: s?.name ?? '', punti: result.teamScores[teamOfIn(room.game, i, room.n)], vince: result.winners.includes(teamOfIn(room.game, i, room.n)) })) }).catch(console.error)
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // riaperta dopo la fine: su questo dispositivo è già stata contata
-    if (wasCounted(room.code, room.seed)) return
+    if (contata()) return
     markCounted(room.code, room.seed)
+    if (calma) segnaCalma(room.code, room.seed)
     // vittorie della stanza: le conta l'host
     if (isHost && !tour && !playlist && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
     const n = lineup.length
@@ -617,7 +625,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const others = room.seats.flatMap((s) => { const u = s?.kind === 'human' ? s.uid : s?.was; return u && u !== uid ? [u] : [] }).join()
   const [online, setOnline] = useState<Record<string, unknown> | null>(null)
   useEffect(() => {
-    if (!canRematch || !over || !others) return setOnline(null)
+    if (!canRematch || calma || !over || !others) return setOnline(null)
     const uids = others.split(',')
     let heard = 0
     let off = () => {}
@@ -636,13 +644,16 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const [askedAt, setAskedAt] = useState<number | null>(null)
   const [now, setNow] = useState(() => Date.now())
   // io sono qui per forza, anche se la mia presenza deve ancora arrivare
-  const again = rematchState({ ...room, presence: { ...room.presence, ...(mySeat >= 0 ? { [uid]: true } : {}) } }, online, askedAt, now)
+  // con calma il sì vale anche se poi si esce, e non si parte mai senza qualcuno
+  const presenti = { ...room.presence, ...(mySeat >= 0 ? { [uid]: true } : {}) }
+  const again = rematchState({ ...room, presence: calma ? Object.fromEntries(room.seats.flatMap((s) => (s?.uid ? [[s.uid, true]] : []))) : presenti }, online, askedAt, now)
+  if (calma) again.starter = again.list.find((x) => presenti[x.uid])?.uid ?? null
   useEffect(() => {
     const t = Date.now()
     setNow(t)
     setAskedAt(again.asked ? t : null)
   }, [again.asked, room.seed, room.next?.game])
-  const waiting = canRematch && again.asked && again.missing.length > 0
+  const waiting = canRematch && !calma && again.asked && again.missing.length > 0
   useEffect(() => {
     if (!waiting) return
     const t = setInterval(() => setNow(Date.now()), 1000)
@@ -740,7 +751,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
 
   // giocatori disconnessi: dopo 60 secondi l'host li sostituisce con un bot
   // io sono qui per forza: non mi segno mai come disconnesso (né mi faccio sostituire da un bot)
-  const offline = room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && s.uid !== uid && !room.presence[s.uid] ? [i] : []))
+  const offline = calma ? [] : room.seats.flatMap((s, i) => (s?.kind === 'human' && s.uid && s.uid !== uid && !room.presence[s.uid] ? [i] : []))
   const since = useRef<Record<number, number>>({})
   // chi se ne va durante la partita: si aspetta qualche secondo, magari è solo la rete che salta
   const gone = offline.join()
@@ -827,7 +838,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const kind = playlist ? 'lista' : 'torneo'
 
   // elenco "In corso" in Home: lo tiene aggiornato chi ospita, finché si gioca
-  const live4all = isHost && !guest && !room.noWatch && room.game !== 'intesa' && (tour ? !tourDone : playlist ? listResults.filter(Boolean).length < playlist.seq.length : overSeed !== room.seed)
+  const live4all = isHost && !guest && !calma && !room.noWatch && room.game !== 'intesa' && (tour ? !tourDone : playlist ? listResults.filter(Boolean).length < playlist.seq.length : overSeed !== room.seed)
   useEffect(() => {
     if (!live4all) return
     const put = () => publishLive(live.current.room).catch(console.error)
@@ -939,6 +950,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} power={!!tour.seq[tour.idx].opts?.poteri} />}
       {guest && <WatchNote />}
       <AttimoSulTavolo />
+      {calma && !guest && <NotaCalma />}
       <RoomChat code={room.code} room={room} uid={uid} guestName={guest ? nickname : undefined} />
     </>
   )
@@ -947,7 +959,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
 /** "Un attimo": tiene aggiornato il tavolo su chi ha fermato la partita e fino a quando */
 function useAttimoDellaStanza(room: RoomT, uid: string, seduto: boolean) {
   const chiave = JSON.stringify(room.pause ?? null)
-  const giocabile = room.status === 'playing' && room.game !== 'intesa'
+  const giocabile = room.status === 'playing' && room.game !== 'intesa' && !inCalma(room)
   useEffect(() => {
     let t = 0
     const leggi = () => {
@@ -988,6 +1000,26 @@ function WatchBoard({ room, points, done }: { room: RoomT; points: number[]; don
         </ul>
       </Panel>
     </Screen>
+  )
+}
+
+/** partita con calma: la prima volta che tocca a un altro si ricorda che si può uscire */
+function NotaCalma() {
+  const altri = useTempo((x) => x.fine !== null && !x.mio)
+  const [vista, setVista] = useState<'no' | 'ora' | 'si'>('no')
+  useEffect(() => {
+    if (altri) setVista((v) => (v === 'no' ? 'ora' : v))
+  }, [altri])
+  useEffect(() => {
+    if (vista !== 'ora') return
+    const t = setTimeout(() => setVista('si'), 5000)
+    return () => clearTimeout(t)
+  }, [vista])
+  if (vista !== 'ora') return null
+  return (
+    <div role="status" className="pointer-events-none fixed inset-x-0 top-[calc(3.6rem*var(--hud,1))] z-40 flex justify-center px-3">
+      <span className="flex items-center gap-2 rounded-full border border-oro/60 bg-fondo-950/95 px-4 py-1.5 text-sm"><Coffee size={15} className="shrink-0 text-oro" aria-hidden /> Puoi uscire: la ritrovi nel menu</span>
+    </div>
   )
 }
 
