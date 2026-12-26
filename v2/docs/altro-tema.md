@@ -14,6 +14,7 @@ Tutto quello che rende questo gioco "la Bisca dei Negletti, Sera da bar" sta in 
 | `frasi.ts` | cosa dicono i bot, i caratteri, i dialoghi tra loro, le parole del conto alla rovescia |
 | `personaggi.ts` | dove hanno viso, occhi e mani i personaggi animati, come si muovono, come esultano e come perdono |
 | `aspetto.ts` | colori degli effetti, dei posti, di fiches e pedine; la stanza (`SALA`: luci, muro, legno, ottone) e i tavoli |
+| `crediti.ts` | autore, casella di posta e lista “Grazie a” |
 | `colori.css` | colori e caratteri di pulsanti, pannelli e testi |
 
 Titolo della pagina, schermata di caricamento, nome dell'app installata e finestra per Windows prendono il nome da `nomi.ts`. Per Windows si cambiano a mano anche `productName`, `appId` e `artifactName` in `desktop/package.json`, e `desktop/icona.png` (copia di `public/brand/icon-512.png`).

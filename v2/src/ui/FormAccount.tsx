@@ -1,6 +1,7 @@
 import clsx from 'clsx'
 import { Check, Copy, Gamepad2, KeyRound, LogIn, UserPlus } from 'lucide-react'
 import { useState } from 'react'
+import { Link, useLocation } from 'react-router-dom'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled, googleQui } from '../online/config'
 import { Button } from './Button'
@@ -13,7 +14,7 @@ const TESTI: Record<Pagina, string> = {
   new: 'Scegli nick e password: ti servono per ritrovare progressi, medaglie e amici su telefono, PC e app installata.',
   login: 'Entra con nick e password: ritrovi tutto quello che hai fatto sugli altri dispositivi.',
   recupera: 'Scrivi il nick, il codice che avevi salvato e una password nuova.',
-  guest: 'Giochi subito con un nick. I progressi restano solo su questo dispositivo, l’account lo puoi creare dopo dal Profilo.',
+  guest: 'Giochi subito con un nick. I progressi li ritrovi solo su questo dispositivo, l’account lo puoi creare dopo dal Profilo.',
 }
 const TASTI = { new: ['Crea account', UserPlus], login: ['Entra', LogIn], recupera: ['Cambia password ed entra', KeyRound], guest: ['Gioca', Gamepad2] } as const
 
@@ -23,6 +24,7 @@ const TASTI = { new: ['Crea account', UserPlus], login: ['Entra', LogIn], recupe
  */
 export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è anche "Solo nick" */ ospite?: boolean; nickIniziale?: string; /** entrati. Se è uscito un codice di recupero va mostrato subito, con CodiceNuovo */ onFatto: (codice: string | null) => void }) {
   const set = useSettings((s) => s.set)
+  const da = useLocation().pathname
   const [pagina, setPagina] = useState<Pagina>(firebaseEnabled ? 'new' : 'guest')
   const [nick, setNick] = useState(nickIniziale)
   const [pw, setPw] = useState('')
@@ -114,6 +116,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
         </Button>
         {error && <p role="alert" className="text-center text-sm text-suo">{error}</p>}
         {pagina === 'new' && <p className="text-center text-[11px] text-muted">Non serve l’email. Ti diamo un codice da salvare: se perdi la password rientri con quello.</p>}
+        {firebaseEnabled && pagina !== 'recupera' && <p className="text-center text-[11px] text-muted">{pagina === 'new' && 'Per l’account servono almeno 14 anni. '}<Link to="/privacy" state={{ da }} className="inline-block py-1 text-mio underline">Cosa salviamo: la privacy</Link></p>}
         {pagina === 'login' && <button type="button" onClick={() => vai('recupera')} className="min-h-11 w-full text-sm text-mio underline">Ho perso la password</button>}
         {(pagina === 'new' || pagina === 'login') &&
           (googleQui ? (

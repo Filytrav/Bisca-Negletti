@@ -37,6 +37,7 @@ function apri() {
   })
   finestra.webContents.on('will-navigate', (e, url) => {
     if (!url.startsWith('bisca://')) e.preventDefault()
+    if (url.startsWith('mailto:')) shell.openExternal(url)
   })
   // F11 o Alt+Invio: schermo intero
   finestra.webContents.on('before-input-event', (e, i) => {

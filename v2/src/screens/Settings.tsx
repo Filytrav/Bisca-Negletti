@@ -141,6 +141,10 @@ export default function SettingsScreen() {
           )}
         </Panel>
       </div>
+      <nav className="mt-4 flex justify-center gap-6 text-sm">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center text-mio underline">Privacy</Link>
+        <Link to="/crediti" className="inline-flex min-h-11 items-center text-mio underline">Crediti</Link>
+      </nav>
     <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={s.nickname} avatar={avatarId(s.avatar)} />
     </Screen>
   )

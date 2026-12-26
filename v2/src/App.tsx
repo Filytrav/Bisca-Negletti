@@ -30,6 +30,8 @@ const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Numbers = lazy(() => import('./screens/Numbers'))
 const Profile = lazy(() => import('./screens/Profile'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
+const Privacy = lazy(() => import('./screens/Privacy'))
+const Crediti = lazy(() => import('./screens/Crediti'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
 const Rules = lazy(() => import('./screens/Rules'))
 const TournamentSetup = lazy(() => import('./screens/Tournament'))
@@ -85,6 +87,8 @@ export default function App() {
               <Route path="/profilo" element={<Profile />} />
               <Route path="/numeri" element={<Numbers />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/crediti" element={<Crediti />} />
               <Route path="/mazzo" element={<DeckGallery />} />
               <Route path="/mazzo/:deckId" element={<DeckGallery />} />
               <Route path="/torneo" element={<TournamentSetup />} />
