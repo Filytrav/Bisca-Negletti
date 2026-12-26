@@ -65,7 +65,7 @@ export function GuidedCard() {
   const t = totalsOf(useStats())
   if (loadLast() || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
   return (
-    <motion.div className="pannello flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
+    <motion.div className="guidata pannello flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
       <span className="text-3xl" aria-hidden>🎓</span>
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>

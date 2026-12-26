@@ -320,7 +320,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       <Panel pink className="text-center sm:grid sm:grid-cols-[auto_1fr] sm:items-center sm:gap-x-8 sm:text-left">
         <div>
         <p className="font-cifre text-[11px] uppercase tracking-widest text-muted">Codice stanza</p>
-        <motion.p className="my-2 font-cifre text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] sm:tracking-[0.3em] text-suo sm:text-6xl" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
+        <motion.p className="my-2 font-cifre text-5xl max-sm:text-[min(3rem,12vw)] tracking-[0.2em] text-suo md:text-6xl md:tracking-[0.3em]" initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}>
           {room.code}
         </motion.p>
         </div>
@@ -405,7 +405,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               <EyeOff size={16} className="text-mio" />
               <span>
                 <b>Nessuno guarda</b>
-                <span className="block text-xs text-muted">Se è spento, {chiVede(room) === 'tutti' ? 'chiunque' : 'i tuoi amici'} può{chiVede(room) === 'tutti' ? '' : 'ssono'} seguire la partita, a carte coperte</span>
+                <span className="block text-xs text-muted">Se è spento, {chiVede(room) === 'tutti' ? 'chiunque può' : 'i tuoi amici possono'} seguire la partita, a carte coperte</span>
               </span>
             </span>
             <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
@@ -447,7 +447,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           </Button>
         </div>
       ) : (
-        <p className="mt-6 text-center text-muted">Aspetta che l’host avvii la partita.</p>
+        <p className="mt-6 text-center text-muted">{room.daScegliere ? 'Aspetta che chi ospita scelga il gioco.' : 'Aspetta che l’host avvii la partita.'}</p>
       )}
       <p className="mt-3 text-center text-[11px] text-muted">Tocca l’avatar di un giocatore per vedere il profilo e aggiungerlo agli amici.</p>
       <PlayerProfileModal uid={peek} me={uid} onClose={() => setPeek(null)} />

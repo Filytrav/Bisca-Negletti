@@ -347,7 +347,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
 
       <div className="z-10 flex flex-col items-center gap-3 px-3">
         <AnimatePresence mode="wait">
-          <motion.div key={`${g.id}${conPoteri}`} className="text-center" initial={{ opacity: 0, y: 10, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>
+          <motion.div key={`${g.id}${conPoteri}`} className="nome-gioco text-center" initial={{ opacity: 0, y: 10, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>
             <h2 className="font-display text-3xl leading-tight insegna sm:text-5xl">{GAME_NAMES[g.id].classic}</h2>
             <p className={clsx('mt-1 text-sm sm:text-base', conPoteri ? 'text-oro' : 'text-white/85')}>{conPoteri ? POTERI[g.id] : GAME_NAMES[g.id].tagline}</p>
           </motion.div>
@@ -398,7 +398,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <h2 className="font-display text-2xl insegna sm:text-4xl">Con la crew</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
-      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
+      <div className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
         <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Entri subito, il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled} onClick={stanza} />
         <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Quelle dei tuoi amici e quelle per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />

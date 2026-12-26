@@ -152,6 +152,8 @@ function authError(e: unknown): Error {
     'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto',
     'auth/network-request-failed': 'Connessione assente',
     'auth/popup-closed-by-user': 'Finestra di Google chiusa',
+    'auth/popup-blocked': 'Il browser ha bloccato la finestra di Google: usa nick e password',
+    'auth/internal-error': 'Google non risponde: riprova, o usa nick e password',
     'auth/provider-already-linked': 'Questo account ha già nick e password',
     'auth/operation-not-allowed': 'Gli account non sono ancora attivi (va acceso Email/Password in Firebase)',
   }

@@ -24,6 +24,7 @@ import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Lavagna } from './Lavagna'
+import { useAttimo } from '../online/attimo'
 import { OrologioMossa } from './Attimo'
 import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
@@ -182,6 +183,7 @@ export function leaveText(pathname: string, game: GameId) {
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
   const navigate = useNavigate()
   const aperta = usePausa((p) => p.aperta)
+  const puoFermare = useAttimo((x) => !!x.chiedi)
   const { guest, watchers = 0 } = useTourCtx()
   const { pathname } = useLocation()
   const online = pathname.startsWith('/stanza/')
@@ -240,7 +242,7 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
         open={aperta}
         onClose={chiudi}
         game={game}
-        nota={online ? (game === 'intesa' ? 'Online il gioco va avanti anche mentre leggi.' : 'Online il gioco va avanti anche mentre leggi. Se devi staccare, chiedi un attimo.') : game === 'intesa' ? 'Attenzione: a Intesa il tempo continua a scorrere.' : undefined}
+        nota={online ? `Online il gioco va avanti anche mentre leggi.${puoFermare ? ' Se devi staccare, chiedi un attimo.' : ''}` : game === 'intesa' ? 'Attenzione: a Intesa il tempo continua a scorrere.' : undefined}
         uscita={guest ? undefined : leaveText(pathname, game)}
         onEsci={() => navigate('/')}
       />
