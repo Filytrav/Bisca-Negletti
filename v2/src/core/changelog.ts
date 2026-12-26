@@ -1,12 +1,20 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.6,
+    date: '26/12/2026',
+    items: [
+      'Disegni nuovi: le 15 copertine, 49 medaglie, le coppe del platino, le cornici e gli adesivi della chat',
+      'Le medaglie di Veterano, serie e Professore dicono in un tondino di che gioco sono',
+      'La prima volta che apri un gioco ti chiede se vuoi impararlo giocando',
+    ],
+  },
+  {
     v: 2.5,
     date: '26/12/2026',
     items: [
       'Partite con calma: in una stanza scegli “1 giorno” o “1 settimana” come tempo per mossa, e ognuno apre, gioca e chiude quando vuole. Il menu ti dice quando tocca a te',
       'App per Windows: da adesso si aggiorna da sola',
-      'La prima volta che apri un gioco ti chiede se vuoi impararlo giocando',
     ],
   },
   {

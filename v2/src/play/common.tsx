@@ -934,7 +934,12 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
     return (
       <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
         <img src={platinumUrl(a.game)} alt="" loading="lazy" className="h-full w-full object-contain" style={{ filter: locked ? 'none' : `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }} />
-        {!locked && <div className="medal-shine pointer-events-none absolute inset-[15%] overflow-hidden rounded-full opacity-60" />}
+        {/* il riflesso passa solo sulla coppa, non intorno */}
+        {!locked && (
+          <div aria-hidden className="pointer-events-none absolute inset-0" style={{ WebkitMask: `url(${platinumUrl(a.game)}) center / 100% 100%`, mask: `url(${platinumUrl(a.game)}) center / 100% 100%` }}>
+            <div className="medal-shine absolute inset-[15%] overflow-hidden rounded-full opacity-60" />
+          </div>
+        )}
       </div>
     )
   if (a.kind === 'veterano' || a.kind === 'serie' || a.kind === 'prof') {
