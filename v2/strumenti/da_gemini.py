@@ -22,8 +22,9 @@ FOGLI = {
     'medaglie-5': ('medals', ['chiamata-socio', 'memory-filotto', 'memory-elefante', 'intesa-telepatia', 'intesa-dieci', 'navale-intatta', 'navale-cecchino', 'comune-prof', 'comune-serie']),
     'medaglie-6': ('medals', ['comune-veterano', 'natale-albero', 'natale-re', 'natale-2026']),
     # rifatte: vanno passate dopo i fogli qui sopra
-    'rifatte-1': ('medals', ['streak-5', 'poteri-finale', 'presa-3', 'dama-5', 'forza4-lampo', 'forza4-diagonale']),
-    'rifatte-2': ('medals', ['occhio-falco', 'memory-elefante', 'intesa-telepatia', 'navale-intatta', 'comune-veterano']),
+    'rifatte-1': ('medals', ['streak-5', 'poteri-finale', 'dama-5', 'forza4-lampo']),
+    'rifatte-2': ('medals', ['presa-3', 'forza4-diagonale']),
+    'rifatte-3': ('medals', ['occhio-falco', 'memory-elefante', 'intesa-telepatia', 'navale-intatta', 'comune-veterano']),
     'coppe-1': ('platinum', ['briscola', 'scopa', 'tressette', 'settemezzo', 'blackjack', 'dama', 'forza4', 'dadi', 'bugie']),
     'coppe-2': ('platinum', ['rubamazzo', 'chiamata', 'navale', 'memory', 'intesa']),
     'cornici-1': ('frames', ['frame-' + g for g in ('briscola', 'scopa', 'tressette', 'settemezzo', 'blackjack', 'dama', 'forza4', 'dadi', 'bugie')]),
