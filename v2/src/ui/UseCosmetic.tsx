@@ -3,7 +3,7 @@ import type { Cosmetic } from '../core/cosmetics'
 import { useSettings, type CardBack } from '../core/settings'
 import { Button } from './Button'
 
-/** "Usa": mette subito il retro o il tavolo sbloccato, senza passare dalle Impostazioni */
+/** "Usa": mette subito il retro o il tavolo sbloccato, senza passare dall'Armadio */
 export function UseCosmetic({ c, className }: { c: Cosmetic; className?: string }) {
   const on = useSettings((s) => (c.kind === 'back' ? s.cardBack : s.table) === c.id)
   const set = useSettings((s) => s.set)

@@ -463,7 +463,7 @@ export function EventPage() {
         <Panel className="mb-6 text-center">
           <Crown size={28} className="mx-auto text-oro" />
           <p className="font-display text-2xl">{champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ)}`}</p>
-          {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: coppa e cornice sono nel Profilo, il retro in Impostazioni.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
+          {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: la coppa è nel Profilo, cornice e dorso nell’Armadio.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
           {podio.length > 1 && conPremi() && <Button className="mx-auto mt-3" icon={<TrophyIcon size={18} />} onClick={() => setPremi(true)}>Guarda la premiazione</Button>}
         </Panel>
       )}

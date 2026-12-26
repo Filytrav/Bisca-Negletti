@@ -65,9 +65,9 @@ export const xmasCupPlace = (t: Snap) => Math.min(...(t?.trophies ?? []).filter(
 /** premi dell'albero, in ordine */
 export const XMAS_REWARDS = [
   { at: 1, kind: 'frame', id: 'natale-ghirlanda', name: 'Cornice Ghirlanda', where: 'Profilo' },
-  { at: 4, kind: 'back', id: 'natale', name: 'Retro Natale al bar', where: 'Impostazioni' },
-  { at: 8, kind: 'table', id: 'baita', name: 'Tavolo Baita di Natale', where: 'Impostazioni' },
-  { at: 12, kind: 'back', id: 'maglione', name: 'Retro Maglione brutto', where: 'Impostazioni' },
+  { at: 4, kind: 'back', id: 'natale', name: 'Retro Natale al bar', where: 'Armadio' },
+  { at: 8, kind: 'table', id: 'baita', name: 'Tavolo Baita di Natale', where: 'Armadio' },
+  { at: 12, kind: 'back', id: 'maglione', name: 'Retro Maglione brutto', where: 'Armadio' },
 ] as const
 
 /** cornici di Natale che il giocatore può indossare */

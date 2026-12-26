@@ -29,6 +29,7 @@ const InviteToasts = lazy(() => import('./screens/Friends').then((m) => ({ defau
 const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Numbers = lazy(() => import('./screens/Numbers'))
 const Profile = lazy(() => import('./screens/Profile'))
+const Armadio = lazy(() => import('./screens/Armadio'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
 const Privacy = lazy(() => import('./screens/Privacy'))
 const Crediti = lazy(() => import('./screens/Crediti'))
@@ -85,6 +86,7 @@ export default function App() {
               <Route path="/stanza/:code" element={<Room />} />
               <Route path="/classifiche" element={<Leaderboard />} />
               <Route path="/profilo" element={<Profile />} />
+              <Route path="/armadio" element={<Armadio />} />
               <Route path="/numeri" element={<Numbers />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
               <Route path="/privacy" element={<Privacy />} />

@@ -7,7 +7,7 @@ import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Screen } from '../ui/Screen'
 
 /**
- * I mazzi, ognuno per conto suo: l'italiano (40 carte, quello scelto nelle Impostazioni)
+ * I mazzi, ognuno per conto suo: l'italiano (40 carte, quello scelto nell'Armadio)
  * e il francese (Blackjack e Carte bugiarde, cartella public/decks/francese).
  */
 const DECKS = [
@@ -20,7 +20,7 @@ export default function DeckGallery() {
   const deck = DECKS.find((d) => d.id === deckId)
   if (!deck)
     return (
-      <Screen title="I mazzi" back="/impostazioni">
+      <Screen title="I mazzi" back="/armadio?scheda=carte">
         <p className="mb-2 text-sm text-muted">Con che carte vuoi giocare?</p>
         <div className="mb-5"><SceltaMazzo /></div>
         <div className="grid gap-4 sm:grid-cols-2">

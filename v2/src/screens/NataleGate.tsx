@@ -119,7 +119,7 @@ function HatModal({ open, onClose }: { open: boolean; onClose: () => void }) {
           </div>
         </Showcase>
         <p className="mt-2 font-display text-xl text-oro">Cappello Natale 2026</p>
-        <p className="mt-1 text-sm text-muted">È tuo per sempre e lo vedono tutti, anche online. Lo metti e lo togli dal Profilo, in Accessori.</p>
+        <p className="mt-1 text-sm text-muted">È tuo per sempre e lo vedono tutti, anche online. Lo metti e lo togli dall’Armadio.</p>
       </div>
     </Modal>
   )

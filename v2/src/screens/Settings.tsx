@@ -1,18 +1,13 @@
 import { useMisura } from '../tre/scena'
 import { sfx } from '../core/fx'
 import { useEffect, useState } from 'react'
-import clsx from 'clsx'
 import { Link, useLocation } from 'react-router-dom'
-import { useDecks } from '../core/decks'
-import { CARD_STYLES, useSettings, type AnimSpeed, type CardBack } from '../core/settings'
+import { myAvatarId, useSettings, type AnimSpeed } from '../core/settings'
 import { CardView } from '../ui/CardView'
 import { giftOpened } from '../core/natale'
-import { COSMETICS, isListed, isUnlocked } from '../core/cosmetics'
-import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
-import { avatarId } from '../ui/Avatar'
+import { Avatar } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
-import { Flag, Info, Lock } from 'lucide-react'
-import { SceltaMazzo } from '../ui/SceltaMazzo'
+import { Flag, Shirt } from 'lucide-react'
 import { Panel, Screen } from '../ui/Screen'
 import { segnala } from '../core/segnala'
 import { Button } from '../ui/Button'
@@ -24,15 +19,11 @@ import { CHANGELOG } from '../core/changelog'
 export default function SettingsScreen() {
   const s = useSettings()
   const totals = totalsOf(useStats())
-  const [info, setInfo] = useState<UnlockTarget>(null)
   const [allNews, setAllNews] = useState(false)
   const { hash } = useLocation()
   useEffect(() => {
     if (hash === '#novita') setTimeout(() => document.getElementById('novita')?.scrollIntoView({ behavior: 'smooth' }), 300)
   }, [hash])
-  const decks = useDecks()
-  const deck = decks.find((d) => d.id === s.deckId) ?? decks[0]
-
   const misura = useMisura((x) => x.q)
   return (
     <Screen title="Impostazioni" back="/">
@@ -62,68 +53,14 @@ export default function SettingsScreen() {
         </Panel>
 
         <Panel>
-          <h2 className="mb-1 font-display text-xl">Retro delle carte</h2>
-          <p className="mb-4 text-xs text-muted">Quelli col lucchetto si sbloccano giocando.</p>
-          <div className="flex flex-wrap gap-3">
-            {([['negletti', 'Negletti'], ['logo', 'Insegna'], ['deck', 'Del mazzo']] as [CardBack, string][]).map(([id, label]) => (
-              <button key={id} onClick={() => s.set({ cardBack: id })} aria-pressed={s.cardBack === id} className={clsx('flex flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70')}>
-                <CardView faceUp={false} back={id} width={64} />
-                <span className="text-xs font-medium">{label}</span>
-              </button>
-            ))}
-            {COSMETICS.filter((c) => c.kind === 'back' && isListed(c, totals)).map((c) => {
-              const ok = isUnlocked(c, totals)
-              return (
-                <button key={c.id} onClick={() => (ok ? s.set({ cardBack: c.id as CardBack }) : setInfo({ type: 'cosmetic', id: c.id }))} aria-pressed={s.cardBack === c.id} title={c.text} className={clsx('relative flex w-[84px] flex-col items-center gap-2 rounded-2xl p-2.5 transition', s.cardBack === c.id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !ok && 'cursor-not-allowed')}>
-                  <div className={clsx(!ok && 'opacity-35 grayscale')}>
-                    <CardView faceUp={false} back={c.id as CardBack} width={64} />
-                  </div>
-                  {!ok && <Lock size={18} className="absolute left-1/2 top-12 -translate-x-1/2 text-text" />}
-                  <span className="text-center text-xs font-medium leading-tight">{c.name}</span>
-                  {!ok && <span className="text-center text-[11px] leading-tight text-muted">{c.text} ({Math.min(c.need(totals), c.target)}/{c.target})</span>}
-                  {ok && <span className="text-center text-[11px] leading-tight text-mio">✓ {c.text}</span>}
-                  <InfoBadge onClick={() => setInfo({ type: 'cosmetic', id: c.id })} />
-                </button>
-              )
-            })}
+          <h2 className="mb-1 font-display text-xl">Armadio</h2>
+          <p className="mb-4 text-sm text-muted">Personaggio, accessori, cornici, carte e tavolo si cambiano lì.</p>
+          <div className="mb-4 flex justify-center gap-3" aria-hidden>
+            <Avatar name={s.nickname || 'Ospite'} avatar={myAvatarId(s)} size={64} />
+            <CardView faceUp={false} width={46} />
+            <CardView card="D1" width={46} />
           </div>
-        </Panel>
-
-        <Panel>
-          <h2 className="mb-1 font-display text-xl">Tavolo</h2>
-          <p className="mb-4 text-xs text-muted">Il tappeto su cui si gioca.</p>
-          <div className="grid grid-cols-3 gap-3 sm:grid-cols-3">
-            {[{ id: null as string | null, name: 'Panno verde', text: '', ok: true, prog: '' }, ...COSMETICS.filter((c) => c.kind === 'table' && isListed(c, totals)).map((c) => ({ id: c.id as string | null, name: c.name, text: c.text, ok: isUnlocked(c, totals), prog: `${Math.min(c.need(totals), c.target)}/${c.target}` }))].map((t) => (
-              <button key={t.id ?? 'panno'} onClick={() => (t.ok ? s.set({ table: t.id }) : t.id && setInfo({ type: 'cosmetic', id: t.id }))} aria-pressed={s.table === t.id} className={clsx('relative flex flex-col items-center gap-1.5 rounded-2xl p-2 transition', s.table === t.id ? 'bg-oro/15 ring-2 ring-oro' : 'bg-fondo-950/40 hover:bg-fondo-950/70', !t.ok && 'cursor-not-allowed')}>
-                <div data-table-preview={t.id ?? undefined} className={clsx('table-swatch panno felt h-14 w-full rounded-xl', !t.ok && 'opacity-50')} />
-                {!t.ok && <Lock size={16} className="absolute left-1/2 top-6 -translate-x-1/2 text-text" />}
-                <span className="text-center text-xs font-medium leading-tight">{t.name}</span>
-                {!t.ok && <span className="text-center text-[11px] leading-tight text-muted">{t.text} ({t.prog})</span>}
-                {t.ok && t.id && <span className="text-center text-[11px] leading-tight text-mio">✓ {t.text}</span>}
-                {t.id && <InfoBadge onClick={() => setInfo({ type: 'cosmetic', id: t.id! })} />}
-              </button>
-            ))}
-          </div>
-        </Panel>
-
-        <Panel className="sm:col-span-2">
-          <h2 className="mb-4 font-display text-xl">Mazzo</h2>
-          {deck?.faces === 'builtin' && (
-            <div className="mb-4">
-              <p className="mb-2 text-sm text-muted">Stile carte</p>
-              <Seg value={s.cardStyle} options={CARD_STYLES} onChange={(cardStyle) => s.set({ cardStyle })} />
-              <p className="mb-2 mt-4 text-sm text-muted">Illustrazioni di figure e assi</p>
-              <Seg value={s.artLayout} options={[['full', 'A tutta carta'], ['frame', 'In cornice']]} onChange={(artLayout) => s.set({ artLayout })} />
-            </div>
-          )}
-          <SceltaMazzo />
-          <div className="mt-4 flex gap-2 overflow-x-auto pb-2">
-            {(['D1', 'C7', 'S3', 'B5', 'D7', 'C8', 'S9', 'B10'] as const).map((c) => (
-              <CardView key={c} card={c} width={58} />
-            ))}
-          </div>
-          <Link to="/mazzo" className="mt-2 inline-block text-sm text-mio underline">Guarda i mazzi (italiano e francese)</Link>
-          {deck?.credits && <p className="mt-2 text-xs text-muted">Crediti: {deck.credits}</p>}
+          <Link to="/armadio" state={{ da: '/impostazioni' }} className="tasto inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold"><Shirt size={16} /> Apri l’armadio</Link>
         </Panel>
         <Panel className="sm:col-span-2" id="novita">
           <h2 className="mb-1 font-display text-xl">Novità</h2>
@@ -147,34 +84,6 @@ export default function SettingsScreen() {
         <Link to="/privacy" className="inline-flex min-h-11 items-center text-mio underline">Privacy</Link>
         <Link to="/crediti" className="inline-flex min-h-11 items-center text-mio underline">Crediti</Link>
       </nav>
-    <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={s.nickname} avatar={avatarId(s.avatar)} />
     </Screen>
-  )
-}
-
-/** piccolo tasto "i" dentro una casella: apre la scheda con la sfida che sblocca l'oggetto */
-function InfoBadge({ onClick }: { onClick: () => void }) {
-  return (
-    <span
-      role="button"
-      tabIndex={0}
-      aria-label="Come si sblocca"
-      onClick={(e) => {
-        e.stopPropagation()
-        onClick()
-      }}
-      onKeyDown={(e) => {
-        if (e.key === 'Enter') {
-          e.stopPropagation()
-          onClick()
-        }
-      }}
-      // area da toccare di 40 punti, il cerchietto resta piccolo
-      className="absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-1.5 text-mio"
-    >
-      <span className="rounded-full bg-fondo-950/80 p-1">
-        <Info size={14} />
-      </span>
-    </span>
   )
 }
