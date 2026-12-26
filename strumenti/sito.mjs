@@ -33,6 +33,7 @@ if (sito === 1) {
   const manca = []
   if (!/USCITA_V2: string \| null = '\d{4}-\d\d-\d\dT/.test(leggi('v2/src/core/veterani.ts'))) manca.push("v2/src/core/veterani.ts: scrivere il giorno dell'uscita in USCITA_V2, se no nessuno prende la medaglia di chi c'era")
   for (const k of ['AUTORE', 'CONTATTO']) if (new RegExp(`${k} = ''`).test(leggi('v2/src/tema/bar/crediti.ts'))) manca.push(`v2/src/tema/bar/crediti.ts: ${k} è vuoto, e la pagina Privacy resta a metà`)
+  if (/CONTATTO = '[^']*@example\./.test(leggi('v2/src/tema/bar/crediti.ts'))) manca.push("v2/src/tema/bar/crediti.ts: CONTATTO è ancora l'email d'esempio, serve quella vera")
   if (versione('v2/public/sw.js') <= versione('public/sw.js')) manca.push('v2/public/sw.js: il numero deve essere più alto di quello della versione 1')
   if (manca.length && !prova) basta(manca)
   if (manca.length) console.log(`Prima dell'uscita vera:\n${manca.map((p) => `- ${p}`).join('\n')}\n`)

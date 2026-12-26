@@ -8,7 +8,7 @@ Tutto passa da `uscita.json`, alla radice del repository, e parte solo con un pu
 ## Il giorno dell'uscita
 
 1. `v2/src/core/veterani.ts`: scrivere giorno e ora in `USCITA_V2`. Dopo non si tocca più.
-2. `v2/src/tema/bar/crediti.ts`: nome, casella e ringraziamenti.
+2. `v2/src/tema/bar/crediti.ts`: l'email vera al posto di quella d'esempio (nome e ringraziamenti ci sono già).
 3. `uscita.json`: `"sito": 2`, e `"windows": true` se esce anche l'app.
 4. Prova: `node strumenti/sito.mjs --sito 2 --prova` (online spento), poi `dist` si apre da un sito locale sotto `/Bisca-Negletti/`.
 5. Unire a `main`. Se manca qualcosa dei punti 1 e 2 la pubblicazione si ferma da sola e il sito resta com'era.
