@@ -1,4 +1,5 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore'
+import { DISCORD } from './conDiscord'
 import { accountMail, cambiaPassword, ensureUser, getFbAuth, getFs, loginAccount, nickKey } from './firebase'
 
 /**
@@ -45,12 +46,15 @@ export async function apri(nick: string, codice: string, leggi: (id: string) => 
 const pacchetti = () => collection(getFs(), 'recuperi')
 const miei = async (uid: string) => (await getDocs(query(pacchetti(), where('uid', '==', uid)))).docs
 
-/** toglie i pacchetti dell'account (tutti, o tutti tranne quello nuovo) */
-export async function togliCodici(uid: string, tranne?: string) {
-  await Promise.all((await miei(uid)).filter((d) => d.id !== tranne).map((d) => deleteDoc(d.ref)))
+/** toglie i pacchetti dell'account (tutti, o tutti tranne quello nuovo). La password non è cambiata: Discord resta collegato */
+export async function togliCodici(uid: string, tranne?: string, stessaPassword = false) {
+  await Promise.all((await miei(uid)).filter((d) => d.id !== tranne && !(stessaPassword && diDiscord(d))).map((d) => deleteDoc(d.ref)))
 }
 
-export const haCodice = async (uid: string) => (await miei(uid)).length > 0
+const diDiscord = (d: { id: string }) => d.id.startsWith(DISCORD)
+export const haCodice = async (uid: string) => (await miei(uid)).some((d) => !diDiscord(d))
+export const haDiscord = async (uid: string) => (await miei(uid)).some(diDiscord)
+export const scollegaDiscord = async (uid: string) => void (await Promise.all((await miei(uid)).filter(diDiscord).map((d) => deleteDoc(d.ref))))
 
 async function deposita(password: string) {
   const u = getFbAuth().currentUser
@@ -65,7 +69,7 @@ async function deposita(password: string) {
 /** Codice nuovo per l'account in uso: quello di prima smette di valere. */
 export async function nuovoCodice(password: string): Promise<string> {
   const { uid, id, codice } = await deposita(password)
-  await togliCodici(uid, id)
+  await togliCodici(uid, id, true)
   return scriviCodice(codice)
 }
 

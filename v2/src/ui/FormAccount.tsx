@@ -1,8 +1,10 @@
 import clsx from 'clsx'
 import { Check, Copy, Gamepad2, KeyRound, LogIn, UserPlus } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 import { useSettings } from '../core/settings'
+import { discordQui, useDiscord, vaiADiscord } from '../discord/accesso'
+import { inDiscord } from '../discord/dove'
 import { firebaseEnabled, googleQui } from '../online/config'
 import { Button } from './Button'
 
@@ -33,6 +35,38 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
   const [stay, setStay] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+
+  // appena tornati da Discord: se c'è un account collegato si entra, se no quello che si fa adesso resta collegato
+  const { chi, chiave, errore } = useDiscord()
+  const [nuovoDiscord, setNuovoDiscord] = useState(false)
+  useEffect(() => {
+    if (!chiave || nuovoDiscord) return
+    setBusy(true)
+    setError(null)
+    import('../online/conDiscord')
+      .then((m) => m.entraConDiscord(chiave))
+      .then(async (dentro) => {
+        if (!dentro) return setNuovoDiscord(true)
+        useDiscord.setState({ chiave: null })
+        const sync = await import('../online/sync')
+        await sync.startSync()
+        await sync.refreshAccount()
+        onFatto(null)
+      })
+      .catch((e) => setError((e as Error).message))
+      .finally(() => setBusy(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiave])
+  useEffect(() => {
+    if (nuovoDiscord && chi && !nick) setNick(chi.nome.slice(0, 16))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [nuovoDiscord])
+  /** collega a Discord l'account appena aperto. Se non riesce l'account c'è lo stesso: si collega dopo dal Profilo */
+  const legaDiscord = async () => {
+    if (!chiave || !nuovoDiscord) return
+    await import('../online/conDiscord').then((m) => m.collegaDiscord(chiave, pw)).catch(console.error)
+    useDiscord.setState({ chiave: null })
+  }
 
   const n = nick.trim()
   const doppia = pagina === 'new' || pagina === 'recupera'
@@ -67,9 +101,14 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
     if (doppia && pw !== pw2) return setError('Le due password non sono uguali')
     void prova(async () => {
       const [fb, recupero] = await Promise.all([import('../online/firebase'), import('../online/recupero')])
-      if (pagina === 'recupera') return recupero.rientra(n, codice, pw, stay)
-      if (pagina === 'login') return fb.loginAccount(n, pw, stay).then(() => null)
-      await fb.registerAccount(n, pw, stay)
+      if (pagina === 'recupera') {
+        const fresco = await recupero.rientra(n, codice, pw, stay)
+        await legaDiscord()
+        return fresco
+      }
+      await (pagina === 'login' ? fb.loginAccount : fb.registerAccount)(n, pw, stay)
+      await legaDiscord()
+      if (pagina === 'login') return null
       // l'account c'è già: se il codice non parte (rete caduta) lo si fa dopo dal Profilo
       return recupero.nuovoCodice(pw).catch(() => null)
     })
@@ -79,7 +118,11 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
   const [tasto, Icona] = TASTI[pagina]
   return (
     <>
-      <p className="text-sm text-muted">{TESTI[pagina]}</p>
+      {nuovoDiscord && chi ? (
+        <p className="rounded-2xl border border-mio/50 bg-mio/10 px-3 py-2 text-sm">Ciao <b>{chi.nome}</b>! Crea un account o entra nel tuo: dalla prossima volta basta Discord.</p>
+      ) : (
+        <p className="text-sm text-muted">{TESTI[pagina]}</p>
+      )}
       {schede.length > 1 && (
         <div className="mt-3 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
           {schede.map(([k, l]) => {
@@ -114,10 +157,15 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
         <Button className="w-full" icon={<Icona size={16} />} disabled={!ok || busy}>
           {busy ? 'Attendi…' : tasto}
         </Button>
-        {error && <p role="alert" className="text-center text-sm text-suo">{error}</p>}
+        {(error ?? errore) && <p role="alert" className="text-center text-sm text-suo">{error ?? errore}</p>}
         {pagina === 'new' && <p className="text-center text-[11px] text-muted">Non serve l’email. Ti diamo un codice da salvare: se perdi la password rientri con quello.</p>}
         {firebaseEnabled && pagina !== 'recupera' && <p className="text-center text-[11px] text-muted">{pagina === 'new' && 'Per l’account servono almeno 14 anni. '}<Link to="/privacy" state={{ da }} className="inline-block py-1 text-mio underline">Cosa salviamo: la privacy</Link></p>}
         {pagina === 'login' && <button type="button" onClick={() => vai('recupera')} className="min-h-11 w-full text-sm text-mio underline">Ho perso la password</button>}
+        {(pagina === 'new' || pagina === 'login') && discordQui && !inDiscord && !nuovoDiscord && (
+          <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => vaiADiscord(da === '/profilo' ? '#/profilo' : '#/')}>
+            Oppure entra con Discord
+          </Button>
+        )}
         {(pagina === 'new' || pagina === 'login') &&
           (googleQui ? (
             <Button

@@ -1,13 +1,17 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { CalendarDays, Eye, ListMusic, Play, Trophy } from 'lucide-react'
+import { CalendarDays, Eye, Headphones, ListMusic, Play, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
 import { clearSaved, loadSaved } from '../core/savedGame'
+import { useSettings } from '../core/settings'
+import { useDiscord } from '../discord/accesso'
+import { useChiamata } from '../discord/attivita'
 import { firebaseEnabled } from '../online/config'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
+import { useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { GuidedCard, ReplayLastCard } from './Weekly'
@@ -17,12 +21,45 @@ import { GuidedCard, ReplayLastCard } from './Weekly'
 /** Una riga sola per continuare: stanza online aperta, se no partita in sospeso, se no Rigioca (o la partita guidata per chi è nuovo) */
 export function ContinueRow() {
   const [room, setRoom] = useState(false)
+  const chiamata = useChiamata((c) => !!c.istanza) && firebaseEnabled
   const [saved, setSaved] = useState(() => !!loadSaved())
   return (
     <>
       <RoomResumeBanner onAlive={setRoom} />
-      {!room && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
+      {!room && chiamata && <TavoloChiamata />}
+      {!room && !chiamata && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
     </>
+  )
+}
+
+/** Dentro Discord: chi è nella stessa chiamata si siede allo stesso tavolo con un tocco, senza codici. */
+function TavoloChiamata() {
+  const navigate = useNavigate()
+  const { istanza, gente } = useChiamata()
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
+  const avatar = useMyAvatar()
+  const io = useDiscord((s) => s.chi?.id)
+  const [stato, setStato] = useState<'no' | 'vado' | 'errore'>('no')
+  const altri = gente.filter((g) => g.id !== io).map((g) => g.nome)
+  const vai = async () => {
+    setStato('vado')
+    try {
+      const { siedi } = await import('../online/tavoloChiamata')
+      navigate(`/stanza/${await siedi(istanza!, nickname, avatar)}`)
+    } catch (e) {
+      console.error(e)
+      setStato('errore')
+    }
+  }
+  return (
+    <motion.div className="pannello pannello-acceso relative flex items-center gap-3 rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }}>
+      <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/30 text-mio"><Headphones size={24} aria-hidden /></span>
+      <div className="min-w-0 flex-1">
+        <p className="font-display leading-tight">Il tavolo della chiamata</p>
+        <p className="line-clamp-2 text-xs text-muted">{stato === 'errore' ? 'Non si è aperto: riprova' : !altri.length ? 'Chi apre la Bisca in questa chiamata si siede con te' : altri.length > 3 ? `Con ${altri.slice(0, 2).join(', ')} e altri ${altri.length - 2}` : `Con ${altri.join(' e ')}`}</p>
+      </div>
+      <Button size="sm" disabled={stato === 'vado'} onClick={vai}>{stato === 'vado' ? 'Arrivo…' : 'Siediti'}</Button>
+    </motion.div>
   )
 }
 

@@ -15,7 +15,7 @@
   "build": {
     "appId": "app.negletti.bisca",
     "asar": true,
-    "files": ["main.cjs", "gioco/**/*", "icona.png"],
+    "files": ["main.cjs", "ponte.cjs", "discord.cjs", "gioco/**/*", "icona.png"],
     "electronLanguages": ["it", "en-US"],
     "directories": { "output": "uscita" },
     "win": { "target": ["portable"], "icon": "icona.png", "signExecutable": false },

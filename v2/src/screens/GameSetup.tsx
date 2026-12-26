@@ -15,6 +15,7 @@ import type { Chi } from '../core/dialoghi'
 import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
+import { inDiscord } from '../discord/dove'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
 import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
@@ -31,7 +32,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = useMyAvatar()
-  const [mode, setMode] = useState<Mode>(gameId === 'intesa' ? 'local' : 'bot')
+  const [mode, setMode] = useState<Mode>(gameId === 'intesa' ? (inDiscord && firebaseEnabled ? 'online' : 'local') : 'bot')
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {
     const base = import.meta.env.BASE_URL
@@ -116,7 +117,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const intesa = game === 'intesa'
   const modes: { id: Mode; icon: React.ReactNode; title: string; text: string; disabled?: string }[] = intesa ? [
     { id: 'local', icon: <Smartphone size={22} />, title: 'Sul tavolo', text: 'Un telefono solo in mezzo: lo passate a chi suggerisce.' },
-    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
+    { id: 'online', icon: <Globe size={22} />, title: 'In voce', text: inDiscord ? 'Siete già in chiamata: ognuno dal suo schermo.' : 'Ognuno col suo telefono, vicini o in chiamata.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
     { id: 'scritta', icon: <Keyboard size={22} />, title: 'Scritta', text: 'Online senza chiamata: indizi e risposte si scrivono.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
     { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: 'Da solo: due bot ti suggeriscono, tu scrivi. 60 secondi.' },
   ] : [

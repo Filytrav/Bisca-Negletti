@@ -17,6 +17,7 @@ import { Panel, Screen } from '../ui/Screen'
 import { segnala } from '../core/segnala'
 import { Button } from '../ui/Button'
 import { Seg, Toggle, Volume } from '../ui/Controlli'
+import { statoPossibile } from '../discord/stato'
 import { firebaseEnabled } from '../online/config'
 import { CHANGELOG } from '../core/changelog'
 
@@ -52,6 +53,7 @@ export default function SettingsScreen() {
             <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
             {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
             <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
+            {statoPossibile && <Toggle label="Su Discord si vede a cosa gioco" checked={s.statoDiscord} onChange={(statoDiscord) => s.set({ statoDiscord })} />}
             <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
             {firebaseEnabled && (
               <Button variant="ghost" size="sm" icon={<Flag size={15} />} onClick={() => segnala()}>Segnala un problema</Button>

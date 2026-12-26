@@ -1,8 +1,9 @@
 // La Bisca come app per computer: una finestra sola, senza barre del browser.
-const { app, BrowserWindow, Menu, net, protocol, shell } = require('electron')
+const { app, BrowserWindow, ipcMain, Menu, net, protocol, shell } = require('electron')
 const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
+const discord = require('./discord.cjs')
 
 const GIOCO = path.join(__dirname, 'gioco')
 // nome e colore li decide il tema del gioco (vite.config.ts scrive il manifest)
@@ -25,7 +26,7 @@ function apri() {
     icon: path.join(__dirname, 'icona.png'),
     title: MARCA.name,
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
+    webPreferences: { preload: path.join(__dirname, 'ponte.cjs'), contextIsolation: true, nodeIntegration: false, sandbox: true, backgroundThrottling: false },
   })
   finestra.maximize()
   finestra.loadURL('bisca://gioco/index.html')
@@ -48,6 +49,8 @@ function apri() {
   })
 }
 
+ipcMain.on('stato-discord', (e, client, scheda) => e.senderFrame?.url.startsWith('bisca://') && discord.stato(client, scheda))
+
 app.on('second-instance', () => {
   if (!finestra) return
   if (finestra.isMinimized()) finestra.restore()
@@ -65,4 +68,7 @@ app.whenReady().then(() => {
   apri()
 })
 
-app.on('window-all-closed', () => app.quit())
+app.on('window-all-closed', () => {
+  discord.chiudi()
+  app.quit()
+})

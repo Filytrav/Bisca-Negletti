@@ -1,16 +1,19 @@
-import { Cloud, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
+import { Cloud, KeyRound, Link2, LogOut, RefreshCw, Trash2, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { SOLO } from '../online/config'
 import { aggiungiPassword, confermaIdentita, getFbAuth, logout } from '../online/firebase'
-import { haCodice, nuovoCodice } from '../online/recupero'
+import { discordQui, dimenticaDiscord, useDiscord, vaiADiscord } from '../discord/accesso'
+import { inDiscord } from '../discord/dove'
+import { collegaDiscord } from '../online/conDiscord'
+import { haCodice, haDiscord, nuovoCodice, scollegaDiscord } from '../online/recupero'
 import { refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Button } from '../ui/Button'
 import { CAMPO, CodiceNuovo, FormAccount } from '../ui/FormAccount'
 import { Modal } from '../ui/Modal'
 import { Panel } from '../ui/Screen'
 
-type Finestra = 'codice' | 'password' | 'cancella' | null
+type Finestra = 'codice' | 'discord' | 'password' | 'cancella' | null
 
 /** Account e salvataggio dei progressi, nel Profilo: entra, esci, codice di recupero, cancella tutto. */
 export function Account() {
@@ -20,14 +23,23 @@ export function Account() {
   /** codice uscito creando l'account o cambiando password */
   const [nuovo, setNuovo] = useState<string | null>(null)
   const [conCodice, setConCodice] = useState<boolean | null>(null)
+  const [conDiscord, setConDiscord] = useState<boolean | null>(null)
+  const chiave = useDiscord((d) => d.chiave)
+  const erroreDiscord = useDiscord((d) => d.errore)
   useEffect(() => {
     startSync().catch(() => {})
   }, [])
   useEffect(() => {
     setConCodice(null)
     const uid = getFbAuth().currentUser?.uid
-    if (status.account && uid && !apri && !nuovo) haCodice(uid).then(setConCodice, () => {})
+    if (!status.account || !uid || apri || nuovo) return
+    haCodice(uid).then(setConCodice, () => {})
+    if (discordQui) haDiscord(uid).then(setConDiscord, () => {})
   }, [status.account, apri, nuovo])
+  // tornati da Discord con l'account già aperto: manca solo la password per collegarli
+  useEffect(() => {
+    if (chiave && status.account && conDiscord === false) setApri('discord')
+  }, [chiave, status.account, conDiscord])
   const when = status.at ? new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null
   const logged = status.account ?? status.email
   return (
@@ -44,10 +56,13 @@ export function Account() {
             ) : (
               <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} onClick={() => setApri('password')}>Aggiungi nick e password</Button>
             )}
+            {discordQui && status.account && conDiscord !== null && (
+              <Button size="sm" variant="ghost" icon={conDiscord ? <Unlink size={14} /> : <Link2 size={14} />} onClick={() => (conDiscord ? scollegaDiscord(getFbAuth().currentUser!.uid).then(() => { dimenticaDiscord(); setConDiscord(false) }, console.error) : chiave ? setApri('discord') : inDiscord ? undefined : vaiADiscord())}>{conDiscord ? 'Scollega Discord' : 'Collega Discord'}</Button>
+            )}
             <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>Sincronizza ora</Button>
             <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => logout().then(refreshAccount).catch(console.error)}>Esci</Button>
           </div>
-          <p className="mt-2 text-xs text-muted">{status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}.` : ''}{conCodice === false && ' Non hai ancora un codice di recupero: se perdi la password non puoi rientrare.'}</p>
+          <p className="mt-2 text-xs text-muted">{status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}.` : ''}{conCodice === false && ' Non hai ancora un codice di recupero: se perdi la password non puoi rientrare.'}{erroreDiscord && ` ${erroreDiscord}.`}</p>
         </>
       ) : (
         <div className="mt-2 max-w-md">
@@ -61,6 +76,9 @@ export function Account() {
       </Modal>
       <Modal open={apri === 'codice'} onClose={() => setApri(null)} title="Codice di recupero">
         <Codice onFatto={() => setApri(null)} />
+      </Modal>
+      <Modal open={apri === 'discord'} onClose={() => setApri(null)} title="Collega Discord">
+        <Collega onFatto={() => { setApri(null); setConDiscord(true) }} />
       </Modal>
       <Modal open={apri === 'password'} onClose={() => setApri(null)} title="Nick e password">
         <Password onFatto={() => setApri(null)} />
@@ -109,6 +127,31 @@ function Codice({ onFatto }: { onFatto: () => void }) {
       <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete="current-password" placeholder="La tua password" aria-label="La tua password" className={CAMPO} />
       {errore}
       <Button className="mt-3 w-full" disabled={busy || !pw}>{busy ? 'Attendi…' : 'Dammi il codice'}</Button>
+    </form>
+  )
+}
+
+/** l'account è aperto e Discord ha detto chi sei: la password serve per chiuderla nel collegamento */
+function Collega({ onFatto }: { onFatto: () => void }) {
+  const [pw, setPw] = useState('')
+  const { busy, prova, errore } = useProva()
+  const { chi, chiave } = useDiscord()
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void prova(async () => {
+          await confermaIdentita(pw)
+          await collegaDiscord(chiave!, pw)
+          useDiscord.setState({ chiave: null })
+          onFatto()
+        })
+      }}
+    >
+      <p className="mb-3 text-sm text-muted">Dopo entri anche solo con Discord{chi ? <> (<b className="text-text">{chi.nome}</b>)</> : null}, sul sito e nelle chiamate. Se cambi password, va ricollegato.</p>
+      <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete="current-password" placeholder="La tua password" aria-label="La tua password" className={CAMPO} />
+      {errore}
+      <Button className="mt-3 w-full" disabled={busy || !pw || !chiave}>{busy ? 'Attendi…' : 'Collega'}</Button>
     </form>
   )
 }

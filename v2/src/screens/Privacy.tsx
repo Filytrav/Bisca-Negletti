@@ -34,6 +34,7 @@ export default function Privacy() {
           <ul>
             <li><b>Account</b>: nick e password. L’email non serve. La password la custodisce Google in forma protetta, e nessuno la può leggere. Se crei un codice di recupero, se ne salva anche una copia che si apre solo con quel codice.</li>
             <li><b>Se entri con Google</b>: Google ci passa nome, email e foto del tuo account. Servono solo per farti entrare: gli altri giocatori non li vedono.</li>
+            <li><b>Se entri con Discord</b>: Discord ci dice il tuo nome, il tuo numero e se sei nel server della crew. Se colleghi l’account, si salva una copia di nick e password che si apre solo entrando con quel Discord.</li>
             <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi e risultati contro gli altri. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
             <li><b>Partite online</b>: posti, mosse, chat e reazioni della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.</li>
             <li><b>Errori e segnalazioni</b>: quando il gioco si rompe, o tocchi “Segnala un problema”, si salvano versione, tipo di dispositivo e browser, misure dello schermo, scritte che si vedevano, partita aperta e quello che scrivi tu. Niente foto.</li>
@@ -53,7 +54,8 @@ export default function Privacy() {
           <ul>
             <li><b>Google Firebase</b> tiene account, profili e partite. Gli accessi passano da server negli Stati Uniti, le stanze stanno in Europa. Per sicurezza Google conserva gli indirizzi IP da qualche giorno a qualche settimana.</li>
             <li><b>GitHub Pages</b> ospita il sito e, come ogni sito, riceve l’indirizzo IP di chi lo apre.</li>
-            <li><b>Discord</b>, solo se apri il gioco da lì: ci passa il tuo nome, usato come nick se non ne hai ancora uno.</li>
+            <li><b>Discord</b>, solo se apri il gioco da lì o entri con Discord. Sul tuo stato si può vedere a cosa giochi: si spegne nelle Impostazioni. Se chi ospita lo lascia acceso, nel canale della crew vanno nomi e punti delle partite finite. Ci vanno anche le foto che mandi tu.</li>
+            <li><b>Cloudflare</b> fa da ponte con Discord: riceve la richiesta di accesso, i risultati e le foto, e non ne tiene copia.</li>
           </ul>
           <p>Google e GitHub possono trattare dati negli Stati Uniti, con le garanzie previste dalle regole europee: <a href="https://firebase.google.com/support/privacy" target="_blank" rel="noreferrer" className="text-mio underline">privacy di Firebase</a>, <a href="https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement" target="_blank" rel="noreferrer" className="text-mio underline">privacy di GitHub</a>.</p>
         </Pezzo>

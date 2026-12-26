@@ -36,6 +36,8 @@ interface SettingsState {
   lite: boolean
   /** i bot ogni tanto dicono una frase (solo su questo dispositivo) */
   frasi: boolean
+  /** su Discord si vede a cosa sto giocando */
+  statoDiscord: boolean
   /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
@@ -105,6 +107,7 @@ export const useSettings = create<SettingsState>()(
       vibrationOn: true,
       lite: slowDevice(),
       frasi: true,
+      statoDiscord: true,
       qualita: 'auto',
       cardBack: 'negletti',
       deckId: 'negletti',

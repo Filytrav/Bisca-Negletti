@@ -1,7 +1,7 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
 import { BRAND } from '../tema'
-import { inDiscord } from '../discord/attivita'
+import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
 import { TEMPO_BASE } from './tempo'
 import type { Bet } from '../core/bets'
@@ -77,6 +77,8 @@ export interface Room {
   pause?: Attimi | null
   /** stanza aperta prima di scegliere il gioco: `game` non vale ancora */
   daScegliere?: boolean | null
+  /** i risultati finiscono nel canale Discord della crew (lo decide chi ospita) */
+  canale?: boolean | null
 }
 
 export interface RoomTour {
@@ -93,20 +95,20 @@ export interface RoomTour {
   results?: Record<number, TourResult>
 }
 
-const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
+export const ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const newCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.random() * ALPHABET.length)]).join('')
 
 const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path}`)
 
 export const LAST_ROOM = 'bisca-negletti:lastRoom'
 
-export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>) {
+export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>, /** codice già deciso: se nel frattempo la stanza c'è, si torna quella */ codice?: string) {
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
   if (prev) await deleteRoom(prev).catch(() => {})
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const code = newCode()
+  for (let attempt = 0; attempt < (codice ? 1 : 5); attempt++) {
+    const code = codice ?? newCode()
     const res = await runTransaction(roomRef(code), (cur) => {
       if (cur) return // codice già usato
       const seats: Record<number, RoomSeat | null> = {}
@@ -118,6 +120,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
       return code
     }
   }
+  if (codice) return codice
   throw new Error('Impossibile creare la stanza, riprova')
 }
 
@@ -182,10 +185,11 @@ export async function riprendiPartita(code: string) {
   const user = await ensureUser()
   await update(roomRef(code, `/pause/${user.uid}`), { a: serverTimestamp() })
 }
+export const setCanale = (code: string, on: boolean) => update(roomRef(code), { canale: on })
 export const setTempo = (code: string, tempo: number) => update(roomRef(code), { tempo })
 
 /** Stanza subito: si entra, e il gioco si sceglie lì. Finché non c'è un gioco c'è posto per sei. */
-export const createStanza = (name: string, avatar?: string) => createRoom('briscola', 6, name, {}, avatar, { daScegliere: true })
+export const createStanza = (name: string, avatar?: string, codice?: string) => createRoom('briscola', 6, name, {}, avatar, { daScegliere: true }, codice)
 /** chi resta seduto passando a un gioco da n: prima le persone, poi i bot che c'erano già. I bot perdono il carattere, che può non valere nel gioco nuovo */
 export function postiPer(seats: (RoomSeat | null)[], n: number): (RoomSeat | null)[] {
   const gente = seats.filter((s): s is RoomSeat => s?.kind === 'human')

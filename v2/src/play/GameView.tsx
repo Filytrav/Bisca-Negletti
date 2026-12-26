@@ -22,6 +22,7 @@ import { usePausa } from './pausa'
 import { AvvisoSchermo, useAvvisoSchermo } from './AvvisoSchermo'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
+import { useStatoDiscord } from '../discord/stato'
 import { brusioInPartita } from '../core/brusio'
 
 export interface GameViewProps {
@@ -63,6 +64,9 @@ const VIEWS = Object.fromEntries(Object.entries(LOADERS).map(([k, l]) => [k, laz
 
 /** Prima di sedersi si guarda se il tavolo sta bene sullo schermo. Dopo, il consiglio torna solo se si gira il telefono dalla parte stretta. */
 export function GameView(props: GameViewProps) {
+  // online lo scrive la stanza, che sa in quanti siamo
+  const { cfg } = props
+  useStatoDiscord(cfg.mode === 'bot' || cfg.mode === 'local' ? { come: cfg.mode, game: cfg.game, poteri: !!cfg.opts?.poteri } : null)
   const { avviso, chiudi } = useAvvisoSchermo(props.cfg.game, props.cfg.seats.length)
   // online il tavolo si apre subito sotto all'avviso: gli altri stanno aspettando, e chi ospita muove anche i bot
   const [seduti, setSeduti] = useState(!avviso || props.cfg.mode === 'online')

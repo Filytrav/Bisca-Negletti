@@ -1,4 +1,4 @@
-import { inDiscord } from '../discord/attivita'
+import { inDiscord } from '../discord/dove'
 
 const env = import.meta.env
 

@@ -12,7 +12,9 @@ import { initMusic } from './core/music'
 import { initBrusio } from './core/brusio'
 import './index.css'
 import './v2.css'
-import { avviaDiscord, inDiscord } from './discord/attivita'
+import { avviaDiscord } from './discord/attivita'
+import { tornaDaDiscord } from './discord/accesso'
+import { inDiscord } from './discord/dove'
 import { useApertura } from './tre/apertura'
 import { salaPronta } from './tre/risorse'
 import { startUpdateWatch } from './core/appVersion'
@@ -47,6 +49,9 @@ window.addEventListener('error', (e) => report(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => report(e.reason))
 ;(window as unknown as { __biscaReport?: typeof report }).__biscaReport = report
 
+
+// si torna dalla pagina di Discord: prima che il gioco legga l'indirizzo
+tornaDaDiscord()
 
 // HashRouter: GitHub Pages non gestisce le route lato server (/#/classifiche funziona sempre)
 const parti = () =>

@@ -1,7 +1,7 @@
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
+import { Bot, Copy, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -16,8 +16,12 @@ import { PlayerProfileModal } from './ProfileStats'
 import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
 import { keepPowers, markCounted, rematchState, swapGames, wasCounted } from '../online/rematch'
-import { inDiscord, invitaDiscord } from '../discord/attivita'
-import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
+import { invitaDiscord } from '../discord/attivita'
+import { useDiscord } from '../discord/accesso'
+import { scriviRisultato } from '../discord/canale'
+import { inDiscord } from '../discord/dove'
+import { useStatoDiscord } from '../discord/stato'
+import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
@@ -240,6 +244,8 @@ function Message({ title, text, attesa }: { title: string; text: string; /** sta
 }
 
 function Lobby({ room, uid }: { room: RoomT; uid: string }) {
+  useStatoDiscord({ come: 'attesa', stanza: room.code, ...(room.daScegliere ? {} : { game: room.game, poteri: !!room.opts?.poteri }), gente: [room.seats.filter((s) => s?.kind === 'human').length, room.n] })
+  const canale = useDiscord((s) => !!s.chi?.tessera)
   const [peek, setPeek] = useState<string | null>(null)
   const isHost = effectiveHost(room) === uid
   const [copied, setCopied] = useState(false)
@@ -415,6 +421,19 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'Questa partita si può guardare, a carte coperte.'}</p>
         ))}
 
+      {isHost && canale && room.game !== 'intesa' && (
+        <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
+          <span className="flex items-center gap-2 text-sm">
+            <Megaphone size={16} className="shrink-0 text-mio" />
+            <span>
+              <b>Risultati su Discord</b>
+              <span className="block text-xs text-muted">{room.tour ? 'A torneo finito' : room.playlist ? 'A serata finita' : 'A partita finita'} il canale della crew sa chi ha vinto</span>
+            </span>
+          </span>
+          <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={room.canale ?? true} onChange={(e) => setCanale(room.code, e.target.checked).catch(console.error)} />
+        </label>
+      )}
+
       {powerGames.length > 0 && lobbySeat >= 0 && (
         <div className="mt-6 space-y-2">
           {powerGames.map((g) => <PicksCard key={g} game={g} onSaved={(p) => savePicks(room, lobbySeat, g, p).catch(console.error)} />)}
@@ -513,6 +532,10 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   useLayoutEffect(() => useOreServer.setState({ inizio: room.startedAt, mosse: remoteTimes }), [room.startedAt, remoteTimes])
   const tour = room.tour
   const playlist = room.playlist
+  const lista = tour ?? playlist
+  useStatoDiscord({ come: guest ? 'guarda' : 'online', game: room.game, poteri: !!room.opts?.poteri, stanza: room.code, gente: [room.seats.filter((s) => s?.kind === 'human').length, room.n], ...(lista ? { passo: `gioco ${Math.min(lista.idx + 1, lista.seq.length)} di ${lista.seq.length}` } : {}), ...(room.startedAt ? { da: room.startedAt } : {}) })
+  /** il canale della crew: scrive chi ospita, se è entrato con Discord e non l'ha spento */
+  const nelCanale = isHost && !guest && room.canale !== false && room.seats.filter((s) => s?.kind === 'human').length > 1
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => {
         const r = playlist.results?.[i]
         // il database non salva le liste vuote: in un pareggio i vincitori mancano
@@ -563,6 +586,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
         scores: room.seats.map((_, ri) => (lineup.includes(ri) ? (result.teamScores[teamOfIn(room.game, lineup.indexOf(ri), lineup.length)] ?? 0) : 0)),
         moments: listMoments(result),
       }).catch(console.error)
+    if (nelCanale && !tour && !playlist && room.game !== 'intesa' && !wasCounted(room.code, room.seed))
+      scriviRisultato({ tipo: 'partita', titolo: nomeStanza(room), chiave: `${room.code}-${room.seed}`, giocatori: room.seats.map((s, i) => ({ nome: s?.name ?? '', punti: result.teamScores[teamOfIn(room.game, i, room.n)], vince: result.winners.includes(teamOfIn(room.game, i, room.n)) })) }).catch(console.error)
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // riaperta dopo la fine: su questo dispositivo è già stata contata
     if (wasCounted(room.code, room.seed)) return
@@ -781,6 +806,20 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   useEffect(() => {
     if (listDone && mySeat >= 0 && isXmas()) useStats.getState().markXmas(['n12'])
   }, [listDone, mySeat])
+
+  // a cose finite il canale della crew sa com'è andata (una volta: chi riapre la stanza non lo riscrive)
+  const annunciato = useRef(tourDone || (!!playlist && listResults.filter(Boolean).length >= playlist.seq.length))
+  const tuttoFinito = tourDone || (!!playlist && listResults.filter(Boolean).length >= playlist.seq.length)
+  useEffect(() => {
+    if (!tuttoFinito) return void (annunciato.current = false)
+    if (annunciato.current || !nelCanale) return
+    annunciato.current = true
+    const punti = tour ? standings(tourResults, room.n).points : listStandings(listResults, room.n).wins
+    const max = Math.max(...punti)
+    const pari = punti.every((p) => p === max)
+    scriviRisultato({ tipo: tour ? 'torneo' : 'serata', titolo: tour ? (tour.name ?? `il Torneo ${BRAND.dei}`) : playlist!.name, chiave: `${room.code}-${room.seed}-fine`, giocatori: room.seats.map((s, i) => ({ nome: s?.name ?? '', punti: punti[i] ?? 0, vince: !pari && punti[i] === max })) }).catch(console.error)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tuttoFinito, nelCanale])
 
   const tourActive = (!!tour && tour.phase === 'match') || (!!playlist && playlist.phase === 'match')
   const tourLast = tour ? tour.idx === tour.seq.length - 1 : !!playlist && playlist.idx === playlist.seq.length - 1
