@@ -64,7 +64,7 @@ export default function Armadio() {
   const mieNatale = xmasFrames(all)
   const cornici: Pezzo[] = [
     TOLTO('Nessuna'),
-    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince col platino di ${GAME_NAMES[g].classic}.`, vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
+    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince con la coppa d’oro di ${GAME_NAMES[g].classic}.`, vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
     ...(all.unlocked[CORNICE_VETERANI] ? [{ id: CORNICE_VETERANI, nome: 'Dalla 1', ok: true, come: '' }] : []),
     // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
     ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale })),

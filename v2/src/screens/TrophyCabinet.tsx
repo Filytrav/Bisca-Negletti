@@ -74,7 +74,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
       <div className={clsx('mb-3 flex items-end justify-between gap-3', compact ? 'mt-4' : 'mt-8')}>
         <h2 className={clsx(compact ? 'text-xs font-semibold uppercase tracking-wider text-muted' : 'font-display text-xl insegna')}>{title}</h2>
         <p className="text-sm text-muted">
-          <span className="text-oro">{cups} copp{cups === 1 ? 'a' : 'e'}</span> · {plats} platin{plats === 1 ? 'o' : 'i'}
+          <span className="text-oro">{cups} prim{cups === 1 ? 'o posto' : 'i posti'}</span> · {plats} {plats === 1 ? 'coppa' : 'coppe'} d’oro
         </p>
       </div>
       {own && all.length > 0 && (
@@ -121,12 +121,12 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   transition={{ delay: (r * 4 + i) * 0.05, type: 'spring', stiffness: 300, damping: 18 }}
                   whileHover={{ y: -4 }}
                 >
-                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -right-0.5 -top-1 z-10 text-sm text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]">★</span>}
+                  {own && (editing ? pick.includes(itemId(it)) : shownIds.has(itemId(it))) && <span className="absolute -top-1 right-[calc(50%-39px)] z-10 text-sm text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]">★</span>}
                   {it.type === 'coppa' ? <TrophyCup color={it.t.color ?? 'oro'} emblem={it.t.emblem} emblemBg={it.t.emblemBg} size={62} kind={trophyKind(it.t)} place={it.t.place} /> : <Medal id={PLATINUM[it.game].id} size={62} />}
                   <span className="w-full truncate text-center text-[11px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
-              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o platina un gioco per riempire la bacheca.'}</p>}
+              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o la coppa d’oro di un gioco per riempire la bacheca.'}</p>}
             </div>
             {/* mensola */}
             <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_color-mix(in_srgb,var(--terzo)_35%,transparent),0_-1px_0_rgb(255_209_102/0.4)_inset]" />

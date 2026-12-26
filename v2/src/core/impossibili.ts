@@ -44,7 +44,7 @@ const LISTA: Impossibile[] = [
   { id: 'imp-bugie', title: 'Nessuno mi ha visto', text: 'Vinci a Carte bugiarde contro tre Professori senza perdere una vita', goal: 1, unit: '', vale: (m) => m.game === 'bugie' && vinta(m) && !!m.flags?.includes('vite-intatte') && !!m.flags.includes('tre-prof') && 1 },
   // 1 su 256 per chi vince una volta su due
   { id: 'imp-giro', title: 'Giro del bar', text: 'Batti il Professore in 8 giochi diversi, uno dopo l’altro, senza mai perdere', goal: 8, unit: 'giochi' },
-  { id: 'imp-platini', title: BRAND.definitivo, text: 'Platina tutti i giochi. La Tombola no: c’è solo a Natale', goal: GAME_IDS.length - 1, unit: 'platini' },
+  { id: 'imp-platini', title: BRAND.definitivo, text: 'Vinci la coppa d’oro di tutti i giochi. La Tombola no: c’è solo a Natale', goal: GAME_IDS.length - 1, unit: 'coppe d’oro' },
 ]
 
 export const IMPOSSIBILI: Achievement[] = LISTA.filter((x) => !x.game || siVede(x.game)).map(({ id, title, text }) => ({ id, title, text, kind: 'impossibile' }))

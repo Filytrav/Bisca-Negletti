@@ -9,7 +9,7 @@ import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
 import { Showcase } from '../ui/Showcase'
 
-const TIER_NAME: Record<Tier, string> = { bronzo: 'Bronzo', argento: 'Argento', oro: 'Oro', platino: 'Platino' }
+const TIER_NAME: Record<Tier, string> = { bronzo: 'Bronzo', argento: 'Argento', oro: 'Oro', platino: 'Coppa d’oro' }
 const TIER_COLOR: Record<Tier, string> = { bronzo: '#e3955a', argento: '#e6e9f0', oro: ORO, platino: '#f3ead8' }
 const day = (t: number) => (t > 1 ? new Date(t).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' }) : null)
 
@@ -62,7 +62,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
   return createPortal(
     // sopra a tutto, anche al riepilogo di fine partita
     <div className="relative z-[70]">
-    <Modal open={!!a} onClose={onClose} title={a?.tier === 'platino' ? 'Platino' : 'Medaglia'}>
+    <Modal open={!!a} onClose={onClose} title={a?.tier === 'platino' ? 'Coppa d’oro' : 'Medaglia'}>
       {a && (
         <div key={a.id} className="flex flex-col items-center text-center">
           <Showcase color={color} locked={!got} size={150}>
@@ -93,7 +93,7 @@ export function MedalModal({ id, onClose, onPick, unlocked, totals }: { id: stri
           {siblings.length > 0 && (
             <div className="mt-4 w-full rounded-2xl bg-fondo-950/50 p-3">
               <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">
-                {GAME_NAMES[a.game!].classic} · {have}/{siblings.length - 1} verso il platino
+                {GAME_NAMES[a.game!].classic} · {have}/{siblings.length - 1} verso la coppa d’oro
               </p>
               <div className="flex flex-wrap justify-center gap-2">
                 {siblings.map((m) => (

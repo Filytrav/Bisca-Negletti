@@ -614,7 +614,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
         <h2 className="font-display text-xl insegna">Medaglie</h2>
         <p className="text-sm text-muted">
-          {got}/{ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked)).length} · <span className="text-mio">{plats} platin{plats === 1 ? 'o' : 'i'}</span>
+          {got}/{ACHIEVEMENTS.filter((a) => visibleMedal(a, unlocked)).length} · <span className="text-mio">{plats} {plats === 1 ? 'coppa' : 'coppe'} d’oro</span>
         </p>
       </div>
 
@@ -689,7 +689,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       <h3 className="mb-2 mt-6 font-display text-lg">Generali</h3>
       {grid(unlocked[VETERANO.id] ? [VETERANO, ...GENERAL_ACHIEVEMENTS] : GENERAL_ACHIEVEMENTS)}
       <h3 className="mb-1 mt-6 font-display text-lg">Quasi impossibili</h3>
-      <p className="mb-2 text-xs text-muted">Non servono a nessun platino. Chi ne ha una se la può tirare per anni.</p>
+      <p className="mb-2 text-xs text-muted">Non servono per le coppe d’oro. Chi ne ha una se la può tirare per anni.</p>
       {grid(IMPOSSIBILI)}
       {xmas.length > 0 && (
         <>

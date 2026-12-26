@@ -99,9 +99,9 @@ const FUORI_PLATINO = ['cappotto']
 /** quelle che servono per il platino */
 export const perPlatino = (g: GameId) => GAME_ACHIEVEMENTS[g].filter((a) => !FUORI_PLATINO.includes(a.id))
 
-/** il platino: tutte le medaglie del gioco, tranne quelle fuori */
+/** la coppa d'oro (nel codice e nei dati salvati si chiama ancora platino): tutte le medaglie del gioco, tranne quelle fuori */
 export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
-  TUTTI_I_GIOCHI.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
+  TUTTI_I_GIOCHI.map((g) => [g, { id: `${g}-platino`, title: `Coppa d’oro: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
 export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, VETERANO, ...IMPOSSIBILI, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]

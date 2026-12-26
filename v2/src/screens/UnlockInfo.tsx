@@ -66,7 +66,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
                 <Lock size={14} /> Bloccata · {have}/{medals.length} medaglie
               </p>
             )}
-            <p className="text-sm text-muted">Si ottiene con il platino di {GAME_NAMES[g].classic}: tutte e {medals.length} le sue medaglie.</p>
+            <p className="text-sm text-muted">Si ottiene con la coppa d’oro di {GAME_NAMES[g].classic}: tutte e {medals.length} le sue medaglie.</p>
           </div>
         </div>
         <MedalList ids={medals.map((m) => m.id)} unlocked={u} />
@@ -112,7 +112,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
       </div>
       {contrib.length > 0 && (
         <>
-          <p className="mt-4 font-cifre text-[11px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'I tuoi platini'}</p>
+          <p className="mt-4 font-cifre text-[11px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'Le tue coppe d’oro'}</p>
           <MedalList ids={contrib.sort((a, b) => a.date - b.date).map((x) => x.id)} unlocked={u} />
         </>
       )}

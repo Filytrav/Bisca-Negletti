@@ -823,7 +823,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       transition={{ delay: late + 0.6 + i * 0.35, duration: 0.8 }}
                     />
                     <div>
-                      {a.tier === 'platino' && <p className="font-cifre text-xs uppercase tracking-widest text-mio">Categoria platinata!</p>}
+                      {a.tier === 'platino' && <p className="font-cifre text-xs uppercase tracking-widest text-mio">Coppa d’oro!</p>}
                       <p className={clsx('text-sm font-semibold', a.tier === 'platino' ? 'text-white' : 'text-oro')}>{a.title}</p>
                       <p className="text-xs text-muted">{a.text}</p>
                       <p className="mt-0.5 text-xs text-mio">Tocca per vederla</p>
@@ -1190,7 +1190,7 @@ export function TableSpotlight() {
   )
 }
 
-/** Festa a schermo intero quando platini un gioco: trofeo che scende, raggi di luce, coriandoli, cornice da indossare. */
+/** Festa a schermo intero quando vinci la coppa d'oro di un gioco: trofeo che scende, raggi di luce, coriandoli, cornice da indossare. */
 export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: () => void }) {
   const { set, frame, avatar, nickname } = useSettings()
   useEffect(() => {
@@ -1210,7 +1210,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
           {/* bagliore */}
           <motion.div aria-hidden className="absolute left-1/2 top-[38%] h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-mio/30 blur-3xl" animate={{ scale: [1, 1.25, 1], opacity: [0.6, 1, 0.6] }} transition={{ repeat: Infinity, duration: 2.4 }} />
           <motion.p className="relative font-display text-xl text-text" initial={{ opacity: 0, y: -10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 1.1 }}>
-            Categoria platinata
+            Tutte le medaglie vinte
           </motion.p>
           {/* il trofeo cade dall'alto e rimbalza */}
           <motion.div className="relative my-5" initial={{ y: '-70vh', rotate: -25, scale: 0.6 }} animate={{ y: 0, rotate: 0, scale: 1 }} transition={{ type: 'spring', stiffness: 120, damping: 11, delay: 0.25 }}>
@@ -1219,7 +1219,7 @@ export function PlatinumParty({ a, onClose }: { a: Achievement | null; onClose: 
             </motion.div>
           </motion.div>
           <motion.h2 className="scritta relative font-display text-5xl sm:text-6xl" initial={{ scale: 3, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 0.9, type: 'spring', stiffness: 220, damping: 14 }}>
-            PLATINO!
+            COPPA D’ORO!
           </motion.h2>
           <motion.p className="relative mt-1 font-display text-xl text-mio" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1.3 }}>
             {GAME_NAMES[g].classic}

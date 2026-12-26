@@ -4,7 +4,8 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     v: 2.6,
     date: '26/12/2026',
     items: [
-      'Disegni nuovi: le 15 copertine, 49 medaglie, le coppe del platino, le cornici e gli adesivi della chat',
+      'Disegni nuovi: le 15 copertine, 49 medaglie, le coppe, le cornici e gli adesivi della chat',
+      'Il platino adesso si chiama coppa d’oro, perché è d’oro. Quelle già vinte restano tue',
       'Le medaglie di Veterano, serie e Professore dicono in un tondino di che gioco sono',
       'La prima volta che apri un gioco ti chiede se vuoi impararlo giocando',
     ],
