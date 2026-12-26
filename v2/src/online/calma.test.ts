@@ -2,11 +2,12 @@ import { describe, expect, it, vi } from 'vitest'
 vi.mock('./firebase', () => ({ ensureUser: vi.fn(), getRtdb: vi.fn(), firebaseEnabled: false }))
 import { ENGINES } from '../play/useMatch'
 import { opzioniStanza } from '../play/opzioniStanza'
-import { CALMA_S, daButtare, FERMA_MS, giaViste, inCalma, quantoManca } from './calma'
+import { daButtare, FERMA_MS, giaViste, GIORNO_S, inCalma, quantoManca } from './calma'
 import type { Room } from './rooms'
 import { situazione } from './segueCalme'
 
 const T = 1_800_000_000_000
+const CALMA_S = 7 * GIORNO_S
 const stanza = (x: Partial<Room> = {}): Room => ({ code: 'ABCDEF', game: 'forza4', n: 2, host: 'a', status: 'playing', seed: 7, coin: true, tempo: CALMA_S, startedAt: T, presence: {}, moves: [], seats: [{ kind: 'human', name: 'Ada', uid: 'a' }, { kind: 'human', name: 'Bea', uid: 'b' }], ...x })
 
 /** gioca n mosse valide, una all'ora, ognuno col suo uid */

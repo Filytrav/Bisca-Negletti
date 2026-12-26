@@ -4,7 +4,7 @@ name: App per Windows
 # e la versione in v2/desktop/package.json non è ancora uscita.
 on:
   push:
-    branches: [main]
+    branches: [main, claude/project-thread-63oome]
     paths: ['v2/desktop/**', 'uscita.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 
@@ -93,25 +93,25 @@ jobs:
         run: |
           $pacco = (Get-Item uscita\*.appx).FullName
           Copy-Item $pacco prova.appx
-          $chi = (Get-Content package.json | ConvertFrom-Json).build.appx.publisher
+          $chi = node -p "require('./tutti.cjs').appx.publisher"
           $c = New-SelfSignedCertificate -Type Custom -Subject $chi -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
           Export-Certificate -Cert $c -FilePath prova.cer | Out-Null
           Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
           $firma = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
           & $firma.FullName sign /fd SHA256 /sha1 $c.Thumbprint prova.appx
           Add-AppxPackage prova.appx
-          $p = Get-AppxPackage Negletti.Bisca
+          $p = Get-AppxPackage (node -p "require('./tutti.cjs').appx.identityName")
           $p | Format-List Name, Version, PackageFullName, Status, InstallLocation
-          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
+          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bar"
           Start-Sleep 20
-          $vive = Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" }
+          $vive = Get-Process | Where-Object { $_.ProcessName -like "Il Bar*" }
           $vive | Format-Table Id, ProcessName, MainWindowTitle, Path
           if (-not $vive) {
             Get-Content "$($p.InstallLocation)\AppxManifest.xml"
             $diario = "$pwd\diario.log"
-            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Bisca -Command "$($p.InstallLocation)\app\La Bisca dei Negletti.exe" -Args "--enable-logging=file --log-file=$diario --v=0"
+            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Bar -Command "$($p.InstallLocation)\app\Il Bar Senza Nome.exe" -Args "--enable-logging=file --log-file=$diario --v=0"
             Start-Sleep 20
-            Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" } | Format-Table Id, MainWindowTitle, Path
+            Get-Process | Where-Object { $_.ProcessName -like "Il Bar*" } | Format-Table Id, MainWindowTitle, Path
             Get-Content $diario -Tail 40 -ErrorAction SilentlyContinue
             Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 1, 2 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
             throw "l'app dello Store non resta aperta"

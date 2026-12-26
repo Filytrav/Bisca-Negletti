@@ -38,7 +38,7 @@ function fieldsFor(game: GameId, n: number): OptField[] {
 /** Crea una serata: nome, quanti giocatori, la lista dei giochi (con le loro regole). Poi si apre la stanza online. */
 export default function PlaylistSetup() {
   const navigate = useNavigate()
-  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const avatar = useMyAvatar()
   const [name, setName] = useState('')
   const [n, setN] = useState(2)

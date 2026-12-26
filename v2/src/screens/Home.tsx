@@ -7,7 +7,7 @@ import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 import { riavviaApp, useVersioneApp } from '../core/aggiornaApp'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
-import { GAME_IDS, type GameId } from '../core/engine'
+import { GAME_IDS, siVede, type GameId } from '../core/engine'
 import { sfx } from '../core/fx'
 import { POWER_GAMES } from '../core/powers'
 import { useDuration, useSettings } from '../core/settings'
@@ -31,7 +31,7 @@ import { PrimaBisca } from './PrimaBisca'
 import { WelcomeModal } from './WelcomeModal'
 
 type Cat = 'carte' | 'tavolo' | 'party'
-const GAMES: { id: GameId; players: string; cat: Cat }[] = [
+const TUTTI: { id: GameId; players: string; cat: Cat }[] = [
   { id: 'briscola', players: '2 o 4', cat: 'carte' },
   { id: 'scopa', players: '2 o 4', cat: 'carte' },
   { id: 'tressette', players: '2 o 4', cat: 'carte' },
@@ -48,6 +48,7 @@ const GAMES: { id: GameId; players: string; cat: Cat }[] = [
   { id: 'memory', players: '2-4', cat: 'party' },
   { id: 'intesa', players: '2-6', cat: 'party' },
 ]
+const GAMES = TUTTI.filter((g) => siVede(g.id))
 /** Sala dei poteri: cosa si può fare in ogni gioco */
 const POTERI: Partial<Record<GameId, string>> = {
   navale: 'Radar, scudo, bomba, siluro',

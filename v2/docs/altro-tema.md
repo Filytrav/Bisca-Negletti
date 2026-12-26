@@ -1,5 +1,7 @@
 # Rifare il gioco con un altro tema
 
+Per la versione per tutti, che è lo stesso bar con un altro nome, vedi `docs/due-versioni.md`. Qui si parla di un tema diverso.
+
 Tutto quello che rende questo gioco "la Bisca dei Negletti, Sera da bar" sta in due posti: la cartella `src/tema/bar` (nomi, frasi, colori, personaggi, stanza) e le immagini in `public`. Regole, bot, online, animazioni e suoni non si toccano.
 
 ## 1. La cartella del tema
@@ -10,7 +12,8 @@ Tutto quello che rende questo gioco "la Bisca dei Negletti, Sera da bar" sta in 
 
 | File | Cosa contiene |
 | --- | --- |
-| `nomi.ts` | nome del gruppo e del locale, nomi dei 15 giochi, nomi dei bot, di chi tiene il banco, frasi di vittoria e sconfitta, testo dell'anteprima dei link, indirizzo del sito |
+| `giochi.ts` | nomi dei 15 giochi, dei bot e di chi tiene il banco |
+| `nomi.ts` | nome del gruppo e del locale, frasi di vittoria e sconfitta, testo dell'anteprima dei link, indirizzo del sito |
 | `frasi.ts` | cosa dicono i bot, i caratteri, i dialoghi tra loro, le parole del conto alla rovescia |
 | `personaggi.ts` | dove hanno viso, occhi e mani i personaggi animati, come si muovono, come esultano e come perdono |
 | `aspetto.ts` | colori degli effetti, dei posti, di fiches e pedine; la stanza (`SALA`: luci, muro, legno, ottone) e i tavoli |

@@ -3,6 +3,7 @@ import { X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { BRAND } from '../core/brand'
 import { stickerUrl } from '../core/art'
 import { burst, sfx, vibrate, victoryConfetti } from '../core/fx'
 import { giftWaiting, HAT, isXmas, isXmasDay, XMAS_ART, XMAS_CHALLENGES, XMAS_REWARDS, XMAS_STICKERS, xmasCount, xmasDone } from '../core/natale'
@@ -154,7 +155,7 @@ function GiftBox({ onClose }: { onClose: () => void }) {
       {!open ? (
         <>
           <p className="font-cifre text-xs uppercase tracking-[0.3em] text-oro">25 dicembre 2026</p>
-          <h2 className="mt-1 font-display text-3xl insegna">Buon Natale, Negletto!</h2>
+          <h2 className="mt-1 font-display text-3xl insegna">Buon Natale, {BRAND.uno}!</h2>
           <motion.button onClick={tap} aria-label="Apri il regalo" className="my-8 w-[min(64vw,300px)]" initial={{ y: '-70vh', rotate: -20 }} animate={{ y: 0, rotate: 0 }} transition={{ type: 'spring', stiffness: 120, damping: 11 }}>
             <motion.img key={taps} src={XMAS_ART.gift} alt="" draggable={false} className="w-full" initial={false} animate={taps ? { rotate: [0, -9, 9, -7, 7, 0], scale: [1, 1.08 + taps * 0.05, 1 + taps * 0.05] } : { rotate: [0, -3, 3, 0] }} transition={taps ? { duration: 0.5 } : { repeat: Infinity, duration: 1.6, repeatDelay: 1 }} />
           </motion.button>

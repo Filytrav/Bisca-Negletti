@@ -1,5 +1,5 @@
 import { todayKey } from './daily'
-import type { GameId } from './engine'
+import { siVede, type GameId } from './engine'
 import { hashString } from './rng'
 import type { MatchSummary, StatsSnapshot } from './stats'
 
@@ -58,7 +58,7 @@ export function weekKey(d = new Date()) {
 /** le 3 sfide della settimana: tre giochi diversi, uguali per tutti */
 export function weekChallenges(week = weekKey()): WeeklyChallenge[] {
   let h = hashString(`settimana-${week}`)
-  const left = [...WEEKLY_POOL]
+  const left = WEEKLY_POOL.filter((c) => siVede(c.game))
   const out: WeeklyChallenge[] = []
   while (out.length < 3 && left.length) {
     h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0

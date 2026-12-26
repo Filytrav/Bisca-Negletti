@@ -5,7 +5,7 @@ import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { GAME_NAMES } from '../core/brand'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import { championOf, key as bKey, myMatch, placeOf, PENDING, roundName } from '../core/bracket'
 import { describeOpts } from '../core/gameOptions'
 import { useSettings } from '../core/settings'
@@ -241,7 +241,7 @@ const localInput = (t: number) => {
 
 export function EventCreate() {
   const navigate = useNavigate()
-  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const avatar = useMyAvatar()
   /** Coppa di Natale: premi fissi. Si può scegliere solo durante l'evento */
   const [natale, setNatale] = useState(false)
@@ -353,7 +353,7 @@ export function EventPage() {
   const navigate = useNavigate()
   const uid = useUid()
   const now = useNow()
-  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const avatar = useMyAvatar()
   const [e, setE] = useState<NegEvent | null | undefined>(undefined)
   const [busy, setBusy] = useState(false)
@@ -399,7 +399,7 @@ export function EventPage() {
   const joined = !!uid && !!e.participants?.[uid]
   const full = players.length >= e.maxPlayers
   const isOwner = uid === e.createdBy
-  const nameOf = (u: string | null) => (u === null ? 'Turno libero' : u === PENDING ? '…' : u.startsWith('bot:') ? u.slice(4) : e.participants?.[u]?.name ?? 'Negletto')
+  const nameOf = (u: string | null) => (u === null ? 'Turno libero' : u === PENDING ? '…' : u.startsWith('bot:') ? u.slice(4) : e.participants?.[u]?.name ?? BRAND.uno)
   const champ = e.bracket && e.size ? championOf(e.bracket, e.size) : null
   /** i primi quattro: chi perde in semifinale è terzo a pari merito */
   const podio = e.status === 'done' && champ ? Object.keys(e.participants ?? {}).map((u) => ({ u, posto: placeOf(e.bracket!, e.size!, u) ?? 99 })).filter((x) => x.posto <= 4).sort((a, b) => a.posto - b.posto) : []

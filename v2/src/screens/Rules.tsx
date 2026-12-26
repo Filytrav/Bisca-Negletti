@@ -5,7 +5,7 @@ import clsx from 'clsx'
 import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
-import { GAME_NAMES } from '../core/brand'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { CardView } from '../ui/CardView'
@@ -602,7 +602,7 @@ function Forza4Rules() {
                 'Vince chi mette per primo 4 gettoni in fila: orizzontale, verticale o diagonale.',
                 'Se la griglia si riempie senza quaterne è patta.',
                 'Il primo gettone della partita non può andare nella colonna centrale: chi inizia sarebbe troppo avvantaggiato. Dal secondo si può.',
-                'Consiglio da Negletto: la colonna centrale vale oro, e occhio alle minacce doppie.',
+                `Consiglio ${BRAND.daUno}: la colonna centrale vale oro, e occhio alle minacce doppie.`,
               ]}
             />
           }
@@ -680,7 +680,7 @@ function DadiRules() {
           demo={<DadiDemo />}
         />
       </Section>
-      <Section title="Consigli da Negletto">
+      <Section title={`Consigli ${BRAND.daUno}`}>
         <List items={['In media un dado su tre vale per la puntata (il valore o il jolly).', 'Chi cambia valore di solito ne ha qualcuno sotto il bicchiere.', 'Con pochi dadi in gioco, le puntate alte sono quasi sempre bugie.', 'I gesti dei bot arrivano a caso: chi guarda di lato può mentire come dire il vero.']} />
       </Section>
     </>
@@ -892,7 +892,7 @@ function ChiamataRules() {
           }
         />
       </Section>
-      <Section title="Consigli da Negletto">
+      <Section title={`Consigli ${BRAND.daUno}`}>
         <List items={['Più scendi con la chiamata, più devi essere sicuro della tua mano.', 'Se sei il compagno segreto, aiuta il chiamante senza farti scoprire troppo presto.']} />
       </Section>
     </>

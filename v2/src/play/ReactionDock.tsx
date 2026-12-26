@@ -100,7 +100,7 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
       subscribeReactions(code, (r, old) => {
         const seat = seatsRef.current.find((s) => s?.uid === r.uid || s?.was === r.uid)
         const guest = !seat
-        const name = seat ? (seat.wasName ?? seat.name) : (r.name ?? 'Negletto')
+        const name = seat ? (seat.wasName ?? seat.name) : (r.name ?? BRAND.uno)
         const key = Math.random()
         // un messaggio che non posso leggere resta nel registro: se poi diventiamo amici, compare
         const msg: Msg = { ...r, key, name, guest, at: null }

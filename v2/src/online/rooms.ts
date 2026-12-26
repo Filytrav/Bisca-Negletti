@@ -435,7 +435,7 @@ export async function setChiVede(room: Room, vede: ChiVede) {
 /** Aggiorna la voce nell'elenco (posti occupati). */
 export async function publishRoom(room: Room) {
   const user = await ensureUser()
-  const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? 'Negletto'
+  const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? BRAND.uno
   const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, poteri: !!room.opts?.poteri, ...(room.daScegliere ? { daScegliere: true } : {}), t: Date.now() }
   await esponi(room.code, chiVede(room), entry)
 }
@@ -504,7 +504,7 @@ export async function publishLive(room: Room) {
     n: room.n,
     players: room.n,
     host: user.uid,
-    hostName: seats.find((s) => s.uid === user.uid)?.name ?? 'Negletto',
+    hostName: seats.find((s) => s.uid === user.uid)?.name ?? BRAND.uno,
     tour: !!list,
     poteri: !!room.opts?.poteri,
     names: seats.map((s) => s.name),

@@ -25,6 +25,7 @@ import {
 import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 
+import { BRAND } from '../core/brand'
 import { firebaseConfig as config, firebaseEnabled, SOLO } from './config'
 
 export { firebaseEnabled }
@@ -126,7 +127,7 @@ export async function signInWithGoogle() {
  * Sotto c'è l'accesso email/password di Firebase con un'email inventata a partire dal nick
  * (nessuna email vera, nessuna finestra o reindirizzamento: funziona anche con l'app installata su iPhone).
  * Il nick è unico perché l'email lo è. */
-const ACCOUNT_DOMAIN = 'negletti.app'
+const ACCOUNT_DOMAIN = BRAND.dominio
 
 /** nick → parte prima della @ (minuscolo, senza accenti; i caratteri strani diventano codici) */
 export function nickKey(nick: string) {

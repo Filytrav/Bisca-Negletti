@@ -2,7 +2,7 @@ import { mergeDetail, type FaceOffDetail } from './faceoff'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { BRAND, GAME_NAMES } from './brand'
-import { GAME_IDS, type GameId } from './engine'
+import { GAME_IDS, TUTTI_I_GIOCHI, type GameId } from './engine'
 import { isXmas, XMAS_CHALLENGES, xmasCount } from './natale'
 import { announceWeekly, announceXmas } from './nataleUi'
 import { giroDelBar, IMPOSSIBILI, meglioImpossibili, PIU_BASSO, progressoImpossibile } from './impossibili'
@@ -79,7 +79,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
 
 /** medaglie di ogni gioco: 15 vittorie, 5 di fila, le due speciali, il bot difficile */
 export const GAME_ACHIEVEMENTS: Record<GameId, Achievement[]> = Object.fromEntries(
-  GAME_IDS.map((g) => {
+  TUTTI_I_GIOCHI.map((g) => {
     const name = GAME_NAMES[g].classic
     return [
       g,
@@ -101,7 +101,7 @@ export const perPlatino = (g: GameId) => GAME_ACHIEVEMENTS[g].filter((a) => !FUO
 
 /** il platino: tutte le medaglie del gioco, tranne quelle fuori */
 export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
-  GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
+  TUTTI_I_GIOCHI.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
 export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, VETERANO, ...IMPOSSIBILI, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
@@ -392,7 +392,7 @@ export function totalsOf(s: StatsState): StatsSnapshot {
 /** Unisce i progressi di più dispositivi (anche quelli di un altro giocatore, letti dal suo profilo online). */
 export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 0): StatsSnapshot {
   const games = Object.fromEntries(
-    GAME_IDS.map((g) => {
+    TUTTI_I_GIOCHI.map((g) => {
       const list = all.map((x) => x.games?.[g] ?? empty())
       const pair = (f: (x: GameStats) => [number, number] | undefined): [number, number] => [sum(list.map((x) => f(x)?.[0] ?? 0)), sum(list.map((x) => f(x)?.[1] ?? 0))]
       const st: GameStats = {
@@ -468,7 +468,7 @@ const empty = (): GameStats => ({ played: 0, won: 0, streak: 0, bestStreak: 0 })
 export const useStats = create<StatsState>()(
   persist(
     (set, get) => ({
-      games: Object.fromEntries(GAME_IDS.map((g) => [g, empty()])) as Record<GameId, GameStats>,
+      games: Object.fromEntries(TUTTI_I_GIOCHI.map((g) => [g, empty()])) as Record<GameId, GameStats>,
       streak: 0,
       totalScope: 0,
       totalSettebelli: 0,

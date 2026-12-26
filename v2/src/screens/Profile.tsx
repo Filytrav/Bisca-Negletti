@@ -99,7 +99,7 @@ function Scheda() {
                 {firebaseEnabled && (
                   <>
                     <label className="block text-sm text-muted">
-                      Codice crew (uguale per tutti gli amici, es. NEGLETTI)
+                      Codice crew (uguale per tutti gli amici, es. {BRAND.gruppo.toUpperCase()})
                       <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 font-cifre tracking-widest text-text focus:border-mio focus:outline-none" />
                     </label>
                     <div className="flex flex-wrap gap-2">

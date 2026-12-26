@@ -1,5 +1,6 @@
 import { Check, Send, Share2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { BRAND } from '../core/brand'
 import { sfx } from '../core/fx'
 import { scenaDi } from '../core/foto'
 import type { Replay } from '../core/replays'
@@ -47,7 +48,7 @@ export function Condividi({ r, onClose }: { r: Replay | null; onClose: () => voi
   }
   const telefono = async () => {
     const { condividiFile } = await import('../screens/disegnaFoto')
-    const come = await condividiFile(foto!.blob, 'momento-bisca.jpg', 'La Bisca')
+    const come = await condividiFile(foto!.blob, 'momento.jpg', BRAND.siteName)
     return come === 'saved' ? 'Foto salvata nei download.' : null
   }
   const discord = async () => {

@@ -25,7 +25,7 @@ export const COSMETICS: Cosmetic[] = [
   { id: 'oro', kind: 'back', name: 'Oro zecchino', text: 'Sblocca 10 medaglie', need: medals, target: 10 },
   { id: 'arcade', kind: 'back', name: 'Sala giochi', text: 'Vinci 25 partite', need: wins, target: 25 },
   { id: 'galassia', kind: 'back', name: 'Galassia', text: 'Platina 3 giochi', need: plats, target: 3 },
-  { id: 'leggenda', kind: 'back', name: 'Leggenda Negletta', text: 'Platina 8 giochi', need: plats, target: 8 },
+  { id: 'leggenda', kind: 'back', name: BRAND.leggenda, text: 'Platina 8 giochi', need: plats, target: 8 },
   { id: 'velluto', kind: 'table', name: 'Velluto rosso', text: 'Sblocca 5 medaglie', need: medals, target: 5 },
   { id: 'pixel', kind: 'table', name: 'Pixel arcade', text: 'Vinci 3 sfide del giorno', need: (t) => t.dailyWins ?? 0, target: 3 },
   { id: 'spazio', kind: 'table', name: 'Stazione spaziale', text: 'Platina 5 giochi', need: plats, target: 5 },

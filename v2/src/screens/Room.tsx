@@ -6,7 +6,7 @@ import { Bot, Copy, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Sha
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
-import { SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
+import { siVede, SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { roomScene, setMusicScene } from '../core/music'
 import { useSettings } from '../core/settings'
@@ -70,7 +70,7 @@ export default function Room() {
   const { code = '' } = useParams()
   /** arrivo dall'avviso di rivincita: seme della partita finita */
   const recall = (useLocation().state as { rivincita?: number } | null)?.rivincita
-  const nickname = useSettings((s) => s.nickname) || 'Negletto'
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const myAvatar = useMyAvatar()
   const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
   const [uid, setUid] = useState<string | null>(null)
@@ -177,6 +177,7 @@ export default function Room() {
 
   if (!firebaseEnabled) return <Message title="Online non attivo" text="In questa versione l’online è spento. Puoi giocare coi bot o passarti il telefono." />
   if (room === null) return <Message title="Stanza non trovata" text={`Nessuna stanza con codice ${code}.`} />
+  if (room && !siVede(room.game)) return <Message title="Qui non si può" text={`${GAME_NAMES[room.game].classic} non c’è in questa versione del gioco: chiedi a chi ospita di sceglierne un altro.`} />
   if (room === undefined || !uid) return <Message title="Mi collego…" text={error ?? 'Entro nella stanza.'} attesa={!error} />
 
   const mySeat = room.seats.findIndex((s) => s?.uid === uid)
@@ -297,7 +298,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       return `${who.length ? `\nAl tavolo: ${who.join(', ')}.` : ''}${free ? ` ${free === 1 ? 'Manca 1 posto' : `Mancano ${free} posti`}.` : ''}`
     })()}`
     if (inDiscord && (await invitaDiscord(text, room.code).catch(() => false))) return
-    if (navigator.share) await navigator.share({ title: `Bisca ${BRAND.dei}`, text, url: link }).catch(() => {})
+    if (navigator.share) await navigator.share({ title: BRAND.siteName, text, url: link }).catch(() => {})
     else {
       await navigator.clipboard.writeText(link)
       setCopied(true)

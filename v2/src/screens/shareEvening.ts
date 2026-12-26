@@ -96,5 +96,5 @@ export async function drawEvening({ title, headline, moments, names, wins }: Eve
 
 /** Apre la condivisione del telefono con l'immagine; dove non c'è, la scarica. */
 export async function shareEvening(e: Evening): Promise<'shared' | 'saved' | 'cancelled'> {
-  return condividiFile(await inBlob(await drawEvening(e), 'image/png'), 'serata-negletti.png', e.title)
+  return condividiFile(await inBlob(await drawEvening(e), 'image/png'), 'serata.png', e.title)
 }

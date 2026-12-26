@@ -1,4 +1,5 @@
-import { GAME_IDS } from './engine'
+import { BRAND } from './brand'
+import { GAME_IDS, siVede, type GameId } from './engine'
 import type { Achievement, HistoryEntry, MatchSummary, Progress, StatsSnapshot } from './stats'
 
 /**
@@ -13,6 +14,8 @@ interface Impossibile {
   unit: string
   /** meno è meglio */
   basso?: boolean
+  /** se è di un gioco che una versione può nascondere */
+  game?: GameId
   /** il risultato di questa partita, se conta */
   vale?: (m: MatchSummary) => number | undefined | false
 }
@@ -25,9 +28,9 @@ const LISTA: Impossibile[] = [
   // 1 su 270
   { id: 'imp-scopa', title: 'Impresa di pulizie', text: 'Fai 7 scope in una partita a 11 punti', goal: 7, unit: 'scope', vale: (m) => m.game === 'scopa' && !!m.flags?.includes('a-11') && m.scope },
   // da 1 su 220 (3 banchi a testa) a 1 su 100 (5 banchi)
-  { id: 'imp-reali', title: 'Casa reale', text: 'Fai 3 sette e mezzo reali nella stessa partita', goal: 3, unit: 'reali', vale: (m) => m.game === 'settemezzo' && m.reali },
+  { id: 'imp-reali', game: 'settemezzo', title: 'Casa reale', text: 'Fai 3 sette e mezzo reali nella stessa partita', goal: 3, unit: 'reali', vale: (m) => m.game === 'settemezzo' && m.reali },
   // 1 su 1200 in 10 mani, 1 su 240 in 15
-  { id: 'imp-blackjack', title: 'Contava le carte', text: 'Fai 4 blackjack nella stessa partita', goal: 4, unit: 'blackjack', vale: (m) => m.game === 'blackjack' && m.blackjack },
+  { id: 'imp-blackjack', game: 'blackjack', title: 'Contava le carte', text: 'Fai 4 blackjack nella stessa partita', goal: 4, unit: 'blackjack', vale: (m) => m.game === 'blackjack' && m.blackjack },
   // 1 su 700
   { id: 'imp-rubamazzo', title: 'Tutto mio', text: 'Finisci una partita di Rubamazzo con tutte e 40 le carte', goal: 40, unit: 'carte', vale: (m) => m.game === 'rubamazzo' && m.myScore },
   // 1 su 150
@@ -41,10 +44,10 @@ const LISTA: Impossibile[] = [
   { id: 'imp-bugie', title: 'Nessuno mi ha visto', text: 'Vinci a Carte bugiarde contro tre Professori senza perdere una vita', goal: 1, unit: '', vale: (m) => m.game === 'bugie' && vinta(m) && !!m.flags?.includes('vite-intatte') && !!m.flags.includes('tre-prof') && 1 },
   // 1 su 256 per chi vince una volta su due
   { id: 'imp-giro', title: 'Giro del bar', text: 'Batti il Professore in 8 giochi diversi, uno dopo l’altro, senza mai perdere', goal: 8, unit: 'giochi' },
-  { id: 'imp-platini', title: 'Il Negletto definitivo', text: 'Platina tutti i giochi. La Tombola no: c’è solo a Natale', goal: GAME_IDS.length - 1, unit: 'platini' },
+  { id: 'imp-platini', title: BRAND.definitivo, text: 'Platina tutti i giochi. La Tombola no: c’è solo a Natale', goal: GAME_IDS.length - 1, unit: 'platini' },
 ]
 
-export const IMPOSSIBILI: Achievement[] = LISTA.map(({ id, title, text }) => ({ id, title, text, kind: 'impossibile' }))
+export const IMPOSSIBILI: Achievement[] = LISTA.filter((x) => !x.game || siVede(x.game)).map(({ id, title, text }) => ({ id, title, text, kind: 'impossibile' }))
 export const PIU_BASSO = LISTA.filter((x) => x.basso).map((x) => x.id)
 
 /** quanto si è fatto in questa partita per ognuna (la Sala dei poteri non conta) */

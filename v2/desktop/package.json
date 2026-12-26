@@ -11,7 +11,8 @@
     "prova": "electron .",
     "windows": "npm run gioco && electron-builder --win nsis --x64 --publish never",
     "portatile": "npm run gioco && electron-builder --win portable --x64 --publish never",
-    "negozio": "npm run gioco && electron-builder --win appx --x64 --publish never"
+    "tutti": "npm run gioco -- --tutti && electron-builder --config tutti.cjs --win portable --x64 --publish never",
+    "negozio": "npm run gioco -- --negozio && electron-builder --config tutti.cjs --win appx --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^39.0.0",

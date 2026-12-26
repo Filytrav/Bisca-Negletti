@@ -1,5 +1,6 @@
 import { BRAND } from './brand'
 import { todayKey } from './daily'
+import { siVede } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
 import { WEEKLY_POOL, type WeeklyChallenge } from './weekly'
 
@@ -69,7 +70,7 @@ export const THEMED_EVENTS: ThemedEvent[] = [
   {
     id: 'estate27', name: `Estate ${BRAND.dei}`, icon: '☀️', from: '2027-07-01', to: '2027-07-31', need: 4,
     accessory: { id: 'occhiali27', name: 'Occhiali da sole', emoji: '🕶️', art: true, place: { top: 0.3, left: 0.17, size: 0.66 } },
-    challenges: [as('navale-win', '🏖️', 'Bagnino'), as('settemezzo-win', '🍉', 'Anguria al banco'), as('chiamata-win', '🍦', 'Gelato in compagnia'), as('forza4-medio', '🌊', 'Onda lunga'), as('memory-win', '🐚', 'Conchiglie a coppie')],
+    challenges: [as('navale-win', '🏖️', 'Bagnino'), siVede('settemezzo') ? as('settemezzo-win', '🍉', 'Anguria al banco') : as('rubamazzo-win', '🍉', 'Anguria rubata'), as('chiamata-win', '🍦', 'Gelato in compagnia'), as('forza4-medio', '🌊', 'Onda lunga'), as('memory-win', '🐚', 'Conchiglie a coppie')],
   },
   {
     id: 'halloween27', name: `Halloween ${BRAND.dei}`, icon: '🎃', from: '2027-10-24', to: '2027-11-02', need: 4,

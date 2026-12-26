@@ -6,6 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
+    "tutti": "tsc -b && vite build --mode tutti --outDir dist-tutti",
     "lint": "oxlint",
     "preview": "vite preview",
     "test": "vitest run",

@@ -61,7 +61,7 @@ function TavoloChiamata() {
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-black/30 text-mio"><Headphones size={24} aria-hidden /></span>
       <div className="min-w-0 flex-1">
         <p className="font-display leading-tight">Il tavolo della chiamata</p>
-        <p className="line-clamp-2 text-xs text-muted">{stato === 'errore' ? 'Non si è aperto: riprova' : !altri.length ? 'Chi apre la Bisca in questa chiamata si siede con te' : altri.length > 3 ? `Con ${altri.slice(0, 2).join(', ')} e altri ${altri.length - 2}` : `Con ${altri.join(' e ')}`}</p>
+        <p className="line-clamp-2 text-xs text-muted">{stato === 'errore' ? 'Non si è aperto: riprova' : !altri.length ? 'Chi apre il gioco in questa chiamata si siede con te' : altri.length > 3 ? `Con ${altri.slice(0, 2).join(', ')} e altri ${altri.length - 2}` : `Con ${altri.join(' e ')}`}</p>
       </div>
       <Button size="sm" disabled={stato === 'vado'} onClick={vai}>{stato === 'vado' ? 'Arrivo…' : 'Siediti'}</Button>
     </motion.div>

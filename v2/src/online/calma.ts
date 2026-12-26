@@ -10,7 +10,8 @@ import { tempoVale } from './tempo'
  * Niente notifiche. Niente import di Firebase qui.
  */
 export const GIORNO_S = 86_400
-export const CALMA_S = 3 * GIORNO_S
+/** i tempi da giorni che si possono scegliere in una stanza */
+export const TEMPI_CALMA: [number, string][] = [[GIORNO_S, '1 giorno'], [7 * GIORNO_S, '1 settimana']]
 
 export const inCalma = (r: Pick<Room, 'tempo' | 'tour' | 'playlist' | 'daScegliere' | 'game' | 'opts'>) =>
   (r.tempo ?? 0) >= GIORNO_S && !r.tour && !r.playlist && !r.daScegliere && tempoVale(r.game, r.opts)

@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { Dices, Info, Lock } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
-import { GAME_NAMES } from '../core/brand'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import { COSMETICS, isListed, isUnlocked, type CosmeticKind } from '../core/cosmetics'
 import { useDecks } from '../core/decks'
 import { GAME_IDS } from '../core/engine'
@@ -80,7 +80,7 @@ export default function Armadio() {
   ]
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text} (${Math.min(c.need(all), c.target)} su ${c.target}).`, vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
-  const dorsi: Pezzo[] = [...([['negletti', 'Negletti'], ['logo', 'Insegna'], ['deck', 'Del mazzo']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
+  const dorsi: Pezzo[] = [...([['negletti', BRAND.gruppo], ['logo', 'Insegna'], ['deck', 'Del mazzo']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
   const tavoli: Pezzo[] = [TOLTO('Panno verde'), ...premi('table')]
 
   /** quello che si vede: cosa ho addosso, o cosa sto provando */

@@ -8,7 +8,7 @@ import { baseOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { PLAYERS } from '../core/playlist'
 import { tombolaOpen } from '../core/themed'
 import { scegliGioco, setReady, setTempo, type Room } from '../online/rooms'
-import { CALMA_S, inCalma } from '../online/calma'
+import { inCalma, TEMPI_CALMA } from '../online/calma'
 import { TEMPI, tempoVale } from '../online/tempo'
 import { Seg } from '../ui/Controlli'
 import { Panel } from '../ui/Screen'
@@ -50,7 +50,7 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-lg leading-tight">{room.daScegliere ? 'A cosa giocate?' : `${room.opts?.poteri ? '⚡ ' : ''}${GAME_NAMES[room.game].classic}`}</h2>
           <p className="text-xs text-muted">
-            {room.daScegliere ? (isHost ? 'Scegli tu, gli altri possono proporre.' : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? 'Con calma: 3 giorni per ogni mossa. Puoi uscire, il posto resta tuo.' : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
+            {room.daScegliere ? (isHost ? 'Scegli tu, gli altri possono proporre.' : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? `Con calma: ${TEMPI_CALMA.find(([s]) => s === room.tempo)?.[1] ?? 'più giorni'} per ogni mossa. Puoi uscire, il posto resta tuo.` : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
           </p>
         </div>
         {!room.daScegliere && (
@@ -109,7 +109,7 @@ const valore = (v: unknown, base: string | number) => (typeof v === 'boolean' ? 
 /** quanto tempo c'è per ogni mossa: lo sceglie chi ospita, gli altri lo leggono. Vale anche per tutti i giochi di tornei e serate */
 export function TempoPerMossa({ room, isHost }: { room: Room; isHost: boolean }) {
   // a giorni solo le partite singole: in un torneo o in una serata ci si vede tutti insieme
-  const scelte: [number, string][] = room.tour || room.playlist ? TEMPI : [...TEMPI, [CALMA_S, '3 giorni']]
+  const scelte: [number, string][] = room.tour || room.playlist ? TEMPI : [...TEMPI, ...TEMPI_CALMA]
   return (
     <Riga label="Tempo per mossa">
       {isHost ? <Seg options={scelte} value={room.tempo ?? 0} onChange={(t) => setTempo(room.code, t).catch(console.error)} /> : <p className="font-semibold">{scelte.find(([s]) => s === (room.tempo ?? 0))?.[1] ?? `${room.tempo} s`}</p>}

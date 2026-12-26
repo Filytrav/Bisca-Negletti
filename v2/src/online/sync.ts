@@ -1,6 +1,7 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
+import { BRAND } from '../core/brand'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
@@ -70,7 +71,7 @@ async function push() {
   await setDoc(
     doc(getFs(), 'users', uid),
     {
-      name: se.nickname || 'Negletto',
+      name: se.nickname || BRAND.uno,
       avatar: myAvatarId(se),
       progress: { devices: { [deviceId()]: { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() } }, settings: { ...settings, at: timesOf(se, SYNCED), updatedAt: se.updatedAt } },
     },

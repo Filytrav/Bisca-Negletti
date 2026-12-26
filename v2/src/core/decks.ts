@@ -28,7 +28,7 @@ export interface DeckManifest {
 }
 
 const BASE = `${import.meta.env.BASE_URL}decks/`
-const BUILTIN: DeckManifest = { id: 'negletti', name: BRAND.gruppo, faces: 'builtin', back: 'back-illustrato.webp', credits: `Disegnato per la Bisca ${BRAND.dei}` }
+const BUILTIN: DeckManifest = { id: 'negletti', name: BRAND.gruppo, faces: 'builtin', back: 'back-illustrato.webp', credits: `Disegnato per ${BRAND.siteName}` }
 
 let cache: Promise<DeckManifest[]> | null = null
 

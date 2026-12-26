@@ -27,4 +27,4 @@ Si apre toccando cinque volte la scritta "v2" in fondo al menu, o dall'avviso de
 
 - `npm run windows` (in `v2/desktop`): installatore che si aggiorna da solo dalle uscite di GitHub. `npm run portatile`: file unico, non si aggiorna. `npm run negozio`: pacchetto per il Microsoft Store, solo su Windows. Tutti con l'online spento: quello vero è `node gioco.mjs --vero`, e lo usa solo l'uscita.
 - `.github/workflows/windows.yml` installa l'app su un Windows vero, la fa aggiornare e controlla che si riapra. Poi prova il pacchetto dello Store.
-- Per lo Store servono i dati dell'account sviluppatore: in `package.json`, `appx`: `identityName`, `publisher` e `publisherDisplayName` come li scrive il Partner Center. Il pacchetto non va firmato, lo firma lo Store.
+- Per lo Store servono i dati dell'account sviluppatore: in `desktop/tutti.cjs`, `appx`: `identityName`, `publisher` e `publisherDisplayName` come li scrive il Partner Center. Il pacchetto non va firmato, lo firma lo Store.
