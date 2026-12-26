@@ -10,7 +10,8 @@ import { bustoDi, Personaggio } from './giocatori'
 import { Boccale } from './momenti/oggetti'
 import { suono } from './momenti/suoni'
 import { PAVIMENTO } from './risorse'
-import { useRibalta, useVista } from './scena'
+import { SEDIE } from './menu'
+import { useRibalta, useVista, type V3 } from './scena'
 
 /** Dietro al bancone c'è sempre qualcuno: asciuga i bicchieri, va avanti e indietro, fa scivolare un boccale. Ogni tanto passa il gatto. */
 const PIANO = PAVIMENTO + 2.9
@@ -26,8 +27,14 @@ const FA_IL_BANCO = [
   { name: 'Cugino All-In', avatar: 'bot-spericolato' },
   { name: 'Zio Lag', avatar: 'bot-facile' },
 ]
-/** dove si ferma: col telefono dritto si vede solo il pezzo di banco in mezzo */
-const POSTI = [[-7.2, -4.4, 4.4, 7.2], [-2.6, 0, 0, 2.6]]
+/** Nel menu si ferma dove, da dove si guarda, c'è un vuoto tra le teste della compagnia: tra i due in fondo, e tra loro e chi sta di lato. */
+export function postiLiberi([cx, , cz]: V3, aspect: number, fov: number): number[] {
+  const verso = ([x, , z]: V3) => (x - cx) / (cz - z), a = SEDIE.map((s) => verso(s.at))
+  const vuoti = [(a[0] + a[1]) / 2]
+  if (Math.abs(cx) > 1) vuoti.push(cx < 0 ? (a[1] + a[3]) / 2 : (a[0] + a[2]) / 2)
+  const orlo = Math.tan((fov * Math.PI) / 360) * aspect * 0.85
+  return vuoti.filter((v) => Math.abs(v) < orlo).map((v) => cx + v * (cz - DIETRO))
+}
 /** durante la partita sta di lato: in mezzo spunterebbe dietro a chi gioca */
 const DI_LATO = [-9, -7.4, 7.4, 9]
 /** al Blackjack e alla Tombola Don Fiches è al tavolo: al bancone ci va qualcun altro */
@@ -47,8 +54,16 @@ export function Barista() {
   const seat = useMemo(() => ({ ...chi, kind: 'bot' as const }), [chi])
   const g = useRef<THREE.Group>(null), birra = useRef<THREE.Group>(null)
   const st = useRef({ x: 0, meta: 0, prossimo: 6, lancio: -1, t: 0, da: 0, a: 0, passo: 0 })
+  const liberi = useRef<number[]>([0])
+  // cambiando stanza del menu cambia da dove si guarda: si sposta nel vuoto nuovo
+  const dove = useVista((v) => `${v.pos.join()},${v.aspect.toFixed(2)},${v.fov}`)
   useLayoutEffect(() => {
-    st.current.x = st.current.meta = tavolo ? 7.4 : 0
+    const v = useVista.getState()
+    liberi.current = postiLiberi(v.pos, v.aspect, v.fov)
+    if (!tavolo && liberi.current.length) st.current.meta = liberi.current[0]
+  }, [dove, tavolo])
+  useLayoutEffect(() => {
+    st.current.x = st.current.meta = tavolo ? 7.4 : liberi.current[0] ?? 0
   }, [tavolo])
   useFrame((_, dt0) => {
     const c = st.current, dt = Math.min(dt0, 0.05)
@@ -64,7 +79,7 @@ export function Barista() {
         const v = c.x < 0 ? 1 : -1
         Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: c.x + v * (5.5 + Math.random() * 3) })
         if (useSala.getState().modo === 'menu') suono('scivola')
-      } else c.meta = (tavolo ? DI_LATO : POSTI[stretto ? 1 : 0])[Math.floor(Math.random() * 4)]
+      } else c.meta = tavolo ? DI_LATO[Math.floor(Math.random() * 4)] : (liberi.current[Math.floor(Math.random() * liberi.current.length)] ?? 0) + (Math.random() - 0.5) * 0.7
     }
     const d = c.meta - c.x
     const v = Math.sign(d) * Math.min(Math.abs(d) * 1.8, 1.7)

@@ -195,8 +195,17 @@ export function postiPer(seats: (RoomSeat | null)[], n: number): (RoomSeat | nul
 }
 /** In sala d'attesa chi ospita sceglie (o cambia) gioco, regole e numero di posti. */
 export async function scegliGioco(room: Room, game: GameId, n: number, opts: Record<string, unknown>) {
-  const seats = game === room.game && n === room.n ? room.seats : postiPer(room.seats, n)
-  await update(roomRef(room.code), { game, n, opts, daScegliere: null, rematchVotes: null, seats: Object.fromEntries(seats.flatMap((s, i) => (s ? [[i, s]] : []))) })
+  // cambia solo una regola: posti e proposte non si toccano
+  if (game === room.game && n === room.n) return void (await update(roomRef(room.code), { opts, daScegliere: null }))
+  // coi posti veri di adesso, non con quelli che vedevo io: qualcuno può essersi seduto in questo istante
+  await runTransaction(roomRef(room.code), (cur) => cur && cambiaGioco(cur, game, n, opts))
+}
+/** la stanza col gioco nuovo, partendo da com'è scritta nel database */
+export function cambiaGioco<R extends { game: GameId; n: number; seats?: Record<number, RoomSeat> | (RoomSeat | null)[] | null }>(cur: R, game: GameId, n: number, opts: Record<string, unknown>) {
+  const sedute = Array.from({ length: cur.n }, (_, i) => (cur.seats as (RoomSeat | null)[] | undefined)?.[i] ?? null)
+  // se nel frattempo siamo in troppi, resta tutto com'è
+  if (sedute.filter((s) => s?.kind === 'human').length > n) return cur
+  return { ...cur, game, n, opts, daScegliere: null, ...(game === cur.game ? {} : { rematchVotes: null }), seats: Object.fromEntries(postiPer(sedute, n).flatMap((s, i) => (s ? [[i, s]] : []))) }
 }
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 /** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */

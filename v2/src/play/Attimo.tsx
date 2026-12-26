@@ -50,8 +50,8 @@ export function AttimoSulTavolo() {
 
 /** Nella barra in alto: quanto resta a chi è di turno, se chi ospita ha messo un tempo. */
 export function OrologioMossa() {
-  const { fine, mio, scaduto } = useTempo()
-  const mancano = useMancano(fine, Date.now)
+  const { fine, mio, scaduto, pieno } = useTempo()
+  const mancano = Math.min(pieno ?? Infinity, useMancano(fine, Date.now))
   const poco = fine !== null && mancano <= 10
   useEffect(() => {
     if (poco && mio && mancano > 0) sfx(mancano <= 5 ? 'tickUrgent' : 'tick')
@@ -65,7 +65,7 @@ export function OrologioMossa() {
     <>
       {fine !== null && (
         <span role="timer" aria-label={`${mio ? 'Ti restano' : 'Gli restano'} ${mancano} secondi`} className={clsx('tabular flex items-center gap-1 rounded-full border px-1.5 py-1 font-cifre text-xs', poco ? 'border-suo text-suo' : 'border-white/20 text-muted')}>
-          <Timer size={13} className="max-[374px]:hidden" /> {orologio(mancano)}
+          <Timer size={13} className="max-[389px]:hidden" /> {orologio(mancano)}
         </span>
       )}
       {scaduto && (

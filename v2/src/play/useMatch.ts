@@ -27,7 +27,8 @@ import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
 import { useAttimo } from '../online/attimo'
-import { TEMPO_GRAZIA_MS, tempoVale, useTempo } from '../online/tempo'
+import { AVVIO_MS, AVVIO_POTERI_MS, restaTempo, TEMPO_GRAZIA_MS, tempoVale, useOreServer, useTempo } from '../online/tempo'
+import { serverNow } from '../online/clock'
 
 /** spiegazioni che fermano la partita finché sono aperte */
 export const useIntroHold = create<{ held: boolean }>(() => ({ held: false }))
@@ -181,17 +182,19 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [resumed] = useState(() => {
     let s = create()
     const hist: { player: number; move: M }[] = []
+    let scena = 0
     for (const j of cfg.resume ?? []) {
       try {
         const move = JSON.parse(j) as M
-        const player = engine.current(s)
+        const player = engine.current(s), prima = s
         s = engine.apply(s, move)
+        scena = stageMs(cfg.game, prima, move) + postMs(cfg.game, prima, move)
         hist.push({ player, move })
       } catch {
         break
       }
     }
-    return { s, hist }
+    return { s, hist, scena }
   })
   const [state, setState] = useState<S>(resumed.s)
   const [pending, setPending] = useState<{ move: M; player: number } | null>(null)
@@ -199,8 +202,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [locked, setLocked] = useState(false)
   /** pausa tra una smazzata e l'altra: nessuno muove (nemmeno i bot) finché non si va avanti */
   const [paused, setPaused] = useState(false)
-  /** spiegazione aperta sopra il tavolo (es. prima partita coi poteri): il gioco aspetta */
-  const intro = useIntroHold((h) => h.held)
+  /** spiegazione aperta sopra il tavolo (es. prima partita coi poteri): il gioco aspetta. Online no: gli altri non la vedono e l'orologio corre */
+  const intro = useIntroHold((h) => h.held) && cfg.mode !== 'online'
   // menu di pausa: si ferma solo se nessun altro sta aspettando da un altro dispositivo
   const inPausa = usePausa(fermata) && (cfg.mode === 'bot' || cfg.mode === 'local')
   // un momento forte in corso (la scopa che spazza, il siluro...): si aspetta che finisca
@@ -217,6 +220,9 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const thinkingRef = useRef(false)
   /** a che punto della partita il bot ha già mandato la sua mossa: sui telefoni lenti poteva mandarla due volte */
   const botSentRef = useRef(-1)
+  /** per l'orologio della mossa: quanto dura la scena dell'ultima mossa e quando è finito l'ultimo riepilogo */
+  const scenaRef = useRef(resumed.scena)
+  const ripresaRef = useRef({ n: -1, ora: 0 })
   const timers = useRef<number[]>([])
 
   const later = (fn: () => void, ms: number) => {
@@ -240,6 +246,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     appliedRef.current = 0
     thinkingRef.current = false
     botSentRef.current = -1
+    scenaRef.current = 0
+    ripresaRef.current = { n: -1, ora: 0 }
   }, [cfg.seed, create])
 
   useEffect(() => () => timers.current.forEach(clearTimeout), [])
@@ -283,6 +291,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
         return
       }
       setState(next)
+      scenaRef.current = stageMs(cfg.game, before, move) + postMs(cfg.game, before, move)
       appliedRef.current++
       setHistory((h) => [...h, { player, move }])
       talkAfterMove(cfg, player, move, appliedRef.current)
@@ -351,9 +360,22 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   // tempo massimo per mossa: scaduto, chi ospita fa giocare un bot al posto di chi non risponde (anche al suo)
   const nome = cfg.seats[current]?.kind === 'bot' ? undefined : cfg.seats[current]?.name
   const tempo = cfg.mode === 'online' && nome && tempoVale(cfg.game, cfg.opts) ? (cfg.tempo ?? 0) * 1000 : 0
+  const ultima = useOreServer((o) => (enqueuedRef.current ? o.mosse[enqueuedRef.current - 1] : o.inizio && o.inizio + (cfg.opts?.poteri ? AVVIO_POTERI_MS : AVVIO_MS)))
+  const fermi = useAttimo((x) => x.fermi)
+  // finito il riepilogo si riparte: tutti hanno premuto Avanti, l'ora è la stessa per tutti
+  const eraPausa = useRef(false)
+  useEffect(() => {
+    if (eraPausa.current && !paused) ripresaRef.current = { n: enqueuedRef.current, ora: serverNow() }
+    eraPausa.current = paused
+  }, [paused])
+  // chi ospita è appena arrivato (o ha appena ricaricato): prima di far giocare un bot si lasciano dieci secondi
+  const arrivo = useRef(0)
+  useEffect(() => void (arrivo.current = Date.now()), [cfg.isHost, cfg.seed])
   useEffect(() => {
     if (!tempo || over || busy) return
-    useTempo.setState({ fine: Date.now() + tempo, mio: !cfg.spectator && current === (cfg.mySeat ?? 0) })
+    const n = enqueuedRef.current
+    const resta = restaTempo({ tempo, ultima: ultima ?? serverNow(), scena: n ? scenaRef.current : 0, ripresa: ripresaRef.current.n === n ? ripresaRef.current.ora : 0, fermi }, serverNow())
+    useTempo.setState({ pieno: tempo / 1000, fine: Date.now() + Math.max(0, resta), mio: !cfg.spectator && current === (cfg.mySeat ?? 0) })
     const key = appliedRef.current
     const t = setTimeout(() => {
       useTempo.setState({ scaduto: nome })
@@ -364,13 +386,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
         if (appliedRef.current === key && enqueuedRef.current === key) enqueue(move)
         else botSentRef.current = -1
       })
-    }, tempo + TEMPO_GRAZIA_MS)
+    }, Math.max(resta, n || resumed.hist.length ? arrivo.current + 10_000 - Date.now() : 0) + TEMPO_GRAZIA_MS)
     return () => {
       clearTimeout(t)
       useTempo.setState({ fine: null })
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, busy, over, current, tempo, cfg.isHost])
+  }, [state, busy, over, current, tempo, cfg.isHost, ultima, fermi])
 
   const isHumanHere = (seat: number) =>
     cfg.mode === 'local' ? cfg.seats[seat]?.kind === 'human' : seat === (cfg.mySeat ?? 0) && cfg.seats[seat]?.kind === 'human'

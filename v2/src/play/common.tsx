@@ -221,13 +221,13 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
     return () => window.removeEventListener('popstate', indietro)
   }, [pathname, online])
   return (
-    <div className="barra-alta relative z-20 flex items-center gap-2.5 px-2 pt-[max(0.45rem,env(safe-area-inset-top))]">
+    <div className="barra-alta relative z-20 flex items-center gap-2.5 px-2 max-[389px]:gap-1.5 pt-[max(0.45rem,env(safe-area-inset-top))]">
       <button onClick={apri} data-pausa aria-label="Pausa: regole, impostazioni, esci" className="tondo tondo-partita">
         <Pause size={19} fill="currentColor" strokeWidth={0} />
       </button>
       {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
       <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight insegna sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
-      <div className="ml-auto flex shrink-0 items-center gap-2 max-[374px]:gap-1">
+      <div className="ml-auto flex shrink-0 items-center gap-2 max-[389px]:gap-1">
         {online && <OrologioMossa />}
         {children}
         {watchers > 0 && (

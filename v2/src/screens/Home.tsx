@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 import { coverUrl } from '../core/art'
@@ -101,6 +101,35 @@ export default function Home() {
 
 const entra = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { duration: 0.3 } }
 
+/** Il menu deve starci tutto: se la finestra è bassa si rimpicciolisce quanto basta, e i tasti in fondo non escono mai dallo schermo. */
+function useCiSta() {
+  const ref = useRef<HTMLDivElement>(null)
+  useLayoutEffect(() => {
+    const el = ref.current, pagina = el?.parentElement
+    if (!el || !pagina || typeof ResizeObserver === 'undefined') return
+    let ora = 1
+    const misura = () => {
+      el.style.zoom = '1'
+      const alto = el.getBoundingClientRect().height, sotto = Math.max(...[...pagina.children].map((x) => x.getBoundingClientRect().bottom))
+      const p = pagina.getBoundingClientRect(), scala = p.height / (pagina.offsetHeight || 1)
+      const troppo = sotto - (p.bottom - parseFloat(getComputedStyle(pagina).paddingBottom) * scala)
+      const k = troppo > 1 ? Math.max(0.6, (alto - troppo) / alto) : 1
+      if (Math.abs(k - ora) > 0.004) ora = k
+      el.style.zoom = String(ora)
+    }
+    misura()
+    const ro = new ResizeObserver(misura)
+    ro.observe(pagina)
+    // cambia altezza anche quando compare la partita in sospeso o l'evento
+    for (const x of [...pagina.children, ...el.children]) ro.observe(x)
+    const mo = new MutationObserver(() => { for (const x of el.children) ro.observe(x); misura() })
+    mo.observe(el, { childList: true })
+    document.fonts?.ready.then(misura)
+    return () => { ro.disconnect(); mo.disconnect() }
+  }, [])
+  return ref
+}
+
 /** una voce del menu: tasto grande e spesso, entra scivolando */
 function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i: number; /** qui non si può usare: il testo dice perché */ spenta?: boolean; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
   const d = useDuration()
@@ -130,6 +159,7 @@ function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i:
 }
 
 function Titolo({ vai }: { vai: (s: Stanza) => void }) {
+  const ciSta = useCiSta()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname)
   const avatar = useMyAvatar()
@@ -157,7 +187,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
       </header>
       <div className="mt-2 largo:hidden"><EventBand /></div>
 
-      <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[27rem] largo:gap-3">
+      <div ref={ciSta} className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[27rem] largo:gap-3">
         <motion.h1 className="titolo-gioco" initial={{ scale: 0.7, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
           <span>{BRAND.locale}</span>
           <span className="titolo-sotto">{BRAND.dei}</span>
@@ -282,6 +312,23 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   const w = useVista((v) => v.w)
   const passo = alto ? w * 0.62 : Math.min(420, w * 0.27)
   const vista: Vista = alto ? { pos: [0, 4.6, 20.5], look: [0, 3.15, 0], fov: 34 } : { pos: [0, 4.4, 16], look: [0, 3.2, 0], fov: 34 }
+  // da largo la copertina sta tutta tra i filtri e il nome, a qualunque altezza dello schermo
+  const libero = useRef<HTMLDivElement>(null)
+  const [posto, setPosto] = useState({ su: 4.35, s: 1.02 })
+  useLayoutEffect(() => {
+    const el = libero.current
+    if (!el || alto || typeof ResizeObserver === 'undefined') return
+    const misura = () => {
+      const r = el.getBoundingClientRect(), H = innerHeight, cy = 4.4, cz = 16 - 4.6, tan = Math.tan((17 * Math.PI) / 180)
+      const c = 1 - (r.top + r.bottom) / H
+      const su = cy + cz * Math.tan(Math.atan(c * tan) - Math.atan2(cy - 3.2, 16))
+      setPosto({ su, s: Math.min(1.02, Math.max(0.3, ((r.height * 0.95) / H) * ((2 * cz * tan) / 4.15))) })
+    }
+    misura()
+    const ro = new ResizeObserver(misura)
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [alto])
   const striscia = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const s = striscia.current
@@ -293,7 +340,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
     <motion.div {...entra} className="absolute inset-0 flex flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Inquadra vista={vista} />
       <InScena>
-        <Giostra giochi={lista.map((x) => x.id)} poteri={conPoteri} su={alto ? 4.15 : 4.35} s={alto ? 1 : 1.02} apri={apri} />
+        <Giostra giochi={lista.map((x) => x.id)} poteri={conPoteri} su={alto ? 4.15 : posto.su} s={alto ? 1 : posto.s} apri={apri} />
       </InScena>
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
@@ -307,6 +354,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       </header>
 
       <div
+        ref={libero}
         className="relative min-h-0 flex-1 cursor-grab touch-none"
         data-tocco
         onPointerDown={(e) => {
@@ -372,6 +420,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
 
 /* ---------------- con la crew ---------------- */
 function Crew({ vai }: { vai: (s: Stanza) => void }) {
+  const ciSta = useCiSta()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const avatar = useMyAvatar()
@@ -398,7 +447,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <h2 className="font-display text-2xl insegna sm:text-4xl">Con la crew</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
-      <div className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
+      <div ref={ciSta} className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
         <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Entri subito, il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled} onClick={stanza} />
         <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Quelle dei tuoi amici e quelle per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />

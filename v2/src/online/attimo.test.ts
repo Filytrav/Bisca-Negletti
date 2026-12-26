@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ATTIMO_MS, attimoInCorso, passati, trattiFermi } from './attimo'
 import { CLOCK_GRACE_MS, replayClock } from './clock'
-import { tempoVale } from './tempo'
+import { restaTempo, tempoVale } from './tempo'
 
 const T = 1_000_000
 describe('un attimo: la pausa per tutti', () => {
@@ -32,5 +32,20 @@ describe('un attimo: la pausa per tutti', () => {
     expect(tempoVale('dama', { clock: 5 })).toBe(false)
     expect(tempoVale('intesa')).toBe(false)
     expect(tempoVale('tombola')).toBe(false)
+  })
+})
+
+describe('tempo per mossa uguale per tutti', () => {
+  const T0 = 5_000_000, tempo = 30_000
+  it('si conta dall’ora della mossa: chi arriva dopo o ricarica vede quello che resta davvero', () => {
+    expect(restaTempo({ tempo, ultima: T0 }, T0)).toBe(30_000)
+    expect(restaTempo({ tempo, ultima: T0 }, T0 + 12_000)).toBe(18_000)
+    expect(restaTempo({ tempo, ultima: T0 }, T0 + 40_000)).toBe(-10_000)
+  })
+  it('la scena della mossa, il riepilogo e le pause non consumano tempo', () => {
+    expect(restaTempo({ tempo, ultima: T0, scena: 5000 }, T0 + 2000)).toBe(33_000)
+    expect(restaTempo({ tempo, ultima: T0, scena: 5000 }, T0 + 6000)).toBe(29_000)
+    expect(restaTempo({ tempo, ultima: T0, ripresa: T0 + 50_000 }, T0 + 51_000)).toBe(29_000)
+    expect(restaTempo({ tempo, ultima: T0, fermi: [[T0 + 5000, T0 + 65_000]] }, T0 + 70_000)).toBe(20_000)
   })
 })

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('./firebase', () => ({ ensureUser: vi.fn(), getRtdb: vi.fn(), firebaseEnabled: false }))
 import { BRAND } from '../core/brand'
-import { chiVede, linkStanza, postiPer, type RoomSeat } from './rooms'
+import { cambiaGioco, chiVede, linkStanza, postiPer, type RoomSeat } from './rooms'
 
 const uno = (uid: string): RoomSeat => ({ kind: 'human', name: uid, uid })
 const bot: RoomSeat = { kind: 'bot', name: 'Zio Lag', level: 'facile' }
@@ -19,5 +19,16 @@ describe('stanza', () => {
     expect(chiVede({ public: false })).toBe('nessuno')
     expect(chiVede({ public: true })).toBe('amici')
     expect(chiVede({ public: true, perTutti: true })).toBe('tutti')
+  })
+  it('cambiando gioco chi si è appena seduto tiene il posto', () => {
+    const base = { game: 'briscola' as const, n: 6, rematchVotes: { a: 'voglio:scopa' }, seats: { 0: uno('a'), 3: uno('nuovo') } }
+    const dopo = cambiaGioco(base, 'forza4', 2, {})
+    expect(Object.values(dopo.seats!).map((s) => s?.uid)).toEqual(['a', 'nuovo'])
+    expect(dopo.rematchVotes).toBeNull()
+    // altri posti ma stesso gioco: le proposte restano
+    expect(cambiaGioco(base, 'briscola', 4, {}).rematchVotes).toEqual({ a: 'voglio:scopa' })
+    // nel frattempo si è seduto il terzo e il gioco è da due: non si caccia nessuno
+    const tre = { ...base, seats: { ...base.seats, 4: uno('terzo') } }
+    expect(cambiaGioco(tre, 'forza4', 2, {})).toBe(tre)
   })
 })

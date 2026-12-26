@@ -19,7 +19,7 @@ export const SI_BEVE = new Set<Vizio>(['birra', 'camomilla', 'bibita'])
 
 /** scritto dal personaggio a ogni fotogramma */
 export interface Mestiere {
-  /** 0 = posato sotto al tavolo, 1 = in mano */
+  /** 0 = messo via, 1 = in mano */
   vis: number
   /** 0-1: quanto è vicino alla bocca */
   sorso: number
@@ -134,11 +134,12 @@ function straccio(g: G) {
   g.fillStyle = '#e6d6b2'; g.fill(); g.save(); g.clip(); g.strokeStyle = '#a5342a'; g.lineWidth = 9; for (const y of [84, 104, 196]) { g.beginPath(); g.moveTo(10, y); g.bezierCurveTo(90, y - 18, 160, y + 22, 250, y); g.stroke() } g.restore(); tratto(g)
 }
 const PIANO = new THREE.PlaneGeometry(1, 1)
-function Foglio({ t, w, h, r, p, z, giro, ordine = 0 }: { t: THREE.Texture; w: number; h: number; r?: React.Ref<THREE.Mesh>; p?: [number, number]; z?: number; giro?: number; ordine?: number }) {
+function Foglio({ t, w, h, r, p, z, giro, ordine = 0, avanti = 20000 }: { /** di quanto conta come più vicino: da lontano ne serve meno, se no si vede attraverso chi sta davanti */ avanti?: number; t: THREE.Texture; w: number; h: number; r?: React.Ref<THREE.Mesh>; p?: [number, number]; z?: number; giro?: number; ordine?: number }) {
   return (
     <mesh ref={r} geometry={PIANO} position={[p?.[0] ?? 0, p?.[1] ?? 0, z ?? 0]} rotation-z={giro ?? 0} scale={[w, h, 1]} renderOrder={1 + ordine * 0.01}>
       {/* stessa luce spenta dei personaggi: se no sotto la lampada il bianco si brucia */}
-      <meshBasicMaterial map={t} color="#cfc6bd" transparent alphaTest={0.05} toneMapped={false} />
+      {/* il petto si gonfia verso chi guarda e se li mangerebbe: contano come più vicini, senza spostarli, e le dita restano davanti */}
+      <meshBasicMaterial map={t} color="#cfc6bd" transparent alphaTest={0.05} depthWrite={false} polygonOffset polygonOffsetUnits={-avanti} toneMapped={false} />
     </mesh>
   )
 }
@@ -162,7 +163,7 @@ function DaBere({ m, che }: P & { che: 'birra' | 'camomilla' | 'bibita' }) {
   return (
     <group ref={g}>
       <Foglio t={t} w={w} h={w} p={[che === 'bibita' ? 0 : 0.05, 0.16]} />
-      {che === 'camomilla' && [0, 1, 2].map((i) => <mesh key={i} ref={(o) => void (fumo.current[i] = o)} geometry={PIANO} renderOrder={1.1}><meshBasicMaterial map={texAlone()} color="#fff4e0" transparent depthWrite={false} toneMapped={false} /></mesh>)}
+      {che === 'camomilla' && [0, 1, 2].map((i) => <mesh key={i} ref={(o) => void (fumo.current[i] = o)} geometry={PIANO} renderOrder={1.1}><meshBasicMaterial map={texAlone()} color="#fff4e0" transparent depthWrite={false} polygonOffset polygonOffsetUnits={-20000} toneMapped={false} /></mesh>)}
     </group>
   )
 }
@@ -233,10 +234,10 @@ function Asciuga({ m }: P) {
     if (g.current) g.current.rotation.z = 0.22 + Math.sin(m.t * 0.9) * 0.12
     if (s.current) { s.current.position.set(0.12 + v * 0.05, 0.12 + v * 0.13, 0.05); s.current.rotation.z = -0.3 + v * 0.25 }
   })
-  return <><Foglio r={g} t={a} w={0.96} h={0.96} p={[-0.05, 0.22]} /><Foglio r={s} t={b} w={0.6} h={0.6} ordine={1} /></>
+  return <><Foglio r={g} t={a} w={0.96} h={0.96} p={[-0.05, 0.22]} avanti={6000} /><Foglio r={s} t={b} w={0.6} h={0.6} ordine={1} avanti={6000} /></>
 }
 
-/** l'oggetto, agganciato alle dita; quando il personaggio gioca o ha le carte in mano lo posa sotto al tavolo */
+/** l'oggetto, agganciato alle dita; quando il personaggio gioca o ha le carte in mano lo mette via */
 export function InMano({ vizio, presa, m }: { vizio: Vizio; presa: Presa; m: Mestiere }) {
   const g = useRef<THREE.Group>(null)
   useFrame(() => {
@@ -244,7 +245,9 @@ export function InMano({ vizio, presa, m }: { vizio: Vizio; presa: Presa; m: Mes
     if (!o) return
     o.visible = m.vis > 0.02
     if (!o.visible) return
-    o.position.set(presa.dita.x, presa.dita.y - (1 - m.vis) * 0.9 + m.sorso * 0.12, presa.dita.z + 0.04)
+    // spunta dalle dita crescendo: se salisse da sotto passerebbe davanti al bordo del tavolo
+    o.position.set(presa.dita.x, presa.dita.y - (1 - m.vis) * 0.3 + m.sorso * 0.12, presa.dita.z + 0.04)
+    o.scale.setScalar(Math.max(0.05, m.vis))
     o.rotation.z = presa.giro * 0.5
   })
   return (

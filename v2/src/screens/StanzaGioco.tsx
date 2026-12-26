@@ -90,10 +90,7 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
             </Riga>
           ))}
           {conTempo && (
-            <Riga label="Tempo per mossa">
-              <Seg options={TEMPI} value={room.tempo ?? 0} onChange={(t) => setTempo(room.code, t).catch(console.error)} />
-              <p className="mt-1.5 max-w-xs text-xs text-muted">{room.tempo ? 'Se il tempo finisce, quella mossa la fa un bot.' : 'Nessun limite: se uno si addormenta, si aspetta.'}</p>
-            </Riga>
+            <TempoPerMossa room={room} isHost />
           )}
         </div>
       )}
@@ -108,6 +105,15 @@ const senzaPoteri = (room: Room, n: number) => {
 }
 const valore = (v: unknown, base: string | number) => (typeof v === 'boolean' ? Number(v) : ((v as string | number | undefined) ?? base))
 
+/** quanto tempo c'è per ogni mossa: lo sceglie chi ospita, gli altri lo leggono. Vale anche per tutti i giochi di tornei e serate */
+export function TempoPerMossa({ room, isHost }: { room: Room; isHost: boolean }) {
+  return (
+    <Riga label="Tempo per mossa">
+      {isHost ? <Seg options={TEMPI} value={room.tempo ?? 0} onChange={(t) => setTempo(room.code, t).catch(console.error)} /> : <p className="font-semibold">{TEMPI.find(([s]) => s === (room.tempo ?? 0))?.[1] ?? `${room.tempo} s`}</p>}
+      <p className="mt-1.5 max-w-xs text-xs text-muted">{room.tempo ? 'Se il tempo finisce, quella mossa la fa un bot.' : 'Nessun limite: se uno si addormenta, si aspetta.'}</p>
+    </Riga>
+  )
+}
 function Riga({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div>

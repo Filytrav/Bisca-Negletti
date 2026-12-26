@@ -2,7 +2,7 @@ import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
@@ -43,7 +43,8 @@ import { BET_MOVES, betCode, betTargets, chipsOf, readBet } from '../core/bets'
 import { momentsOf, type Moment } from '../core/moments'
 import { BetPanel } from './BetPanel'
 import { PlaylistBoard } from './Playlist'
-import { StanzaGioco } from './StanzaGioco'
+import { StanzaGioco, TempoPerMossa } from './StanzaGioco'
+import { tempoVale, useOreServer } from '../online/tempo'
 import { attimoInCorso, trattiFermi, useAttimo } from '../online/attimo'
 import { serverNow } from '../online/clock'
 import { Seg } from '../ui/Controlli'
@@ -342,7 +343,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         </div>
       </Panel>
 
-      {!room.tour && !room.playlist && <StanzaGioco room={room} uid={uid} isHost={isHost} />}
+      {!room.tour && !room.playlist ? <StanzaGioco room={room} uid={uid} isHost={isHost} /> : (room.tour ?? room.playlist)!.seq.some((m) => tempoVale(m.game, m.opts)) && <Panel className="mt-5"><TempoPerMossa room={room} isHost={isHost} /></Panel>}
 
       <div className={clsx('mt-5 grid grid-cols-2 gap-3 sm:gap-4', room.n > 2 && 'sm:grid-cols-3', room.n === 4 && 'lg:grid-cols-4')}>
         {/* finché non c'è un gioco i posti sono sei: se ne mostra uno vuoto solo */}
@@ -509,6 +510,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])
   useAttimoDellaStanza(room, uid, !guest)
+  useLayoutEffect(() => useOreServer.setState({ inizio: room.startedAt, mosse: remoteTimes }), [room.startedAt, remoteTimes])
   const tour = room.tour
   const playlist = room.playlist
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => {

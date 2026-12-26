@@ -37,7 +37,7 @@ let applyingRemote = false
 let preferRemote = false
 /** account in cancellazione: non si salva più niente, se no il profilo rinasce */
 let fermo = false
-export const fermaSync = () => void (fermo = true)
+export const fermaSync = (si = true) => void (fermo = si)
 
 async function pull() {
   if (!uid) return

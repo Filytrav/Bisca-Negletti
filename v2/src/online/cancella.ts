@@ -32,20 +32,26 @@ async function lasciaTornei(uid: string) {
 export async function cancellaTutto(password: string) {
   await confermaIdentita(password)
   fermaSync()
-  const u = await ensureUser()
-  await lasciaTornei(u.uid)
-  await togliCodici(u.uid)
-  await deleteDoc(doc(getFs(), 'users', u.uid, 'privato', 'diario'))
-  await deleteDoc(doc(getFs(), 'users', u.uid))
-  const db = getRtdb()
-  const inviti = ((await get(ref(db, `invites/${u.uid}`))).val() ?? {}) as Record<string, unknown>
-  const stanza = localStorage.getItem(LAST_ROOM)
-  await Promise.all([
-    remove(ref(db, `online/${u.uid}`)),
-    ...Object.keys(inviti).map((id) => remove(ref(db, `invites/${u.uid}/${id}`))),
-    // la mia ultima stanza: se nel frattempo la ospita un altro, resta a lui
-    ...(stanza ? [remove(ref(db, `rooms/${stanza}`)).catch(() => {})] : []),
-  ])
-  await u.delete()
+  try {
+    const u = await ensureUser()
+    await lasciaTornei(u.uid)
+    await togliCodici(u.uid)
+    await deleteDoc(doc(getFs(), 'users', u.uid, 'privato', 'diario'))
+    await deleteDoc(doc(getFs(), 'users', u.uid))
+    const db = getRtdb()
+    const inviti = ((await get(ref(db, `invites/${u.uid}`))).val() ?? {}) as Record<string, unknown>
+    const stanza = localStorage.getItem(LAST_ROOM)
+    await Promise.all([
+      remove(ref(db, `online/${u.uid}`)),
+      ...Object.keys(inviti).map((id) => remove(ref(db, `invites/${u.uid}/${id}`))),
+      // la mia ultima stanza: se nel frattempo la ospita un altro, resta a lui
+      ...(stanza ? [remove(ref(db, `rooms/${stanza}`)).catch(() => {})] : []),
+    ])
+    await u.delete()
+  } catch (e) {
+    // si è interrotto a metà: l'account c'è ancora, quindi i salvataggi ripartono e si può riprovare
+    fermaSync(false)
+    throw e
+  }
   for (const k of Object.keys(localStorage)) if (k.startsWith('bisca-negletti:')) localStorage.removeItem(k)
 }

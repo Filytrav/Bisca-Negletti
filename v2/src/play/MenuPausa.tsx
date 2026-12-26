@@ -40,7 +40,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
           <Voce icona={<SlidersHorizontal size={20} />} onClick={vai('impostazioni')}>Impostazioni</Voce>
           {chiedi && (
             <Voce icona={<Hourglass size={20} />} onClick={() => { sfx('tap'); chiedi(); chiudi() }}>
-              <span className="text-left leading-tight">Un attimo<span className="block font-sans text-xs text-muted">Ferma per tutti, due minuti al massimo, una volta sola</span></span>
+              <span className="text-left leading-tight">Un attimo<span className="block font-sans text-xs text-muted">Tutti fermi, 2 minuti, una volta sola</span></span>
             </Voce>
           )}
           {firebaseEnabled && <Voce icona={<Flag size={20} />} onClick={() => { chiudi(); segnala(450) }}>Segnala un problema</Voce>}
@@ -73,7 +73,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
 
 function Voce({ icona, primo, onClick, children }: { icona?: React.ReactNode; primo?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`${primo ? 'tasto' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 font-display text-base`}>
+    <button onClick={onClick} className={`${primo ? 'tasto' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 py-1.5 font-display text-base`}>
       {icona}
       {children}
     </button>

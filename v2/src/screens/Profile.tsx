@@ -73,8 +73,8 @@ function Aspetto({ setInfo }: { setInfo: (t: UnlockTarget) => void }) {
   return (
     <div className="lg:grid lg:grid-cols-[320px_1fr] lg:gap-8">
       <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
-        <Suspense fallback={<div className="h-56 rounded-3xl border-2 border-white/15 lg:h-80" />}>
-          <Anteprima avatar={intero} nome={nome} className="h-56 lg:h-80" />
+        <Suspense fallback={<div className="mb-[3.25rem] h-48 rounded-3xl border-2 border-white/15 lg:h-80" />}>
+          <Anteprima avatar={intero} nome={nome} className="h-48 lg:h-80" />
         </Suspense>
         <div className="pointer-events-none absolute left-4 top-4">
           <Avatar name={nome} avatar={intero} size={46} />

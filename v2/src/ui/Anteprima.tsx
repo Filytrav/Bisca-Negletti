@@ -33,7 +33,10 @@ export default function Anteprima({ avatar, nome, className }: { avatar: string;
     segui.current = { x: ((e.clientX - r.left) / r.width) * 2 - 1, y: 1 - ((e.clientY - r.top) / r.height) * 2, quando: performance.now() }
   }
   return (
+    <>
     <div className={clsx('relative overflow-hidden rounded-3xl border-2 border-white/15', className)} style={{ background: `radial-gradient(ellipse at 50% 30%, ${t.a}55, transparent 65%), linear-gradient(#1a0d0a, #2a150c)` }} data-anteprima onPointerMove={guarda} onPointerDown={guarda}>
+      {/* la pagina sui monitor grandi è ingrandita: il disegno si misura da solo e va tenuto a grandezza vera, se no esce dal riquadro */}
+      <div className="absolute inset-0" style={{ zoom: 'calc(1 / var(--pagina, 1))' }}>
       <Canvas
         camera={VISTA}
         dpr={[1, 2]}
@@ -50,13 +53,15 @@ export default function Anteprima({ avatar, nome, className }: { avatar: string;
         <Personaggio vicino key={avatar.split('~')[0]} seat={seat} at={[0, -0.42, 0]} yaw={lato ? 0.72 : 0} s={1.18} entra guarda={0} prova={prova} segui={lite ? undefined : segui} />
         <group position={[0, 0, 3.55]}><Tavolo w={7} d={5.2} /></group>
       </Canvas>
-      <div className="absolute inset-x-0 bottom-0 flex justify-center gap-2 p-2">
+      </div>
+    </div>
+      <div className="flex justify-center gap-2 px-2 pt-2">
         <Tasto nome="Esulta" onClick={() => fai(ESULTA)}><PartyPopper size={18} /></Tasto>
         <Tasto nome="Si dispera" onClick={() => fai(DISPERATO)}><Angry size={18} /></Tasto>
         <Tasto nome="Gioca una carta" onClick={() => (setLato(false), fai(GIOCA))}><Hand size={18} /></Tasto>
         <Tasto nome="Girati" premuto={lato} onClick={() => (sfx('tap'), setLato(!lato))}><RotateCw size={18} /></Tasto>
       </div>
-    </div>
+    </>
   )
 }
 

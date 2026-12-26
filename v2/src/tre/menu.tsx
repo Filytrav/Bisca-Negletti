@@ -17,7 +17,7 @@ import { Legno } from './legno'
 
 /** Il menu dentro la bisca: la compagnia al tavolo e la giostra dei giochi. */
 
-const SEDIE: { at: V3; yaw: number }[] = [
+export const SEDIE: { at: V3; yaw: number }[] = [
   { at: [-2.1, -0.42, -3.55], yaw: 0.12 },
   { at: [2.1, -0.42, -3.55], yaw: -0.12 },
   { at: [-5, -0.42, -0.4], yaw: 0.72 },
