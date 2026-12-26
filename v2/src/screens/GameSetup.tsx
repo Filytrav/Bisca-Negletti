@@ -17,6 +17,8 @@ import { haLezioni } from '../play/lezioni'
 import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
+import { eLaPrimaVolta, segnaProposta } from '../core/primaVolta'
+import { useStats } from '../core/stats'
 import { inDiscord } from '../discord/dove'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -24,6 +26,7 @@ import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
 import { powerEvery, POWER_CHARGE, POWER_GAMES } from '../core/powers'
 import { PicksCard, PowerPicker, useMyPicks } from '../play/PowerPicker'
 import { Button } from '../ui/Button'
+import { Modal } from '../ui/Modal'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local' | 'scritta'
@@ -62,6 +65,13 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const [raddoppio, setRaddoppio] = useState(true)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  // la prima volta a un gioco si propone la partita guidata, e poi mai più
+  const giocate = useStats((s) => s.games[gameId as GameId]?.played ?? 0)
+  const [proponi, setProponi] = useState(() => !daiPoteri && !sfida && haLezioni(gameId as GameId) && eLaPrimaVolta(gameId as GameId, giocate))
+  const rispondi = () => {
+    segnaProposta(gameId as GameId)
+    setProponi(false)
+  }
 
   if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
   const game = gameId as GameId
@@ -303,6 +313,15 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
       </Panel>
       </div>
       </div>
+      <Modal
+        open={proponi}
+        onClose={rispondi}
+        title={`Prima volta a ${GAME_NAMES[game].classic}?`}
+        footer={<><Button variant="ghost" onClick={rispondi}>So già giocare</Button><Button onClick={() => { rispondi(); navigate('/partita', { state: guidedMatch(game) }) }}>Impara giocando</Button></>}
+      >
+        <p>Fai una partita vera, di quelle facili: le regole te le spiego mentre giochi.</p>
+        <p className="mt-2 text-sm text-muted">Se cambi idea, il tasto resta accanto a Regole.</p>
+      </Modal>
       <StickySpacer />
       <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${n > 2 ? ' e compagnia' : ''}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>

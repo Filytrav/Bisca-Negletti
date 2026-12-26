@@ -6,6 +6,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     items: [
       'Partite con calma: in una stanza scegli “1 giorno” o “1 settimana” come tempo per mossa, e ognuno apre, gioca e chiude quando vuole. Il menu ti dice quando tocca a te',
       'App per Windows: da adesso si aggiorna da sola',
+      'La prima volta che apri un gioco ti chiede se vuoi impararlo giocando',
     ],
   },
   {
