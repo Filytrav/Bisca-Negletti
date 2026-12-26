@@ -1,6 +1,7 @@
 import { get, ref, remove } from 'firebase/database'
 import { collection, deleteDoc, deleteField, doc, getDocs, query, updateDoc, where } from 'firebase/firestore'
-import { confermaIdentita, ensureUser, getFs, getRtdb } from './firebase'
+import { SOLO } from './config'
+import { authError, confermaIdentita, ensureUser, getFs, getRtdb } from './firebase'
 import type { NegEvent } from './events'
 import { togliCodici } from './recupero'
 import { LAST_ROOM } from './rooms'
@@ -30,6 +31,7 @@ async function lasciaTornei(uid: string) {
  * poi quello che il gioco ha salvato su questo dispositivo. Non si torna indietro.
  */
 export async function cancellaTutto(password: string) {
+  if (SOLO) throw new Error('In questa prova l’account non si può cancellare')
   await confermaIdentita(password)
   fermaSync()
   try {
@@ -51,7 +53,7 @@ export async function cancellaTutto(password: string) {
   } catch (e) {
     // si è interrotto a metà: l'account c'è ancora, quindi i salvataggi ripartono e si può riprovare
     fermaSync(false)
-    throw e
+    throw new Error(`${authError(e).message}. Non è finita: l’account c’è ancora, ma il codice di recupero può essere già sparito. Riprova, oppure fanne uno nuovo.`)
   }
   for (const k of Object.keys(localStorage)) if (k.startsWith('bisca-negletti:')) localStorage.removeItem(k)
 }

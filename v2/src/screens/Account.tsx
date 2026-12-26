@@ -1,6 +1,7 @@
 import { Cloud, KeyRound, LogOut, RefreshCw, Trash2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
+import { SOLO } from '../online/config'
 import { aggiungiPassword, confermaIdentita, getFbAuth, logout } from '../online/firebase'
 import { haCodice, nuovoCodice } from '../online/recupero'
 import { refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
@@ -53,7 +54,7 @@ export function Account() {
           <FormAccount nickIniziale={nickname} onFatto={setNuovo} />
         </div>
       )}
-      <button onClick={() => setApri('cancella')} className="mt-3 flex min-h-11 items-center gap-1.5 text-sm text-suo underline"><Trash2 size={14} /> Cancella tutto</button>
+      {!SOLO && <button onClick={() => setApri('cancella')} className="mt-3 flex min-h-11 items-center gap-1.5 text-sm text-suo underline"><Trash2 size={14} /> Cancella tutto</button>}
 
       <Modal open={!!nuovo} onClose={() => setNuovo(null)} title="Salva il codice">
         {nuovo && <CodiceNuovo codice={nuovo} onSalvato={() => setNuovo(null)} />}

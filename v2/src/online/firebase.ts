@@ -25,7 +25,7 @@ import {
 import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 
-import { firebaseConfig as config, firebaseEnabled } from './config'
+import { firebaseConfig as config, firebaseEnabled, SOLO } from './config'
 
 export { firebaseEnabled }
 
@@ -57,11 +57,6 @@ export const getFbAuth = () => (init(), auth!)
 
 let userPromise: Promise<User> | null = null
 
-/**
- * Prova sui dati veri: l'app costruita con VITE_SOLO_ACCOUNT=<uid> accetta solo quell'account.
- * Niente profili anonimi e niente account nuovi: finché non entra lui, online non si scrive niente.
- */
-const SOLO = import.meta.env.VITE_SOLO_ACCOUNT as string | undefined
 const SOLO_TESTO = 'Questa è una prova: per ora entra solo l’account del proprietario'
 /** chi non è accettato passa di qui un attimo, prima di uscire: nessuno deve salvare niente a suo nome */
 export const accettato = (u: User) => !SOLO || u.uid === SOLO
@@ -156,7 +151,7 @@ export function validNick(nick: string): string | null {
   return null
 }
 
-function authError(e: unknown): Error {
+export function authError(e: unknown): Error {
   const code = (e as { code?: string }).code ?? ''
   const msg: Record<string, string> = {
     'auth/email-already-in-use': 'Questo nick è già preso',
@@ -168,6 +163,7 @@ function authError(e: unknown): Error {
     'auth/weak-password': 'La password deve avere almeno 6 caratteri',
     'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto',
     'auth/network-request-failed': 'Connessione assente',
+    'auth/requires-recent-login': 'È passato troppo tempo: esci, rientra e riprova',
     'auth/popup-closed-by-user': 'Finestra di Google chiusa',
     'auth/popup-blocked': 'Il browser ha bloccato la finestra di Google: usa nick e password',
     'auth/internal-error': 'Google non risponde: riprova, o usa nick e password',

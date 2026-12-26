@@ -20,3 +20,9 @@ export const firebaseEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.d
 
 /** L'accesso con Google apre una finestra del sito: nell'app per Windows e dentro Discord non si può, lì si entra con nick e password. */
 export const googleQui = typeof location === 'undefined' || (location.protocol.startsWith('http') && !inDiscord)
+
+/**
+ * Prova sui dati veri: l'app costruita con VITE_SOLO_ACCOUNT=<uid> accetta solo quell'account.
+ * Niente profili anonimi, niente account nuovi e niente "Cancella tutto": finché non entra lui, online non si scrive niente.
+ */
+export const SOLO = env.VITE_SOLO_ACCOUNT as string | undefined
