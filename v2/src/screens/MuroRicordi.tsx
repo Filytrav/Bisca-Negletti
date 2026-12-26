@@ -1,9 +1,9 @@
-import { Play } from 'lucide-react'
+import { Play, Share2 } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
-import { loadReplays } from '../core/replays'
+import { loadReplays, type Replay } from '../core/replays'
 import { useConti, type Taglia } from '../core/conti'
 import { nomeDi, RICERCATI, TAGLIA, type Chi } from '../core/dialoghi'
 import { daAppendere, useRicordi, type Ricordo } from '../core/ricordi'
@@ -13,6 +13,7 @@ import { conMomenti } from '../play/pausa'
 import { suono } from '../tre/momenti/suoni'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { Condividi } from '../ui/Condividi'
 import { Modal } from '../ui/Modal'
 import { TrophyCup, trophyKind } from '../ui/TrophyCup'
 import { allItems } from './TrophyCabinet'
@@ -42,7 +43,8 @@ export function MuroRicordi() {
     // solo quando si entra: staccare una foto non rifà i suoni
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
-  const rivedi = aperta && salvate.some((x) => x.id === aperta.id)
+  const rivedi = aperta && salvate.find((x) => x.id === aperta.id)
+  const [condivido, setCondivido] = useState<Replay | null>(null)
   return (
     <section className="muro mt-6" data-viva={viva || undefined} aria-label="Il muro dei ricordi">
       <h2 className="muro-targa">Il muro dei ricordi</h2>
@@ -82,11 +84,13 @@ export function MuroRicordi() {
             <p className="text-center text-sm text-muted">{GAME_NAMES[aperta.g].classic} con {aperta.con.join(', ')}<br />{giorno(aperta.t)}</p>
             <div className="flex flex-wrap justify-center gap-2">
               {rivedi && <Link to={`/replay/${encodeURIComponent(aperta.id)}`} className="inline-flex min-h-11 items-center gap-2 rounded-full border border-oro px-5 text-sm font-semibold text-oro"><Play size={15} /> Rivedi la partita</Link>}
+              {rivedi && <Button size="sm" variant="ghost" icon={<Share2 size={15} />} onClick={() => { setAperta(null); setCondivido(rivedi) }}>Condividi</Button>}
               <Button size="sm" variant="ghost" onClick={() => { stacca(aperta.id); setAperta(null) }}>Stacca la foto</Button>
             </div>
           </div>
         )}
       </Modal>
+      <Condividi r={condivido} onClose={() => setCondivido(null)} />
     </section>
   )
 }

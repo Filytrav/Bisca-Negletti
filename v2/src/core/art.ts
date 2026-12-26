@@ -32,3 +32,6 @@ export const COMMON_MEDALS = { veterano: 'comune-veterano', serie: 'comune-serie
 export const COMMON_HOLE = 0.72
 export const platinumUrl = (g: string) => `${base}platinum/${g}.webp`
 export const frameUrl = (g: string) => `${base}frames/frame-${g}.webp`
+
+/** i tappeti in largo: quelli che nel nome non hanno già la versione giusta */
+export const TABLES_LARGHE: Record<string, string> = { velluto: 'velluto', salaoro: 'salaoro', pixel: 'pixel', spazio: 'spazio', baita: 'baita-wide' }

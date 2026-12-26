@@ -1,6 +1,19 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.4,
+    date: '26/12/2026',
+    items: [
+      'Impara giocando: in ogni gioco una partita guidata ti spiega le regole mentre giochi, e se non sai che fare tocchi il cappello e ti dice la sua',
+      'L’allenatore adesso guarda anche Blackjack e Sette e mezzo',
+      'Armadio: personaggio, accessori, cornici, carte e tavolo stanno in un posto solo, e quello che non hai ancora lo puoi provare',
+      'Condividi: a fine partita la tua mano migliore diventa una foto da mandare alla crew',
+      'Dodici medaglie quasi impossibili, nel Profilo sotto Statistiche',
+      'Discord: si entra col proprio account, i risultati arrivano nel canale della crew e sul tuo stato si vede a cosa giochi',
+      'Telefono di lato: al Blackjack il tasto Punta non esce più dallo schermo',
+    ],
+  },
+  {
     v: 2.3,
     date: '26/12/2026',
     items: [

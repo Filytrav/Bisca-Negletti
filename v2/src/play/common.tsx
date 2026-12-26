@@ -1,7 +1,7 @@
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Shield, Smartphone, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, Smartphone, Star, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -10,8 +10,10 @@ import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { canCoach } from '../core/coachGames'
-import { loadReplays, useReplayRun } from '../core/replays'
+import { loadReplays, useReplayRun, type Replay } from '../core/replays'
+import { scenaDi } from '../core/foto'
 import { COLPACCIO, colpoDi } from '../core/moviola'
+import { Condividi } from '../ui/Condividi'
 import { useRicordi } from '../core/ricordi'
 import { moviola } from '../tre/momenti/moviola'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
@@ -485,6 +487,12 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (fine && !tour.spectator) useRicordi.getState().scatta(loadReplays().slice(0, 1))
   }, [fine, tour.spectator])
+  // la partita appena finita, per la foto da mandare alla crew
+  const scatto = useMemo(() => {
+    const r = fine && !tour.spectator && end.game !== 'intesa' ? loadReplays().find((x) => x.seed === end.seed && x.game === end.game) : null
+    return r && scenaDi(r) ? r : null
+  }, [fine, end, tour.spectator])
+  const [condivido, setCondivido] = useState<Replay | null>(null)
   const sola = fine && !!colpo && colpo.peso >= COLPACCIO && gira === 'no'
   const inMoviola = fine && !!colpo && (sola || gira === 'gira')
   useEffect(() => {
@@ -648,6 +656,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
       />
     )}
     <PlatinumParty a={party} onClose={() => setParty(null)} />
+    <Condividi r={condivido} onClose={() => setCondivido(null)} />
     <AnimatePresence>
       {counting && (
         <motion.div key="conta" className="fine-velo fixed inset-0 z-50 flex overflow-y-auto p-4" onClick={() => setCounted(true)} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
@@ -823,8 +832,18 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 ))}
               </div>
             )}
+            {scatto && (online || tour.active) && (
+              <button onClick={() => setCondivido(scatto)} className="mx-auto mt-4 flex items-center gap-1.5 py-1 text-xs text-oro">
+                <Share2 size={13} /> Condividi il momento
+              </button>
+            )}
             {!online && !tour.active && !tour.spectator && info?.summary.game !== 'intesa' && (
               <div className="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1">
+                {scatto && (
+                  <button onClick={() => setCondivido(scatto)} className="inline-flex items-center gap-1.5 py-1 text-xs text-oro">
+                    <Share2 size={13} /> Condividi
+                  </button>
+                )}
                 <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-mio">
                   <Play size={12} /> Rivedi la partita
                 </button>

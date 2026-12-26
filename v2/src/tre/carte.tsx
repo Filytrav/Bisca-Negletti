@@ -3,6 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
+import { cella, COLONNE, fogliDi, righe } from '../core/fogli'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
@@ -49,20 +50,8 @@ export interface CartaSpec {
   etichetta?: string
 }
 
-const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
-const SEMI_FR = ['h', 'd', 'c', 's']
-const SEMI_IT = 'CDSB'
 const RETRI = ['negletti', 'logo', 'bar', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
-/** posto della faccia nel suo foglio: colonna e riga */
-function cella(f: string): { fr: boolean; i: number } {
-  if (f === 'jolly') return { fr: true, i: 52 }
-  if (f.includes('-')) {
-    const [r, s] = f.split('-')
-    return { fr: true, i: SEMI_FR.indexOf(s) * 13 + FR.indexOf(r) }
-  }
-  return { fr: false, i: SEMI_IT.indexOf(f[0]) * 10 + Number(f.slice(1)) - 1 }
-}
 const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
 
 /** carta scelta con le frecce o col controller: si alza come sotto il dito */
@@ -155,11 +144,9 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
 }
 
 const useFogli = () => {
-  const stile = useSettings((s) => s.cardStyle)
-  const lay = useSettings((s) => s.artLayout)
-  const mazzo = useSettings((s) => s.deckId)
-  const bar = mazzo === 'bar'
-  return { it: useTex(`v2/carte/${bar ? 'bar' : `${stile}-${lay}`}.webp`), fr: useTex(`v2/carte/francese${bar ? '-bar' : ''}.webp`), retri: useTex('v2/carte/retri.webp'), bar }
+  const deckId = useSettings((s) => s.deckId), cardStyle = useSettings((s) => s.cardStyle), artLayout = useSettings((s) => s.artLayout)
+  const f = fogliDi({ deckId, cardStyle, artLayout })
+  return { it: useTex(f.it), fr: useTex(f.fr), retri: useTex('v2/carte/retri.webp'), bar: f.bar }
 }
 
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
@@ -228,7 +215,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     const { fr, i } = cella(faccia)
     const t = fr ? fogli.fr : fogli.it
     if (!t) return void mats.f.color.set('#3a2416')
-    const m = ritaglio(t, i, 8, fr ? 7 : 5)
+    const m = ritaglio(t, i, COLONNE, righe(fr))
     mats.f.map = m
     mats.f.color.set('#fff')
     mats.f.needsUpdate = true
