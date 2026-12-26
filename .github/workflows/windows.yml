@@ -4,7 +4,7 @@ name: App per Windows
 # e la versione in v2/desktop/package.json non è ancora uscita.
 on:
   push:
-    branches: [main, claude/project-thread-63oome]
+    branches: [main]
     paths: ['v2/versioni.ts', 'v2/desktop/**', 'uscita.json', '.github/workflows/windows.yml']
   workflow_dispatch:
 
