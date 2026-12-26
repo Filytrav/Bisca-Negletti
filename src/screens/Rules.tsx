@@ -372,10 +372,10 @@ function BlackjackRules() {
             <List
               items={[
                 'Da 1 a 6 giocatori, tutti contro il banco, che gioca da solo. Si usa il mazzo francese (due mazzi mescolati a ogni mano).',
-                'Ognuno parte con 100 fiches. A inizio mano punti 5, 10, 25 o 50 fiches.',
+                'Ognuno parte con 100 fiches. A inizio mano punti quanto vuoi, da 1 fiche a tutte (i tasti veloci sono 5, 10, 25, 50 e tutto).',
                 'Ricevi due carte scoperte; il banco ne ha una scoperta e una coperta.',
                 'L’obiettivo è arrivare a 21 o andarci vicino senza superarlo. Se superi 21 hai sballato e perdi subito la puntata.',
-                'Al tuo turno: Carta (ne chiedi un’altra), Sto (ti fermi), Raddoppia (raddoppi la puntata, prendi una sola carta e ti fermi), Dividi (con due carte dello stesso valore fai due mani, ognuna con la sua puntata).',
+                'Al tuo turno: Carta (ne chiedi un’altra), Sto (ti fermi), Raddoppia (raddoppi la puntata, prendi una sola carta e ti fermi), Dividi (con due carte dello stesso valore fai due mani, ognuna con la sua puntata; se dividi due assi ricevi una sola carta per mano).',
                 'Quando tutti hanno finito, il banco scopre la sua carta e tira finché non arriva almeno a 17.',
               ]}
             />
@@ -391,7 +391,7 @@ function BlackjackRules() {
       <Section title="Pagamenti">
         <List
           items={[
-            'Blackjack (Asso + una carta da 10 con le prime due carte): vinci una volta e mezza la puntata.',
+            'Blackjack (Asso + una carta da 10 con le prime due carte): vinci una volta e mezza la puntata (senza i mezzi).',
             'Se batti il banco, o il banco sballa, vinci quanto hai puntato.',
             'A pari punteggio riprendi la puntata. Se il banco ha più di te, la perdi.',
             'Da solo vinci la partita se alla fine hai più di 100 fiches; in più giocatori vince chi ne ha di più.',
@@ -433,7 +433,7 @@ function SetteMezzoRules() {
                   'Dall’Asso al 7 valgono il loro numero. Fante, Cavallo e Re valgono mezzo punto.',
                   'Se il banco sballa paga tutti quelli che non hanno sballato.',
                   'Altrimenti vince chi ha il punteggio più alto. A pari punteggio vince il banco.',
-                  <><b className="text-neon-gold">Sette e mezzo reale</b> (7 e mezzo con due sole carte) è pagato doppio.</>,
+                  <><b className="text-neon-gold">Sette e mezzo reale</b> (7 e mezzo con due sole carte) è pagato doppio. Vale anche per il banco: se perdi contro il suo reale paghi il doppio.</>,
                   'Il banco gira dopo ogni mano. La partita finisce dopo i giri scelti o quando qualcuno resta senza fiches: vince chi ne ha di più.',
                 ]}
               />
@@ -445,7 +445,7 @@ function SetteMezzoRules() {
       <Section title="Consigli da bar">
         <List
           items={[
-            'Da 5 in su chiedere carta è rischioso: più della metà delle carte ti fa sballare.',
+            'Con 5 chiedere carta è testa o croce: metà delle carte ti fa sballare. Da 6 in su sono più della metà.',
             'Il pari va al banco: per battere un banco prudente serve stare alto.',
             'Se la carta coperta è un 7, una figura o la matta, punta forte.',
           ]}
@@ -798,7 +798,7 @@ function RubamazzoRules() {
           'Se invece la carta in cima al mazzetto di un avversario ha lo stesso valore, gli rubi tutto il mazzetto!',
           'Se non prendi niente, la carta resta in tavola.',
           'La carta in cima al tuo mazzetto la vedono tutti: occhio a non lasciare un valore facile da rubare.',
-          'Finito il mazzo vince chi ha il mazzetto più alto.',
+          'Finito il mazzo e giocate le ultime carte, vince chi ha il mazzetto più alto. Le carte rimaste in tavola non vanno a nessuno.',
         ]}
       />
         }
@@ -871,7 +871,7 @@ function ChiamataRules() {
         <List
           items={[
             'In 5, con 8 carte a testa. Prima c’è l’asta: a turno si chiama un valore, sempre più basso (Asso, Tre, Re, Cavallo, Fante, 7, 6, 5, 4, 2), oppure si passa.',
-            'Chi resta per ultimo ha vinto l’asta: sceglie il seme, che diventa briscola.',
+            'Chi passa è fuori dall’asta. Chi resta per ultimo (o chi chiama il 2, il più basso) l’ha vinta: sceglie il seme, che diventa briscola. La prima mano la apre chi ha aperto l’asta.',
             'Chi ha in mano la carta chiamata è il suo compagno segreto: nessuno lo sa finché non la gioca. Se la carta ce l’ha il chiamante, gioca da solo contro tutti.',
             'Poi si gioca come la Briscola, senza pescare: 8 mani, chi vince la mano apre la successiva.',
             'Chiamante e compagno vincono con almeno 61 punti su 120; altrimenti vincono gli altri tre.',
