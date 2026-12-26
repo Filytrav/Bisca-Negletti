@@ -294,7 +294,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
       </div>
       </div>
       <StickySpacer />
-      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${n > 2 ? ' e compagnia' : ''}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
           {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
         </Button>
