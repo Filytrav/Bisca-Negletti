@@ -42,11 +42,12 @@ service cloud.firestore {
           && request.resource.data.participants.diff(resource.data.participants).affectedKeys().hasOnly([io()])
           && (resource.data.status == 'open' || (io() in resource.data.participants && io() in request.resource.data.participants));
       }
-      // tabellone, stanza e risultati: solo chi è iscritto, dall'ora d'inizio, e mai dopo la fine
+      // tabellone, stanza e risultati: solo chi è iscritto, dall'ora d'inizio (5 minuti di margine: l'orologio del
+      // telefono può andare avanti), e mai dopo la fine
       function tabellone() {
         return io() in resource.data.participants
           && resource.data.status != 'done'
-          && request.time.toMillis() >= resource.data.startAt
+          && request.time.toMillis() >= resource.data.startAt - 300000
           && soloCampi(['status', 'size', 'bracket', 'champion']);
       }
     }

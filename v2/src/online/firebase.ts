@@ -58,6 +58,22 @@ export const getFbAuth = () => (init(), auth!)
 let userPromise: Promise<User> | null = null
 
 /**
+ * Prova sui dati veri: l'app costruita con VITE_SOLO_ACCOUNT=<uid> accetta solo quell'account.
+ * Niente profili anonimi e niente account nuovi: finché non entra lui, online non si scrive niente.
+ */
+const SOLO = import.meta.env.VITE_SOLO_ACCOUNT as string | undefined
+const SOLO_TESTO = 'Questa è una prova: per ora entra solo l’account del proprietario'
+/** chi non è accettato passa di qui un attimo, prima di uscire: nessuno deve salvare niente a suo nome */
+export const accettato = (u: User) => !SOLO || u.uid === SOLO
+/** chi è entrato va bene? se no lo si fa uscire subito, prima che si salvi qualcosa */
+async function soloLui(u: User) {
+  if (accettato(u)) return u
+  await signOut(getFbAuth())
+  userPromise = null
+  throw new Error(SOLO_TESTO)
+}
+
+/**
  * Utente corrente; se non c'è, accesso anonimo.
  * Prima si aspetta che Firebase ricarichi l'utente salvato ("Resta collegato"): prima l'accesso anonimo
  * partiva subito e prendeva il posto dell'account, così la stanza aveva un utente e Firebase un altro
@@ -68,8 +84,9 @@ export function ensureUser(): Promise<User> {
     const a = getFbAuth()
     userPromise = (async () => {
       await a.authStateReady()
-      if (a.currentUser) return a.currentUser
+      if (a.currentUser) return soloLui(a.currentUser)
       try {
+        if (SOLO) throw new Error('Entra col tuo account, dal Profilo')
         return (await signInAnonymously(a)).user
       } catch (e) {
         userPromise = null
@@ -78,7 +95,7 @@ export function ensureUser(): Promise<User> {
     })()
     // se l'utente cambia (accesso, uscita) la prossima richiesta legge quello nuovo
     onAuthStateChanged(a, (u) => {
-      if (u) userPromise = Promise.resolve(u)
+      if (u && accettato(u)) userPromise = Promise.resolve(u)
     })
   }
   return userPromise
@@ -96,7 +113,7 @@ export async function signInWithGoogle() {
     }
   }
   try {
-    const u = (await signInWithPopup(a, provider)).user
+    const u = await soloLui((await signInWithPopup(a, provider)).user)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {
@@ -162,6 +179,7 @@ function authError(e: unknown): Error {
 
 /** Crea l'account. Se stai già giocando (profilo anonimo), i tuoi progressi passano all'account. */
 export async function registerAccount(nick: string, password: string, stay: boolean) {
+  if (SOLO) throw new Error(SOLO_TESTO)
   const bad = validNick(nick)
   if (bad) throw new Error(bad)
   const a = getFbAuth()
@@ -185,7 +203,7 @@ export async function loginAccount(nick: string, password: string, stay: boolean
   const a = getFbAuth()
   try {
     await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
-    const u = (await signInWithEmailAndPassword(a, accountEmail(nick), password)).user
+    const u = await soloLui((await signInWithEmailAndPassword(a, accountEmail(nick), password)).user)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {
@@ -236,5 +254,5 @@ export async function logout() {
   const a = getFbAuth()
   await signOut(a)
   userPromise = null
-  return ensureUser()
+  return SOLO ? null : ensureUser()
 }

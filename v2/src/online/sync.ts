@@ -5,7 +5,7 @@ import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
-import { accountMail, ensureUser, getFbAuth, getFs } from './firebase'
+import { accettato, accountMail, ensureUser, getFbAuth, getFs } from './firebase'
 
 /**
  * Salvataggio online dei progressi.
@@ -35,6 +35,8 @@ const nickOf = (u: User | null) => {
 let applyingRemote = false
 /** dopo un cambio di account le impostazioni online valgono più di quelle del dispositivo */
 let preferRemote = false
+/** nessuno era collegato: chi entra adesso trova le sue scelte, non quelle provate qui da ospite */
+let fuori = false
 /** account in cancellazione: non si salva più niente, se no il profilo rinasce */
 let fermo = false
 export const fermaSync = (si = true) => void (fermo = si)
@@ -95,12 +97,18 @@ let started = false
 export async function startSync() {
   if (started) return
   started = true
-  await ensureUser()
+  // senza rete all'avvio l'accesso fallisce: si resta in ascolto lo stesso, così appena uno entra si salva
+  await ensureUser().catch(() => {})
   // quando cambia account (es. accesso con Google) si riallinea tutto
   onAuthStateChanged(getFbAuth(), (u) => {
-    if (!u || u.uid === uid) return
+    if (!u) {
+      uid = null
+      fuori = true
+    }
+    if (!u || u.uid === uid || !accettato(u)) return
     // passaggio a un account già esistente (altro dispositivo): valgono le sue impostazioni
-    if (uid !== null && !u.isAnonymous) preferRemote = true
+    if ((uid !== null || fuori) && !u.isAnonymous) preferRemote = true
+    fuori = false
     uid = u.uid
     const account = nickOf(u)
     useSyncStatus.setState({ email: u.isAnonymous || account ? null : (u.email ?? 'Google'), account })

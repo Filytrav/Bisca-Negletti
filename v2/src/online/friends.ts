@@ -45,7 +45,10 @@ let started = false
 export async function startOnline() {
   if (started) return
   started = true
-  const u = await ensureUser()
+  const u = await ensureUser().catch((e) => {
+    started = false
+    throw e
+  })
   const r = ref(getDb(), `online/${u.uid}`)
   const write = () => {
     const se = useSettings.getState()
