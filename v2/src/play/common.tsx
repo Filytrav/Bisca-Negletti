@@ -5,7 +5,7 @@ import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, 
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { COMMON_HOLE, COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
+import { COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
 import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
@@ -938,11 +938,11 @@ export function Medal({ id, size = 40, locked }: { id: string; size?: number; lo
       </div>
     )
   if (a.kind === 'veterano' || a.kind === 'serie' || a.kind === 'prof') {
-    const hole = size * COMMON_HOLE
+    // il tondino in basso dice di che gioco è: le medaglie sono uguali per tutti
     return (
       <div className={clsx('relative shrink-0', locked && 'opacity-40 grayscale')} style={{ width: size, height: size }}>
-        <img src={coverUrl(a.game)} alt="" loading="lazy" className="absolute rounded-full object-cover" style={{ left: (size - hole) / 2, top: (size - hole) / 2, width: hole, height: hole }} />
         <img src={medalUrl(COMMON_MEDALS[a.kind])} alt="" loading="lazy" className="absolute inset-0 h-full w-full" />
+        <img src={coverUrl(a.game)} alt="" loading="lazy" className="absolute rounded-full object-cover" style={{ right: -size * 0.04, bottom: -size * 0.04, width: size * 0.44, height: size * 0.44, border: `${Math.max(1, size * 0.025)}px solid #e2b04a`, boxShadow: '0 1px 4px rgb(18 11 8 / 0.7)' }} />
       </div>
     )
   }

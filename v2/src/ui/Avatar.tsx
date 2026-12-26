@@ -132,8 +132,8 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
   // cornice vinta a un evento: "ev-oro", "ev-neon"… anello del colore della coppa con la coppa in alto
   if (game.startsWith('ev-') && game.slice(3) in TROPHY_COLORS) {
     const color = game.slice(3) as TrophyColor
-    // il buco della cornice (65,6% del diametro) copre appena il bordo dell'avatar
-    const W = Math.min(size / 0.656, size * 1.6)
+    // il buco della cornice copre appena il bordo dell'avatar
+    const W = Math.min(size / FRAMES.evento, size * 1.6)
     const fid = `ev${color}`
     return (
       <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }}>

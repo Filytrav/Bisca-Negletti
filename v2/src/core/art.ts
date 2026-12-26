@@ -23,13 +23,11 @@ export const stickerUrl = (id: string) => `${base}stickers/${id}.webp`
 
 /** cornici dell'avatar illustrate (sblocco col platino); quelle che mancano le disegna il codice */
 /** gioco → raggio del buco centrale diviso il raggio dell'immagine (per far combaciare la cornice con l'avatar) */
-export const FRAMES: Record<string, number> = { briscola: 0.538, scopa: 0.659, tressette: 0.526, settemezzo: 0.592, dama: 0.539, forza4: 0.67, dadi: 0.563, rubamazzo: 0.575, bugie: 0.648, chiamata: 0.638, navale: 0.605, memory: 0.633, intesa: 0.69, blackjack: 0.49, 'natale-ghirlanda': 0.72, 'natale-re': 0.7, 'dalla-uno': 0.656 }
+export const FRAMES: Record<string, number> = { briscola: 0.54, scopa: 0.61, tressette: 0.609, settemezzo: 0.608, dama: 0.57, forza4: 0.613, dadi: 0.613, rubamazzo: 0.63, bugie: 0.561, chiamata: 0.601, navale: 0.61, memory: 0.617, intesa: 0.645, blackjack: 0.608, 'natale-ghirlanda': 0.593, 'natale-re': 0.647, evento: 0.545, 'dalla-uno': 0.545 }
 /** trofei di platino illustrati */
 export const PLATINUM_ART = new Set<string>(['briscola', 'scopa', 'tressette', 'settemezzo', 'dama', 'forza4', 'navale', 'dadi', 'bugie', 'rubamazzo', 'chiamata', 'memory', 'intesa', 'blackjack'])
-/** medaglie comuni a tutti i giochi (veterano, serie, prof): anello illustrato con la copertina del gioco nel buco */
+/** medaglie comuni a tutti i giochi (veterano, serie, prof): uguali per tutti, con la copertina del gioco in un tondino */
 export const COMMON_MEDALS = { veterano: 'comune-veterano', serie: 'comune-serie', prof: 'comune-prof' } as const
-/** raggio del buco delle medaglie comuni diviso il raggio dell'immagine */
-export const COMMON_HOLE = 0.72
 export const platinumUrl = (g: string) => `${base}platinum/${g}.webp`
 export const frameUrl = (g: string) => `${base}frames/frame-${g}.webp`
 

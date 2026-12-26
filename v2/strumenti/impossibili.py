@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Medaglie quasi impossibili (acciaio nero, dalle medaglie già disegnate) e premio per chi c'era dalla 1.
+"""Medaglie quasi impossibili (acciaio e smalto nero, dalle medaglie già disegnate) e premio per chi c'era dalla 1.
 
 Quando arrivano i disegni nuovi basta salvarli sopra, con lo stesso nome.
     python3 strumenti/impossibili.py
@@ -13,7 +13,7 @@ ART = QUI / 'public/art'
 DA = {'imp-cappotto': 'cappotto', 'imp-scopa': 'scopa-3', 'imp-reali': 'reale', 'imp-blackjack': 'blackjack-21', 'imp-rubamazzo': 'rubamazzo-gigante',
       'imp-dadi': 'occhio-falco', 'imp-memory': 'memory-elefante', 'imp-navale': 'navale-cecchino', 'imp-dama': 'presa-3', 'imp-bugie': 'bugie-intatto',
       'imp-giro': 'streak-10', 'imp-platini': 'torneo'}
-N = 224
+N = 288
 
 
 def rampa(lum, colori):
@@ -35,16 +35,16 @@ def acciaio(nome):
     im = Image.open(ART / f'medals/{nome}.webp').convert('RGBA').resize((N, N), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32)
     lum, d, _ = misure(a)
-    r, g, b = a[..., 0], a[..., 1], a[..., 2]
-    oro = np.clip((r - b - 35) / 45, 0, 1) * np.clip((g - b - 10) / 35, 0, 1) * np.clip((r - g + 15) / 15, 0, 1)
-    # l'anello diventa acciaio brunito, il fondo smalto rosso scuro; il soggetto resta com'è
-    anello = np.clip((d - .74) / .05, 0, 1)
-    nero = rampa(np.clip(lum * 1.15, 0, 1), [(8, 8, 11), (38, 40, 48), (92, 97, 110), (226, 232, 240)])
-    smalto = rampa(np.clip(lum, 0, 1), [(14, 4, 6), (58, 12, 18), (120, 26, 30), (214, 92, 70)])
-    k = anello[..., None]
-    a[..., :3] = a[..., :3] * (1 - k) + nero * k
-    k = (oro * (1 - anello) * np.clip((d - .1) / .25, .55, 1))[..., None]
-    a[..., :3] = a[..., :3] * (1 - k) + smalto * k
+    # l'anello diventa acciaio brunito e il fondo smalto nero: il soggetto resta com'è
+    anello = np.clip((d - .77) / .03, 0, 1)[..., None]
+    nero = rampa(np.clip(lum * .82, 0, 1), [(8, 8, 11), (30, 32, 38), (74, 78, 90), (222, 228, 236)])
+    dentro = a[(d < .74) & (a[..., 3] > 200)][:, :3]
+    casse, quante = np.unique((dentro // 16).astype(int), axis=0, return_counts=True)
+    smalto = dentro[(dentro // 16 == casse[quante.argmax()]).all(1)].mean(0)  # il colore più usato
+    k = np.clip((46 - np.abs(a[..., :3] - smalto).max(-1)) / 26, 0, 1)[..., None] * (d < .8)[..., None]
+    buio = np.array([34, 27, 30]) * (lum[..., None] / (smalto @ [.3, .59, .11] / 255))
+    a[..., :3] = a[..., :3] * (1 - k) + buio * k
+    a[..., :3] = a[..., :3] * (1 - anello) + nero * anello
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
@@ -89,8 +89,9 @@ def cornice():
 def medaglia():
     im = Image.open(ART / 'medals/comune-prof.webp').convert('RGBA').resize((N, N), Image.LANCZOS)
     a = np.asarray(im).astype(np.float32)
-    lum, _, _ = misure(a)
+    lum, d, _ = misure(a)
     a[..., :3] = rampa(np.clip(lum * 1.05, 0, 1), BRONZO)
+    a[..., 3] *= np.clip((d - .755) / .015, 0, 1)  # resta solo l'anello
     anello = Image.fromarray(a.clip(0, 255).astype(np.uint8))
     # la foto dei due Negletti riempie il tondo
     lato = int(N * .78)
@@ -107,6 +108,6 @@ def medaglia():
 
 if __name__ == '__main__':
     for id_, da in DA.items():
-        acciaio(da).save(ART / f'medals/{id_}.webp', quality=88)
+        acciaio(da).save(ART / f'medals/{id_}.webp', quality=90, method=6)
     medaglia().save(ART / 'medals/dalla-uno.webp', quality=90)
     cornice().save(ART / 'frames/frame-dalla-uno.webp', quality=90)
