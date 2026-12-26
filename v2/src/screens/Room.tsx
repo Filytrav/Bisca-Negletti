@@ -28,7 +28,7 @@ import { DEFAULT_PRIZE } from './PrizeEditor'
 import { isXmas, SERATA_MIN } from '../core/natale'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { ALL_MOODS, GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } from '../core/moods'
+import { ALL_MOODS, compagnia, GAME_MOODS, MOODS, type MoodChoice } from '../core/moods'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
@@ -374,7 +374,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                   </div>
                   <p className="text-sm text-muted">In attesa…</p>
                   {isHost && !room.daScegliere && (
-                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: moodName(BOTS[botLevel].name, botMood), level: botLevel, avatar: moodAvatar(botLevel, botMood), ...(botMood ? { mood: botMood } : {}) })}>
+                    <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', ...compagnia(botLevel, botMood, 1, room.seed + i, room.seats.map((x) => x?.avatar))[0], level: botLevel, ...(botMood ? { mood: botMood } : {}) })}>
                       Metti un bot
                     </Button>
                   )}

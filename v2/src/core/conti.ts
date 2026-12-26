@@ -2,7 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import type { Chi } from './dialoghi'
 import { teamOfIn, type GameId } from './engine'
-import { moodOf, type MoodChoice } from './moods'
+import { chiDa, moodOf, type MoodChoice } from './moods'
 import type { BotLevel } from './brand'
 
 /** quante sconfitte di fila col solito personaggio fanno uscire il suo manifesto */
@@ -52,13 +52,12 @@ export const useConti = create<Conti>()(
   ),
 )
 
-type Posto = { kind: string; level?: BotLevel; mood?: MoodChoice }
+type Posto = { kind: string; level?: BotLevel; mood?: MoodChoice; avatar?: string }
 /** che personaggio c'è seduto; niente per le persone e per chi è "A sorpresa" (finché non si scopre) */
 export function chiSiede(game: GameId, seat: Posto | undefined, seed: number, i: number, scoperto = false): Chi | null {
   if (seat?.kind !== 'bot' || !seat.level) return null
-  if (!seat.mood) return seat.level
-  if (seat.mood === 'sorpresa' && !scoperto) return null
-  return moodOf(game, seat.mood, seed, i) ?? seat.level
+  if (seat.mood === 'sorpresa') return scoperto ? (moodOf(game, seat.mood, seed, i) ?? seat.level) : null
+  return chiDa(seat.avatar) ?? moodOf(game, seat.mood, seed, i) ?? seat.level
 }
 /** il rivale con cui c'è il conto più lungo tra quelli seduti al tavolo; a fine partita (`solo`) tra quelli che hanno appena vinto o perso con te */
 export function rivale(game: GameId, seats: Posto[], seed: number, c: Conti['c'], solo?: Set<string>) {

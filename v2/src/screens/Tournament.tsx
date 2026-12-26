@@ -19,7 +19,7 @@ import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { firebaseEnabled } from '../online/config'
 import { PicksCard } from '../play/PowerPicker'
 import { MoodPicker } from '../play/MoodPicker'
-import { ALL_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
+import { ALL_MOODS, compagnia, moodName, type MoodChoice } from '../core/moods'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -90,11 +90,12 @@ export default function TournamentSetup() {
       }
       return
     }
+    const facce = compagnia(level, mood, players - 1, seed)
     const seats: Seat[] = Array.from({ length: players }, (_, i): Seat =>
       i === 0
         ? { name: nickname, kind: 'human', avatar: myAvatar }
         : mode === 'bot'
-          ? { name: moodName(BOTS[level].name, mood, players > 2 ? i : undefined), kind: 'bot', level, avatar: moodAvatar(level, mood), ...(mood ? { mood } : {}) }
+          ? { ...facce[i - 1], kind: 'bot', level, ...(mood ? { mood } : {}) }
           : { name: `Giocatore ${i + 1}`, kind: 'human', avatar: avatarId(4 + i) },
     )
     const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }

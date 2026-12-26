@@ -18,6 +18,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
       '“Segnala un problema” è nel menu di pausa e nelle Impostazioni, senza più la linguetta sullo schermo',
       'Da computer: i tasti della Home stanno sempre tutti nello schermo, l’anteprima del Profilo è dritta e nella Tombola frase, pallina e nomi non si coprono più',
       'Personaggi ripassati: via i bordini bianchi dai capelli, e gli oggetti in mano si vedono interi',
+      'Contro più bot al tavolo siedono personaggi diversi, tutti bravi quanto il livello che scegli',
       'Il tempo per mossa è lo stesso per tutti, anche se ricarichi la pagina',
       'La Tombola torna da sola ogni anno, dal 16 dicembre al 6 gennaio',
     ],

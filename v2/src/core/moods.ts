@@ -1,5 +1,5 @@
-import { MOODS } from '../tema'
-import type { BotLevel, BotMood, TalkKind } from '../tema/tipi'
+import { BOTS, MOODS } from '../tema'
+import type { BotLevel, BotMood, Chi, TalkKind } from '../tema/tipi'
 import type { GameId } from './engine'
 import { hashString } from './rng'
 
@@ -50,6 +50,29 @@ export const moodName = (base: string, choice?: MoodChoice, number?: number) => 
 /** facce disegnate per i caratteri: chi non ne ha una mostra quella del livello */
 const MOOD_ART: BotMood[] = ['prudente', 'spericolato', 'bugiardo']
 export const moodAvatar = (level: BotLevel, choice?: MoodChoice) => (choice && choice !== 'sorpresa' && MOOD_ART.includes(choice) ? `bot-${choice}` : `bot-${level}`)
+
+/** tutti i personaggi che possono sedersi al tavolo */
+const TUTTI = [...(Object.keys(BOTS) as BotLevel[]), ...ALL_MOODS] as Chi[]
+/** che personaggio è, dalla faccia. Quanto è bravo lo dice il livello, che è un'altra cosa */
+export const chiDa = (avatar?: string): Chi | undefined => TUTTI.find((c) => avatar === `bot-${c}`)
+/**
+ * Contro più bot si siedono facce diverse, tutte brave uguale: prima quella scelta, poi le altre a caso (dal seme).
+ * `presi`: le facce già al tavolo.
+ */
+export function compagnia(level: BotLevel, mood: MoodChoice | undefined, quanti: number, seed: number, presi: (string | undefined)[] = []): { name: string; avatar: string }[] {
+  const scelto: Chi = mood && mood !== 'sorpresa' ? mood : level
+  const caso = (c: Chi) => hashString(`tavolo-${seed}-${c}`)
+  // "A sorpresa": prima le facce che non fanno pensare a un carattere
+  const prima = (c: Chi) => (c === scelto ? 0 : mood === 'sorpresa' && !(c in BOTS) ? 2 : 1)
+  const liberi = TUTTI.filter((c) => !presi.includes(`bot-${c}`)).sort((a, b) => prima(a) - prima(b) || caso(a) - caso(b))
+  return Array.from({ length: quanti }, (_, i) => {
+    const c = liberi[i] ?? scelto
+    // uno contro uno: nome intero
+    if (quanti === 1 && !presi.length) return { name: moodName(BOTS[level].name, mood), avatar: moodAvatar(level, mood) }
+    const nome = c in BOTS ? (BOTS[c as BotLevel].corto ?? BOTS[c as BotLevel].name) : MOODS[c as BotMood].name
+    return { name: `${nome}${liberi[i] ? '' : ` ${i + 1}`}${quanti === 1 && mood === 'sorpresa' ? ' (?)' : ''}`, avatar: `bot-${c}` }
+  })
+}
 
 /** che cosa ha appena fatto il bot, per scegliere la frase */
 export function talkKind(game: GameId, move: unknown): TalkKind {

@@ -8,8 +8,8 @@ import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
 import { serverClock } from './clock'
-import { BOTS, type BotLevel } from '../core/brand'
-import type { MoodChoice } from '../core/moods'
+import type { BotLevel } from '../core/brand'
+import { chiDa, compagnia, type MoodChoice } from '../core/moods'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
 import { lineupFor, type ListMatch, type ListResult, type RoomPlaylist } from '../core/playlist'
@@ -189,7 +189,14 @@ export const createStanza = (name: string, avatar?: string) => createRoom('brisc
 /** chi resta seduto passando a un gioco da n: prima le persone, poi i bot che c'erano già. I bot perdono il carattere, che può non valere nel gioco nuovo */
 export function postiPer(seats: (RoomSeat | null)[], n: number): (RoomSeat | null)[] {
   const gente = seats.filter((s): s is RoomSeat => s?.kind === 'human')
-  const bot = seats.flatMap((s): RoomSeat[] => (s?.kind === 'bot' ? [{ kind: 'bot', name: BOTS[s.level ?? 'medio'].name, level: s.level ?? 'medio', avatar: `bot-${s.level ?? 'medio'}` }] : []))
+  const bot: RoomSeat[] = []
+  for (const s of seats) {
+    if (s?.kind !== 'bot') continue
+    const level = s.level ?? 'medio'
+    // la faccia resta la sua; chi teneva il posto di una persona ne prende una libera
+    const faccia = chiDa(s.avatar) ? { name: s.name.replace(' (?)', ''), avatar: s.avatar! } : compagnia(level, undefined, 1, 0, [undefined, ...seats, ...bot].map((x) => x?.avatar))[0]
+    bot.push({ kind: 'bot', ...faccia, level })
+  }
   const tutti = [...gente, ...bot].slice(0, n)
   return Array.from({ length: n }, (_, i) => tutti[i] ?? null)
 }

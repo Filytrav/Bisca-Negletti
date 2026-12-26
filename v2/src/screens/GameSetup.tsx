@@ -10,7 +10,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { GAME_MOODS, moodAvatar, moodName, type MoodChoice } from '../core/moods'
+import { compagnia, GAME_MOODS, moodName, type MoodChoice } from '../core/moods'
 import type { Chi } from '../core/dialoghi'
 import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
@@ -99,15 +99,17 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
       }
       return
     }
+    const seed = randomSeed()
+    const facce = mode === 'bot' ? (game === 'intesa' ? compagnia('medio', undefined, 2, seed) : compagnia(level, mood, n - 1, seed)) : []
     const seats: Seat[] =
       game === 'intesa' && mode === 'bot'
-        ? [{ name: nickname, kind: 'human', avatar: myAvatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot' as const, level: 'medio' as const, avatar: 'bot-medio' }))]
+        ? [{ name: nickname, kind: 'human', avatar: myAvatar }, ...facce.map((f) => ({ ...f, kind: 'bot' as const, level: 'medio' as const }))]
         : mode === 'bot'
         ? Array.from({ length: n }, (_, i) =>
-            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { name: moodName(BOTS[level].name, mood, n > 2 ? i : undefined), kind: 'bot', level, avatar: moodAvatar(level, mood), ...(mood ? { mood } : {}) },
+            i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { ...facce[i - 1], kind: 'bot', level, ...(mood ? { mood } : {}) },
           )
         : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
-    const cfg: MatchConfig = { game, seats, seed: randomSeed(), opts, mode, mySeat: 0 }
+    const cfg: MatchConfig = { game, seats, seed, opts, mode, mySeat: 0 }
     navigate('/partita', { state: cfg })
   }
 
@@ -278,6 +280,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
                 ))}
               </div>
               <p className="mt-2 text-xs italic text-muted">“{BOTS[level].quote}”</p>
+              {n > 2 && <p className="mt-1 text-xs text-muted">Gli altri al tavolo sono personaggi diversi, bravi quanto il livello che scegli.</p>}
             </Field>
           )}
           {mode === 'bot' && n > 1 && GAME_MOODS[game] && (

@@ -5,7 +5,8 @@ import clsx from 'clsx'
 import type { GameId } from '../core/engine'
 import { useSettings } from '../core/settings'
 import { sfx } from '../core/fx'
-import { MOODS, moodOf, talkAt, talkKind, type TalkKind } from '../core/moods'
+import { MOODS, moodOf, talkAt, talkKind, type BotMood, type TalkKind } from '../core/moods'
+import type { BotLevel } from '../core/brand'
 import { chiSiede, rivale, useConti } from '../core/conti'
 import { dialogoAt, fraseConto } from '../core/dialoghi'
 import { chiCommenta, commentoAt, voceAt } from '../core/voci'
@@ -16,13 +17,20 @@ import type { MatchConfig, Seat } from './useMatch'
 /** ultima frase detta da un bot con un carattere */
 export const useBotTalk = create<{ seat: number; text: string; key: string; /** a chi lo dice, se parla con un altro bot */ a?: number } | { key: null }>(() => ({ key: null }))
 
+/** con che voce parla chi sta in quel posto: quella della faccia che ha */
+function voceDi(cfg: MatchConfig, seat: number): { level: BotLevel; mood?: BotMood } | null {
+  const x = cfg.seats[seat], chi = chiSiede(cfg.game, x, cfg.seed, seat, true)
+  if (!chi || (x.mood && !moodOf(cfg.game, x.mood, cfg.seed, seat))) return null
+  return chi in MOODS ? { level: x.level!, mood: chi as BotMood } : { level: chi as BotLevel }
+}
+
 const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
   if (cfg.mode === 'replay' || Date.now() < parlano) return
   const chi = cfg.seats[seat]
   if (chi?.kind !== 'bot') return
-  const mood = moodOf(cfg.game, chi.mood, cfg.seed, seat)
-  // con "A sorpresa" il bot parla lo stesso: sono indizi per indovinare chi è
-  const text = mood ? talkAt(mood, kind, cfg.seed, at) : !chi.mood && chi.level ? voceAt(chi.level, kind, cfg.seed, at) : null
+  // ognuno parla da par suo; con "A sorpresa" parla il carattere nascosto: sono indizi per indovinare chi è
+  const v = voceDi(cfg, seat)
+  const text = v && (v.mood ? talkAt(v.mood, kind, cfg.seed, at) : voceAt(v.level, kind, cfg.seed, at))
   if (text) dice(seat, text, `${cfg.seed}-${at}`)
 }
 let ultima = 0
@@ -63,10 +71,8 @@ export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => bool
   const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' && x.level ? [i] : []))
   if (!bot.length) return
   const p = chiCommenta(bot, cfg.seed, at)
-  const { level, mood } = cfg.seats[p]
-  const carattere = moodOf(cfg.game, mood, cfg.seed, p)
-  if (mood && !carattere) return
-  const text = commentoAt({ level: level!, mood: carattere }, bene(p), cfg.seed, at)
+  const v = voceDi(cfg, p)
+  const text = v && commentoAt(v, bene(p), cfg.seed, at)
   // un attimo dopo, quando i punti sono arrivati
   if (text) setTimeout(() => dice(p, text, `${cfg.seed}-c${at}`), 700)
 }

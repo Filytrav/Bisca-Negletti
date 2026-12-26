@@ -16,7 +16,8 @@ import { POWER_GAMES } from './powers'
 import { ENGINES } from '../play/useMatch'
 import type { BotLevel } from './brand'
 import type { GameId } from './engine'
-import { GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type TalkKind } from './moods'
+import { chiDa, compagnia, GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type TalkKind } from './moods'
+import { chiSiede } from './conti'
 import { createRng } from './rng'
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -72,5 +73,35 @@ describe('caratteri dei bot', () => {
         expect(said).toBeLessThan(280)
       }
     }
+  })
+})
+
+describe('contro più bot', () => {
+  it('facce e nomi tutti diversi, prima quella scelta, e cambiano da una partita all’altra', () => {
+    for (let seed = 1; seed <= 40; seed++)
+      for (const n of [2, 3, 5]) {
+        const c = compagnia('medio', undefined, n, seed)
+        expect(c[0]).toEqual({ name: 'Nonna Ping', avatar: 'bot-medio' })
+        expect(new Set(c.map((x) => x.avatar)).size).toBe(n)
+        expect(new Set(c.map((x) => x.name)).size).toBe(n)
+      }
+    expect(new Set(Array.from({ length: 20 }, (_, i) => compagnia('medio', undefined, 2, i)[1].avatar)).size).toBeGreaterThan(2)
+    expect(compagnia('facile', 'bugiardo', 3, 7)[0]).toEqual({ name: 'Don Frottola', avatar: 'bot-bugiardo' })
+  })
+  it('uno contro uno resta com’era', () => {
+    expect(compagnia('difficile', undefined, 1, 3)).toEqual([{ name: 'Il Professore Glitch', avatar: 'bot-difficile' }])
+    expect(compagnia('medio', 'sorpresa', 1, 3)).toEqual([{ name: 'Nonna Ping (?)', avatar: 'bot-medio' }])
+  })
+  it('in stanza non si siede due volte la stessa faccia', () => {
+    const presi: (string | undefined)[] = ['a1', undefined]
+    for (let i = 0; i < 5; i++) presi.push(compagnia('medio', undefined, 1, 9 + i, presi)[0].avatar)
+    expect(new Set(presi).size).toBe(7)
+  })
+  it('chi è lo dice la faccia, non il livello', () => {
+    expect(chiDa('a3')).toBeUndefined()
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', avatar: 'bot-difficile' }, 1, 1)).toBe('difficile')
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', mood: 'prudente', avatar: 'bot-medio' }, 1, 1)).toBe('medio')
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', mood: 'sorpresa', avatar: 'bot-medio' }, 1, 1)).toBeNull()
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile' }, 1, 1)).toBe('facile')
   })
 })

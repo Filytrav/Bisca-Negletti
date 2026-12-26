@@ -5,6 +5,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES } from '../core/brand'
+import { compagnia } from '../core/moods'
 import { clearAttempt, dailyChallenge, dailyRank, getAttempt, reconcileAttempt, setAttempt } from '../core/daily'
 import { loadSaved } from '../core/savedGame'
 import { useSettings } from '../core/settings'
@@ -71,7 +72,7 @@ export function useDaily() {
         opts: ch.opts,
         seats:
           ch.game === 'intesa'
-            ? [{ name: nickname || 'Tu', kind: 'human', avatar }, ...[1, 2].map((i) => ({ name: `${BOTS.medio.name} ${i}`, kind: 'bot', level: 'medio', avatar: 'bot-medio' }))]
+            ? [{ name: nickname || 'Tu', kind: 'human', avatar }, ...compagnia('medio', undefined, 2, ch.seed).map((f) => ({ ...f, kind: 'bot', level: 'medio' }))]
             : [
                 { name: nickname || 'Tu', kind: 'human', avatar },
                 { name: BOTS.difficile.name, kind: 'bot', level: 'difficile', avatar: 'bot-difficile' },

@@ -46,10 +46,10 @@ export const GAME_NAMES = {
   intesa: { name: `Intesa ${DEI}`, classic: 'Intesa', tagline: 'Una parola a testa, e che Dio ce la mandi buona' },
 } as const
 
-export const BOTS: Record<BotLevel, { name: string; quote: string }> = {
+export const BOTS: Record<BotLevel, { name: string; /** nome corto, quando al tavolo sono in tanti */ corto?: string; quote: string }> = {
   facile: { name: 'Zio Lag', quote: 'Scusate, mi si è bloccato il controller.' },
   medio: { name: 'Nonna Ping', quote: 'Ai miei tempi si giocava con 300 di ping.' },
-  difficile: { name: 'Il Professore Glitch', quote: 'Ho già calcolato le tue prossime tre mosse.' },
+  difficile: { name: 'Il Professore Glitch', corto: 'Prof. Glitch', quote: 'Ho già calcolato le tue prossime tre mosse.' },
 }
 
 export const LOSE_LINES = [
