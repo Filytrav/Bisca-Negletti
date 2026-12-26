@@ -1,7 +1,8 @@
 import { existsSync, cpSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
-import { join, relative, resolve } from 'node:path'
+import { join, resolve } from 'node:path'
+import { relative } from 'node:path/posix'
 import { fileURLToPath } from 'node:url'
-import type { Plugin } from 'vite'
+import { normalizePath, type Plugin } from 'vite'
 
 /**
  * Due versioni dallo stesso codice.
@@ -11,7 +12,8 @@ import type { Plugin } from 'vite'
  * Salvataggi e database sono separati. Guida: docs/due-versioni.md
  */
 const QUI = fileURLToPath(new URL('.', import.meta.url))
-const SRC = join(QUI, 'src'), TUTTI = join(SRC, 'tutti')
+// Vite scrive i percorsi con / anche su Windows
+const SRC = normalizePath(join(QUI, 'src')), TUTTI = `${SRC}/tutti`
 /** immagini col nostro nome che nella versione per tutti non devono neanche partire */
 const SOLO_NOSTRE = ['brand/negletti-512.png']
 const salvataggi = (t: string) => t.replaceAll('bisca-negletti', 'bar-tutti').replaceAll('bisca-v2:', 'bar-tutti-v2:').replaceAll("'bisca:", "'bar-tutti:")
@@ -28,7 +30,7 @@ export const scambio = (): Plugin => ({
     const r = await this.resolve(id, da, { ...opzioni, skipSelf: true })
     if (!r || !r.id.startsWith(SRC)) return null
     const [percorso, coda] = r.id.split('?')
-    const suo = join(TUTTI, relative(SRC, percorso))
+    const suo = `${TUTTI}/${relative(SRC, percorso)}`
     return !percorso.startsWith(TUTTI) && existsSync(suo) ? { ...r, id: coda ? `${suo}?${coda}` : suo } : null
   },
   transform: (code, id) => (id.startsWith(SRC) && /bisca(-negletti|-v2)?:/.test(code) ? { code: salvataggi(code), map: null } : null),
@@ -58,7 +60,7 @@ export function perTutti(env: Record<string, string>, nomi: { siteName: string; 
         if (n !== t) writeFileSync(f, n)
       }
       // il nome interno del mazzo ("negletti", minuscolo) e i percorsi delle sue immagini non si vedono
-      const resti = file(fuori).filter((f) => /\.(js|css|html|json|txt|md|webmanifest)$/.test(f)).flatMap((f) => (readFileSync(f, 'utf8').match(/.{0,50}(Neglett|NEGLETT|negletti\.app|bisca-negletti|Bisca).{0,40}/g) ?? []).map((t) => `${relative(fuori, f)}: ${t}`))
+      const resti = file(fuori).filter((f) => /\.(js|css|html|json|txt|md|webmanifest)$/.test(f)).flatMap((f) => (readFileSync(f, 'utf8').match(/.{0,50}(Neglett|NEGLETT|negletti\.app|bisca-negletti|Bisca).{0,40}/g) ?? []).map((t) => `${f.slice(fuori.length + 1)}: ${t}`))
       if (resti.length) throw new Error(`Nella versione per tutti è rimasto il nostro nome:\n${resti.join('\n')}`)
     },
   }
