@@ -1,3 +1,5 @@
+import { inDiscord } from '../discord/attivita'
+
 const env = import.meta.env
 
 export const firebaseConfig = {
@@ -15,3 +17,6 @@ export const firebaseConfig = {
  * Questo file non importa l'SDK: le schermate offline restano leggere.
  */
 export const firebaseEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.databaseURL && firebaseConfig.projectId)
+
+/** L'accesso con Google apre una finestra del sito: nell'app per Windows e dentro Discord non si può, lì si entra con nick e password. */
+export const googleQui = typeof location === 'undefined' || (location.protocol.startsWith('http') && !inDiscord)

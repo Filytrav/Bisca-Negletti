@@ -1,11 +1,11 @@
-import { onAuthStateChanged } from 'firebase/auth'
+import { onAuthStateChanged, type User } from 'firebase/auth'
 import { doc, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
-import { ensureUser, getFbAuth, getFs, isAccountUser } from './firebase'
+import { accountMail, ensureUser, getFbAuth, getFs } from './firebase'
 
 /**
  * Salvataggio online dei progressi.
@@ -27,9 +27,17 @@ export function deviceId() {
 export const useSyncStatus = create<{ state: 'off' | 'syncing' | 'ok' | 'error'; at: number | null; email: string | null; /** nick dell'account Negletti, se collegato */ account: string | null }>(() => ({ state: 'off', at: null, email: null, account: null }))
 
 let uid: string | null = null
+/** il nick dell'account Negletti, o niente per ospiti e chi ha solo Google */
+const nickOf = (u: User | null) => {
+  const mail = accountMail(u)
+  return mail ? (u!.displayName ?? mail.split('@')[0]) : null
+}
 let applyingRemote = false
 /** dopo un cambio di account le impostazioni online valgono più di quelle del dispositivo */
 let preferRemote = false
+/** account in cancellazione: non si salva più niente, se no il profilo rinasce */
+let fermo = false
+export const fermaSync = () => void (fermo = true)
 
 async function pull() {
   if (!uid) return
@@ -69,7 +77,7 @@ async function push() {
 }
 
 export async function syncNow() {
-  if (!uid) return
+  if (!uid || fermo) return
   useSyncStatus.setState({ state: 'syncing' })
   try {
     await pull()
@@ -94,7 +102,7 @@ export async function startSync() {
     // passaggio a un account già esistente (altro dispositivo): valgono le sue impostazioni
     if (uid !== null && !u.isAnonymous) preferRemote = true
     uid = u.uid
-    const account = isAccountUser(u) ? (u.displayName ?? u.email!.split('@')[0]) : null
+    const account = nickOf(u)
     useSyncStatus.setState({ email: u.isAnonymous || account ? null : (u.email ?? 'Google'), account })
     void syncNow()
   })
@@ -115,7 +123,7 @@ export async function startSync() {
 /** dopo aver creato l'account (stesso utente, solo collegato) si aggiorna lo stato e si salva subito */
 export async function refreshAccount() {
   const u = getFbAuth().currentUser
-  const account = u && isAccountUser(u) ? (u.displayName ?? u.email!.split('@')[0]) : null
+  const account = nickOf(u)
   useSyncStatus.setState({ account, email: u && !u.isAnonymous && !account ? (u.email ?? 'Google') : null })
   if (account) useSettings.setState({ nickname: account })
   await syncNow()

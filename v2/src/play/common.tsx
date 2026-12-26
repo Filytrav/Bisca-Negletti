@@ -24,6 +24,7 @@ import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Lavagna } from './Lavagna'
+import { OrologioMossa } from './Attimo'
 import { MenuPausa } from './MenuPausa'
 import { usePausa } from './pausa'
 import { chiSiede, rivale, useConti, type Cartello } from '../core/conti'
@@ -224,7 +225,8 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
       </button>
       {/* in partita un nome corto su una riga: i punteggi a destra lasciano poco spazio */}
       <h1 className={clsx('min-w-0 truncate max-[359px]:hidden whitespace-nowrap font-display leading-tight insegna sm:text-xl', SHORT_NAME[game].length > 8 ? 'text-xs' : 'text-sm')}>{SHORT_NAME[game]}</h1>
-      <div className="ml-auto flex shrink-0 items-center gap-2">
+      <div className="ml-auto flex shrink-0 items-center gap-2 max-[374px]:gap-1">
+        {online && <OrologioMossa />}
         {children}
         {watchers > 0 && (
           <span role="img" aria-label={watchers === 1 ? 'Una persona guarda' : `${watchers} persone guardano`} className="flex items-center gap-1 rounded-full border border-mio/50 px-1.5 py-1 font-cifre text-xs text-mio">
@@ -238,7 +240,7 @@ export function TopBar({ game, children }: { game: GameId; children?: React.Reac
         open={aperta}
         onClose={chiudi}
         game={game}
-        nota={online ? 'Online il gioco va avanti anche mentre leggi.' : game === 'intesa' ? 'Attenzione: a Intesa il tempo continua a scorrere.' : undefined}
+        nota={online ? (game === 'intesa' ? 'Online il gioco va avanti anche mentre leggi.' : 'Online il gioco va avanti anche mentre leggi. Se devi staccare, chiedi un attimo.') : game === 'intesa' ? 'Attenzione: a Intesa il tempo continua a scorrere.' : undefined}
         uscita={guest ? undefined : leaveText(pathname, game)}
         onEsci={() => navigate('/')}
       />

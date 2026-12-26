@@ -1,5 +1,6 @@
 // Service worker minimale: pagina sempre aggiornata dalla rete, asset in cache per l'uso offline.
-const CACHE = 'bisca-negletti-v129'
+// La 2 parte da 200: starà allo stesso indirizzo della 1 (ferma intorno alla 130), e chi ha la 1 deve vederla come nuova.
+const CACHE = 'bisca-negletti-v200'
 
 self.addEventListener('install', () => self.skipWaiting())
 self.addEventListener('activate', (e) => {

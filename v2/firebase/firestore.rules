@@ -1,0 +1,54 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function io() { return request.auth.uid; }
+    function dentro() { return request.auth != null; }
+
+    // Profili: tutti gli utenti autenticati leggono (classifiche), ognuno scrive solo il proprio.
+    match /users/{uid} {
+      allow read: if dentro();
+      allow write: if dentro() && io() == uid;
+
+      // Errori e segnalazioni: privati. Li legge solo chi li ha scritti (e Filippo dalla console).
+      match /privato/{doc} {
+        allow read, write: if dentro() && io() == uid;
+      }
+    }
+
+    // Codici di recupero: password chiusa col codice (vedi src/online/recupero.ts). Chi ha il codice conosce già
+    // l'id e lo può aprire; nessuno può sfogliare l'elenco, tranne il proprietario per i suoi.
+    match /recuperi/{id} {
+      allow get: if dentro();
+      allow list: if dentro() && resource.data.uid == io();
+      allow create: if dentro() && request.resource.data.uid == io()
+        && request.resource.data.keys().hasOnly(['uid', 'iv', 'dati', 'at'])
+        && request.resource.data.dati is string && request.resource.data.dati.size() < 600
+        && request.resource.data.iv is string && request.resource.data.iv.size() < 40;
+      allow delete: if dentro() && resource.data.uid == io();
+    }
+
+    // Eventi: li vedono e li creano tutti; ognuno tocca solo la sua iscrizione, il tabellone lo muove chi è iscritto.
+    match /events/{id} {
+      allow read: if dentro();
+      allow create: if dentro() && request.resource.data.createdBy == io();
+      allow delete: if dentro() && resource.data.createdBy == io();
+      allow update: if dentro() && (miaIscrizione() || tabellone() || (resource.data.createdBy == io() && soloCampi(['createdByName'])));
+
+      function cambiati() { return request.resource.data.diff(resource.data).affectedKeys(); }
+      function soloCampi(campi) { return cambiati().hasOnly(campi); }
+      // mi iscrivo o esco finché è aperto; a torneo iniziato posso solo cambiare il mio nome (o toglierlo)
+      function miaIscrizione() {
+        return soloCampi(['participants'])
+          && request.resource.data.participants.diff(resource.data.participants).affectedKeys().hasOnly([io()])
+          && (resource.data.status == 'open' || (io() in resource.data.participants && io() in request.resource.data.participants));
+      }
+      // tabellone, stanza e risultati: solo chi è iscritto, dall'ora d'inizio, e mai dopo la fine
+      function tabellone() {
+        return io() in resource.data.participants
+          && resource.data.status != 'done'
+          && request.time.toMillis() >= resource.data.startAt
+          && soloCampi(['status', 'size', 'bracket', 'champion']);
+      }
+    }
+  }
+}

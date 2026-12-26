@@ -104,7 +104,7 @@ export function FriendsSection({ me }: { me: string | null }) {
 }
 
 /** Nella sala d'attesa: invita gli amici nella stanza */
-export function InviteFriends({ code, game, label }: { code: string; game: GameId; label: string }) {
+export function InviteFriends({ code, game, label }: { code: string; /** null: il gioco si sceglie dentro */ game: GameId | null; label: string }) {
   const friends = useSettings((s) => s.friends)
   const on = useFriendsOnline()
   const [open, setOpen] = useState(false)
@@ -200,7 +200,7 @@ export function InviteToasts() {
         <motion.div key={inv.id} className="fixed inset-x-3 top-3 z-[80] mx-auto flex max-w-md items-center gap-3 rounded-3xl border border-suo/60 bg-fondo-900/95 p-3 shadow-[var(--shadow-suo)]" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }}>
           <div className="relative">
             <Avatar name={inv.name} avatar={inv.avatar} size={44} />
-            <img src={coverUrl(inv.game)} alt="" className="absolute -bottom-1 -right-2 h-5 w-7 rounded object-cover ring-1 ring-fondo-900" />
+            {inv.game && <img src={coverUrl(inv.game)} alt="" className="absolute -bottom-1 -right-2 h-5 w-7 rounded object-cover ring-1 ring-fondo-900" />}
           </div>
           <div className="min-w-0 flex-1">
             <p className="truncate text-sm font-semibold">{inv.rematch ? `${inv.name} vuole la rivincita` : `${inv.name} ti invita`}</p>

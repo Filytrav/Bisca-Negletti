@@ -1,10 +1,10 @@
-import { doc, runTransaction } from 'firebase/firestore'
 import { APP_VERSION } from '../core/appVersion'
-import { ensureUser, firebaseEnabled, getFs } from './firebase'
+import { scriviDiario } from './diario'
+import { firebaseEnabled } from './firebase'
 
 /**
- * Registro errori: quando il gioco si rompe sul telefono di qualcuno, l'errore finisce sul suo profilo
- * (Firestore, users/<uid>.errors, gli ultimi 10). Si leggono dalla console di Firebase.
+ * Registro errori: quando il gioco si rompe sul telefono di qualcuno, l'errore finisce nel suo diario privato
+ * (vedi diario.ts, gli ultimi 10). Si leggono dalla console di Firebase.
  * Al massimo 5 per sessione e mai due volte lo stesso messaggio.
  */
 export interface ErrorEntry {
@@ -39,12 +39,7 @@ export async function reportError(err: unknown) {
   if (sent.has(entry.msg) || sent.size >= MAX_PER_SESSION) return
   sent.add(entry.msg)
   try {
-    const u = await ensureUser()
-    const ref = doc(getFs(), 'users', u.uid)
-    await runTransaction(getFs(), async (tx) => {
-      const cur = ((await tx.get(ref)).data()?.errors ?? []) as ErrorEntry[]
-      tx.set(ref, { errors: [...cur, entry].slice(-KEEP) }, { merge: true })
-    })
+    await scriviDiario<ErrorEntry>('errors', (cur) => [...cur, entry].slice(-KEEP))
   } catch {
     /* senza rete o senza permessi: niente */
   }

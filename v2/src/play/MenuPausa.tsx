@@ -1,10 +1,13 @@
-import { BookOpen, ChevronLeft, LogOut, Play, SlidersHorizontal } from 'lucide-react'
+import { BookOpen, ChevronLeft, Flag, Hourglass, LogOut, Play, SlidersHorizontal } from 'lucide-react'
 import { Suspense, useState } from 'react'
 import { GAME_NAMES } from '../core/brand'
 import type { GameId } from '../core/engine'
 import { sfx } from '../core/fx'
 import { lazyWithReload as lazy } from '../core/lazy'
+import { segnala } from '../core/segnala'
 import { useSettings, type AnimSpeed } from '../core/settings'
+import { useAttimo } from '../online/attimo'
+import { firebaseEnabled } from '../online/config'
 import { Seg, Toggle, Volume } from '../ui/Controlli'
 import { Modal } from '../ui/Modal'
 
@@ -15,6 +18,7 @@ type Pagina = 'menu' | 'regole' | 'impostazioni' | 'esci'
 /** Menu di pausa della partita: riprendi, regole del gioco che stai giocando, impostazioni veloci, esci. */
 export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open: boolean; onClose: () => void; game: GameId; /** online o a tempo: il gioco non si ferma */ nota?: string; /** cosa succede uscendo; assente = si esce subito */ uscita?: string; onEsci: () => void }) {
   const [pagina, setPagina] = useState<Pagina>('menu')
+  const chiedi = useAttimo((x) => x.chiedi)
   const chiudi = () => {
     onClose()
     setPagina('menu')
@@ -34,6 +38,12 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
           <Voce primo icona={<Play size={20} />} onClick={chiudi}>Riprendi</Voce>
           <Voce icona={<BookOpen size={20} />} onClick={vai('regole')}>Regole del gioco</Voce>
           <Voce icona={<SlidersHorizontal size={20} />} onClick={vai('impostazioni')}>Impostazioni</Voce>
+          {chiedi && (
+            <Voce icona={<Hourglass size={20} />} onClick={() => { sfx('tap'); chiedi(); chiudi() }}>
+              <span className="text-left leading-tight">Un attimo<span className="block font-sans text-xs text-muted">Ferma per tutti, due minuti al massimo, una volta sola</span></span>
+            </Voce>
+          )}
+          {firebaseEnabled && <Voce icona={<Flag size={20} />} onClick={() => { chiudi(); segnala(450) }}>Segnala un problema</Voce>}
           <Voce icona={<LogOut size={20} />} onClick={uscita ? vai('esci') : onEsci}>Esci dal tavolo</Voce>
         </div>
       )}

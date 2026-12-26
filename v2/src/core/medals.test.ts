@@ -26,6 +26,12 @@ describe('medaglie per gioco', () => {
     expect(got).toContain('navale-cecchino')
     expect(got).toContain('navale-platino')
   })
+  it('il Cappotto non blocca il platino di Briscola', () => {
+    const ids = GAME_ACHIEVEMENTS.briscola.map((a) => a.id).filter((id) => id !== 'cappotto' && id !== 'centoventi')
+    useStats.setState({ unlocked: Object.fromEntries(ids.map((id) => [id, 1])) })
+    expect(useStats.getState().record({ game: 'briscola', outcome: 'win', briscolaPoints: 95 }).map((a) => a.id)).toEqual(expect.arrayContaining(['centoventi', 'briscola-platino']))
+    expect(useStats.getState().unlocked.cappotto).toBeUndefined()
+  })
   it('niente platino se manca una medaglia', () => {
     const got = useStats.getState().record({ game: 'navale', outcome: 'win', flags: ['cecchino'] }).map((a) => a.id)
     expect(got).not.toContain('navale-platino')

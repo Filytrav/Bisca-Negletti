@@ -26,6 +26,8 @@ import { askBot } from './botClient'
 import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
+import { useAttimo } from '../online/attimo'
+import { TEMPO_GRAZIA_MS, tempoVale, useTempo } from '../online/tempo'
 
 /** spiegazioni che fermano la partita finché sono aperte */
 export const useIntroHold = create<{ held: boolean }>(() => ({ held: false }))
@@ -60,6 +62,8 @@ export interface MatchConfig {
   guest?: boolean
   /** partita ripresa: mosse già giocate (JSON) */
   resume?: string[]
+  /** online: secondi per ogni mossa, poi gioca un bot (0 o niente = senza limite) */
+  tempo?: number
 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -201,7 +205,9 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const inPausa = usePausa(fermata) && (cfg.mode === 'bot' || cfg.mode === 'local')
   // un momento forte in corso (la scopa che spazza, il siluro...): si aspetta che finisca
   const scena = useFermo((x) => x.fermo)
-  const held = intro || inPausa || scena
+  // "Un attimo": online qualcuno ha chiesto di fermarsi, e si fermano tutti
+  const attimo = useAttimo((x) => !!x.attivo) && cfg.mode === 'online'
+  const held = intro || inPausa || scena || attimo
   const [waitingEcho, setWaitingEcho] = useState(false)
   const [tick, setTick] = useState(0)
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
@@ -341,6 +347,30 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, busy, over, current, tick])
+
+  // tempo massimo per mossa: scaduto, chi ospita fa giocare un bot al posto di chi non risponde (anche al suo)
+  const nome = cfg.seats[current]?.kind === 'bot' ? undefined : cfg.seats[current]?.name
+  const tempo = cfg.mode === 'online' && nome && tempoVale(cfg.game, cfg.opts) ? (cfg.tempo ?? 0) * 1000 : 0
+  useEffect(() => {
+    if (!tempo || over || busy) return
+    useTempo.setState({ fine: Date.now() + tempo, mio: !cfg.spectator && current === (cfg.mySeat ?? 0) })
+    const key = appliedRef.current
+    const t = setTimeout(() => {
+      useTempo.setState({ scaduto: nome })
+      if (!cfg.isHost || botSentRef.current === key) return
+      botSentRef.current = key
+      askBot<M>(cfg.game, 'medio', state, undefined).then((move) => {
+        // intanto la mossa vera può essere arrivata
+        if (appliedRef.current === key && enqueuedRef.current === key) enqueue(move)
+        else botSentRef.current = -1
+      })
+    }, tempo + TEMPO_GRAZIA_MS)
+    return () => {
+      clearTimeout(t)
+      useTempo.setState({ fine: null })
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state, busy, over, current, tempo, cfg.isHost])
 
   const isHumanHere = (seat: number) =>
     cfg.mode === 'local' ? cfg.seats[seat]?.kind === 'human' : seat === (cfg.mySeat ?? 0) && cfg.seats[seat]?.kind === 'human'

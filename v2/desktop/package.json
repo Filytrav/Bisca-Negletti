@@ -1,7 +1,7 @@
 {
   "name": "bisca-dei-negletti",
   "productName": "La Bisca dei Negletti",
-  "version": "2.2.0",
+  "version": "2.3.0",
   "description": "La Bisca dei Negletti, app per computer",
   "author": "La Bisca dei Negletti",
   "main": "main.cjs",
@@ -19,6 +19,6 @@
     "electronLanguages": ["it", "en-US"],
     "directories": { "output": "uscita" },
     "win": { "target": ["portable"], "icon": "icona.png", "signExecutable": false },
-    "portable": { "artifactName": "La-Bisca-dei-Negletti-2.2.exe" }
+    "portable": { "artifactName": "La-Bisca-dei-Negletti-2.3.exe" }
   }
 }

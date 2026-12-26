@@ -13,11 +13,11 @@ export function Seg<T extends string | number>({ options, value, onChange }: { o
   )
 }
 
-export function Toggle({ label, checked, onChange }: { label: string; checked: boolean; onChange: (v: boolean) => void }) {
+export function Toggle({ label, nome, checked, onChange }: { label: React.ReactNode; /** come si legge ad alta voce, se l'etichetta non è solo testo */ nome?: string; checked: boolean; onChange: (v: boolean) => void }) {
   return (
     <div className="flex items-center justify-between gap-4">
       <span>{label}</span>
-      <button role="switch" aria-checked={checked} aria-label={label} onClick={() => onChange(!checked)} className={clsx('presa relative h-7 w-12 rounded-full transition-colors', checked ? 'bg-mio shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)]' : 'bg-fondo-700 ring-1 ring-muted/40')}>
+      <button role="switch" aria-checked={checked} aria-label={nome ?? String(label)} onClick={() => onChange(!checked)} className={clsx('presa relative h-7 w-12 shrink-0 rounded-full transition-colors', checked ? 'bg-mio shadow-[inset_0_1px_3px_rgb(0_0_0/0.35)]' : 'bg-fondo-700 ring-1 ring-muted/40')}>
         <span className={clsx('absolute top-1 h-5 w-5 rounded-full bg-white transition-all', checked ? 'left-6' : 'left-1')} />
       </button>
     </div>

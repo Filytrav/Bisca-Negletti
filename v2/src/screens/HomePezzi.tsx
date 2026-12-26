@@ -1,10 +1,12 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Eye, Play } from 'lucide-react'
+import { CalendarDays, Eye, ListMusic, Play, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
+import { sfx } from '../core/fx'
 import { clearSaved, loadSaved } from '../core/savedGame'
+import { firebaseEnabled } from '../online/config'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
@@ -90,7 +92,7 @@ export function LiveButton() {
         {!rooms ? (
           <p className="text-muted">Cerco le partite…</p>
         ) : !count ? (
-          <p className="text-sm text-muted">Nessuno sta giocando online adesso.</p>
+          <p className="text-sm text-muted">Nessuno dei tuoi amici sta giocando online adesso.</p>
         ) : (
           <ul className="space-y-2">
             {rooms.map((r) => {
@@ -114,6 +116,32 @@ export function LiveButton() {
   )
 }
 
+const DA_ORGANIZZARE = [
+  { a: '/serata', icona: ListMusic, titolo: 'Serata', testo: 'Più giochi di fila tra di voi, in una stanza. Si comincia adesso e vince chi ne porta a casa di più.' },
+  { a: '/torneo', icona: Trophy, titolo: 'Torneo', testo: 'Uno contro uno su una scaletta di giochi, con tabellone, punti e coppa. Anche contro i bot.' },
+  { a: '/eventi', icona: CalendarDays, titolo: 'Torneo in programma', testo: 'Fissi giorno e ora, gli altri si iscrivono e chi vince passa il turno.', online: true },
+]
+
+/** "Organizza": serata, torneo e tornei in programma in un posto solo, con la differenza spiegata. */
+export function OrganizzaModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const navigate = useNavigate()
+  return (
+    <Modal open={open} onClose={onClose} title="Organizza">
+      <div className="space-y-2.5">
+        {DA_ORGANIZZARE.filter((x) => !x.online || firebaseEnabled).map(({ a, icona: Icona, titolo, testo }) => (
+          <button key={a} onClick={() => { sfx('tap'); navigate(a) }} className="voce-pausa flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left">
+            <Icona size={24} className="shrink-0 text-oro" aria-hidden />
+            <span className="min-w-0">
+              <span className="block font-display text-lg leading-tight">{titolo}</span>
+              <span className="mt-0.5 block text-sm leading-snug text-muted">{testo}</span>
+            </span>
+          </button>
+        ))}
+      </div>
+    </Modal>
+  )
+}
+
 type PublicRoomT = import('../online/rooms').PublicRoom
 
 export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: () => void }) {
@@ -131,7 +159,7 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
       await ensureUser()
       if (!alive) return
       unsub = subscribePublicRooms(setRooms)
-    })().catch((e) => setError(String((e as Error).message).includes('ermission') ? 'Le stanze pubbliche per ora non rispondono. Riprova più tardi o entra con un codice.' : (e as Error).message))
+    })().catch((e) => setError(String((e as Error).message).includes('ermission') ? 'Le stanze aperte per ora non rispondono. Riprova più tardi o entra con un codice.' : (e as Error).message))
     return () => {
       alive = false
       unsub?.()
@@ -139,13 +167,13 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
   }, [open])
 
   return (
-    <Modal open={open} onClose={onClose} title="Stanze pubbliche">
+    <Modal open={open} onClose={onClose} title="Stanze aperte">
       {error ? (
         <p className="text-sm text-suo">{error}</p>
       ) : !rooms ? (
         <p className="text-muted">Cerco stanze aperte…</p>
       ) : rooms.length === 0 ? (
-        <p className="text-sm text-muted">Nessuna stanza pubblica aperta adesso. Creane una tu: scegli un gioco, poi “Online con la crew” e spunta “Stanza pubblica”.</p>
+        <p className="text-sm text-muted">Nessuna stanza aperta adesso. Qui trovi quelle dei tuoi amici e quelle aperte a tutti. Creane una tu, e in “Chi la vede” scegli Amici.</p>
       ) : (
         <ul className="space-y-2">
           {rooms.map((r, i) => (
@@ -153,7 +181,7 @@ export function PublicRoomsModal({ open, onClose }: { open: boolean; onClose: ()
               <img src={coverUrl(r.game)} alt="" className="h-12 w-16 shrink-0 rounded-lg object-cover" />
               <div className="min-w-0 flex-1">
                 <p className="flex items-center gap-1.5 truncate font-semibold">
-                  {r.tour ? `Torneo ${BRAND.dei}` : GAME_NAMES[r.game].name}
+                  {r.tour ? `Torneo ${BRAND.dei}` : r.daScegliere ? 'Gioco da scegliere' : GAME_NAMES[r.game].classic}
                   {r.poteri && <span className="shrink-0 rounded-full bg-oro px-1.5 py-0.5 font-cifre text-[11px] font-bold text-fondo-950">⚡ POTERI</span>}
                 </p>
                 <p className="truncate text-xs text-muted">di {r.hostName} · {r.players}/{r.n} giocatori</p>

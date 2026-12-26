@@ -1,19 +1,20 @@
-import { Flag, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { addNote, buildReport, flushReports, NOTE_MAX, sendReport, type ReportEntry } from '../online/reports'
+import { useSegnala } from '../core/segnala'
 import { Button } from './Button'
 
 const TEXT = { mandata: 'Segnalato, grazie!', 'in attesa': 'Salvato: parte appena torna la rete', errore: 'Non sono riuscito a salvarla' }
 /** se non si scrive niente il riquadro si chiude da solo */
-const IDLE_MS = 9000
+const IDLE_MS = 15_000
 
 /**
- * Linguetta sul bordo sinistro, sopra a tutto (anche al riepilogo): un tocco e la segnalazione parte.
- * Poi, se si vuole, si scrive cosa non va: la descrizione si aggiunge alla stessa segnalazione.
+ * Il riquadro di Segnala, sopra a tutto: si chiama dal menu di pausa o dalle Impostazioni (`segnala()` in core/segnala).
+ * La segnalazione parte subito; se si vuole si scrive cosa non va, e la descrizione si aggiunge alla stessa.
  */
-export default function ReportButton() {
+export default function Segnala() {
   const [msg, setMsg] = useState<keyof typeof TEXT | null>(null)
   const [busy, setBusy] = useState(false)
   /** segnalazione appena fatta, a cui si può aggiungere la descrizione */
@@ -56,6 +57,11 @@ export default function ReportButton() {
     }
     setBusy(false)
   }
+  const chiamate = useSegnala((x) => x.chiamate)
+  useEffect(() => {
+    if (chiamate) void tap()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiamate])
   const send = async () => {
     if (!entry || !note.trim()) return close()
     const e = entry
@@ -65,11 +71,6 @@ export default function ReportButton() {
   }
   return createPortal(
     <div data-report onKeyDown={(e) => e.stopPropagation()}>
-      <button onClick={tap} disabled={busy} aria-label="Segnala un problema in questa schermata" className="fixed left-0 top-[42%] z-[95] flex h-12 w-10 items-center">
-        <span className={`flex h-10 w-6 items-center justify-center rounded-r-xl border border-l-0 border-oro/60 bg-fondo-950/80 text-oro ${busy ? 'animate-pulse' : 'opacity-70'}`}>
-          <Flag size={13} />
-        </span>
-      </button>
       <AnimatePresence>
         {(entry || msg) && (
           // in alto: sul telefono la tastiera copre la parte bassa

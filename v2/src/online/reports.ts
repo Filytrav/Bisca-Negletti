@@ -1,14 +1,13 @@
-import { doc, runTransaction } from 'firebase/firestore'
 import { APP_VERSION } from '../core/appVersion'
 import { getLiveMatch, type LiveMatch } from '../core/liveMatch'
 import { useSettings } from '../core/settings'
 import { lastErrors } from './errorLog'
-import { ensureUser, firebaseEnabled, getFs } from './firebase'
+import { scriviDiario } from './diario'
+import { firebaseEnabled } from './firebase'
 
 /**
- * Tasto Segnala: un tocco salva cosa c'era sullo schermo sul profilo di chi segnala
- * (Firestore, users/<uid>.reports, le ultime 6), accanto al registro errori.
- * Niente foto: il profilo lo leggono anche le classifiche e deve restare leggero. Si salvano seme, regole e
+ * Segnala: un tocco salva cosa c'era sullo schermo nel diario privato di chi segnala
+ * (vedi diario.ts, le ultime 6), accanto al registro errori. Niente foto: si salvano seme, regole e
  * mosse, che rifanno la partita identica, più misure dello schermo, scritte visibili e cose fuori posto.
  */
 export interface ReportEntry {
@@ -116,12 +115,7 @@ async function flush(): Promise<boolean> {
     const list = queued()
     if (!list.length) return true
     if (!firebaseEnabled) return false
-    const u = await ensureUser()
-    const ref = doc(getFs(), 'users', u.uid)
-    await runTransaction(getFs(), async (tx) => {
-      const cur = ((await tx.get(ref)).data()?.reports ?? []) as ReportEntry[]
-      tx.set(ref, { reports: mergeReports(cur, list) }, { merge: true })
-    })
+    await scriviDiario<ReportEntry>('reports', (cur) => mergeReports(cur, list))
     // intanto può esserne arrivata un'altra: si tolgono solo quelle mandate
     const left = queued().filter((x) => !list.some((y) => y.id === x.id && y.note === x.note))
     setQueue(left)

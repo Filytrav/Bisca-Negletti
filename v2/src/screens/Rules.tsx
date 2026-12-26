@@ -354,7 +354,7 @@ function TombolaRules() {
       <Section title="Come si gioca">
         <List
           items={[
-            'Si gioca solo durante gli eventi della Tombola (la prima è la Tombolata delle feste, fino al 6 gennaio). Da 2 a 6, con gli amici o coi bot.',
+            'Si gioca solo a Natale: torna ogni anno dal 16 dicembre al 6 gennaio. Da 2 a 6, con gli amici o coi bot.',
             'Ognuno compra da 1 a 3 cartelle, 10 fiches l’una: le fiches vanno tutte nel piatto.',
             'Ogni cartella ha 15 numeri su 3 righe. I numeri li estrae Don Fiches, uno ogni 4 secondi, e dice la sua frase della smorfia napoletana.',
             'Le cartelle si segnano da sole. Chi ha il telefono che estrae può mettere in pausa; il Tabellone mostra tutti i numeri usciti.',

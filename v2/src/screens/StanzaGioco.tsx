@@ -1,0 +1,118 @@
+import clsx from 'clsx'
+import { Shuffle } from 'lucide-react'
+import { useState } from 'react'
+import { coverUrl } from '../core/art'
+import { GAME_NAMES } from '../core/brand'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { baseOpts, OPTION_FIELDS } from '../core/gameOptions'
+import { PLAYERS } from '../core/playlist'
+import { tombolaOpen } from '../core/themed'
+import { scegliGioco, setReady, setTempo, type Room } from '../online/rooms'
+import { TEMPI, tempoVale } from '../online/tempo'
+import { Seg } from '../ui/Controlli'
+import { Panel } from '../ui/Screen'
+
+/** online Intesa va anche in 2 o 3, tutti insieme; il Blackjack da soli si fa fuori dalla stanza */
+export const postiPossibili = (g: GameId) => (g === 'intesa' ? [2, 3, 4, 5, 6] : PLAYERS[g].filter((n) => n > 1))
+/** posti con cui parte un gioco: il minimo che fa sedere chi c'è già (null = siete in troppi) */
+export const postiIniziali = (g: GameId, gente: number) => postiPossibili(g).find((n) => n >= gente) ?? null
+
+const VOGLIO = 'voglio:'
+/** cosa vorrebbe giocare ognuno: chi non ospita propone, chi ospita decide */
+export const proposte = (room: Pick<Room, 'rematchVotes' | 'seats'>) =>
+  room.seats.flatMap((s): { uid: string; name: string; game: GameId }[] => {
+    const v = s?.kind === 'human' && s.uid ? (room.rematchVotes?.[s.uid] as unknown) : null
+    return typeof v === 'string' && v.startsWith(VOGLIO) && GAME_IDS.includes(v.slice(VOGLIO.length) as GameId) ? [{ uid: s!.uid!, name: s!.name, game: v.slice(VOGLIO.length) as GameId }] : []
+  })
+
+/** In sala d'attesa: che gioco si fa, con che regole e quanto tempo c'è per ogni mossa. Decide chi ospita, gli altri propongono. */
+export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; isHost: boolean }) {
+  const [aperta, setAperta] = useState(false)
+  const gente = room.seats.filter((s) => s?.kind === 'human').length
+  const idee = proposte(room)
+  const mia = idee.find((x) => x.uid === uid)?.game
+  const scelta = room.daScegliere || aperta
+  const giochi = GAME_IDS.filter((g) => g !== 'tombola' || tombolaOpen())
+  const tocca = (g: GameId) => {
+    if (!isHost) return void setReady(room.code, VOGLIO + g).catch(console.error)
+    setAperta(false)
+    if (g === room.game && !room.daScegliere) return
+    scegliGioco(room, g, postiIniziali(g, gente) ?? 2, baseOpts(g)).catch(console.error)
+  }
+  const campi = OPTION_FIELDS[room.game].filter((f) => (f.key !== 'poteri' || room.n === 2) && (f.key !== 'segnali' || room.n === 4))
+  const numeri = postiPossibili(room.game).filter((n) => n >= gente)
+  const conTempo = tempoVale(room.game, room.opts)
+  return (
+    <Panel className="mt-5">
+      <div className="flex items-center gap-3">
+        {!room.daScegliere && <img src={coverUrl(room.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />}
+        <div className="min-w-0 flex-1">
+          <h2 className="font-display text-lg leading-tight">{room.daScegliere ? 'A cosa giocate?' : `${room.opts?.poteri ? '⚡ ' : ''}${GAME_NAMES[room.game].classic}`}</h2>
+          <p className="text-xs text-muted">
+            {room.daScegliere ? (isHost ? 'Scegli tu, gli altri possono proporre.' : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
+          </p>
+        </div>
+        {!room.daScegliere && (
+          <button onClick={() => setAperta(!aperta)} aria-expanded={aperta} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl voce-pausa px-3 text-sm font-semibold">
+            <Shuffle size={15} /> {isHost ? 'Cambia' : 'Proponi'}
+          </button>
+        )}
+      </div>
+
+      {scelta && (
+        <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          {giochi.map((g) => {
+            const troppi = postiIniziali(g, gente) === null
+            const chi = idee.filter((x) => x.game === g).map((x) => (x.uid === uid ? 'tu' : x.name))
+            const on = isHost ? g === room.game && !room.daScegliere : g === mia
+            return (
+              <button key={g} disabled={troppi} aria-pressed={on} onClick={() => tocca(g)} className={clsx('flex flex-col items-center gap-1 rounded-2xl border p-1.5 transition', on ? 'border-oro bg-oro/15' : 'border-white/10 bg-fondo-950/40', troppi && 'opacity-45')}>
+                <img src={coverUrl(g)} alt="" loading="lazy" className="aspect-[3/2] w-full rounded-lg object-cover" />
+                <span className="text-center text-xs font-semibold leading-tight">{GAME_NAMES[g].classic}</span>
+                {troppi ? <span className="text-[11px] leading-tight text-muted">al massimo in {Math.max(...PLAYERS[g])}</span> : chi.length > 0 && <span className="w-full break-words text-center text-[11px] leading-tight text-oro">Lo vuole {chi.join(', ')}</span>}
+              </button>
+            )
+          })}
+        </div>
+      )}
+      {isHost && !scelta && idee.length > 0 && <p className="mt-2 text-sm text-oro">{idee.map((x) => `${x.name} propone ${GAME_NAMES[x.game].classic}`).join(' · ')}</p>}
+
+      {isHost && !scelta && (
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-4">
+          {numeri.length > 1 && (
+            <Riga label="Giocatori">
+              <Seg options={numeri.map((n): [number, string] => [n, String(n)])} value={room.n} onChange={(n) => scegliGioco(room, room.game, n, senzaPoteri(room, n)).catch(console.error)} />
+            </Riga>
+          )}
+          {campi.map((f) => (
+            <Riga key={f.key} label={f.label}>
+              <Seg options={f.choices} value={valore(room.opts?.[f.key], f.choices[0][0])} onChange={(v) => scegliGioco(room, room.game, room.n, { ...room.opts, [f.key]: f.key === 'poteri' ? !!v : v }).catch(console.error)} />
+            </Riga>
+          ))}
+          {conTempo && (
+            <Riga label="Tempo per mossa">
+              <Seg options={TEMPI} value={room.tempo ?? 0} onChange={(t) => setTempo(room.code, t).catch(console.error)} />
+              <p className="mt-1.5 max-w-xs text-xs text-muted">{room.tempo ? 'Se il tempo finisce, quella mossa la fa un bot.' : 'Nessun limite: se uno si addormenta, si aspetta.'}</p>
+            </Riga>
+          )}
+        </div>
+      )}
+    </Panel>
+  )
+}
+
+/** i poteri vanno solo in due */
+const senzaPoteri = (room: Room, n: number) => {
+  const { poteri, ...opts } = room.opts ?? {}
+  return n === 2 && poteri ? { ...opts, poteri } : opts
+}
+const valore = (v: unknown, base: string | number) => (typeof v === 'boolean' ? Number(v) : ((v as string | number | undefined) ?? base))
+
+function Riga({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">{label}</p>
+      {children}
+    </div>
+  )
+}

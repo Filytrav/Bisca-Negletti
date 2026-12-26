@@ -1,19 +1,20 @@
 import { BRAND } from '../tema'
 import clsx from 'clsx'
-import { Cloud, Dices, Info, Lock, LogIn, LogOut, RefreshCw, Shirt } from 'lucide-react'
+import { Dices, Info, Lock, Shirt } from 'lucide-react'
 import { lazy, Suspense, useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { PLATINUM, totalsOf, useStats } from '../core/stats'
 import { GAME_IDS } from '../core/engine'
 import { GAME_NAMES } from '../core/brand'
 import { myAvatarId } from '../core/settings'
-import { ensureUser, firebaseEnabled, loginAccount, logout, registerAccount, signInWithGoogle } from '../online/firebase'
+import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { getProfile, saveMyProfile } from '../online/profiles'
-import { refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
+import { useSyncStatus } from '../online/sync'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
+import { Account } from './Account'
 import { FriendsSection } from './Friends'
 import { NearMini } from './NearMini'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
@@ -161,14 +162,12 @@ export default function Profile() {
   }, [])
   const unlocked = all.unlocked
   const [crew, setCrew] = useState('')
-  const [google, setGoogle] = useState<string | null>(null)
   const [saved, setSaved] = useState(false)
 
   useEffect(() => {
     if (!firebaseEnabled) return
     ensureUser()
       .then(async (u) => {
-        if (!u.isAnonymous) setGoogle(u.email ?? u.displayName ?? 'Google')
         const p = await getProfile(u.uid)
         if (p?.crew) setCrew(p.crew)
       })
@@ -223,7 +222,7 @@ export default function Profile() {
 
           <MuroRicordi />
 
-          {firebaseEnabled && <SyncPanel google={google} onGoogle={(e) => setGoogle(e)} />}
+          {firebaseEnabled && <Account />}
 
           {firebaseEnabled && <FriendsSection me={myUid} />}
         </>
@@ -249,112 +248,6 @@ export default function Profile() {
       )}
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={nickname} avatar={avatarId(avatar)} />
     </Screen>
-  )
-}
-
-/** Salvataggio dei progressi e accesso con Google per usarli su più dispositivi. */
-function SyncPanel({ google: googleName, onGoogle }: { google: string | null; onGoogle: (email: string) => void }) {
-  const status = useSyncStatus()
-  const { nickname } = useSettings()
-  useEffect(() => {
-    startSync().catch(() => {})
-  }, [])
-  const [tab, setTab] = useState<'login' | 'new'>('new')
-  const [nick, setNick] = useState(nickname)
-  const [pw, setPw] = useState('')
-  const [pw2, setPw2] = useState('')
-  const [stay, setStay] = useState(true)
-  const [busy, setBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const run = async (fn: () => Promise<unknown>) => {
-    setError(null)
-    setBusy(true)
-    try {
-      await fn()
-      setPw('')
-      setPw2('')
-    } catch (e) {
-      setError((e as Error).message)
-    } finally {
-      setBusy(false)
-    }
-  }
-  const submit = () =>
-    run(async () => {
-      if (tab === 'new' && pw !== pw2) throw new Error('Le due password non sono uguali')
-      if (tab === 'new') await registerAccount(nick, pw, stay)
-      else await loginAccount(nick, pw, stay)
-      await refreshAccount()
-    })
-  const google = async () =>
-    run(async () => {
-      const u = await signInWithGoogle()
-      onGoogle(u.email ?? 'Google')
-      await syncNow()
-    })
-  const when = status.at ? new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null
-  const logged = status.account ?? status.email ?? googleName
-  return (
-    <Panel className="mt-6">
-      <div className="flex items-start gap-3">
-        <Cloud className="mt-0.5 shrink-0 text-mio" size={22} />
-        <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg">Account e salvataggio</h2>
-          {logged ? (
-            <>
-              <p className="mt-1 text-sm text-muted">
-                Sei collegato come <b className="text-mio">{logged}</b>. Statistiche, medaglie e impostazioni si salvano da sole: entra con lo stesso account sugli altri dispositivi per ritrovarle.
-              </p>
-              <div className="mt-3 flex flex-wrap items-center gap-2">
-                <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>
-                  Sincronizza ora
-                </Button>
-                <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => run(async () => { await logout(); await refreshAccount(); onGoogle('') })}>
-                  Esci
-                </Button>
-                <span className="text-xs text-muted">{status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}` : ''}</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <p className="mt-1 text-sm text-muted">Crea un account con nick e password: lo usi su telefono, PC e app installata, e i progressi ti seguono ovunque. Quelli che hai già qui restano.</p>
-              <div className="mt-3 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
-                {([['new', 'Crea account'], ['login', 'Ho già un account']] as const).map(([k, l]) => (
-                  <button key={k} onClick={() => setTab(k)} className={clsx('flex-1 rounded-xl py-2 text-sm font-semibold transition', tab === k ? 'bg-mio/20 text-mio' : 'text-muted')}>
-                    {l}
-                  </button>
-                ))}
-              </div>
-              <form
-                className="mt-3 space-y-2"
-                onSubmit={(e) => {
-                  e.preventDefault()
-                  void submit()
-                }}
-              >
-                <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} autoComplete="username" placeholder="Nick" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />
-                <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete={tab === 'new' ? 'new-password' : 'current-password'} placeholder="Password (almeno 6 caratteri)" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />
-                {tab === 'new' && <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" placeholder="Ripeti la password" className="h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none" />}
-                <label className="flex items-center gap-2 text-sm text-muted">
-                  <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} className="h-4 w-4 accent-[var(--mio)]" />
-                  Resta collegato su questo dispositivo
-                </label>
-                <div className="flex flex-wrap items-center gap-2 pt-1">
-                  <Button size="sm" icon={<LogIn size={14} />} disabled={busy || !nick.trim() || !pw}>
-                    {busy ? 'Attendi…' : tab === 'new' ? 'Crea account' : 'Entra'}
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={google} disabled={busy}>
-                    Oppure Google
-                  </Button>
-                </div>
-                {tab === 'new' && <p className="text-[11px] text-muted">Non serve l’email: ricordati la password, non si può recuperare.</p>}
-              </form>
-            </>
-          )}
-          {error && <p className="mt-2 text-sm text-suo">{error}</p>}
-        </div>
-      </div>
-    </Panel>
   )
 }
 

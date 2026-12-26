@@ -1,6 +1,25 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.3,
+    date: '26/12/2026',
+    items: [
+      'Crea una stanza: entri subito, e il gioco si sceglie dentro, insieme agli altri',
+      'Chi ospita decide chi vede la stanza: solo chi ha il codice, gli amici o tutti',
+      '“Un attimo”, nel menu di pausa: online ferma la partita per tutti, una volta a testa e al massimo due minuti',
+      'Tempo massimo per ogni mossa, scelto da chi ospita: quando finisce gioca un bot al posto tuo',
+      'In chat si scrive a mano solo tra amici. Con gli altri ci sono le frasi pronte',
+      'Codice di recupero: segnalo, e rientri anche se dimentichi la password',
+      'Nel Profilo puoi cancellare da solo account e dati, per sempre',
+      'I poteri si accendono con un interruttore nella scheda del gioco',
+      'Serata, torneo e tornei in programma stanno insieme sotto “Organizza”',
+      'Chi è appena arrivato trova cinque giochi per cominciare',
+      'Medaglie quasi impossibili ritoccate: Intesa vincente a 7 parole, Flotta a galla con 4 navi, Banco rotto a 160 fiches. Il Cappotto non serve più per il platino',
+      '“Segnala un problema” è nel menu di pausa e nelle Impostazioni, senza più la linguetta sullo schermo',
+      'La Tombola torna da sola ogni anno, dal 16 dicembre al 6 gennaio',
+    ],
+  },
+  {
     v: 2.2,
     date: '25/12/2026',
     items: [

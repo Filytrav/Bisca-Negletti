@@ -60,7 +60,7 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   tressette: [['napoli', 'Smazzata perfetta', 'Fai almeno 9 punti in una smazzata'], ['tressette-lezione', 'Lezione di Tressette', 'Vinci facendo almeno il doppio dei punti dell’avversario']],
   settemezzo: [['reale', 'Sette e mezzo reale', 'Fai 7½ con due carte'], ['settemezzo-raddoppio', 'Fiches raddoppiate', 'Vinci finendo con almeno 200 fiches']],
   tombola: [['tombola-tombola', 'Tombola!', 'Fai tombola'], ['tombola-cinquina', 'Cinquina d’oro', 'Fai cinquina con una cartella sola']],
-  blackjack: [['blackjack-21', 'Blackjack!', 'Fai 21 con le prime due carte'], ['blackjack-banco', 'Banco rotto', 'Vinci finendo con almeno 200 fiches']],
+  blackjack: [['blackjack-21', 'Blackjack!', 'Fai 21 con le prime due carte'], ['blackjack-banco', 'Banco rotto', 'Vinci finendo con almeno 160 fiches']],
   dama: [['presa-3', 'Combo x3', 'Mangia 3 pezzi in una mossa'], ['dama-5', 'Fabbrica di dame', 'Fai 5 dame in una partita']],
   forza4: [['forza4-lampo', 'Forza 4 lampo', 'Vinci usando al massimo 6 gettoni'], ['forza4-diagonale', 'Colpo d’angolo', 'Vinci con un quattro in diagonale']],
   dadi: [['occhio-falco', 'Occhio di falco', 'Smaschera 3 bugiardi in una partita'], ['dadi-ultimo', 'Ultimo dado', 'Vinci con un solo dado rimasto']],
@@ -68,8 +68,8 @@ const SPECIAL: Record<GameId, [string, string, string][]> = {
   rubamazzo: [['rubamazzo-ladro', 'Ladro di mazzi', 'Ruba 3 mazzetti nella stessa partita'], ['rubamazzo-gigante', 'Mazzo gigante', 'Finisci con almeno 26 carte']],
   chiamata: [['chiamata-chiamante', 'Chiamata vincente', 'Vinci l’asta e vinci la mano col tuo compagno'], ['chiamata-socio', 'Socio segreto', 'Vinci da compagno segreto del chiamante']],
   memory: [['memory-filotto', 'Filotto', 'Trova 4 coppie di fila nello stesso turno'], ['memory-elefante', 'Memoria d’elefante', 'Vinci prendendo almeno due terzi delle coppie']],
-  intesa: [['intesa-telepatia', 'Telepatia', 'Indovina una parola in meno di 3 secondi'], ['intesa-dieci', 'Intesa vincente', 'Indovina 10 parole in una manche']],
-  navale: [['navale-intatta', 'Flotta intatta', 'Vinci senza perdere nemmeno una nave'], ['navale-cecchino', 'Cecchino', 'Vinci sparando al massimo 45 colpi']],
+  intesa: [['intesa-telepatia', 'Telepatia', 'Indovina una parola in meno di 3 secondi'], ['intesa-dieci', 'Intesa vincente', 'Indovina 7 parole in una manche']],
+  navale: [['navale-intatta', 'Flotta a galla', 'Vinci con almeno 4 navi ancora a galla'], ['navale-cecchino', 'Cecchino', 'Vinci sparando al massimo 45 colpi']],
 }
 
 /** medaglie di ogni gioco: 15 vittorie, 5 di fila, le due speciali, il bot difficile */
@@ -89,9 +89,14 @@ export const GAME_ACHIEVEMENTS: Record<GameId, Achievement[]> = Object.fromEntri
   }),
 ) as Record<GameId, Achievement[]>
 
-/** il platino: tutte le medaglie del gioco */
+/** medaglie che restano una sfida ma non bloccano il platino: vincere a Briscola senza far prendere punti è quasi solo fortuna */
+const FUORI_PLATINO = ['cappotto']
+/** quelle che servono per il platino */
+export const perPlatino = (g: GameId) => GAME_ACHIEVEMENTS[g].filter((a) => !FUORI_PLATINO.includes(a.id))
+
+/** il platino: tutte le medaglie del gioco, tranne quelle fuori */
 export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
-  GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
+  GAME_IDS.map((g) => [g, { id: `${g}-platino`, title: `Platino: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
 export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
@@ -317,14 +322,14 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
     case 'occhio-falco': return rec(3, 'bugiardi')
     case 'faccia-bronzo': return rec(3, 'bluff')
     case 'settemezzo-raddoppio': return rec(200, 'fiches')
-    case 'blackjack-banco': return rec(200, 'fiches')
+    case 'blackjack-banco': return rec(160, 'fiches')
     case 'rubamazzo-gigante': return rec(26, 'carte')
     case 'forza4-lampo': return r[id] === undefined ? null : rec(6, 'gettoni')
   }
   for (const g of GAME_IDS) {
     if (id === `${g}-veterano`) return { cur: t.games[g]?.won ?? 0, goal: 15, unit: 'vittorie' }
     if (id === `${g}-serie`) return { cur: t.games[g]?.bestStreak ?? 0, goal: 5, record: true, unit: 'di fila' }
-    if (id === `${g}-platino`) return { cur: GAME_ACHIEVEMENTS[g].filter((a) => t.unlocked[a.id]).length, goal: GAME_ACHIEVEMENTS[g].length, unit: 'medaglie' }
+    if (id === `${g}-platino`) return { cur: perPlatino(g).filter((a) => t.unlocked[a.id]).length, goal: perPlatino(g).length, unit: 'medaglie' }
   }
   return null
 }
@@ -597,7 +602,7 @@ export const useStats = create<StatsState>()(
         check('tombola-tombola', m.game === 'tombola' && flag('tombola'))
         check('tombola-cinquina', m.game === 'tombola' && flag('cinquina') && flag('una-cartella'))
         check('blackjack-21', m.game === 'blackjack' && flag('blackjack'))
-        check('blackjack-banco', win && m.game === 'blackjack' && sc >= 200)
+        check('blackjack-banco', win && m.game === 'blackjack' && sc >= 160)
         check('forza4-diagonale', win && m.game === 'forza4' && flag('diagonale'))
         check('dadi-ultimo', win && m.game === 'dadi' && flag('ultimo-dado'))
         check('bugie-intatto', win && m.game === 'bugie' && flag('vite-intatte'))
@@ -622,7 +627,7 @@ export const useStats = create<StatsState>()(
         // platino: tutte le medaglie del gioco (controllo tutti i giochi, alcune medaglie si sommano nel tempo)
         for (const gid of GAME_IDS) {
           const have = (id: string) => everywhere[id] || earned.includes(id)
-          check(`${gid}-platino`, GAME_ACHIEVEMENTS[gid].every((a) => have(a.id)))
+          check(`${gid}-platino`, perPlatino(gid).every((a) => have(a.id)))
         }
 
         const now = Date.now()

@@ -1,12 +1,12 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, BookOpen, CalendarDays, ChevronLeft, ChevronRight, Globe, KeyRound, ListMusic, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
-import type { GameId } from '../core/engine'
+import { GAME_IDS, type GameId } from '../core/engine'
 import { sfx } from '../core/fx'
 import { POWER_GAMES } from '../core/powers'
 import { useDuration, useSettings } from '../core/settings'
@@ -21,7 +21,7 @@ import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { useDaily } from './Daily'
 import { EventBand } from './EventBand'
-import { ContinueRow, JoinModal, LiveButton, PublicRoomsModal } from './HomePezzi'
+import { ContinueRow, JoinModal, LiveButton, OrganizzaModal, PublicRoomsModal } from './HomePezzi'
 import { NearMini } from './NearMini'
 import { WelcomeModal } from './WelcomeModal'
 
@@ -102,18 +102,19 @@ export default function Home() {
 const entra = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { duration: 0.3 } }
 
 /** una voce del menu: tasto grande e spesso, entra scivolando */
-function Voce({ i, icona, titolo, testo, colore, grande, onClick }: { i: number; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
+function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i: number; /** qui non si può usare: il testo dice perché */ spenta?: boolean; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
   const d = useDuration()
   return (
     <motion.button
-      className={clsx('voce', grande && 'voce-grande')}
+      disabled={spenta}
+      className={clsx('voce', grande && 'voce-grande', spenta && 'grayscale')}
       style={{ ['--vc' as string]: colore }}
       initial={{ x: -60, opacity: 0 }}
-      animate={{ x: 0, opacity: 1 }}
+      animate={{ x: 0, opacity: spenta ? 0.6 : 1 }}
       transition={{ delay: d(0.08 + i * 0.06), type: 'spring', stiffness: 320, damping: 24 }}
-      whileHover={{ x: 10 }}
-      whileTap={{ scale: 0.97 }}
-      onPointerEnter={(e) => e.pointerType === 'mouse' && sfx('tick')}
+      whileHover={spenta ? undefined : { x: 10 }}
+      whileTap={spenta ? undefined : { scale: 0.97 }}
+      onPointerEnter={(e) => e.pointerType === 'mouse' && !spenta && sfx('tick')}
       onClick={() => {
         sfx('tap')
         onClick()
@@ -187,8 +188,13 @@ function Tondo({ to, label, children }: { to: string; label: string; children: R
 }
 
 /* ---------------- la giostra dei giochi ---------------- */
-type Filtro = 'tutti' | Cat | 'poteri'
+type Filtro = 'inizio' | 'tutti' | Cat | 'poteri'
+/** scelti da Filippo per chi apre la bisca la prima volta: si imparano subito */
+const PER_COMINCIARE: GameId[] = ['briscola', 'scopa', 'forza4', 'dama', 'bugie']
+/** si smette di essere nuovi dopo qualche partita */
+const NUOVO_FINO_A = 5
 const FILTRI: { id: Filtro; label: string }[] = [
+  { id: 'inizio', label: 'Per cominciare' },
   { id: 'tutti', label: 'Tutti' },
   { id: 'carte', label: 'Carte' },
   { id: 'tavolo', label: 'Tavolo' },
@@ -207,10 +213,14 @@ const leggi = () => {
 function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) {
   const navigate = useNavigate()
   const d = useDuration()
-  const [f, setF] = useState<Filtro>(poteri ? 'poteri' : 'tutti')
+  const t = totalsOf(useStats())
+  const giocate = GAME_IDS.reduce((n, id) => n + (t.games[id]?.played ?? 0), 0)
+  const [nuovo] = useState(giocate < NUOVO_FINO_A)
+  const [f, setF] = useState<Filtro>(poteri ? 'poteri' : nuovo && !leggi() ? 'inizio' : 'tutti')
   const conPoteri = f === 'poteri'
   const lista = useMemo(() => {
     const aperti = GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen())
+    if (f === 'inizio') return PER_COMINCIARE.map((id) => aperti.find((g) => g.id === id)!)
     return f === 'poteri' ? aperti.filter((g) => POWER_GAMES.includes(g.id)) : f === 'tutti' ? aperti : aperti.filter((g) => g.cat === f)
   }, [f])
   const [i, setI] = useState(() => Math.max(0, lista.findIndex((g) => g.id === leggi())))
@@ -288,7 +298,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
         <div className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
-          {FILTRI.map((x) => (
+          {FILTRI.filter((x) => x.id !== 'inizio' || nuovo).map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => { sfx('tap'); setF(x.id) }} className={clsx('filtro', f === x.id && (x.id === 'poteri' ? 'filtro-oro' : 'filtro-on'))}>
               {x.label}
             </button>
@@ -344,12 +354,8 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
         </AnimatePresence>
         <div className="flex w-full max-w-md items-stretch justify-center gap-2">
           <Link to={`/regole/${g.id}`} aria-label={`Regole di ${GAME_NAMES[g.id].classic}`} className="tasto-lato"><BookOpen size={18} /> Regole</Link>
-          <button onClick={gioca} aria-label={`Gioca a ${GAME_NAMES[g.id].name}`} className="tasto min-w-0 flex-1 rounded-2xl px-6 py-3 font-display text-2xl">Gioca</button>
-          {POWER_GAMES.includes(g.id) && !conPoteri ? (
-            <button onClick={() => parti(`/poteri/${g.id}`)} aria-label={`${GAME_NAMES[g.id].classic} coi poteri`} className="tasto-lato !border-oro !text-oro"><Zap size={18} /> Poteri</button>
-          ) : (
-            <span className="tasto-lato !border-transparent !bg-transparent !shadow-none"><Users size={18} /> {g.players}</span>
-          )}
+          <button onClick={gioca} aria-label={`Gioca a ${GAME_NAMES[g.id].classic}`} className="tasto min-w-0 flex-1 rounded-2xl px-6 py-3 font-display text-2xl">Gioca</button>
+          <span className="tasto-lato !border-transparent !bg-transparent !shadow-none"><Users size={18} /> {g.players}</span>
         </div>
         <div ref={striscia} data-giostra className="relative flex w-full max-w-3xl gap-1.5 overflow-x-auto px-1 py-1.5" style={{ scrollbarWidth: 'none', justifyContent: 'safe center' }}>
           {lista.map((x, k) => (
@@ -367,8 +373,24 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
 /* ---------------- con la crew ---------------- */
 function Crew({ vai }: { vai: (s: Stanza) => void }) {
   const navigate = useNavigate()
+  const nickname = useSettings((s) => s.nickname) || BRAND.uno
+  const avatar = useMyAvatar()
   const [join, setJoin] = useState(false)
   const [pub, setPub] = useState(false)
+  const [organizza, setOrganizza] = useState(false)
+  const [apro, setApro] = useState<'no' | 'si' | 'errore'>('no')
+  // si entra subito: il gioco lo si sceglie dentro, insieme
+  const stanza = async () => {
+    if (apro === 'si') return
+    setApro('si')
+    try {
+      const { createStanza } = await import('../online/rooms')
+      navigate(`/stanza/${await createStanza(nickname, avatar)}`)
+    } catch (e) {
+      console.error(e)
+      setApro('errore')
+    }
+  }
   return (
     <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
       <header className="flex items-center gap-3">
@@ -377,18 +399,17 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
       <div className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
-        <Voce i={0} grande icona={<KeyRound size={30} />} titolo="Entra" testo="Hai un codice? La stanza ti aspetta" colore="var(--v-blu)" onClick={() => setJoin(true)} />
-        <Voce i={1} icona={<Users size={22} />} titolo="Crea una stanza" testo="Scegli il gioco, poi “Online con la crew”" colore="var(--v-rosa)" onClick={() => vai('giochi')} />
-        <Voce i={2} icona={<Globe size={22} />} titolo="Stanze pubbliche" testo="Guarda chi c’è" colore="var(--v-verde)" onClick={() => setPub(true)} />
-        <Voce i={3} icona={<ListMusic size={22} />} titolo="Serata" testo="Una lista di giochi, uno dopo l’altro" colore="var(--v-oro)" onClick={() => navigate('/serata')} />
-        <Voce i={4} icona={<Trophy size={22} />} titolo="Torneo" testo="Con tabellone e coppa" colore="var(--v-viola)" onClick={() => navigate('/torneo')} />
-        <div className="grid grid-cols-2 gap-2.5">
-          {firebaseEnabled && <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/eventi')}><CalendarDays size={18} /> Tornei in programma</button>}
-          <button className={clsx('tasto-lato !flex-row justify-center !py-3', !firebaseEnabled && 'col-span-2')} onClick={() => navigate('/profilo')}><Users size={18} /> Amici</button>
-        </div>
+        <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Entri subito, il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled} onClick={stanza} />
+        <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
+        <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Quelle dei tuoi amici e quelle per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />
+        <Voce i={3} icona={<Trophy size={22} />} titolo="Organizza" testo="Serata o torneo, adesso o per un altro giorno" colore="var(--v-oro)" onClick={() => setOrganizza(true)} />
+        <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/profilo')}><Users size={18} /> Amici</button>
       </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <PublicRoomsModal open={pub} onClose={() => setPub(false)} />
+      <OrganizzaModal open={organizza} onClose={() => setOrganizza(false)} />
     </motion.div>
   )
 }
+
+const SPENTO = 'Spento in questa versione di prova'

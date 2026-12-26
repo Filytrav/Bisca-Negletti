@@ -1,7 +1,7 @@
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe } from 'lucide-react'
+import { Bot, Copy, Crown, Eye, EyeOff, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -17,7 +17,7 @@ import { useStats } from '../core/stats'
 import { recordOnlineResult } from '../online/profiles'
 import { keepPowers, markCounted, rematchState, swapGames, wasCounted } from '../online/rematch'
 import { inDiscord, invitaDiscord } from '../discord/attivita'
-import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setNoWatch, setRoomPublic, watchersOf, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
+import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed, tossFace } from '../play/CoinToss'
@@ -32,6 +32,7 @@ import { ALL_MOODS, GAME_MOODS, moodAvatar, moodName, MOODS, type MoodChoice } f
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
+import { AttimoSulTavolo } from '../play/Attimo'
 import { baseOpts } from '../core/gameOptions'
 import { tombolaOpen } from '../core/themed'
 import { standings } from '../core/tournament'
@@ -42,6 +43,10 @@ import { BET_MOVES, betCode, betTargets, chipsOf, readBet } from '../core/bets'
 import { momentsOf, type Moment } from '../core/moments'
 import { BetPanel } from './BetPanel'
 import { PlaylistBoard } from './Playlist'
+import { StanzaGioco } from './StanzaGioco'
+import { attimoInCorso, trattiFermi, useAttimo } from '../online/attimo'
+import { serverNow } from '../online/clock'
+import { Seg } from '../ui/Controlli'
 import { Panel, Screen } from '../ui/Screen'
 import { Vuoto } from '../ui/Vuoto'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
@@ -54,6 +59,9 @@ const BOT_REPLACE_MS = 60_000
 /** giochi dove non c'è il lancio della moneta */
 const NO_COIN: GameId[] = ['settemezzo', 'blackjack', 'tombola', 'intesa']
 
+/** come si chiama la stanza negli inviti e in Home: il torneo, la serata o il gioco, se è già scelto */
+const nomeStanza = (r: RoomT) => (r.tour ? `Torneo ${BRAND.dei}` : r.playlist ? r.playlist.name : r.daScegliere ? 'Gioco da scegliere' : `${GAME_NAMES[r.game].classic}${r.opts?.poteri ? ' coi poteri' : ''}`)
+
 export default function Room() {
   const { code = '' } = useParams()
   /** arrivo dall'avviso di rivincita: seme della partita finita */
@@ -63,7 +71,7 @@ export default function Room() {
   const [room, setRoom] = useState<RoomT | null | undefined>(undefined)
   const [uid, setUid] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
-  const scene = room ? roomScene(room) : undefined
+  const scene = room ? (room.daScegliere ? 'menu' : roomScene(room)) : undefined
   useEffect(() => {
     if (!scene) return
     setMusicScene(scene)
@@ -98,16 +106,16 @@ export default function Room() {
   // gli amici vedono in che stanza sono
   useEffect(() => {
     if (!seatedHere || !room) return
-    import('../online/friends').then((f) => f.setOnlineRoom(code, room.game)).catch(() => {})
+    import('../online/friends').then((f) => f.setOnlineRoom(code, room.daScegliere ? null : room.game)).catch(() => {})
     return () => void import('../online/friends').then((f) => f.setOnlineRoom(null, null)).catch(() => {})
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [seatedHere, code, room?.game])
+  }, [seatedHere, code, room?.game, room?.daScegliere])
 
   useEffect(() => {
     if (room === null || room?.status === 'finished') return clearLastRoom(code)
     if (!room || !seatedHere) return
-    saveLastRoom({ code, game: room.game, label: room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`, at: Date.now() })
-  }, [room?.status, room?.game, seatedHere, code, room === null])
+    saveLastRoom({ code, game: room.game, label: nomeStanza(room), at: Date.now() })
+  }, [room?.status, room?.game, room?.daScegliere, seatedHere, code, room === null])
 
   // uscendo dalla lobby: l'host rimasto solo chiude la stanza, gli altri liberano il posto
   const latest = useRef<{ room: RoomT | null | undefined; uid: string | null }>({ room: undefined, uid: null })
@@ -243,13 +251,13 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const ver = roomVersions(room.seats, room.presence, uid)
   const sameVersion = !ver.meOld && !ver.old.length
   const link = shareLink(room.code)
-  // stanza pubblica: l'host tiene aggiornata la voce nell'elenco finché si è in attesa
+  // stanza aperta: l'host tiene aggiornata la voce nell'elenco finché si è in attesa
   const seatsKey = room.seats.map((s) => s?.uid ?? s?.name ?? '-').join('|')
   useEffect(() => {
     if (!isHost || !room.public) return
     publishRoom(room).catch(console.error)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isHost, room.public, seatsKey])
+  }, [isHost, room.public, room.perTutti, room.game, room.n, room.daScegliere, seatsKey])
   useEffect(() => {
     if (!isHost || !room.public) return
     return () => {
@@ -269,7 +277,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [room.seats])
 
   const share = async () => {
-    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : `a ${GAME_NAMES[room.game].name}${room.opts?.poteri ? ' coi poteri' : ''}`} ${BRAND.nelLocale} ${BRAND.dei}! Codice ${room.code}${(() => {
+    const text = `Vieni a giocare ${room.tour ? 'un torneo' : room.playlist ? `la serata «${room.playlist.name}»` : room.daScegliere ? 'con noi' : `a ${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} ${BRAND.nelLocale} ${BRAND.dei}! Codice ${room.code}${(() => {
       const who = room.seats.filter((x) => x && x.kind !== 'bot').map((x) => x!.name)
       const free = room.seats.filter((x) => !x).length
       return `${who.length ? `\nAl tavolo: ${who.join(', ')}.` : ''}${free ? ` ${free === 1 ? 'Manca 1 posto' : `Mancano ${free} posti`}.` : ''}`
@@ -293,7 +301,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }, [lobbySeat])
 
   return (
-    <Screen title={room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : room.opts?.poteri ? `⚡ ${GAME_NAMES[room.game].classic} coi poteri` : GAME_NAMES[room.game].name} back="/">
+    <Screen title={room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : room.daScegliere ? 'La stanza' : room.opts?.poteri ? `⚡ ${GAME_NAMES[room.game].classic} coi poteri` : GAME_NAMES[room.game].name} back="/">
       {room.playlist && (
         <p className="-mt-4 mb-4 text-sm text-muted">
           Serata: {room.playlist.seq.map((m) => GAME_NAMES[m.game].classic).join(' · ')}
@@ -330,12 +338,15 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           >
             {copied ? 'Copiato!' : 'Copia link'}
           </Button>
-          <InviteFriends code={room.code} game={room.game} label={room.tour ? `Torneo ${BRAND.dei}` : room.playlist ? room.playlist.name : `${GAME_NAMES[room.game].classic}${room.opts?.poteri ? ' coi poteri' : ''}`} />
+          <InviteFriends code={room.code} game={room.daScegliere ? null : room.game} label={nomeStanza(room)} />
         </div>
       </Panel>
 
+      {!room.tour && !room.playlist && <StanzaGioco room={room} uid={uid} isHost={isHost} />}
+
       <div className={clsx('mt-5 grid grid-cols-2 gap-3 sm:gap-4', room.n > 2 && 'sm:grid-cols-3', room.n === 4 && 'lg:grid-cols-4')}>
-        {room.seats.map((s, i) => (
+        {/* finché non c'è un gioco i posti sono sei: se ne mostra uno vuoto solo */}
+        {room.seats.map((s, i) => (room.daScegliere && !s && i !== room.seats.findIndex((x) => !x) ? null : (
           <motion.div key={i} layout className={clsx('posto flex flex-col items-center justify-center gap-3 rounded-3xl p-4', s && 'posto-preso')}>
             <AnimatePresence mode="wait">
               {s ? (
@@ -361,7 +372,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                     <motion.span className="h-2 w-2 rounded-full bg-mio" animate={{ opacity: [0.2, 1, 0.2] }} transition={{ repeat: Infinity, duration: 1.4 }} />
                   </div>
                   <p className="text-sm text-muted">In attesa…</p>
-                  {isHost && (
+                  {isHost && !room.daScegliere && (
                     <Button size="sm" variant="outline" icon={<Bot size={14} />} onClick={() => setSeat(room.code, i, { kind: 'bot', name: moodName(BOTS[botLevel].name, botMood), level: botLevel, avatar: moodAvatar(botLevel, botMood), ...(botMood ? { mood: botMood } : {}) })}>
                       Metti un bot
                     </Button>
@@ -370,37 +381,37 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               )}
             </AnimatePresence>
           </motion.div>
-        ))}
+        )))}
       </div>
 
       {isHost ? (
-        <label className="mt-4 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">
-          <span className="flex items-center gap-2 text-sm">
-            <Globe size={16} className="text-mio" />
+        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">
+          <span className="flex min-w-0 items-center gap-2 text-sm">
+            <Globe size={16} className="shrink-0 text-mio" />
             <span>
-              <b>Stanza pubblica</b>
-              <span className="block text-xs text-muted">Chiunque la vede nell’elenco in Home e può entrare</span>
+              <b>Chi la vede</b>
+              <span className="block text-xs text-muted">{{ nessuno: 'Entra solo chi ha il codice o un tuo invito', amici: 'I tuoi amici la trovano in Stanze aperte', tutti: 'Chiunque la trova in Stanze aperte e può entrare' }[chiVede(room)]}</span>
             </span>
           </span>
-          <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={!!room.public} onChange={(e) => setRoomPublic(room, e.target.checked).catch(console.error)} />
-        </label>
+          <Seg<ChiVede> options={[['nessuno', 'Col codice'], ['amici', 'Amici'], ['tutti', 'Tutti']]} value={chiVede(room)} onChange={(v) => setChiVede(room, v).catch(console.error)} />
+        </div>
       ) : (
-        room.public && <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted"><Globe size={12} /> Stanza pubblica</p>
+        room.public && <p className="mt-3 flex items-center justify-center gap-1 text-xs text-muted">{room.perTutti ? <Globe size={12} /> : <Users size={12} />} {room.perTutti ? 'La possono trovare tutti' : 'La trovano gli amici di chi ospita'}</p>
       )}
-      {room.game !== 'intesa' &&
+      {room.game !== 'intesa' && !room.daScegliere &&
         (isHost ? (
           <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
             <span className="flex items-center gap-2 text-sm">
               <EyeOff size={16} className="text-mio" />
               <span>
                 <b>Nessuno guarda</b>
-                <span className="block text-xs text-muted">Se è spento, la crew può seguire la partita a carte coperte</span>
+                <span className="block text-xs text-muted">Se è spento, {chiVede(room) === 'tutti' ? 'chiunque' : 'i tuoi amici'} può{chiVede(room) === 'tutti' ? '' : 'ssono'} seguire la partita, a carte coperte</span>
               </span>
             </span>
             <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
           </label>
         ) : (
-          <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'La crew può guardare questa partita, a carte coperte.'}</p>
+          <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'Questa partita si può guardare, a carte coperte.'}</p>
         ))}
 
       {powerGames.length > 0 && lobbySeat >= 0 && (
@@ -431,8 +442,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
               </select>
             </label>
           )}
-          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion} onClick={() => startRoom(room)}>
-            {!full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
+          <Button size="lg" icon={<PlayIcon size={18} />} disabled={!full || !sameVersion || !!room.daScegliere} onClick={() => startRoom(room)}>
+            {room.daScegliere ? 'Scegli il gioco' : !full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
           </Button>
         </div>
       ) : (
@@ -486,16 +497,18 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
       mode: 'online',
       roomCode: room.code,
       isHost,
+      tempo: room.tempo,
       // chi guarda vede il tavolo dal primo posto, senza poter giocare
       mySeat: spectator ? 0 : gameSeat,
       ...(spectator ? { spectator: true } : {}),
       ...(guest ? { guest: true, resume } : {}),
     }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup), room.rules],
+    [room.seed, JSON.stringify(room.seats), isHost, uid, room.tour?.idx, JSON.stringify(lineup), room.rules, room.tempo],
   )
   const remoteMoves = useMemo(() => room.moves.map((m) => m.m), [room.moves])
   const remoteTimes = useMemo(() => room.moves.map((m) => m.t), [room.moves])
+  useAttimoDellaStanza(room, uid, !guest)
   const tour = room.tour
   const playlist = room.playlist
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => {
@@ -722,6 +735,11 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     const t = setInterval(() => {
       const { room: r, offline: off } = live.current
       const now = Date.now()
+      // chi ha chiesto un attimo può avere il telefono spento: finché dura non lo si sostituisce
+      if (attimoInCorso(r.pause, serverNow())) {
+        since.current = {}
+        return
+      }
       for (const i of off) {
         since.current[i] ??= now
         if (now - since.current[i] > BOT_REPLACE_MS) {
@@ -878,9 +896,34 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
       )}
       {tour && <MatchSplash key={`s-${tour.idx}-${room.seed}`} index={tour.idx} total={tour.seq.length} game={tour.seq[tour.idx].game} power={!!tour.seq[tour.idx].opts?.poteri} />}
       {guest && <WatchNote />}
+      <AttimoSulTavolo />
       <RoomChat code={room.code} room={room} uid={uid} guestName={guest ? nickname : undefined} />
     </>
   )
+}
+
+/** "Un attimo": tiene aggiornato il tavolo su chi ha fermato la partita e fino a quando */
+function useAttimoDellaStanza(room: RoomT, uid: string, seduto: boolean) {
+  const chiave = JSON.stringify(room.pause ?? null)
+  const giocabile = room.status === 'playing' && room.game !== 'intesa'
+  useEffect(() => {
+    let t = 0
+    const leggi = () => {
+      const x = giocabile ? attimoInCorso(room.pause, serverNow()) : null
+      const chi = x && room.seats.find((s) => s?.uid === x.uid || s?.was === x.uid)
+      useAttimo.setState({
+        attivo: x ? { nome: x.uid === uid ? 'Tu' : (chi?.wasName ?? chi?.name ?? 'Qualcuno'), mio: x.uid === uid, fine: x.fine } : null,
+        fermi: trattiFermi(room.pause),
+        chiedi: giocabile && seduto && !x && !room.pause?.[uid] ? () => chiediAttimo(room.code).catch(console.error) : null,
+        riprendi: x?.uid === uid ? () => riprendiPartita(room.code).catch(console.error) : null,
+      })
+      if (x) t = window.setTimeout(leggi, x.fine - serverNow() + 50)
+    }
+    leggi()
+    return () => clearTimeout(t)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [chiave, giocabile, seduto, uid, room.code, room.seed])
+  useEffect(() => () => useAttimo.setState({ attivo: null, fermi: [], chiedi: null, riprendi: null }), [])
 }
 
 /** chi guarda, tra un gioco e l'altro di un torneo o di una serata */

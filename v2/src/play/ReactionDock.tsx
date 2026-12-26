@@ -2,10 +2,11 @@ import { BRAND } from '../tema'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Eye, EyeOff, MessageCircle, Send, SmilePlus } from 'lucide-react'
+import { Eye, EyeOff, MessageCircle, Send, SmilePlus, UserPlus } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { FlyingThrow, parseThrow, ThrowPicker, type Throw } from './Throws'
 import { STICKERS, stickerUrl } from '../core/art'
+import { useSettings } from '../core/settings'
 import { giftOpened, XMAS_STICKERS } from '../core/natale'
 import { totalsOf, useStats } from '../core/stats'
 import { sfx } from '../core/fx'
@@ -31,6 +32,11 @@ export const PHRASES = [
 ]
 
 const MAX_TEXT = 80
+const isText = (e: string) => e.startsWith('t:')
+
+const PRONTE = new Set(PHRASES.map((f) => `t:${f}`))
+/** scritto a mano da chi non è tra i miei amici: non si legge. Le frasi pronte e gli sticker passano sempre */
+export const daNascondere = (emoji: string, uid: string, io: string | null | undefined, amici: string[]) => isText(emoji) && !PRONTE.has(emoji) && uid !== io && !amici.includes(uid)
 
 export function ReactionIcon({ r, size }: { r: string; size: number }) {
   if (r.startsWith('s:')) return <img src={stickerUrl(r.slice(2))} alt={STICKERS[r.slice(2)] ?? XMAS_STICKERS[r.slice(2)] ?? ''} width={size} height={size} />
@@ -48,7 +54,6 @@ const loadMute = (code: string) => {
     return false
   }
 }
-const isText = (e: string) => e.startsWith('t:')
 
 interface Msg extends Reaction {
   key: number
@@ -82,6 +87,13 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
   }
   const seatsRef = useRef(room.seats)
   seatsRef.current = room.seats
+  const friends = useSettings((s) => s.friends)
+  const amici = friends.map((f) => f.uid)
+  const amiciRef = useRef(amici)
+  amiciRef.current = amici
+  /** le altre persone al tavolo che non sono tra i miei amici */
+  const altri = room.seats.flatMap((s) => (s?.kind === 'human' && s.uid && s.uid !== uid ? [{ uid: s.uid, name: s.name, avatar: s.avatar }] : []))
+  const estranei = altri.filter((s) => !amici.includes(s.uid))
 
   useEffect(
     () =>
@@ -90,8 +102,9 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
         const guest = !seat
         const name = seat ? (seat.wasName ?? seat.name) : (r.name ?? 'Negletto')
         const key = Math.random()
+        // un messaggio che non posso leggere resta nel registro: se poi diventiamo amici, compare
         const msg: Msg = { ...r, key, name, guest, at: null }
-        const silent = guest && r.uid !== uid && mutedRef.current
+        const silent = (guest && r.uid !== uid && mutedRef.current) || daNascondere(r.emoji, r.uid, uid, amiciRef.current)
         const thrown = parseThrow(r.emoji)
         if (thrown) {
           if (old || silent) return
@@ -167,13 +180,13 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
           ))}
         </AnimatePresence>
       </div>
-      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e, guestName)} log={muted ? log.filter((x) => !x.guest || x.uid === uid) : log} unread={unread} myUid={uid} muted={muted} onMute={!guestName && (watchers > 0 || muted || log.some((x) => x.guest)) ? mute : undefined} />
+      <ReactionDock uid={uid} open={open} setOpen={setOpen} onSend={(e) => sendReaction(code, e, guestName)} amici={amici} estranei={estranei} libera={estranei.length < altri.length || !altri.length} log={muted ? log.filter((x) => !x.guest || x.uid === uid) : log} unread={unread} myUid={uid} muted={muted} onMute={!guestName && (watchers > 0 || muted || log.some((x) => x.guest)) ? mute : undefined} />
     </>
   )
 }
 
 /** pulsante della chat attaccato al tuo avatar sul tavolo (se non c'è, nell'angolo del tavolo o in basso) */
-export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid, muted = false, onMute }: { uid: string | null; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null; /** chi guarda è silenziato */ muted?: boolean; onMute?: (on: boolean) => void }) {
+export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0, myUid, muted = false, onMute, amici = [], estranei = [], libera = true }: { uid: string | null; /** i miei amici: solo di loro si leggono i messaggi scritti a mano */ amici?: string[]; /** chi è al tavolo e non è tra gli amici */ estranei?: { uid: string; name: string; avatar?: string }[]; /** si può scrivere: c'è almeno un amico che legge */ libera?: boolean; open: boolean; setOpen: (v: boolean) => void; onSend: (e: string) => void; log?: Msg[]; unread?: number; myUid?: string | null; /** chi guarda è silenziato */ muted?: boolean; onMute?: (on: boolean) => void }) {
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   /** posto riservato nella barra in alto della partita: lì il pulsante non copre mai niente */
   const [slot, setSlot] = useState<HTMLElement | null>(null)
@@ -298,15 +311,28 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                     {log.length === 0 && <p className="py-6 text-center text-xs text-muted">Ancora nessun messaggio</p>}
                     {log.map((m) => {
                       const mine = m.uid === myUid
+                      const nascosto = daNascondere(m.emoji, m.uid, myUid, amici)
                       return (
                         <div key={m.key} className={clsx('max-w-[85%] rounded-2xl px-3 py-1.5 text-sm', mine ? 'self-end rounded-br-sm bg-suo/25' : 'self-start rounded-bl-sm bg-filo/20')}>
                           {!mine && <p className="flex items-center gap-1 text-[11px] font-semibold text-mio">{m.guest && <Eye size={11} aria-label="guarda" />}{m.name}</p>}
-                          <p className="break-words">{m.emoji.slice(2)}</p>
+                          {nascosto ? <p className="italic text-muted">Messaggio scritto a mano: lo leggi se siete amici</p> : <p className="break-words">{m.emoji.slice(2)}</p>}
                         </div>
                       )
                     })}
                   </div>
-                  <form
+                  {estranei.length > 0 && (
+                    <div className="mb-2 rounded-xl bg-fondo-950/60 p-2">
+                      <p className="mb-1.5 text-xs leading-snug text-muted">{libera ? 'Quello che scrivi lo leggono solo gli amici. Con gli altri usa le frasi pronte.' : 'A mano si scrive solo tra amici. Con gli altri usa le frasi pronte, o aggiungili:'}</p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {estranei.map((x) => (
+                          <button key={x.uid} onClick={() => import('../online/friends').then((f) => { f.addFriend(x); sfx('unlock') })} className="flex min-h-9 max-w-full items-center gap-1.5 rounded-full border border-mio/60 px-3 text-xs font-semibold text-mio">
+                            <UserPlus size={13} className="shrink-0" /> <span className="truncate">{x.name}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  {libera && <form
                     className="flex gap-1.5"
                     onSubmit={(e) => {
                       e.preventDefault()
@@ -317,7 +343,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                     <button type="submit" aria-label="Invia" className="flex h-10 w-10 items-center justify-center rounded-xl bg-suo/80 text-white disabled:opacity-40" disabled={!text.trim()}>
                       <Send size={16} />
                     </button>
-                  </form>
+                  </form>}
                 </div>
               )}
               {onMute && (

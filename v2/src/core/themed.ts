@@ -35,15 +35,17 @@ const flag = (m: MatchSummary, f: string) => !!m.flags?.includes(f)
 const PRIZE_FLAGS = ['ambo', 'terno', 'quaterna', 'cinquina', 'tombola']
 /** sfida della Tombola (non sta nell'elenco della settimana) */
 const tomb = (id: string, icon: string, title: string, text: string, test: (m: MatchSummary) => boolean): WeeklyChallenge => ({ id, icon, title, text, game: 'tombola', to: '/gioco/tombola', test: (m) => m.game === 'tombola' && test(m) })
-/** la Tombola si può giocare solo mentre c'è un evento della Tombola */
-export const tombolaOpen = (d = new Date()) => !!liveEvent(d)?.id.startsWith('tombola')
+/** La Tombola si gioca solo a Natale, ma torna da sola ogni anno: dal 16 dicembre al 6 gennaio, ora di Roma. */
+export const tombolaOpen = (d = new Date()) => {
+  const giorno = todayKey(d).slice(5)
+  return giorno >= '12-16' || giorno <= '01-06'
+}
 
 /** prende una sfida dall'elenco della settimana e le dà il nome del tema */
 const as = (id: string, icon: string, title: string): WeeklyChallenge => ({ ...WEEKLY_POOL.find((c) => c.id === id)!, icon, title })
 
 export const THEMED_EVENTS: ThemedEvent[] = [
   {
-    // la Tombola si gioca solo durante questo evento (e i prossimi a tema Tombola)
     id: 'tombola26', name: 'Tombolata delle feste', icon: '🎄', from: '2026-12-20', to: '2027-01-06', need: 4,
     accessory: { id: 'cilindro26', name: 'Cilindro di Don Fiches', emoji: '🎩', art: true, place: { top: -0.5, left: 0.1, size: 0.8, rotate: -6 } },
     challenges: [

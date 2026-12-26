@@ -22,7 +22,8 @@ export interface Invite {
   name: string
   avatar?: string
   code: string
-  game: GameId
+  /** niente: il gioco si sceglie dentro la stanza */
+  game?: GameId | null
   label: string
   at: number
   /** non è un invito nuovo: richiama chi era al tavolo (seme della partita finita) */

@@ -169,7 +169,7 @@ export function LocalStats() {
         const pct = st.played ? Math.round((st.won / st.played) * 100) : 0
         return (
           <Panel key={g}>
-            <h3 className="font-display text-lg">{GAME_NAMES[g].name}</h3>
+            <h3 className="font-display text-lg">{GAME_NAMES[g].classic}</h3>
             <div className="mt-3 grid grid-cols-3 gap-2 text-center">
               {[
                 ['Partite', st.played],

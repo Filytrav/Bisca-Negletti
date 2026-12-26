@@ -294,7 +294,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
       teamNames: [0, 1].map((p) => (isMe(p, viewer) && !local ? 'Tu' : cfg.seats[p].name)),
       details: <p className="text-center text-muted">Punti = pezzi di nave nemica colpiti (su {FLEET.reduce((a, b) => a + b, 0)})</p>,
       summary: { game: 'navale' as const, powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
-      live: () => ({ flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(s.shots[1 - viewer].every((x) => x.sunk === null) ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : []), ...(facts().bombSunk ? ['affonda-bomba'] : [])] }),
+      live: () => ({ flags: [...(s.powers && s.winner === viewer && s.last?.power && s.last.by === viewer ? ['potere-finale'] : []), ...(new Set(s.shots[1 - viewer].flatMap((x) => (x.sunk === null ? [] : [x.sunk]))).size <= FLEET.length - 4 ? ['flotta-intatta'] : []), ...(s.shots[viewer].length <= 45 ? ['cecchino'] : []), ...(facts().bombSunk ? ['affonda-bomba'] : [])] }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

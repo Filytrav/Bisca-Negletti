@@ -11,9 +11,11 @@ import { COSMETICS, isListed, isUnlocked } from '../core/cosmetics'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 import { avatarId } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
-import { Info, Lock } from 'lucide-react'
+import { Flag, Info, Lock } from 'lucide-react'
 import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Panel, Screen } from '../ui/Screen'
+import { segnala } from '../core/segnala'
+import { Button } from '../ui/Button'
 import { Seg, Toggle, Volume } from '../ui/Controlli'
 import { firebaseEnabled } from '../online/config'
 import { CHANGELOG } from '../core/changelog'
@@ -52,10 +54,7 @@ export default function SettingsScreen() {
             <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
             <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
             {firebaseEnabled && (
-              <div>
-                <Toggle label="Tasto Segnala" checked={s.report} onChange={(report) => s.set({ report })} />
-                <p className="mt-1 pr-16 text-xs text-muted">Una bandierina sul bordo sinistro: se vedi qualcosa che non va, toccala e si salva la partita com’è in quel momento.</p>
-              </div>
+              <Button variant="ghost" size="sm" icon={<Flag size={15} />} onClick={() => segnala()}>Segnala un problema</Button>
             )}
           </div>
         </Panel>

@@ -8,12 +8,15 @@ import {
   linkWithCredential,
   linkWithPopup,
   onAuthStateChanged,
+  reauthenticateWithCredential,
+  reauthenticateWithPopup,
   setPersistence,
   signInAnonymously,
   signInWithEmailAndPassword,
   signInWithPopup,
   signInWithRedirect,
   signOut,
+  updatePassword,
   updateProfile,
   GoogleAuthProvider,
   type Auth,
@@ -125,7 +128,9 @@ export function nickKey(nick: string) {
     .join('')
 }
 export const accountEmail = (nick: string) => `${nickKey(nick)}@${ACCOUNT_DOMAIN}`
-export const isAccountUser = (u: User | null) => !!u?.email?.endsWith(`@${ACCOUNT_DOMAIN}`)
+/** l'email inventata dell'account: chi è entrato con Google e poi ha aggiunto nick e password ce l'ha tra i modi di entrare */
+export const accountMail = (u: User | null) => [u?.email, ...(u?.providerData ?? []).map((p) => (p.providerId === 'password' ? p.email : null))].find((m) => m?.endsWith(`@${ACCOUNT_DOMAIN}`)) ?? null
+export const isAccountUser = (u: User | null) => !!accountMail(u)
 
 export function validNick(nick: string): string | null {
   const n = nick.trim()
@@ -146,6 +151,8 @@ function authError(e: unknown): Error {
     'auth/weak-password': 'La password deve avere almeno 6 caratteri',
     'auth/too-many-requests': 'Troppi tentativi: riprova tra qualche minuto',
     'auth/network-request-failed': 'Connessione assente',
+    'auth/popup-closed-by-user': 'Finestra di Google chiusa',
+    'auth/provider-already-linked': 'Questo account ha già nick e password',
     'auth/operation-not-allowed': 'Gli account non sono ancora attivi (va acceso Email/Password in Firebase)',
   }
   return new Error(msg[code] ?? (e as Error).message ?? 'Errore')
@@ -179,6 +186,44 @@ export async function loginAccount(nick: string, password: string, stay: boolean
     const u = (await signInWithEmailAndPassword(a, accountEmail(nick), password)).user
     userPromise = Promise.resolve(u)
     return u
+  } catch (e) {
+    throw authError(e)
+  }
+}
+
+/** Chi entra con Google aggiunge nick e password allo stesso account: serve dove Google non si apre (app per Windows, Discord). */
+export async function aggiungiPassword(nick: string, password: string) {
+  const bad = validNick(nick)
+  if (bad) throw new Error(bad)
+  const u = getFbAuth().currentUser
+  if (!u || u.isAnonymous) throw new Error('Prima entra con Google')
+  try {
+    const { user } = await linkWithCredential(u, EmailAuthProvider.credential(accountEmail(nick), password))
+    await updateProfile(user, { displayName: nick.trim() })
+    return user
+  } catch (e) {
+    throw authError(e)
+  }
+}
+
+/** Di nuovo la password (o la finestra di Google) prima di un passo delicato: Firebase lo pretende, ed evita scherzi col telefono altrui. */
+export async function confermaIdentita(password: string) {
+  const u = getFbAuth().currentUser
+  if (!u || u.isAnonymous) return
+  try {
+    const mail = accountMail(u)
+    if (mail) await reauthenticateWithCredential(u, EmailAuthProvider.credential(mail, password))
+    else await reauthenticateWithPopup(u, new GoogleAuthProvider())
+  } catch (e) {
+    const code = (e as { code?: string }).code ?? ''
+    if (code.includes('wrong-password') || code.includes('invalid')) throw new Error('Password sbagliata')
+    throw authError(e)
+  }
+}
+
+export async function cambiaPassword(password: string) {
+  try {
+    await updatePassword(getFbAuth().currentUser!, password)
   } catch (e) {
     throw authError(e)
   }

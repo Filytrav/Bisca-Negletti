@@ -1,8 +1,9 @@
-import { Seg } from '../ui/Controlli'
+import { Seg, Toggle } from '../ui/Controlli'
+import { sfx } from '../core/fx'
 import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { BookOpen, Bot, Globe, Keyboard, Smartphone } from 'lucide-react'
+import { BookOpen, Bot, Globe, Keyboard, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -24,7 +25,8 @@ import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 
 type Mode = 'bot' | 'online' | 'local' | 'scritta'
 
-export default function GameSetup({ powers = false }: { powers?: boolean }) {
+export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva dalla voce Poteri: l'interruttore è già acceso */ powers?: boolean }) {
+  const [powers, setPowers] = useState(daiPoteri)
   const { gameId } = useParams()
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
@@ -122,7 +124,7 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
   ]
 
   return (
-    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back={powers ? "/?giochi=poteri" : "/?giochi"}>
+    <Screen title={powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].name} back={daiPoteri ? '/?giochi=poteri' : '/?giochi'}>
       <div className="grid items-start gap-5 lg:grid-cols-[19rem_minmax(0,1fr)]">
       <div className="flex items-center gap-3 lg:sticky lg:top-4 lg:flex-col lg:items-stretch">
         <img src={coverUrl(game)} alt="" className="w-28 shrink-0 rounded-2xl border-[3px] border-[var(--bordo-su)] object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)] sm:w-40 lg:w-full lg:rounded-3xl" />
@@ -135,6 +137,11 @@ export default function GameSetup({ powers = false }: { powers?: boolean }) {
         </div>
       </div>
       <div className="min-w-0">
+      {POWER_GAMES.includes(game) && (
+        <div className={clsx('mb-4 rounded-2xl border px-4 py-3', powers ? 'border-oro/70 bg-oro/10' : 'border-white/15 bg-fondo-950/40')}>
+          <Toggle label={<span><span className="flex items-center gap-1.5 font-display text-base leading-tight"><Zap size={16} className="text-oro" /> Con i poteri</span><span className="mt-0.5 block text-xs leading-snug text-muted">{powers ? 'Si gioca in due. Non conta per ELO e medaglie classiche.' : 'Carichi energia e fai mosse speciali.'}</span></span>} nome="Con i poteri" checked={powers} onChange={(on) => { sfx(on ? 'power' : 'tap'); setPowers(on) }} />
+        </div>
+      )}
       {powers && <PowersSetup game={game} local={mode === 'local'} />}
 
       <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-3">

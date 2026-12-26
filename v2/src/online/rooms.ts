@@ -1,15 +1,20 @@
 import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
+import { BRAND } from '../tema'
+import { inDiscord } from '../discord/attivita'
+import type { Attimi } from './attimo'
+import { TEMPO_BASE } from './tempo'
 import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
 import { serverClock } from './clock'
-import type { BotLevel } from '../core/brand'
+import { BOTS, type BotLevel } from '../core/brand'
 import type { MoodChoice } from '../core/moods'
 import type { GameId } from '../core/engine'
 import type { TourMatch, TourResult } from '../core/tournament'
 import { lineupFor, type ListMatch, type ListResult, type RoomPlaylist } from '../core/playlist'
 import { createRng, randomSeed, shuffle } from '../core/rng'
+import { useSettings } from '../core/settings'
 import { ensureUser, getRtdb } from './firebase'
 
 export interface RoomSeat {
@@ -63,8 +68,15 @@ export interface Room {
   noWatch?: boolean | null
   /** in due comincia chi vince la moneta, anche nella rivincita (stanze dalla v102): così chi entra dopo parte uguale */
   coin?: boolean
-  /** stanza visibile nell'elenco delle stanze pubbliche */
+  /** stanza nell'elenco delle stanze aperte: la vedono gli amici di chi ospita, o tutti se c'è anche perTutti */
   public?: boolean
+  perTutti?: boolean | null
+  /** secondi per ogni mossa, scelti da chi ospita (0 = senza limite) */
+  tempo?: number
+  /** "Un attimo": chi ha fermato questa partita e quando (vedi attimo.ts) */
+  pause?: Attimi | null
+  /** stanza aperta prima di scegliere il gioco: `game` non vale ancora */
+  daScegliere?: boolean | null
 }
 
 export interface RoomTour {
@@ -86,7 +98,7 @@ const newCode = () => Array.from({ length: 6 }, () => ALPHABET[Math.floor(Math.r
 
 const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path}`)
 
-const LAST_ROOM = 'bisca-negletti:lastRoom'
+export const LAST_ROOM = 'bisca-negletti:lastRoom'
 
 export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>) {
   const user = await ensureUser()
@@ -99,7 +111,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
       if (cur) return // codice già usato
       const seats: Record<number, RoomSeat | null> = {}
       seats[0] = { kind: 'human', name, uid: user.uid, ...(avatar ? { avatar } : {}), picks: allMyPicks() }
-      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', seed: randomSeed(), seats, createdAt: serverTimestamp(), ...(extra ?? {}) }
+      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', tempo: TEMPO_BASE, seed: randomSeed(), seats, createdAt: serverTimestamp(), ...(extra ?? {}) }
     })
     if (res.committed) {
       localStorage.setItem(LAST_ROOM, code)
@@ -160,7 +172,32 @@ export async function savePicks(room: Room, seat: number, game: GameId, picks: s
   if (room.status === 'lobby' || room.host === user.uid) await set(roomRef(room.code, `/seats/${seat}/picks/${game}`), picks)
   else await setReady(room.code, picksCode(game, picks))
 }
-export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
+export const startRoom = (room: Room) => update(roomRef(room.code), { status: 'playing', moves: null, pause: null, rematchVotes: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
+/** "Un attimo": ferma la partita per tutti (le regole ne danno una a testa per partita) */
+export async function chiediAttimo(code: string) {
+  const user = await ensureUser()
+  await set(roomRef(code, `/pause/${user.uid}`), { da: serverTimestamp() })
+}
+export async function riprendiPartita(code: string) {
+  const user = await ensureUser()
+  await update(roomRef(code, `/pause/${user.uid}`), { a: serverTimestamp() })
+}
+export const setTempo = (code: string, tempo: number) => update(roomRef(code), { tempo })
+
+/** Stanza subito: si entra, e il gioco si sceglie lì. Finché non c'è un gioco c'è posto per sei. */
+export const createStanza = (name: string, avatar?: string) => createRoom('briscola', 6, name, {}, avatar, { daScegliere: true })
+/** chi resta seduto passando a un gioco da n: prima le persone, poi i bot che c'erano già. I bot perdono il carattere, che può non valere nel gioco nuovo */
+export function postiPer(seats: (RoomSeat | null)[], n: number): (RoomSeat | null)[] {
+  const gente = seats.filter((s): s is RoomSeat => s?.kind === 'human')
+  const bot = seats.flatMap((s): RoomSeat[] => (s?.kind === 'bot' ? [{ kind: 'bot', name: BOTS[s.level ?? 'medio'].name, level: s.level ?? 'medio', avatar: `bot-${s.level ?? 'medio'}` }] : []))
+  const tutti = [...gente, ...bot].slice(0, n)
+  return Array.from({ length: n }, (_, i) => tutti[i] ?? null)
+}
+/** In sala d'attesa chi ospita sceglie (o cambia) gioco, regole e numero di posti. */
+export async function scegliGioco(room: Room, game: GameId, n: number, opts: Record<string, unknown>) {
+  const seats = game === room.game && n === room.n ? room.seats : postiPer(room.seats, n)
+  await update(roomRef(room.code), { game, n, opts, daScegliere: null, rematchVotes: null, seats: Object.fromEntries(seats.flatMap((s, i) => (s ? [[i, s]] : []))) })
+}
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 /** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */
 export async function rematchRoom(room: Room, out: number[] = []) {
@@ -173,6 +210,7 @@ export async function rematchRoom(room: Room, out: number[] = []) {
   await update(roomRef(room.code), {
     status: 'playing',
     moves: null,
+    pause: null,
     game,
     opts: opts ?? null,
     next: null,
@@ -221,7 +259,7 @@ export const saveTourResult = (code: string, idx: number, r: TourResult) => set(
 export const showTourBoard = (code: string) => set(roomRef(code, '/tour/phase'), 'board')
 /** Torneo: fa partire la partita numero idx della scaletta. */
 export const startTourMatch = (room: Room, idx: number, m: TourMatch) =>
-  update(roomRef(room.code), { game: m.game, opts: m.opts, picks: matchPicks(m.game, m.opts, room.seats), seed: randomSeed(), moves: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
+  update(roomRef(room.code), { game: m.game, opts: m.opts, picks: matchPicks(m.game, m.opts, room.seats), seed: randomSeed(), moves: null, pause: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'tour/idx': idx, 'tour/phase': 'match' })
 export const leaveSeat = async (code: string, i: number) => remove(roomRef(code, `/seats/${i}`))
 
 /** Scrive la mossa numero `index` solo se nessuno l'ha già scritta (le regole lo impongono). */
@@ -314,9 +352,12 @@ export function effectiveHost(room: Room): string | null {
   return next?.uid ?? null
 }
 
-export const shareLink = (code: string) => `${location.origin}${location.pathname}#/stanza/${code}`
+/** Link da mandare agli amici. Dall'app Windows e da Discord l'indirizzo della pagina non si apre altrove: lì vale quello del sito. */
+export const linkStanza = (code: string, dove: Pick<Location, 'protocol' | 'origin' | 'pathname'>, esterno: boolean) =>
+  `${esterno || !dove.protocol.startsWith('http') ? BRAND.sito : `${dove.origin}${dove.pathname}`}#/stanza/${code}`
+export const shareLink = (code: string) => linkStanza(code, location, inDiscord)
 
-/* ---------------- stanze pubbliche ---------------- */
+/* ---------------- stanze aperte ---------------- */
 
 export interface PublicRoom {
   code: string
@@ -328,38 +369,77 @@ export interface PublicRoom {
   tour: boolean
   /** Sala dei poteri */
   poteri?: boolean
+  /** il gioco si sceglie dentro */
+  daScegliere?: boolean
   t: number
   /** partita già iniziata, da guardare (vedi publishLive) */
   live?: boolean
 }
 
-const pubRef = (code = '') => ref(getRtdb(), `publicRooms${code ? `/${code}` : ''}`)
+/** chi vede la stanza nell'elenco senza avere il codice */
+export type ChiVede = 'nessuno' | 'amici' | 'tutti'
+export const chiVede = (r: Pick<Room, 'public' | 'perTutti'>): ChiVede => (!r.public ? 'nessuno' : r.perTutti ? 'tutti' : 'amici')
 
-/** L'host rende la stanza pubblica (o la toglie dall'elenco). */
-export async function setRoomPublic(room: Room, on: boolean) {
-  await update(roomRef(room.code), { public: on })
-  if (!on) return remove(pubRef(room.code))
-  await publishRoom(room)
+/** oltre non serve: la crew è di una ventina di persone */
+const MAX_AMICI = 50
+/** dove scrivere la voce della stanza: nell'elenco di tutti, o nella casella di ogni amico di chi ospita (la legge solo lui) */
+const posti = (code: string, vede: ChiVede) =>
+  vede === 'nessuno' ? [] : vede === 'tutti' ? [`publicRooms/${code}`] : useSettings.getState().friends.slice(0, MAX_AMICI).map((f) => `stanzeAmici/${f.uid}/${code}`)
+
+/** Mette la voce dove va e la toglie da dove non va più; sparisce da sola se chi ospita si disconnette. */
+async function esponi(code: string, vede: ChiVede, voce: Record<string, unknown>) {
+  const su = posti(code, vede)
+  const via = [...posti(code, 'tutti'), ...posti(code, 'amici')].filter((p) => !su.includes(p))
+  await Promise.all([
+    ...su.map(async (p) => {
+      const r = ref(getRtdb(), p)
+      await set(r, voce)
+      await onDisconnect(r).remove()
+    }),
+    ...via.map((p) => remove(ref(getRtdb(), p)).catch(() => {})),
+  ])
 }
 
-/** Aggiorna la voce nell'elenco (posti occupati); sparisce da sola se l'host si disconnette. */
+export async function setChiVede(room: Room, vede: ChiVede) {
+  await update(roomRef(room.code), { public: vede !== 'nessuno', perTutti: vede === 'tutti' || null })
+  if (vede === 'nessuno') return unpublishRoom(room.code)
+  await publishRoom({ ...room, public: true, perTutti: vede === 'tutti' })
+}
+
+/** Aggiorna la voce nell'elenco (posti occupati). */
 export async function publishRoom(room: Room) {
   const user = await ensureUser()
   const hostName = room.seats.find((s) => s?.uid === user.uid)?.name ?? 'Negletto'
-  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, poteri: !!room.opts?.poteri, t: Date.now() }
-  await set(pubRef(room.code), entry)
-  onDisconnect(pubRef(room.code)).remove()
+  const entry: Omit<PublicRoom, 'code'> = { game: room.game, n: room.n, players: room.seats.filter(Boolean).length, host: user.uid, hostName, tour: !!room.tour || !!room.playlist, poteri: !!room.opts?.poteri, ...(room.daScegliere ? { daScegliere: true } : {}), t: Date.now() }
+  await esponi(room.code, chiVede(room), entry)
 }
 
-export const unpublishRoom = (code: string) => remove(pubRef(code))
+export const unpublishRoom = (code: string) => Promise.all([...posti(code, 'tutti'), ...posti(code, 'amici')].map((p) => remove(ref(getRtdb(), p)).catch(() => {})))
 
-/** Elenco live delle stanze pubbliche ancora aperte (ultime 3 ore, con posti liberi). */
+type Voci = Record<string, Record<string, unknown>>
+/** le voci che posso vedere: quelle per tutti e quelle nella mia casella */
+function ascoltaElenco(cb: (voci: Voci) => void) {
+  const parti: { tutti?: Voci; amici?: Voci } = {}
+  const dai = (chi: keyof typeof parti) => (v: Voci) => {
+    parti[chi] = v
+    if (parti.tutti && parti.amici) cb({ ...parti.amici, ...parti.tutti })
+  }
+  const senti = (dove: string, chi: keyof typeof parti) => onValue(ref(getRtdb(), dove), (s) => dai(chi)((s.val() ?? {}) as Voci), () => dai(chi)({}))
+  let via = false
+  const offs = [senti('publicRooms', 'tutti')]
+  ensureUser().then((u) => via || offs.push(senti(`stanzeAmici/${u.uid}`, 'amici')), () => dai('amici')({}))
+  return () => {
+    via = true
+    offs.forEach((o) => o())
+  }
+}
+
+/** Elenco live delle stanze aperte che posso vedere (ultime 3 ore, con posti liberi). */
 export function subscribePublicRooms(cb: (rooms: PublicRoom[]) => void) {
-  return onValue(pubRef(), (snap) => {
-    const all = (snap.val() ?? {}) as Record<string, Omit<PublicRoom, 'code'>>
+  return ascoltaElenco((voci) => {
     const now = Date.now()
     cb(
-      Object.entries(all)
+      Object.entries(voci as unknown as Record<string, Omit<PublicRoom, 'code'>>)
         .map(([code, r]) => ({ ...r, code }))
         .filter((r) => !r.live && r.players < r.n && now - r.t < 3 * 3600_000)
         .sort((a, b) => b.t - a.t),
@@ -386,12 +466,13 @@ export interface LiveRoom {
 export const LIVE_EVERY_MS = 60_000
 const LIVE_STALE_MS = 6 * 60_000
 
-/** L'host segna la partita tra quelle da guardare. Sta tra le stanze pubbliche, ma senza posti liberi: chi cerca un posto non la vede. */
+/** L'host segna la partita tra quelle da guardare. Sta tra le stanze aperte, ma senza posti liberi: chi cerca un posto non la vede. */
 export async function publishLive(room: Room) {
   const user = await ensureUser()
   const list = room.tour ?? room.playlist
   const seats = room.seats.filter((s): s is RoomSeat => !!s)
-  await set(pubRef(room.code), {
+  // chi ospita non l'ha aperta a tutti: la guardano solo i suoi amici
+  await esponi(room.code, room.perTutti && room.public ? 'tutti' : 'amici', {
     live: true,
     game: room.game,
     n: room.n,
@@ -406,26 +487,21 @@ export async function publishLive(room: Room) {
     ...(room.startedAt ? { startedAt: room.startedAt } : {}),
     t: serverTimestamp(),
   })
-  onDisconnect(pubRef(room.code)).remove()
 }
 
 /** Partite in corso, dalla più recente. */
 export function subscribeLive(cb: (rooms: LiveRoom[]) => void) {
   let offset = 0
   const offClock = onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (offset = Number(s.val()) || 0))
-  const off = onValue(
-    pubRef(),
-    (snap) => {
-      const now = Date.now() + offset
-      cb(
-        Object.entries((snap.val() ?? {}) as Record<string, Omit<LiveRoom, 'code'> & { live?: boolean }>)
-          .filter(([, r]) => r.live && now - r.t < LIVE_STALE_MS)
-          .map(([code, r]) => ({ ...r, code, names: r.names ?? [], uids: r.uids ?? [] }))
-          .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)),
-      )
-    },
-    () => cb([]),
-  )
+  const off = ascoltaElenco((voci) => {
+    const now = Date.now() + offset
+    cb(
+      Object.entries(voci as unknown as Record<string, Omit<LiveRoom, 'code'> & { live?: boolean }>)
+        .filter(([, r]) => r.live && now - r.t < LIVE_STALE_MS)
+        .map(([code, r]) => ({ ...r, code, names: r.names ?? [], uids: r.uids ?? [] }))
+        .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)),
+    )
+  })
   return () => {
     offClock()
     off()
@@ -447,7 +523,7 @@ export const showListBoard = (code: string) => set(roomRef(code, '/playlist/phas
 /** Serata: fa partire il gioco numero idx. In due si alterna chi comincia. */
 export function startListMatch(room: Room, idx: number, m: ListMatch) {
   const lineup = lineupFor(m.game, room.n, idx)
-  return update(roomRef(room.code), { game: m.game, picks: matchPicks(m.game, m.opts, room.seats, lineup), opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
+  return update(roomRef(room.code), { game: m.game, picks: matchPicks(m.game, m.opts, room.seats, lineup), opts: lineup.length === 2 ? { ...m.opts, first: idx % 2 } : m.opts, seed: randomSeed(), moves: null, pause: null, rematchVotes: null, startedAt: serverTimestamp(), rules: RULES, status: 'playing', 'playlist/idx': idx, 'playlist/phase': 'match', 'playlist/lineup': lineup })
 }
 /** Serata: si ricomincia la stessa lista da capo. */
 export const restartList = (code: string, list?: RoomPlaylist) =>

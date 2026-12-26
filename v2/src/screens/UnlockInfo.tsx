@@ -5,7 +5,7 @@ import { cosmetic, isUnlocked } from '../core/cosmetics'
 import type { GameId } from '../core/engine'
 import { type CardBack } from '../core/settings'
 import { UseCosmetic } from '../ui/UseCosmetic'
-import { achievementOf, GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
+import { achievementOf, perPlatino, PLATINUM, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
 import { Avatar } from '../ui/Avatar'
 import { CardView } from '../ui/CardView'
@@ -46,7 +46,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
     const g = target.game
     const plat = PLATINUM[g]
     const got = u[plat.id]
-    const medals = GAME_ACHIEVEMENTS[g]
+    const medals = perPlatino(g)
     const have = medals.filter((m) => u[m.id]).length
     return (
       <Modal open onClose={onClose} title={`Cornice ${GAME_NAMES[g].classic}`}>

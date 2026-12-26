@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import { useStats } from '../core/stats'
 import { TopBar } from './common'
-import { ReactionDock } from './ReactionDock'
+import { daNascondere, ReactionDock } from './ReactionDock'
 
 vi.mock('../core/fx', () => ({ sfx: () => {}, vibrate: () => {}, victoryConfetti: () => {} }))
 
@@ -34,4 +34,11 @@ it('gli sticker di Natale li vede solo chi ha aperto il regalo', () => {
   expect(count()).toBe(0)
   useStats.setState({ natale: { aperto: 1 } })
   expect(count()).toBe(3)
+})
+
+it('chi non è tra gli amici si legge solo se usa frasi pronte o sticker', () => {
+  expect(daNascondere('t:ciao bello', 'altro', 'io', ['amico'])).toBe(true)
+  expect(daNascondere('t:ciao bello', 'amico', 'io', ['amico'])).toBe(false)
+  expect(daNascondere('t:ciao bello', 'io', 'io', [])).toBe(false)
+  expect(daNascondere('😂', 'altro', 'io', [])).toBe(false)
 })

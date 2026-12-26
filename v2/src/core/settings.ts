@@ -36,8 +36,6 @@ interface SettingsState {
   lite: boolean
   /** i bot ogni tanto dicono una frase (solo su questo dispositivo) */
   frasi: boolean
-  /** tasto Segnala sul bordo dello schermo (solo su questo dispositivo) */
-  report: boolean
   /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
@@ -100,14 +98,13 @@ export const useSettings = create<SettingsState>()(
       artLayout: 'full',
       animSpeed: 'normale',
       soundOn: true,
-      musicOn: false,
+      musicOn: true,
       brusioOn: true,
-      musicVolume: 0.5,
+      musicVolume: 0.25,
       sfxVolume: 0.8,
       vibrationOn: true,
       lite: slowDevice(),
       frasi: true,
-      report: false,
       qualita: 'auto',
       cardBack: 'negletti',
       deckId: 'negletti',
@@ -122,12 +119,15 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'bisca-negletti:settings',
-      version: 7,
+      version: 8,
       migrate: (vecchio, v) => {
         // dalla 7 c'è un aspetto solo: chi aveva un altro tema o il retro Neon si ritrova quello di tutti
         const { theme: _via, ...s } = vecchio as Record<string, unknown>
         const base = { friends: [], cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...s }
-        return { ...base, ...(v < 6 || s.cardBack === 'neon' ? { cardBack: 'negletti' } : {}), ...(v < 6 || s.deckId === 'neon' ? { deckId: 'negletti' } : {}) } as unknown as SettingsState
+        // dalla 8 la musica parte accesa e bassa: si accende anche a chi non aveva mai toccato quell'interruttore
+        const at = (s.at ?? {}) as Record<string, number>
+        const musica = v < 8 && !at.musicOn ? { musicOn: true, ...(at.musicVolume ? {} : { musicVolume: 0.25 }) } : {}
+        return { ...base, ...musica, ...(v < 6 || s.cardBack === 'neon' ? { cardBack: 'negletti' } : {}), ...(v < 6 || s.deckId === 'neon' ? { deckId: 'negletti' } : {}) } as unknown as SettingsState
       },
     },
   ),

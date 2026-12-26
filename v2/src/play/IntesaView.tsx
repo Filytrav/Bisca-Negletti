@@ -121,7 +121,7 @@ export default function IntesaView({ cfg, remoteMoves, onRematch, elo, onOver, s
     const mine = s.manches.filter((m) => m.guesser === me)
     const flags = [
       ...(mine.some((m) => m.parole.some((p) => p.esito === 'giusta' && (p.ms ?? 99999) < 3000)) ? ['telepatia'] : []),
-      ...(mine.some((m) => !m.spareggio && m.parole.filter((p) => p.esito === 'giusta').length >= 10) ? ['dieci'] : []),
+      ...(mine.some((m) => !m.spareggio && m.parole.filter((p) => p.esito === 'giusta').length >= 7) ? ['dieci'] : []),
     ]
     return {
       result,

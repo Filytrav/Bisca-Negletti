@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { createRng } from '../core/rng'
 import { lineupFor } from '../core/playlist'
+import { useAttimo } from '../online/attimo'
 import { useMatch, type MatchConfig } from './useMatch'
 
 /**
@@ -93,5 +94,43 @@ describe('online simulato', () => {
 
   it('lineup della serata coerente', () => {
     expect(lineupFor('memory', 2, 0)).toEqual([0, 1])
+  })
+})
+
+describe('tempo massimo per mossa', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    server.moves = []
+    useAttimo.setState({ attivo: null })
+  })
+  afterEach(() => vi.useRealTimers())
+  const apri = (isHost: boolean) => {
+    const cfg: MatchConfig = { game: 'forza4', seed: 7, opts: { first: 0 }, mode: 'online', roomCode: 'TEST', isHost, mySeat: 1, tempo: 30, seats: [{ name: 'Lento', kind: 'remote', uid: 'a' }, { name: 'Io', kind: 'human', uid: 'b' }] }
+    return renderHook(() => useMatch<unknown, unknown>(cfg, []))
+  }
+  const passa = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+  it('scaduto il tempo, chi ospita fa giocare un bot', async () => {
+    const h = apri(true)
+    await passa(29_000)
+    expect(server.moves).toHaveLength(0)
+    await passa(4000)
+    expect(server.moves).toEqual(['0'])
+    h.unmount()
+  })
+  it('gli altri non muovono al posto suo', async () => {
+    const h = apri(false)
+    await passa(60_000)
+    expect(server.moves).toHaveLength(0)
+    h.unmount()
+  })
+  it('durante "Un attimo" il tempo non corre e nessuno può muovere', async () => {
+    const h = apri(true)
+    await passa(20_000)
+    await act(async () => useAttimo.setState({ attivo: { nome: 'Lento', mio: false, fine: Date.now() + 120_000 } }))
+    await passa(60_000)
+    expect(server.moves).toHaveLength(0)
+    expect(h.result.current.busy).toBe(true)
+    h.unmount()
   })
 })

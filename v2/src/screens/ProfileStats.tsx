@@ -236,7 +236,7 @@ function GameStatsModal({ game, st, history, extra, onClose }: { game: GameId | 
     game === 'scopa' ? [['Scope totali', extra.totalScope], ['Settebelli', extra.totalSettebelli]] : game === 'dama' ? [['Presa record', `${extra.bestCapture} pezzi`]] : []
   const best = mine.filter((h) => h.o === 'win' && h.me !== undefined).sort((a, b) => b.me! - b.opp! - (a.me! - a.opp!))[0]
   return (
-    <Modal open onClose={onClose} title={GAME_NAMES[game].name}>
+    <Modal open onClose={onClose} title={GAME_NAMES[game].classic}>
       <div className="relative -mx-1 mb-4 overflow-hidden rounded-2xl">
         <img src={coverUrl(game)} alt="" className="h-28 w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-fondo-900 to-transparent" />
