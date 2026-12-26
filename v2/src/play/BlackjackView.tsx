@@ -416,7 +416,7 @@ function BetPicker({ chips, onBet }: { chips: number; onBet: (a: number) => void
   const clamp = (v: number) => Math.max(1, Math.min(chips, Math.round(v)))
   const step = a >= 50 ? 10 : a >= 20 ? 5 : 1
   return (
-    <div className="flex w-full max-w-sm flex-col items-center gap-2">
+    <div className="scelta-puntata flex w-full max-w-sm flex-col items-center gap-2">
       <div className="flex flex-wrap justify-center gap-1.5">
         {[...BETS.filter((b) => b < chips), chips].map((b, i, all) => (
           <button

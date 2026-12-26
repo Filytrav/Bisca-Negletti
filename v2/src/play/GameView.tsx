@@ -12,6 +12,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { VsIntro } from './VsIntro'
 import { ClutchLayer } from './Clutch'
 import { BotTalk } from './BotTalk'
+import { Guida } from './guide'
 import { CoinToss } from './CoinToss'
 import { VoliDiPunti } from '../tre/punti'
 import { preparaPersonaggio } from '../tre/giocatori'
@@ -199,6 +200,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
       <ClutchLayer />
       <BotTalk />
       <Momenti />
+      {props.cfg.opts?.guida === true && props.cfg.mode === 'bot' && <Guida key={props.cfg.seed} cfg={props.cfg} />}
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}
     </Suspense>
     </>

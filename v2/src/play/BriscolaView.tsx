@@ -16,7 +16,7 @@ import { SuitIcon } from '../ui/CardView'
 import { Ancora } from '../tre/ancore'
 import { Carte, GIRATA, useMano, manoDi, type CartaSpec } from '../tre/carte'
 import { scintille } from '../tre/effetti'
-import { Comandi, Partita, pila, usePalco } from '../tre/palco'
+import { Partita, pila, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
 import { HOT, useHotStreak } from './hot'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
@@ -27,7 +27,6 @@ import { EndModal, HandoffCover, useDealIntro, PlayerTag, ScoreChip, Stamp, team
 import { clutch } from './Clutch'
 import { duello, taglia } from '../tre/momenti/carte'
 import { conMomenti } from '../tre/momenti/regia'
-import { briscolaTip, GuideTip } from './guide'
 import { PowerBar } from './PowerBar'
 import { trickOffset } from './Seats'
 import { useMatch, type MatchConfig } from './useMatch'
@@ -364,7 +363,6 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       <TrumpReveal show={trumpUp} suit={s.trump} />
       <TurnBanner show={canPlay && table.length === 0 && s.tricksPlayed === 0 && !deal.intro && !deal.dealing && !trumpUp} />
       <Stamp show={!!stamp} text={stamp ?? ''} color="gold" />
-      {cfg.opts?.guida === true && !m.over && !deal.intro && !deal.dealing && <Comandi mano={mano.alta}><GuideTip text={briscolaTip({ ...s, table }, viewer, canPlay, cfg.seats[(viewer + 1) % n].name)} /></Comandi>}
       <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-2 pb-1.5">
         {poteri}
         {s.signs && (

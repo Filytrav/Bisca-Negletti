@@ -69,7 +69,7 @@ export function GuidedCard() {
       <span className="text-3xl" aria-hidden>🎓</span>
       <div className="min-w-0 flex-1">
         <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>
-        <p className="text-[11px] leading-snug text-muted">Una Briscola facile: il gioco ti dice cosa toccare e perché.</p>
+        <p className="text-[11px] leading-snug text-muted">Una Briscola facile: ti spieghiamo cosa fare mentre giochi.</p>
       </div>
       <Button size="sm" icon={<Play size={12} />} onClick={() => navigate('/partita', { state: guidedMatch() })}>
         Inizia

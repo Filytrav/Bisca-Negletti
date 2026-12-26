@@ -23,6 +23,7 @@ import { tombola } from '../games/tombola/engine'
 import { blackjack, type BJMove, type BlackjackState } from '../games/blackjack/engine'
 import { tressette, ultimaDecisiva, type TressetteState } from '../games/tressette/engine'
 import { askBot } from './botClient'
+import { useTavoloGuida } from './tavoloGuida'
 import { talkAfterMove, talkAtStart } from './BotTalk'
 import { saveReplay, useReplayRun } from '../core/replays'
 import { matchFacts } from '../core/matchFacts'
@@ -418,6 +419,11 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     later(() => setLocked(false), ms)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
+
+  // la partita guidata guarda il tavolo
+  useEffect(() => {
+    if (cfg.opts?.guida) useTavoloGuida.setState({ stato: state, tocca: canAct, mosse: history.length })
+  }, [cfg.opts, state, canAct, history.length])
 
   // il tasto Segnala sa che partita c'è sullo schermo
   useEffect(() => {

@@ -3,7 +3,7 @@ import { sfx } from '../core/fx'
 import { loadDecks } from '../core/decks'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { BookOpen, Bot, Globe, Keyboard, Smartphone, Zap } from 'lucide-react'
+import { BookOpen, Bot, Globe, GraduationCap, Keyboard, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
@@ -12,6 +12,8 @@ import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { compagnia, GAME_MOODS, moodName, type MoodChoice } from '../core/moods'
 import type { Chi } from '../core/dialoghi'
+import { guidedMatch } from '../play/guide'
+import { haLezioni } from '../play/lezioni'
 import { MoodPicker } from '../play/MoodPicker'
 import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
@@ -134,9 +136,16 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
         <div className="min-w-0 flex-1 lg:text-center">
           <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
           <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>
-          <Link to={`/regole/${game}`} className="mt-2 inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
+          <div className="mt-2 flex flex-wrap gap-2 lg:justify-center">
+          <Link to={`/regole/${game}`} className="inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
             <BookOpen size={16} /> Regole
           </Link>
+          {haLezioni(game) && !powers && (
+            <button onClick={() => navigate('/partita', { state: guidedMatch(game) })} className="inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
+              <GraduationCap size={16} /> Impara giocando
+            </button>
+          )}
+          </div>
         </div>
       </div>
       <div className="min-w-0">
