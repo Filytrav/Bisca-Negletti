@@ -6,7 +6,7 @@ Stesso gioco della versione 1 (cartella principale del repository), con la grafi
 - `src/games`, `src/core`, `src/online`: regole, bot, statistiche e online, uguali alla versione 1.
 - `src/tema`: nomi, frasi, personaggi, colori e stanza del tema "Sera da bar". Per farne un altro: `docs/altro-tema.md`.
 - `strumenti`: gli script che costruiscono immagini, mazzi e personaggi.
-- `desktop`: app per Windows (Electron). `cd desktop && npm install && npm run windows`, il file esce in `desktop/uscita`.
+- `desktop`: app per Windows (Electron), vedi `docs/uscita.md`.
 - `src/discord` e `functions`: Attività di Discord, vedi `docs/discord.md`.
 - `npx vite build -c vite.prova.config.ts`: pagina di prova con il codice in un file solo.
 

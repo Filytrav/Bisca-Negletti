@@ -27,6 +27,7 @@ const ricordo: Plugin = {
       .replaceAll('bisca-negletti:', 'bisca-uno:')
       .replaceAll("'bisca:", "'bisca-uno-")
       .replaceAll("'firebaseLocalStorageDb'", "'bisca-uno-niente'")
+      .replaceAll('Serve configurare Firebase (vedi README)', 'Si gioca online solo nella 2')
       .replace("'serviceWorker' in navigator && import.meta.env.PROD", 'false')
   },
   transformIndexHtml: {
@@ -46,7 +47,7 @@ const ricordo: Plugin = {
     </script>
     <a id="torna-alla-2" href="../">Torna alla 2</a>
     <style>
-      #torna-alla-2 { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 6px); transform: translateX(-50%); z-index: 60; padding: 8px 16px; border-radius: 99px; background: #0a0a1f; border: 1px solid #3ff0ff; color: #3ff0ff; font: 600 13px system-ui, sans-serif; text-decoration: none; }
+      #torna-alla-2 { position: fixed; left: 50%; bottom: calc(env(safe-area-inset-bottom) + 6px); transform: translateX(-50%); z-index: 20; padding: 8px 16px; border-radius: 99px; background: #0a0a1f; border: 1px solid #3ff0ff; color: #3ff0ff; font: 600 13px system-ui, sans-serif; text-decoration: none; }
       html:not(.in-casa) #torna-alla-2 { display: none; }
     </style>
     <script>

@@ -49,28 +49,6 @@ jobs:
           npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=dopo
       - name: Si installa, si aggiorna da sola e si riapre
         run: node prova-aggiornamento.mjs dopo 99.0.0
-      - name: Pacchetto per il Microsoft Store
-        run: npx electron-builder --win appx --x64 --publish never
-      - name: Il pacchetto dello Store si installa e si apre
-        shell: pwsh
-        run: |
-          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
-          Copy-Item (Get-Item uscita\*.appx) pacchetto.zip
-          Expand-Archive pacchetto.zip pacchetto
-          Remove-Item "pacchetto\AppxBlockMap.xml", "pacchetto\``[Content_Types``].xml" -ErrorAction SilentlyContinue
-          Add-AppxPackage -Register pacchetto\AppxManifest.xml
-          $p = Get-AppxPackage Negletti.Bisca
-          $p | Format-List Name, Version, PackageFullName, Status
-          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
-          Start-Sleep 25
-          $vive = Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" }
-          $vive | Format-Table Id, ProcessName, MainWindowTitle, Path
-          if (-not $vive) {
-            Get-WinEvent -LogName "Microsoft-Windows-TWinUI/Operational", "Microsoft-Windows-AppModel-Runtime/Admin", Application -MaxEvents 15 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
-            throw "l'app dello Store non resta aperta"
-          }
-          "aperta: $($vive.Count) processi"
-          $vive | Stop-Process -Force
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -78,7 +56,6 @@ jobs:
           retention-days: 7
           path: |
             v2/desktop/uscita/*.exe
-            v2/desktop/uscita/*.appx
             v2/desktop/prova-aggiornamento.png
 
       - name: Uscita per tutti
@@ -90,3 +67,60 @@ jobs:
           node gioco.mjs --vero
           npx electron-builder --win nsis --x64 --publish never
           gh release create "v${{ steps.cosa.outputs.versione }}" uscita/La-Bisca-dei-Negletti-Installa.exe uscita/La-Bisca-dei-Negletti-Installa.exe.blockmap uscita/latest.yml -R "$GITHUB_REPOSITORY" --title "La Bisca ${{ steps.cosa.outputs.versione }}" --notes "Scarica La-Bisca-dei-Negletti-Installa.exe. Chi ha già l'app si aggiorna da solo."
+
+  negozio:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: v2/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/**/package-lock.json
+      - run: npm ci
+        working-directory: v2
+      - run: npm ci
+      - name: Pacchetto per il Microsoft Store
+        run: npm run negozio
+      # lo Store lo firma da sé: qui, per installarlo davvero, basta una firma di prova che vale solo su questa macchina
+      - name: Si installa e si apre
+        shell: pwsh
+        run: |
+          $pacco = (Get-Item uscita\*.appx).FullName
+          Copy-Item $pacco prova.appx
+          $chi = (Get-Content package.json | ConvertFrom-Json).build.appx.publisher
+          $c = New-SelfSignedCertificate -Type Custom -Subject $chi -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-Certificate -Cert $c -FilePath prova.cer | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $firma = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $firma.FullName sign /fd SHA256 /sha1 $c.Thumbprint prova.appx
+          Add-AppxPackage prova.appx
+          $p = Get-AppxPackage Negletti.Bisca
+          $p | Format-List Name, Version, PackageFullName, Status, InstallLocation
+          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
+          Start-Sleep 20
+          $vive = Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" }
+          $vive | Format-Table Id, ProcessName, MainWindowTitle, Path
+          if (-not $vive) {
+            Get-Content "$($p.InstallLocation)\AppxManifest.xml"
+            $diario = "$pwd\diario.log"
+            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Bisca -Command "$($p.InstallLocation)\app\La Bisca dei Negletti.exe" -Args "--enable-logging=file --log-file=$diario --v=0"
+            Start-Sleep 20
+            Get-Process | Where-Object { $_.ProcessName -like "La Bisca*" } | Format-Table Id, MainWindowTitle, Path
+            Get-Content $diario -Tail 40 -ErrorAction SilentlyContinue
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 1, 2 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+            throw "l'app dello Store non resta aperta"
+          }
+          $vive | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pacchetto-store
+          retention-days: 7
+          path: |
+            v2/desktop/uscita/*.appx

@@ -543,7 +543,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const lista = tour ?? playlist
   useStatoDiscord({ come: guest ? 'guarda' : 'online', game: room.game, poteri: !!room.opts?.poteri, stanza: room.code, gente: [room.seats.filter((s) => s?.kind === 'human').length, room.n], ...(lista ? { passo: `gioco ${Math.min(lista.idx + 1, lista.seq.length)} di ${lista.seq.length}` } : {}), ...(room.startedAt ? { da: room.startedAt } : {}) })
   /** il canale della crew: scrive chi ospita, se è entrato con Discord e non l'ha spento */
-  const nelCanale = isHost && !guest && room.canale !== false && room.seats.filter((s) => s?.kind === 'human').length > 1
+  const canaleAcceso = !guest && room.canale !== false && room.seats.filter((s) => s?.kind === 'human').length > 1
+  const nelCanale = isHost && canaleAcceso
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => {
         const r = playlist.results?.[i]
         // il database non salva le liste vuote: in un pareggio i vincitori mancano
@@ -594,7 +595,9 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
         scores: room.seats.map((_, ri) => (lineup.includes(ri) ? (result.teamScores[teamOfIn(room.game, lineup.indexOf(ri), lineup.length)] ?? 0) : 0)),
         moments: listMoments(result),
       }).catch(console.error)
-    if (nelCanale && !tour && !playlist && room.game !== 'intesa' && !contata())
+    // con calma ognuno vede la fine a un'ora diversa: scrive una volta sola chi ha fatto l'ultima mossa
+    const scrivo = calma ? live.current.room.moves.at(-1)?.by === uid : isHost
+    if ((calma ? canaleAcceso && scrivo : nelCanale) && !tour && !playlist && room.game !== 'intesa' && !contata())
       scriviRisultato({ tipo: 'partita', titolo: nomeStanza(room), chiave: `${room.code}-${room.seed}`, giocatori: room.seats.map((s, i) => ({ nome: s?.name ?? '', punti: result.teamScores[teamOfIn(room.game, i, room.n)], vince: result.winners.includes(teamOfIn(room.game, i, room.n)) })) }).catch(console.error)
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // riaperta dopo la fine: su questo dispositivo è già stata contata
@@ -602,7 +605,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     markCounted(room.code, room.seed)
     if (calma) segnaCalma(room.code, room.seed)
     // vittorie della stanza: le conta l'host
-    if (isHost && !tour && !playlist && result.winners.length) addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : []))).catch(console.error)
+    if (scrivo && !tour && !playlist && result.winners.length)
+      (room.host === uid ? Promise.resolve() : claimHost(room.code)).then(() => addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : [])))).catch(console.error)
     const n = lineup.length
     const opponents = lineup
       .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))

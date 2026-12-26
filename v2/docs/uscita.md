@@ -1,0 +1,30 @@
+# Uscita: sito e app per Windows
+
+Tutto passa da `uscita.json`, alla radice del repository, e parte solo con un push su `main`.
+
+- `"sito": 1` pubblica la versione 1. `"sito": 2` pubblica la 2 allo stesso indirizzo, con la 1 nascosta in `uno/`.
+- `"windows": true` fa uscire l'app per Windows quando la versione in `v2/desktop/package.json` non è ancora uscita.
+
+## Il giorno dell'uscita
+
+1. `v2/src/core/veterani.ts`: scrivere giorno e ora in `USCITA_V2`. Dopo non si tocca più.
+2. `v2/src/tema/bar/crediti.ts`: nome, casella e ringraziamenti.
+3. `uscita.json`: `"sito": 2`, e `"windows": true` se esce anche l'app.
+4. Prova: `node strumenti/sito.mjs --sito 2 --prova` (online spento), poi `dist` si apre da un sito locale sotto `/Bisca-Negletti/`.
+5. Unire a `main`. Se manca qualcosa dei punti 1 e 2 la pubblicazione si ferma da sola e il sito resta com'era.
+
+Dopo, per ogni aggiornamento: alzare il numero in `v2/public/sw.js` (e la versione in `v2/desktop/package.json` per l'app).
+
+## Tornare indietro
+
+`"sito": 1`, e in `public/sw.js` un numero più alto dell'ultimo della 2: così chi ha la pagina aperta torna da solo alla 1.
+
+## La 1 nascosta
+
+Si apre toccando cinque volte la scritta "v2" in fondo al menu, o dall'avviso dei dispositivi senza grafica 3D. È spenta online, ha salvataggi con un altro nome (`bisca-uno:`) e non tocca quelli della 2. Lo controlla `strumenti/sito.mjs` a ogni costruzione.
+
+## App per Windows
+
+- `npm run windows` (in `v2/desktop`): installatore che si aggiorna da solo dalle uscite di GitHub. `npm run portatile`: file unico, non si aggiorna. `npm run negozio`: pacchetto per il Microsoft Store, solo su Windows. Tutti con l'online spento: quello vero è `node gioco.mjs --vero`, e lo usa solo l'uscita.
+- `.github/workflows/windows.yml` installa l'app su un Windows vero, la fa aggiornare e controlla che si riapra. Poi prova il pacchetto dello Store.
+- Per lo Store servono i dati dell'account sviluppatore: in `package.json`, `appx`: `identityName`, `publisher` e `publisherDisplayName` come li scrive il Partner Center. Il pacchetto non va firmato, lo firma lo Store.
