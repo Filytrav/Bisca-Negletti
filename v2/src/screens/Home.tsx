@@ -4,6 +4,7 @@ import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Globe, KeyRound, Settin
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
+import { riavviaApp, useVersioneApp } from '../core/aggiornaApp'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
@@ -19,10 +20,12 @@ import { useSala } from '../tre/bisca'
 import { CarteCompagnia, Compagnia, Giostra, giostra } from '../tre/menu'
 import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
+import { Button } from '../ui/Button'
 import { useDaily } from './Daily'
 import { EventBand } from './EventBand'
 import { ContinueRow, JoinModal, LiveButton, OrganizzaModal, PublicRoomsModal } from './HomePezzi'
 import { NearMini } from './NearMini'
+import { PrimaBisca } from './PrimaBisca'
 import { WelcomeModal } from './WelcomeModal'
 
 type Cat = 'carte' | 'tavolo' | 'party'
@@ -202,10 +205,23 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         </div>
         <div className="hidden empty:hidden largo:block"><NearMini /></div>
       </div>
+      <AppNuova />
       <p className="mt-2 text-center font-cifre text-[11px] tracking-widest text-white/50 largo:text-left">
-        v2 · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
+        <PrimaBisca /> · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
       </p>
     </motion.div>
+  )
+}
+
+/** app per Windows: la versione nuova è già scaricata. Chi non tocca niente la trova alla prossima apertura. */
+function AppNuova() {
+  const pronta = useVersioneApp((x) => x.pronta)
+  if (!pronta) return null
+  return (
+    <div role="status" className="pannello mt-2 flex w-full items-center justify-between gap-3 rounded-2xl px-3 py-2 text-sm largo:w-[27rem]">
+      <span>È arrivata la versione {pronta.replace(/\.0$/, '')}</span>
+      <Button size="sm" onClick={riavviaApp}>Riavvia</Button>
+    </div>
   )
 }
 

@@ -1,3 +1,4 @@
+import { PRIMA_BISCA } from '../core/primaBisca'
 import { Canvas, useFrame, useThree } from '@react-three/fiber'
 import { Component, memo, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
@@ -331,7 +332,7 @@ export function Scena() {
     }, 3000)
     return () => clearTimeout(t)
   }, [persa])
-  if (!ok) return <p className="fixed inset-x-0 top-0 z-[100] bg-fondo-950 p-2 text-center text-sm text-oro">Questo dispositivo non ha la grafica 3D (WebGL 2): il tavolo non si può disegnare.</p>
+  if (!ok) return <p className="fixed inset-x-0 top-0 z-[100] bg-fondo-950 p-2 text-center text-sm text-oro">Questo dispositivo non ha la grafica 3D (WebGL 2): il tavolo non si può disegnare.{PRIMA_BISCA && <> <a href={PRIMA_BISCA} className="font-semibold underline">Gioca alla prima Bisca</a>, che funziona anche qui.</>}</p>
   return (
     <div className={`scena-3d${persa ? ' scena-persa' : ''}`} aria-hidden>
       {persa && <p className="consiglio absolute left-1/2 top-1/2 z-10 -translate-x-1/2">Riaccendo le luci…</p>}

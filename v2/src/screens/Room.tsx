@@ -1,3 +1,4 @@
+import { nellApp } from '../core/aggiornaApp'
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -223,7 +224,7 @@ function VersionNotice({ ver, stale, block }: { ver: RoomVersions | null; stale:
   if (!ver || (!ver.meOld && !ver.old.length)) return null
   const text = ver.meOld
     ? stale
-      ? 'C’è una versione nuova del gioco: ricarica la pagina per continuare.'
+      ? nellApp ? 'C’è una versione nuova del gioco: torna al menu e riavvia l’app quando te lo chiede.' : 'C’è una versione nuova del gioco: ricarica la pagina per continuare.'
       : 'Aggiorno il gioco alla versione nuova…'
     : `${ver.old.join(', ')} ${ver.old.length > 1 ? 'devono' : 'deve'} aggiornare il gioco: chiudere e riaprire la pagina. Con versioni diverse non si può giocare insieme.`
   return (

@@ -4,6 +4,7 @@ const fs = require('node:fs')
 const path = require('node:path')
 const { pathToFileURL } = require('node:url')
 const discord = require('./discord.cjs')
+const aggiorna = require('./aggiorna.cjs')
 
 const GIOCO = path.join(__dirname, 'gioco')
 // nome e colore li decide il tema del gioco (vite.config.ts scrive il manifest)
@@ -49,7 +50,10 @@ function apri() {
   })
 }
 
-ipcMain.on('stato-discord', (e, client, scheda) => e.senderFrame?.url.startsWith('bisca://') && discord.stato(client, scheda))
+const dalGioco = (e) => !!e.senderFrame?.url.startsWith('bisca://')
+ipcMain.on('stato-discord', (e, client, scheda) => dalGioco(e) && discord.stato(client, scheda))
+ipcMain.handle('aggiornamento', (e) => (dalGioco(e) ? aggiorna.pronto() : null))
+ipcMain.on('riavvia', (e) => dalGioco(e) && aggiorna.riavvia())
 
 app.on('second-instance', () => {
   if (!finestra) return
@@ -66,6 +70,7 @@ app.whenReady().then(() => {
     return net.fetch(pathToFileURL(file).toString())
   })
   apri()
+  aggiorna.avvia((v) => finestra?.webContents.send('aggiornamento', v))
 })
 
 app.on('window-all-closed', () => {

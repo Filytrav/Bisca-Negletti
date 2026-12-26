@@ -34,3 +34,6 @@ dist-prova
 __pycache__/
 dist-anteprime
 strumenti/sala/uscita
+desktop/dopo
+desktop/pacchetto*
+desktop/prova-aggiornamento.png

@@ -1,24 +1,78 @@
 {
   "name": "bisca-dei-negletti",
   "productName": "La Bisca dei Negletti",
-  "version": "2.4.0",
+  "version": "2.5.0",
   "description": "La Bisca dei Negletti, app per computer",
   "author": "La Bisca dei Negletti",
   "main": "main.cjs",
   "private": true,
   "scripts": {
-    "gioco": "cd .. && npx vite build --outDir desktop/gioco --emptyOutDir",
+    "gioco": "node gioco.mjs",
     "prova": "electron .",
-    "windows": "npm run gioco && electron-builder --win --x64 --publish never"
+    "windows": "npm run gioco && electron-builder --win nsis --x64 --publish never",
+    "portatile": "npm run gioco && electron-builder --win portable --x64 --publish never",
+    "negozio": "npm run gioco && electron-builder --win appx --x64 --publish never"
   },
-  "devDependencies": { "electron": "^39.0.0", "electron-builder": "^26.0.0" },
+  "devDependencies": {
+    "electron": "^39.0.0",
+    "electron-builder": "^26.0.0"
+  },
   "build": {
     "appId": "app.negletti.bisca",
     "asar": true,
-    "files": ["main.cjs", "ponte.cjs", "discord.cjs", "gioco/**/*", "icona.png"],
-    "electronLanguages": ["it", "en-US"],
-    "directories": { "output": "uscita" },
-    "win": { "target": ["portable"], "icon": "icona.png", "signExecutable": false },
-    "portable": { "artifactName": "La-Bisca-dei-Negletti-2.4.exe" }
+    "files": [
+      "main.cjs",
+      "ponte.cjs",
+      "discord.cjs",
+      "aggiorna.cjs",
+      "gioco/**/*",
+      "icona.png"
+    ],
+    "electronLanguages": [
+      "it",
+      "en-US"
+    ],
+    "directories": {
+      "output": "uscita"
+    },
+    "win": {
+      "icon": "icona.ico",
+      "signExecutable": false
+    },
+    "portable": {
+      "artifactName": "La-Bisca-dei-Negletti-${version}.exe"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "La Bisca dei Negletti",
+      "artifactName": "La-Bisca-dei-Negletti-Installa.exe",
+      "deleteAppDataOnUninstall": false
+    },
+    "appx": {
+      "identityName": "Negletti.Bisca",
+      "applicationId": "Bisca",
+      "publisher": "CN=00000000-0000-0000-0000-000000000000",
+      "publisherDisplayName": "Negletti",
+      "backgroundColor": "#1d1411",
+      "languages": [
+        "it-IT"
+      ],
+      "minVersion": "10.0.17763.0",
+      "maxVersionTested": "10.0.26100.0",
+      "artifactName": "La-Bisca-dei-Negletti-${version}.appx"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "Filytrav",
+        "repo": "Bisca-Negletti",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }

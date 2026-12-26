@@ -23,9 +23,18 @@ jobs:
         with:
           node-version: 22
           cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            v2/package-lock.json
+      # uscita.json dice quale versione va sul sito
+      - id: uscita
+        run: echo "sito=$(node -p "require('./uscita.json').sito")" >> "$GITHUB_OUTPUT"
       - run: npm ci
-      - run: npm test --if-present
-      - run: npm run build
+      - run: npm test
+      - if: steps.uscita.outputs.sito == '2'
+        run: npm ci && npm test
+        working-directory: v2
+      - run: node strumenti/sito.mjs
       - uses: actions/upload-pages-artifact@v3
         with:
           path: dist

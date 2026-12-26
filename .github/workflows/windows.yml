@@ -1,0 +1,88 @@
+name: App per Windows
+
+# Costruisce e prova l'app su un Windows vero. Una uscita per tutti la fa solo da main, se in uscita.json "windows" è true
+# e la versione in v2/desktop/package.json non è ancora uscita.
+on:
+  push:
+    branches: [main, claude/project-thread-63oome]
+    paths: ['v2/desktop/**', 'uscita.json', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: v2/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/**/package-lock.json
+      - run: npm ci
+        working-directory: v2
+      - run: npm ci
+      - id: cosa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          fuori=no
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$(node -p "require('../../uscita.json').windows")" = true ] && ! gh release view "v$v" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then fuori=si; fi
+          echo "versione=$v" >> "$GITHUB_OUTPUT"
+          echo "fuori=$fuori" >> "$GITHUB_OUTPUT"
+
+      # prima la prova, sempre con l'online spento
+      - name: Versione di adesso e versione dopo
+        run: |
+          npm run gioco
+          npx electron-builder --win nsis --x64 --publish never
+          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=dopo
+      - name: Si installa, si aggiorna da sola e si riapre
+        run: node prova-aggiornamento.mjs dopo 99.0.0
+      - name: Pacchetto per il Microsoft Store
+        run: npx electron-builder --win appx --x64 --publish never
+      - name: Il pacchetto dello Store si installa e si apre
+        shell: pwsh
+        run: |
+          reg add "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\AppModelUnlock" /t REG_DWORD /f /v AllowDevelopmentWithoutDevLicense /d 1
+          Copy-Item (Get-Item uscita\*.appx) pacchetto.zip
+          Expand-Archive pacchetto.zip pacchetto
+          Remove-Item "pacchetto\AppxBlockMap.xml", "pacchetto\``[Content_Types``].xml" -ErrorAction SilentlyContinue
+          Add-AppxPackage -Register pacchetto\AppxManifest.xml
+          $p = Get-AppxPackage Negletti.Bisca
+          $p | Format-List Name, Version, PackageFullName, Status
+          Start-Process "shell:AppsFolder\$($p.PackageFamilyName)!Bisca"
+          Start-Sleep 25
+          $vive = Get-Process | Where-Object { $_.Path -like "*pacchetto*" }
+          if (-not $vive) { throw "l'app dello Store non resta aperta" }
+          "aperta: $($vive.Count) processi"
+          $vive | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prova-windows
+          retention-days: 7
+          path: |
+            v2/desktop/uscita/*.exe
+            v2/desktop/uscita/*.appx
+            v2/desktop/prova-aggiornamento.png
+
+      - name: Uscita per tutti
+        if: steps.cosa.outputs.fuori == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf uscita
+          node gioco.mjs --vero
+          npx electron-builder --win nsis --x64 --publish never
+          gh release create "v${{ steps.cosa.outputs.versione }}" uscita/La-Bisca-dei-Negletti-Installa.exe uscita/La-Bisca-dei-Negletti-Installa.exe.blockmap uscita/latest.yml -R "$GITHUB_REPOSITORY" --title "La Bisca ${{ steps.cosa.outputs.versione }}" --notes "Scarica La-Bisca-dei-Negletti-Installa.exe. Chi ha già l'app si aggiorna da solo."

@@ -48,7 +48,11 @@ export function scheda(s: Stato | null): Scheda {
 /** ponte dell'app per Windows (desktop/ponte.cjs) */
 declare global {
   interface Window {
-    bisca?: { stato: (client: string, scheda: Scheda | null) => void }
+    bisca?: {
+      stato: (client: string, scheda: Scheda | null) => void
+      aggiornamento?: (avvisa: (versione: string) => void) => void
+      riavvia?: () => void
+    }
   }
 }
 export const statoPossibile = !!CLIENT && (inDiscord || (typeof window !== 'undefined' && !!window.bisca))
