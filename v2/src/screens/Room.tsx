@@ -649,6 +649,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     // vittorie della stanza: le conta l'host
     if (scrivo && !tour && !playlist && result.winners.length)
       (room.host === uid ? Promise.resolve() : claimHost(room.code)).then(() => addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : [])))).catch(console.error)
+    const visti = lineup.flatMap((ri) => { const s = room.seats[ri]; return s?.kind === 'human' && s.uid && s.uid !== uid ? [{ uid: s.uid, name: s.name, avatar: s.avatar }] : [] })
+    if (visti.length) useStats.getState().segnaVisti(visti, room.game)
     const n = lineup.length
     const opponents = lineup
       .map((ri, i) => ({ s: ri >= 0 ? room.seats[ri] : null, i }))

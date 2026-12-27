@@ -35,7 +35,7 @@ export default function Privacy() {
             <li><b>Account</b>: nick e password. L’email non serve. La password la custodisce Google in forma protetta, e nessuno la può leggere. Se crei un codice di recupero, se ne salva anche una copia che si apre solo con quel codice.</li>
             <li><b>Se entri con Google</b>: Google ci passa nome, email e foto del tuo account. Servono solo per farti entrare: gli altri giocatori non li vedono.</li>
             <li><b>Se entri con Discord</b>: Discord ci dice il tuo nome, il tuo numero e se sei nel nostro server. Se colleghi l’account, si salva una copia di nick e password che si apre solo entrando con quel Discord.</li>
-            <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi, risultati contro gli altri e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
+            <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi, risultati contro gli altri, le ultime 12 persone con cui hai giocato online e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
             <li><b>Partite online</b>: posti, mosse, chat e reazioni della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.</li>
             <li><b>Errori e segnalazioni</b>: quando il gioco si rompe, o tocchi “Segnala un problema”, si salvano versione, tipo di dispositivo e browser, misure dello schermo, scritte che si vedevano, partita aperta e quello che scrivi tu. Niente foto.</li>
             <li><b>Conteggi</b>: quante partite si fanno ogni giorno e a che gioco, senza dire chi le ha fatte.</li>
@@ -45,7 +45,7 @@ export default function Privacy() {
 
         <Pezzo titolo="Chi li vede">
           <ul>
-            <li><b>Chi gioca online</b> vede il tuo nick, l’avatar, le statistiche e se sei collegato. Il profilo salvato, con dentro anche impostazioni e lista degli amici, può essere letto da chi usa il gioco: non usare un nick che dica chi sei, se non vuoi.</li>
+            <li><b>Chi gioca online</b> vede il tuo nick, l’avatar, le statistiche e se sei collegato. Il profilo salvato, con dentro anche impostazioni, lista degli amici e con chi hai giocato di recente, può essere letto da chi usa il gioco: non usare un nick che dica chi sei, se non vuoi.</li>
             <li><b>Chi è nella tua stanza</b>, anche solo a guardare, legge la chat.</li>
             <li><b>Chi fa il gioco</b> legge errori e segnalazioni, per sistemarli. Vede anche i profili, le stanze aperte con chi c’è seduto e quanta gente è collegata, può chiudere una stanza bloccata e correggere le medaglie. L’elenco delle tue partite non lo apre.</li>
           </ul>

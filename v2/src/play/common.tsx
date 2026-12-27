@@ -22,6 +22,7 @@ import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { UseCosmetic } from '../ui/UseCosmetic'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
+import { premioAnno, premiVinti } from '../core/accessori'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
 import { firebaseEnabled } from '../online/config'
@@ -568,6 +569,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
   const [newCos, setNewCos] = useState<string[]>([])
+  const mioAvatar = useSettings((s) => s.avatar)
+  const cappello = useSettings((s) => s.hat)
   const [conto, setConto] = useState<{ chi: Chi; n: [number, number]; nuova: 'tu' | 'lui' } | null>(null)
   // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
   const recorded = useRef(false)
@@ -586,12 +589,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     recorded.current = true
     if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
-    const before = unlockedIds(totalsOf(useStats.getState()))
+    const vinti = () => { const t = totalsOf(useStats.getState()); return [...unlockedIds(t), ...premiVinti(t)] }
+    const before = vinti()
     const got = record({ ...info.summary, ...info.live?.(), guida: end.guida, seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
     // i numeri del bancone: quelle online le conta la stanza, una volta sola
     if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
-    // retri e tavoli appena sbloccati
-    const cos = unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id))
+    // retri, tavoli e accessori appena sbloccati
+    const cos = vinti().filter((id) => !before.includes(id))
     setNewCos(cos)
     // una tacca in più sul conto in sospeso con chi c'era al tavolo
     if (info.summary.vsBotLevel && end.game && outcome !== 'draw') {
@@ -796,16 +800,17 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!packed && newCos.length > 0 && (
               <div className="mt-4 space-y-2">
                 {newCos.map((id, i) => {
-                  const c = cosmetic(id)!
+                  const p = premioAnno(id)
+                  const c = p ? null : cosmetic(id)!
                   return (
                     <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-suo/60 bg-suo/10 px-3 py-2 text-left">
-                      {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
+                      {!c ? <Avatar name="" avatar={`${avatarId(mioAvatar)}~~${id}`} size={40} /> : c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
                       <div className="min-w-0 flex-1">
                         <p className="font-cifre text-xs uppercase tracking-widest text-suo">Sbloccato!</p>
-                        <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
-                        <p className="text-xs text-muted">Sfida: {c.text}</p>
+                        <p className="text-sm font-semibold">{c ? `${c.kind === 'back' ? 'Retro' : 'Tavolo'} ${c.name}` : p!.accessory.name}</p>
+                        <p className="text-xs text-muted">Sfida: {(c ?? p!).text}</p>
                       </div>
-                      <UseCosmetic c={c} className="shrink-0" />
+                      {c ? <UseCosmetic c={c} className="shrink-0" /> : <Button size="sm" variant={cappello === id ? 'ghost' : 'pieno'} className="shrink-0" disabled={cappello === id} onClick={() => useSettings.getState().set({ hat: id })}>{cappello === id ? 'Indossato' : 'Indossa'}</Button>}
                     </motion.div>
                   )
                 })}

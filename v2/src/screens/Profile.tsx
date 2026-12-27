@@ -1,14 +1,16 @@
 import { BRAND } from '../tema'
+import clsx from 'clsx'
 import { ChevronRight, Cloud, Shirt } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { achievementOf, progressOf, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
-import { GAME_IDS } from '../core/engine'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { TITLE_MIN_WINS, TITLES, titoliDi } from '../core/titles'
 import { Medal } from '../play/common'
 import { MedalModal } from './MedalModal'
 import { myAvatarId } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { saveMyProfile } from '../online/profiles'
+import { getProfile, saveMyProfile } from '../online/profiles'
 import { useSyncStatus } from '../online/sync'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
@@ -29,7 +31,7 @@ const PROFILE_TABS = [
   ['trofei', 'Trofei'],
   ['statistiche', 'Statistiche'],
 ] as const
-const NICK = ['nickname'] as const
+const SALVA = ['nickname', 'titolo'] as const
 type ProfileTab = (typeof PROFILE_TABS)[number][0]
 
 export default function Profile() {
@@ -46,7 +48,7 @@ function Scheda() {
     setParams(id === 'profilo' ? {} : { scheda: id }, { replace: true })
     window.scrollTo({ top: 0 })
   }
-  const { nickname, set, avatar, frame, hat } = useSettings()
+  const { nickname, set, avatar, frame, hat, titolo } = useSettings()
   const navigate = useNavigate()
   const account = useSyncStatus((x) => x.account)
   const logged = useSyncStatus((x) => x.account ?? x.email)
@@ -64,7 +66,7 @@ function Scheda() {
   }, [hash])
   const unlocked = all.unlocked
   // il nick si vede subito qui; con Salva lo vedono anche gli altri
-  const salva = useSalva(NICK)
+  const salva = useSalva(SALVA)
   const conferma = () => {
     salva.salva()
     if (firebaseEnabled) saveMyProfile({ name: nickname.trim() || BRAND.uno, avatar: myAvatarId() }).catch(console.error)
@@ -88,6 +90,7 @@ function Scheda() {
                   <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none disabled:opacity-60" />
                   {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
+                {firebaseEnabled && <ScegliTitolo uid={myUid} scelto={titolo} onScelta={(g) => set({ titolo: g })} />}
               </div>
             </div>
           </Panel>
@@ -126,6 +129,39 @@ function Scheda() {
       )}
       <BarraSalva {...salva} salva={conferma} />
     </Screen>
+  )
+}
+
+/** Il titolo che gli altri vedono accanto al nick. Si vincono online, quindi i conti sono quelli del profilo online. */
+function ScegliTitolo({ uid, scelto, onScelta }: { uid: string | null; scelto: GameId | null; onScelta: (g: GameId | null) => void }) {
+  const [miei, setMiei] = useState<GameId[] | null>(null)
+  useEffect(() => {
+    if (!uid) return
+    let via = false
+    getProfile(uid).then((p) => !via && setMiei(titoliDi(p?.won))).catch(() => {})
+    return () => void (via = true)
+  }, [uid])
+  // senza rete non si sa quali titoli ha: meglio niente che una lista sbagliata
+  if (!miei) return null
+  const ora = scelto && miei.includes(scelto) ? scelto : null
+  return (
+    <div>
+      <p className="text-sm text-muted" id="titolo">Il tuo titolo</p>
+      {miei.length ? (
+        <>
+          <div role="group" aria-labelledby="titolo" className="mt-1 flex flex-wrap gap-2">
+            {[null, ...miei].map((g) => (
+              <button key={g ?? 'auto'} aria-pressed={ora === g} onClick={() => onScelta(g)} className={clsx('min-h-10 rounded-full border px-3.5 text-sm font-semibold', ora === g ? 'tasto border-transparent' : 'border-white/20 text-text')}>
+                {g ? TITLES[g] : 'Automatico'}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted">{ora ? 'Lo vedono gli altri in classifica e nel tuo profilo.' : `Adesso gli altri vedono “${TITLES[miei[0]]}”, dal gioco in cui vinci di più.`}</p>
+        </>
+      ) : (
+        <p className="mt-1 text-xs text-muted">Vinci {TITLE_MIN_WINS} partite online allo stesso gioco e prendi il suo titolo, per esempio “{TITLES.scopa}”.</p>
+      )}
+    </div>
   )
 }
 

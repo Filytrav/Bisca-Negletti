@@ -11,7 +11,8 @@ import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { HAT, XMAS_ART } from '../core/natale'
-import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
+import { ACCESSORIES } from '../core/accessori'
+import { accessoryUrl, type Accessory } from '../core/themed'
 
 
 /**
@@ -43,6 +44,9 @@ export function colorFor(name: string) {
   for (const c of name) h = (h * 31 + c.charCodeAt(0)) | 0
   return RITRATTI[Math.abs(h) % RITRATTI.length]
 }
+
+/** il cerchio d'ottone, uguale per tutti: più chiaro in alto a sinistra, dove batte la lampada */
+const OTTONE = 'linear-gradient(135deg, #f0c873, #c08a42 55%, #8c5822)'
 
 interface AvatarProps {
   name: string
@@ -99,9 +103,9 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           // ognuno respira e "lampeggia" con il suo ritmo
           ['--alive-dur' as string]: `${4 + (seedOf(name) % 5)}s`,
           ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
-          background: `radial-gradient(circle at 35% 30%, ${c}66, var(--color-fondo-950) 75%)`,
-          border: `2px solid ${c}`,
-          boxShadow: `0 3px 8px rgb(0 0 0 / .45), inset 0 0 0 1.5px ${c}55`,
+          background: `radial-gradient(circle at 35% 30%, ${c}66, transparent 75%) padding-box, linear-gradient(var(--color-fondo-950), var(--color-fondo-950)) padding-box, ${OTTONE} border-box`,
+          border: `${Math.max(2, Math.round(size * 0.035))}px solid transparent`,
+          boxShadow: '0 3px 8px rgb(0 0 0 / .45)',
           fontSize: size * 0.36,
         }}
         title={name}

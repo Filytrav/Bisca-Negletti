@@ -212,7 +212,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
         </p>
       ),
       summary: { game: 'dadi' as const, flags: [...(s.winner === viewer && s.count[viewer] === 1 ? ['ultimo-dado'] : []), ...(cfg.seats.filter((x) => x.kind === 'bot').length >= 3 ? ['tre-bot'] : []), ...(s.powers && s.winner === viewer && s.lastPower?.by === viewer && s.moveCount - s.lastPower.at <= 2 ? ['potere-finale'] : [])], powers: !!s.powers, powersUsed: s.used?.[viewer] ?? 0, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
-      live: () => ({ caught: facts().caught }),
+      live: () => ({ caught: facts().caught, bluffato: facts().bluffDadi > 0 }),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])

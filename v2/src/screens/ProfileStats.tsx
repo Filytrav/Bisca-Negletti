@@ -1,5 +1,5 @@
 import { BRAND } from '../tema'
-import { rivalsOf, titleOf } from '../core/titles'
+import { rivalsOf } from '../core/titles'
 import clsx from 'clsx'
 import { TrophyCabinet } from './TrophyCabinet'
 import { AnimatePresence, motion } from 'motion/react'
@@ -17,7 +17,7 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { IMPOSSIBILI } from '../core/impossibili'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, VETERANO, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
-import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
+import { profileTotals, getProfile, overall, titoloDi, type Profile } from '../online/profiles'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { useSettings } from '../core/settings'
 import { Modal } from '../ui/Modal'
@@ -66,7 +66,7 @@ export function WinRing({ pct, size = 64, stroke = 7, label = true }: { pct: num
   )
 }
 
-function when(t: number) {
+export function when(t: number) {
   const d = Date.now() - t
   if (d < 60_000) return 'adesso'
   if (d < 3_600_000) return `${Math.floor(d / 60_000)} min fa`
@@ -536,7 +536,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
           {tab !== 'contro' && <div className="flex items-center gap-4">
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
-              {titleOf(p.won) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titleOf(p.won)}</p>}
+              {titoloDi(p) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titoloDi(p)}</p>}
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />

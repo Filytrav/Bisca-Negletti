@@ -11,6 +11,7 @@ import { giftOpened, HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from 
 import { PRONTE_MAX, sceglibili, useMieReazioni } from '../core/reazioni'
 import { myAvatarId, useSettings, type CardBack } from '../core/settings'
 import { GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats } from '../core/stats'
+import { PREMI_ANNO } from '../core/accessori'
 import { eventi, ownedAccessories } from '../core/themed'
 import { CORNICE_VETERANI } from '../core/veterani'
 import { useVista } from '../tre/scena'
@@ -85,6 +86,7 @@ export default function Armadio() {
   const accessori: Pezzo[] = [
     TOLTO('Nessuno'),
     ...(cappello || isXmas() ? [{ id: HAT, nome: 'Cappello Natale 2026', ok: cappello, come: 'Si vince con le sfide di Natale.', vedi: natale }] : []),
+    ...PREMI_ANNO.map((p) => ({ id: p.accessory.id, nome: p.accessory.name, ok: p.need(all) >= p.target, come: `${p.text}.`, quanto: [Math.min(p.need(all), p.target), p.target] as [number, number] })),
     ...eventi().map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}"${e.from > e.to ? '' : `, dal ${giorno(e.from)}`}.`, vedi: () => navigate('/eventi') })),
   ]
   const premi = (kind: CosmeticKind): Pezzo[] =>

@@ -8,6 +8,7 @@ import { announceWeekly, announceXmas } from './nataleUi'
 import { giroDelBar, IMPOSSIBILI, meglioImpossibili, PIU_BASSO, progressoImpossibile } from './impossibili'
 import { themedHits } from './themed'
 import { eraDellaUno } from './veterani'
+import { unisciVisti, type Visto } from './visti'
 import { weeklyHits, weeksFull } from './weekly'
 
 export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
@@ -167,6 +168,8 @@ export interface MatchSummary {
   caught?: number
   /** bluff passati lisci alle Carte bugiarde */
   bluffs?: number
+  /** Dadi e Carte bugiarde: almeno un mio bluff è passato liscio */
+  bluffato?: boolean
   /** punteggio finale: mio e del miglior avversario */
   myScore?: number
   oppScore?: number
@@ -208,6 +211,10 @@ export interface StatsSnapshot {
   records?: Record<string, number>
   /** poteri usati in tutto (Sala dei poteri) */
   powersUsed?: number
+  /** vittorie bluffando, a Dadi e Carte bugiarde (per gli occhiali da baro) */
+  bluffWins?: number
+  /** le ultime persone con cui ho giocato online, per uid (compagni compresi) */
+  visti?: Record<string, Visto>
   /** testa a testa online: per avversario (uid) il nome e, per gioco, [vinte, perse, pari] */
   h2h?: Record<string, H2H>
   /** Natale dei Negletti: sfide e regali, con la data (vedi core/natale.ts) */
@@ -274,6 +281,8 @@ interface StatsState extends StatsSnapshot {
   markThemed: (ids: string[]) => string[]
   /** testa a testa dopo una partita online */
   recordH2H: (opponents: { uid: string; name: string; detail?: FaceOffDetail }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
+  /** segna con chi ho appena giocato online */
+  segnaVisti: (chi: { uid: string; name: string; avatar?: string }[], game: GameId) => void
   /** sceglie i trofei della vetrina */
   setShowcase: (ids: string[]) => void
 }
@@ -293,6 +302,8 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   trophies: s.trophies ?? [],
   records: s.records ?? {},
   powersUsed: s.powersUsed ?? 0,
+  bluffWins: s.bluffWins ?? 0,
+  visti: s.visti ?? {},
   h2h: s.h2h ?? {},
   natale: s.natale ?? {},
   weekly: s.weekly ?? {},
@@ -429,6 +440,8 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
     records: mergeRecords(all.map((x) => x.records ?? {})),
     powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
+    bluffWins: sum(all.map((x) => x.bluffWins ?? 0)),
+    visti: unisciVisti(all.map((x) => x.visti ?? {})),
     h2h: mergeH2H(all.map((x) => x.h2h ?? {})),
     natale: mergeDates(all.map((x) => x.natale ?? {})),
     weekly: mergeDates(all.map((x) => x.weekly ?? {})),
@@ -492,6 +505,11 @@ export const useStats = create<StatsState>()(
           h2h[o.uid] = { ...mergeDetail(cur, o.detail ?? {}), name: o.name, g: { ...cur.g, [game]: t } }
         }
         set({ h2h })
+      },
+      segnaVisti(chi, game) {
+        const t = Date.now()
+        // niente campi "undefined": Firestore li rifiuta
+        set({ visti: unisciVisti([get().visti ?? {}, Object.fromEntries(chi.map((x) => [x.uid, { name: x.name, ...(x.avatar ? { avatar: x.avatar } : {}), t, g: game }]))]) })
       },
       addTrophy(t) {
         const s = get()
@@ -678,6 +696,7 @@ export const useStats = create<StatsState>()(
           unlocked: { ...s.unlocked, ...Object.fromEntries(earned.map((id) => [id, now])) },
           records,
           powersUsed,
+          bluffWins: (s.bluffWins ?? 0) + (win && m.bluffato && !m.powers ? 1 : 0),
         })
         // sfide della settimana (prima delle medaglie: le settimane piene ne danno due)
         get().markWeekly(weeklyHits(m))
@@ -693,6 +712,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, setShowcase: _sc, markXmas: _m, markWeekly: _w, markThemed: _th, claimOwed: _c, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, setShowcase: _sc, segnaVisti: _v, markXmas: _m, markWeekly: _w, markThemed: _th, claimOwed: _c, ...rest }) => rest },
   ),
 )

@@ -9,8 +9,7 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { useSettings } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { allProfiles, getProfile, monthKey, overall, profilesOf, topByElo, topThisWeek, weekKey, type Profile } from '../online/profiles'
-import { titleOf } from '../core/titles'
+import { allProfiles, getProfile, monthKey, overall, profilesOf, titoloDi, topByElo, topThisWeek, weekKey, type Profile } from '../online/profiles'
 import { Avatar } from '../ui/Avatar'
 import { Seg } from '../ui/Controlli'
 import { Schede } from '../ui/Schede'
@@ -80,7 +79,7 @@ export default function Leaderboard() {
           .map((p) => ({ p, o: overall(p) }))
           .filter(({ o }) => o.played > 0)
           .sort((a, b) => b.o.won - a.o.won || b.o.won / b.o.played - a.o.won / a.o.played)
-          .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, title: titleOf(p.won), sub: `${o.won}/${o.played} vinte · ${Math.round((100 * o.won) / o.played)}% · ${o.games} ${o.games === 1 ? 'gioco' : 'giochi'}` }))
+          .map(({ p, o }) => ({ uid: p.uid, name: p.name, avatar: p.avatar, value: o.won, title: titoloDi(p), sub: `${o.won}/${o.played} vinte · ${Math.round((100 * o.won) / o.played)}% · ${o.games} ${o.games === 1 ? 'gioco' : 'giochi'}` }))
       if (tab === 'gioco')
         return (miei ?? (await topByElo(game)))
           .filter((p) => p.played[game] > 0)

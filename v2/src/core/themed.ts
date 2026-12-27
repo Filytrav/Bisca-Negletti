@@ -80,7 +80,6 @@ export const THEMED_EVENTS: ThemedEvent[] = [
   },
 ]
 
-export const ACCESSORIES: Record<string, Accessory> = Object.fromEntries(THEMED_EVENTS.map((e) => [e.accessory.id, e.accessory]))
 export const accessoryUrl = (id: string) => `${import.meta.env.BASE_URL}art/accessori/${id}.webp`
 
 /** gli eventi con le date di adesso: quelle scritte qui sopra, o quelle cambiate da dietro al bancone */

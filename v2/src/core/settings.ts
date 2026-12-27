@@ -50,6 +50,8 @@ interface SettingsState {
   frame: string | null
   /** accessorio sopra l'avatar (es. cappello di Natale) */
   hat: string | null
+  /** il gioco del titolo da mostrare (core/titles.ts); null = lo sceglie il gioco */
+  titolo: GameId | null
   /** neve sul tavolo durante le partite (chi ha aperto il regalo di Natale) */
   snow: boolean
   /** tavolo sbloccato al posto di quello del tema (null = del tema) */
@@ -80,7 +82,7 @@ export const leggeraPer = (q: SettingsState['qualita']) => (q === 'auto' ? slowD
 const RETRI_TOLTI = ['neon', 'deck']
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'mazzo', 'friends', 'calme', 'preferiti', 'reazioni'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'titolo', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'mazzo', 'friends', 'calme', 'preferiti', 'reazioni'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -106,6 +108,7 @@ export const useSettings = create<SettingsState>()(
       avatar: 0,
       frame: null,
       hat: null,
+      titolo: null,
       snow: true,
       table: null,
       animSpeed: 'normale',
