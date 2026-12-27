@@ -1,6 +1,15 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.9,
+    date: '27/12/2026',
+    items: [
+      'Menu: tavolo ovale da poker, con la compagnia seduta intorno e carte, fiches e dadi in ordine',
+      'Disegni nuovi per le 12 medaglie quasi impossibili',
+      'Medaglia e cornice nuove per chi c’era dalla versione 1',
+    ],
+  },
+  {
     v: 2.8,
     date: '27/12/2026',
     items: [

@@ -25,6 +25,9 @@ FOGLI = {
     'rifatte-1': ('medals', ['streak-5', 'poteri-finale', 'dama-5', 'forza4-lampo']),
     'rifatte-2': ('medals', ['presa-3', 'forza4-diagonale']),
     'rifatte-3': ('medals', ['occhio-falco', 'memory-elefante', 'intesa-telepatia', 'navale-intatta', 'comune-veterano']),
+    'impossibili-1': ('medals', ['imp-cappotto', 'imp-scopa', 'imp-reali', 'imp-blackjack', 'imp-rubamazzo', 'imp-dadi']),
+    'impossibili-2': ('medals', ['imp-memory', 'imp-navale', 'imp-dama', 'imp-bugie', 'imp-giro', 'imp-platini']),
+    'veterani': ('medals', ['dalla-uno', 'frame-dalla-uno']),  # una medaglia e una cornice nello stesso foglio
     'coppe-1': ('platinum', ['briscola', 'scopa', 'tressette', 'settemezzo', 'blackjack', 'dama', 'forza4', 'dadi', 'bugie']),
     'coppe-2': ('platinum', ['rubamazzo', 'chiamata', 'navale', 'memory', 'intesa']),
     'cornici-1': ('frames', ['frame-' + g for g in ('briscola', 'scopa', 'tressette', 'settemezzo', 'blackjack', 'dama', 'forza4', 'dadi', 'bugie')]),
@@ -139,10 +142,12 @@ def pezzi(alfa, quanti):
 def foglio(da, nome):
     cartella, chi = FOGLI[nome]
     rgb, alfa = senza_fondo(Image.open(da))
-    lato, buchi = LATO[cartella], {}
+    buchi = {}
     maschere = pezzi(alfa, len(chi))
     assert len(maschere) == len(chi), f'{nome}: trovati {len(maschere)} disegni invece di {len(chi)}'
     for id_, m in zip(chi, maschere):
+        cartella = 'frames' if id_.startswith('frame-') else FOGLI[nome][0]
+        lato = LATO[cartella]
         al = np.where(m, alfa, 0)
         ys, xs = np.nonzero(al > .3)
         if cartella == 'frames':  # centrata sul buco, così l'avatar ci sta giusto in mezzo

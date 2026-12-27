@@ -14,15 +14,14 @@ import { PilaFiches } from './gettoni'
 import { formaTonda, texAlone, useTex } from './risorse'
 import type { V3 } from './scena'
 import { Legno } from './legno'
-import { PoltronaIntera } from './poltrona'
 
 /** Il menu dentro la bisca: la compagnia al tavolo e la giostra dei giochi. */
 
-export const SEDIE: { at: V3; yaw: number; /** siede a lato (-1 sinistra, 1 destra): la poltrona si vede tutta */ lato?: number }[] = [
-  { at: [-2.1, -0.42, -3.55], yaw: 0.12 },
-  { at: [2.1, -0.42, -3.55], yaw: -0.12 },
-  { at: [-5, -0.42, -0.4], yaw: 0.72, lato: -1 },
-  { at: [5, -0.42, -0.4], yaw: -0.72, lato: 1 },
+export const SEDIE: { at: V3; yaw: number }[] = [
+  { at: [-1.85, -0.42, -3.6], yaw: 0.12 },
+  { at: [1.85, -0.42, -3.6], yaw: -0.12 },
+  { at: [-5, -0.42, -2.3], yaw: 0.72 },
+  { at: [5, -0.42, -2.3], yaw: -0.72 },
 ]
 /** tutti i personaggi, tranne Don Fiches che sta al bancone: a ogni apertura e a ogni ritorno nel menu si danno il cambio */
 const TUTTI = ['bot-medio', 'bot-bugiardo', 'bot-facile', 'bot-difficile', 'a2', 'bot-spericolato', 'a6', 'bot-prudente', 'a5', 'a10', 'a8', 'a3', 'a1', 'a11', 'a4', 'a9', 'a7', 'a12']
@@ -39,6 +38,13 @@ function prossimi(io: string) {
   return Array.from({ length: SEDIE.length + 1 }, (_, i) => TUTTI[(da + i) % TUTTI.length]).filter((x) => x !== io).slice(0, SEDIE.length).map((avatar, i) => ({ ...SEDIE[i], seat: { name: avatar, kind: 'bot' as const, avatar } }))
 }
 const FACCE = ['C7', 'D10', 'S1', 'B9', 'D7', 'C3']
+/** quello che ognuno ha davanti sul tavolo, nell'ordine di SEDIE: le sue fiches e due carte coperte */
+const POSTI: { fiches: [number, number]; mano: [number, number]; rot: number }[] = [
+  { fiches: [-0.75, -1.75], mano: [-1.85, -1.7], rot: 0 },
+  { fiches: [0.75, -1.75], mano: [1.85, -1.7], rot: 0 },
+  { fiches: [-4.95, 0.1], mano: [-4.3, -0.85], rot: 24 },
+  { fiches: [4.95, 0.1], mano: [4.3, -0.85], rot: -24 },
+]
 /** la compagnia che gioca da sola mentre scegli */
 export function Compagnia() {
   const lite = useSettings((s) => s.lite)
@@ -51,12 +57,11 @@ export function Compagnia() {
   }, [lite])
   return (
     <>
-      <Tavolo w={8.2} d={5.2} />
-      {crew.map((c, i) => c.lato && <PoltronaIntera key={i} x={c.at[0] + c.lato * -0.75} z={c.at[2]} destra={c.lato > 0} />)}
-      {crew.map((c, i) => <Personaggio key={i} inPiedi={!!c.lato} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
-      <PilaFiches at={[-2.7, 0, 1.2]} v={85} max={5} s={0.8} />
-      <Dado at={[2.2, 0, 1.75]} v={5} s={0.5} tiro={0} />
-      <Dado at={[2.95, 0, 1.5]} v={3} s={0.5} tiro={0} />
+      <Tavolo w={12.4} d={5.6} r={2.8} />
+      {crew.map((c, i) => <Personaggio key={i} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
+      {POSTI.map((q, i) => <PilaFiches key={i} at={[q.fiches[0], 0, q.fiches[1]]} v={[45, 85, 60, 70][i]} max={4} s={0.72} />)}
+      <Dado at={[3.05, 0, 1.35]} v={5} s={0.46} tiro={0} />
+      <Dado at={[3.65, 0, 1.65]} v={3} s={0.46} tiro={0} />
     </>
   )
 }
@@ -65,8 +70,10 @@ export function Compagnia() {
 export function CarteCompagnia() {
   const carte = useMemo<CartaSpec[]>(
     () => [
-      ...Array.from({ length: 7 }, (_, i) => ({ id: `m-mazzo${i}`, su: false, p: [-1.15, 0.02 + i * 0.02, 0.1] as V3, rot: 8 + i * 1.5, s: 1.1 })),
-      ...FACCE.slice(0, 4).map((f, i) => ({ id: `m-${f}`, faccia: f, su: true, p: [0.25 + i * 0.72, 0.03 + i * 0.012, 0.25 - (i % 2) * 0.3] as V3, rot: [-14, 6, -4, 13][i], s: 1.05, da: [-1.15, 0.2, 0.1] as V3, attesa: 500 + i * 220 })),
+      // il mazzo a sinistra, bello dritto; le quattro giocate in fila sotto allo stemma del panno, staccate; due coperte davanti a ognuno
+      ...Array.from({ length: 8 }, (_, i) => ({ id: `m-mazzo${i}`, su: false, p: [-3.3, 0.02 + i * 0.024, 1.6] as V3, rot: 0, s: 1.05 })),
+      ...FACCE.slice(0, 4).map((f, i) => ({ id: `m-${f}`, faccia: f, su: true, p: [-1.8 + i * 1.2, 0.02, 1.78] as V3, rot: [-2, 1.5, -1, 2][i], s: 1, da: [-3.3, 0.2, 1.6] as V3, attesa: 500 + i * 220 })),
+      ...POSTI.flatMap((q, k) => [0, 1].map((i) => ({ id: `m-mano${k}${i}`, su: false, p: [q.mano[0] + (i - 0.5) * 0.34, 0.02 + i * 0.012, q.mano[1]] as V3, rot: q.rot + (i ? -7 : 7), s: 0.8 }))),
     ],
     [],
   )

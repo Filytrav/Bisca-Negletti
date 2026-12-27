@@ -117,7 +117,7 @@ const useSpazio = create<{ px: number }>(() => ({ px: 0 }))
 /** la camera guarda il tavolo dritto davanti, abbastanza da lontano perché la compagnia stia tutta fuori dai tasti */
 function davantiAlTavolo(tasti: number, aDestra: boolean, w: number, h: number): Vista {
   const libero = w - tasti
-  const D = Math.max(15.5, (13.4 * h) / (2 * Math.tan((17 * Math.PI) / 180) * libero))
+  const D = Math.max(15.5, (14 * h) / (2 * Math.tan((17 * Math.PI) / 180) * libero))
   return { pos: [0, 0.335 * D, D], look: [0, 0.174 * D, 0], fov: 34, lato: ((aDestra ? -1 : 1) * tasti) / 2 / w }
 }
 

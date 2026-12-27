@@ -252,8 +252,8 @@ const SPONDA: [number, number][] = [
   [0.47, 0.185], [0.53, 0.12], [0.565, 0.03], [0.565, -0.07], [0.54, -0.17], [0.49, -0.25], [0.43, -0.3], [0.43, -0.3], [0.43, -0.4], [0.43, -0.4], [0.36, -0.43], [0.34, -0.5], [0.34, -0.5], [0.33, -0.98], [0.33, -0.98], [0.38, -1.0], [0.4, -1.06], [0.36, -1.14], [0.2, -1.16],
 ]
 const INTARSIO: [number, number][] = [[0.098, 0.149], [0.104, 0.16], [0.12, 0.166], [0.136, 0.16], [0.142, 0.149], [0.142, 0.149], [0.4, -0.3], [0.4, -0.3], [0.44, -0.3], [0.468, -0.325], [0.472, -0.355], [0.455, -0.385], [0.43, -0.4]]
-function cornice(w: number, d: number) {
-  const g = giro(w, d, 0.7)
+function cornice(w: number, d: number, r: number) {
+  const g = giro(w, d, r)
   const sponda = fascia(g, SPONDA)
   // il pezzo che unirebbe i due fili sta dentro al legno
   const intarsio = fascia(g, INTARSIO)
@@ -269,7 +269,7 @@ export function useTappeto() {
   return TAVOLI[table ?? ''] ?? TAVOLO
 }
 
-export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
+export function Tavolo({ w, d, r = 0.7, liscio }: { w: number; d: number; /** quanto sono tondi gli angoli: metà di d fa un tavolo ovale, da poker */ r?: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
   const tp = useTappeto()
   const { caldo } = SALA
   const alto = d > w
@@ -288,13 +288,15 @@ export function Tavolo({ w, d, liscio }: { w: number; d: number; /** senza tappe
   useLayoutEffect(() => () => panno.dispose(), [panno])
   const piano = useMemo(() => {
     const [a, b] = gira ? [d, w] : [w, d]
-    const g = new THREE.ShapeGeometry(formaTonda(a, b, 0.7), 12)
+    const g = new THREE.ShapeGeometry(formaTonda(a, b, r), r > 1 ? 32 : 12)
     const p = g.attributes.position, uv = g.attributes.uv
-    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.012 + (p.getX(i) / a + 0.5) * 0.976, 0.016 + (p.getY(i) / b + 0.5) * 0.968)
+    // ovale: le righe disegnate lungo il bordo del panno sono dritte e resterebbero a pezzi, si tengono fuori. Lo stemma va un po' indietro, così le carte davanti non lo coprono
+    const [kx, ky, giu] = r > 1 ? [0.76, 0.76, 0.44] : [0.976, 0.968, 0.5]
+    for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + (p.getX(i) / a) * kx, giu + (p.getY(i) / b) * ky)
     return g
-  }, [w, d, gira])
+  }, [w, d, r, gira])
   const legno = useVena()
-  const { sponda, intarsio, ombra } = useMemo(() => cornice(w, d), [w, d])
+  const { sponda, intarsio, ombra } = useMemo(() => cornice(w, d, r), [w, d, r])
   useLayoutEffect(() => () => [piano, sponda, intarsio, ombra].forEach((g) => g.dispose()), [piano, sponda, intarsio, ombra])
   return (
     <group rotation-x={-Math.PI / 2}>
