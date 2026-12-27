@@ -4,6 +4,7 @@ import { create } from 'zustand'
 import { BRAND } from '../core/brand'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
+import { buttaSospese } from '../core/savedGame'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { accettato, accountMail, ensureUser, getFbAuth, getFs, logout } from './firebase'
@@ -159,6 +160,8 @@ export async function esci() {
       localStorage.removeItem(DEVICE_KEY)
       useStats.setState(useStats.getInitialState(), true)
       useSettings.getState().set({ friends: [], calme: {} })
+      // anche le partite lasciate a metà erano di chi esce
+      buttaSospese()
     })
   } finally {
     fermaSync(false)

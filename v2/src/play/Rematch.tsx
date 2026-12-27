@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { motion } from 'motion/react'
-import { Bot, Home, RotateCcw, Shuffle } from 'lucide-react'
+import { Bot, Home, RotateCcw, Shuffle, Users } from 'lucide-react'
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
@@ -51,6 +51,11 @@ export function RematchBar({ online }: { online: OnlineEnd }) {
           {online.mine ? 'Annulla' : next ? 'Ci sto' : 'Rivincita'}
         </Button>
       </div>
+      {online.stanza && (
+        <button onClick={online.stanza} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl voce-pausa px-3 text-sm font-semibold">
+          <Users size={16} className="shrink-0" /> Torniamo in stanza
+        </button>
+      )}
       {online.swap && <SwapSheet open={swap} onClose={() => setSwap(false)} swap={online.swap} />}
     </div>
   )

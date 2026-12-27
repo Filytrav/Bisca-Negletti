@@ -94,10 +94,10 @@ export function subscribeInvites(uid: string, cb: (list: Invite[]) => void) {
   return onValue(
     ref(getDb(), `invites/${uid}`),
     (snap) => {
-      const v = (snap.val() ?? {}) as Record<string, Omit<Invite, 'id'>>
+      const v = (snap.val() ?? {}) as Record<string, Omit<Invite, 'id'> & { persa?: boolean }>
       // inviti più vecchi di 30 minuti non valgono più
       const now = serverNow()
-      cb(Object.entries(v).map(([id, x]) => ({ ...x, id })).filter((x) => now - (x.at ?? now) < 30 * 60_000).sort((a, b) => b.at - a.at))
+      cb(Object.entries(v).filter(([, x]) => !x.persa).map(([id, x]) => ({ ...x, id })).filter((x) => now - (x.at ?? now) < 30 * 60_000).sort((a, b) => b.at - a.at))
     },
     () => cb([]),
   )

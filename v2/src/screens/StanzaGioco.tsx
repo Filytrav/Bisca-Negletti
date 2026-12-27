@@ -18,6 +18,9 @@ export const postiPossibili = (g: GameId) => (g === 'intesa' ? [2, 3, 4, 5, 6] :
 /** posti con cui parte un gioco: il minimo che fa sedere chi c'è già (null = siete in troppi) */
 export const postiIniziali = (g: GameId, gente: number) => postiPossibili(g).find((n) => n >= gente) ?? null
 
+/** posti per rifare il gioco di prima: quelli di prima, se bastano per chi c'è adesso (0 = siete in troppi) */
+export const postiUltimo = (u: { game: GameId; n: number }, gente: number) => (u.n >= gente ? u.n : (postiIniziali(u.game, gente) ?? 0))
+
 const VOGLIO = 'voglio:'
 /** cosa vorrebbe giocare ognuno: chi non ospita propone, chi ospita decide */
 export const proposte = (room: Pick<Room, 'rematchVotes' | 'seats'>) =>
@@ -38,7 +41,8 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
     if (!isHost) return void setReady(room.code, VOGLIO + g).catch(console.error)
     setAperta(false)
     if (g === room.game && !room.daScegliere) return
-    scegliGioco(room, g, postiIniziali(g, gente) ?? 2, baseOpts(g)).catch(console.error)
+    const di = room.daScegliere && room.ultimo?.game === g ? room.ultimo : null
+    scegliGioco(room, g, di ? postiUltimo(di, gente) : (postiIniziali(g, gente) ?? 2), di?.opts ?? baseOpts(g)).catch(console.error)
   }
   const campi = OPTION_FIELDS[room.game].filter((f) => (f.key !== 'poteri' || room.n === 2) && (f.key !== 'segnali' || room.n === 4))
   const numeri = postiPossibili(room.game).filter((n) => n >= gente)
@@ -46,11 +50,11 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
   return (
     <Panel className="mt-5">
       <div className="flex items-center gap-3">
-        {!room.daScegliere && <img src={coverUrl(room.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />}
+        {(!room.daScegliere || room.ultimo) && <img src={coverUrl(room.daScegliere ? room.ultimo!.game : room.game)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover" />}
         <div className="min-w-0 flex-1">
-          <h2 className="font-display text-lg leading-tight">{room.daScegliere ? 'A cosa giocate?' : `${room.opts?.poteri ? '⚡ ' : ''}${GAME_NAMES[room.game].classic}`}</h2>
+          <h2 className="font-display text-lg leading-tight">{room.daScegliere ? (room.ultimo ? `Di nuovo ${GAME_NAMES[room.ultimo.game].classic}?` : 'A cosa giocate?') : `${room.opts?.poteri ? '⚡ ' : ''}${GAME_NAMES[room.game].classic}`}</h2>
           <p className="text-xs text-muted">
-            {room.daScegliere ? (isHost ? 'Scegli tu, gli altri possono proporre.' : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? `Con calma: ${TEMPI_CALMA.find(([s]) => s === room.tempo)?.[1] ?? 'più giorni'} per ogni mossa. Puoi uscire, il posto resta tuo.` : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
+            {room.daScegliere ? (isHost ? (room.ultimo ? 'Il gioco di prima è già pronto: parti col tasto in fondo, o toccane un altro.' : 'Scegli tu, gli altri possono proporre.') : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? `Con calma: ${TEMPI_CALMA.find(([s]) => s === room.tempo)?.[1] ?? 'più giorni'} per ogni mossa. Puoi uscire, il posto resta tuo.` : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
           </p>
         </div>
         {!room.daScegliere && (
@@ -65,7 +69,7 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
           {giochi.map((g) => {
             const troppi = postiIniziali(g, gente) === null
             const chi = idee.filter((x) => x.game === g).map((x) => (x.uid === uid ? 'tu' : x.name))
-            const on = isHost ? g === room.game && !room.daScegliere : g === mia
+            const on = isHost ? g === (room.daScegliere ? room.ultimo?.game : room.game) : g === mia
             return (
               <button key={g} disabled={troppi} aria-pressed={on} onClick={() => tocca(g)} className={clsx('flex flex-col items-center gap-1 rounded-2xl border p-1.5 transition', on ? 'border-oro bg-oro/15' : 'border-white/10 bg-fondo-950/40', troppi && 'opacity-45')}>
                 <img src={coverUrl(g)} alt="" loading="lazy" className="aspect-[3/2] w-full rounded-lg object-cover" />

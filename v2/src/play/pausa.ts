@@ -5,6 +5,9 @@ import { useReplayRun } from '../core/replays'
 import { useSettings } from '../core/settings'
 
 /** Menu di pausa aperto, o avviso dello schermo stretto da leggere. Da soli o sullo stesso telefono il gioco si ferma davvero; online va avanti. */
+/** cose che si possono fare solo in questo gioco: compaiono nel menu di pausa (la Dama: resa e patta) */
+export interface Gesto { id: string; testo: string; nota?: string; /** prima di farlo si chiede conferma */ sicuro?: string; run: () => void }
+export const useGesti = create<{ gesti: Gesto[] }>(() => ({ gesti: [] }))
 export const usePausa = create<{ aperta: boolean; avviso: boolean }>(() => ({ aperta: false, avviso: false }))
 /** bot e tempi si fermano finché uno dei due è aperto */
 export const inPausa = (p = usePausa.getState()) => p.aperta || p.avviso

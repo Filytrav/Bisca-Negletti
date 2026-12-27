@@ -1,6 +1,5 @@
 import { ORO, tinta } from '../core/tinta'
 import { avvicina, basso, riquadro, useVista, type V3 } from '../tre/scena'
-import clsx from 'clsx'
 import { commenta } from './BotTalk'
 import { AnimatePresence, motion } from 'motion/react'
 import { Eye, Flame, Repeat, Shield, Undo2 } from 'lucide-react'
@@ -21,6 +20,7 @@ import { contaPunti } from '../tre/punti'
 import { HOT, useHotStreak } from './hot'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
+import { Mazzetto } from './UltimaPresa'
 import { TrumpReveal } from './TrumpReveal'
 import { PointTally, type TallySide } from './Tally'
 import { EndModal, HandoffCover, useDealIntro, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useHandoff, cheer, facce, isMe } from './common'
@@ -352,7 +352,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
         const mie = t === myTeam
         return s.taken[t].length > 0 && (
           <Ancora key={t} at={palco.scrittaPrese(mie)} className="pointer-events-none">
-            <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {s.taken[t].length}</span>
+            <Mazzetto mie={mie} presa={s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick : null} seats={cfg.seats} viewer={cfg.spectator ? -1 : viewer}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {s.taken[t].length}</Mazzetto>
           </Ancora>
         )
       })}

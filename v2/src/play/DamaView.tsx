@@ -1,5 +1,5 @@
 import { ORO, tinta } from '../core/tinta'
-import { conMomenti, inPausa } from './pausa'
+import { conMomenti, inPausa, useGesti } from './pausa'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { Crown, FastForward, Repeat, Shield, Snowflake, Undo2 } from 'lucide-react'
@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { sfx, vibrate } from '../core/fx'
 import { speedFactor } from '../core/settings'
-import { damaCost, DAMA_MAX_ENERGY, isDark, isPower, rc, retreatTo, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
+import { damaCost, DAMA_MAX_ENERGY, isDark, puoPatta, rc, retreatTo, type DamaAnyMove, type DamaMove, type DamaPower, type DamaState } from '../games/dama/engine'
 import { cheer, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff } from './common'
 import { clutch } from './Clutch'
 import type { GameViewProps } from './GameView'
@@ -26,6 +26,7 @@ import { catena, SALTO } from '../tre/momenti/tavolo'
 import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { PowerBar } from './PowerBar'
 import { hasPower } from '../core/picks'
+import { Button } from '../ui/Button'
 import { Legno, Ottone } from '../tre/legno'
 
 interface Piece {
@@ -163,9 +164,30 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const flip = cfg.mode !== 'local' && viewer === 1
   const canPlay = m.canAct && !handoff.needCover
 
+  // resa e patta: si chiedono dalla pausa, e partono appena tocca a me
+  const [voglio, setVoglio] = useState<'resa' | 'patta' | null>(null)
+  const io = (cfg.mode === 'local' ? m.current : viewer) as 0 | 1
+  const pattaOra = !m.over && puoPatta(s, io)
+  const gesti = !m.over && !cfg.spectator && cfg.mode !== 'replay' && !cfg.opts?.daily && !cfg.opts?.guida && !voglio
+  useEffect(() => setVoglio(null), [cfg.seed, m.over])
+  useEffect(() => {
+    if (!gesti) return
+    const nota = cfg.mode === 'local' || m.current === viewer ? undefined : 'Vale appena tocca a te'
+    useGesti.setState({ gesti: [
+      ...(pattaOra ? [{ id: 'patta', testo: 'Proponi la patta', nota, run: () => setVoglio('patta') }] : []),
+      { id: 'resa', testo: 'Mi arrendo', nota, sicuro: 'La partita finisce qui e vince l’altro.', run: () => setVoglio('resa') },
+    ] })
+    return () => useGesti.setState({ gesti: [] })
+  }, [gesti, pattaOra, cfg.mode, m.current, viewer])
+  useEffect(() => {
+    if (!voglio || !canPlay) return
+    if (voglio === 'resa' ? m.submit({ t: 'resa' }) : s.offerta || !puoPatta(s, io) || m.submit({ t: 'patta' })) setVoglio(null)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [voglio, canPlay, s])
+
   const [sel, setSel] = useState<number | null>(null)
   useEffect(() => setSel(null), [s.moveCount])
-  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s).filter((x): x is DamaMove => !isPower(x)) : []), [canPlay, m.engine, s])
+  const legal = useMemo(() => (canPlay ? m.engine.legalMoves(s).filter((x): x is DamaMove => 'path' in x) : []), [canPlay, m.engine, s])
   // poteri
   const [power, setPower] = useState<DamaPower | null>(null)
   const [swapA, setSwapA] = useState<number | null>(null)
@@ -289,6 +311,18 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.moveCount])
+  // la risposta alla patta
+  const noti = (s.rifiuti?.[0] ?? -99) + (s.rifiuti?.[1] ?? -99)
+  const primaNo = useRef(noti)
+  useEffect(() => {
+    if (noti === primaNo.current) return
+    primaNo.current = noti
+    if (noti < -190) return
+    sfx('stamp')
+    setStamp('SI GIOCA!')
+    const t = setTimeout(() => setStamp(null), 1100 * speedFactor())
+    return () => clearTimeout(t)
+  }, [noti])
   // poteri: timbro e suono
   useEffect(() => {
     const lp = s.lastPower
@@ -315,7 +349,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       result,
       viewerTeam: viewer,
       teamNames: names.map((nm, i) => `${nm} (${nomi.nomi[i]})`),
-      details: <p className="text-center text-muted">{flag !== null ? 'Tempo scaduto!' : result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
+      details: <p className="text-center text-muted">{flag !== null ? 'Tempo scaduto!' : s.chiusa ? ('resa' in s.chiusa ? s.chiusa.resa === viewer && cfg.mode !== 'local' ? 'Partita chiusa con la tua resa' : `${cfg.seats[s.chiusa.resa].name} si arrende` : 'Patta d’accordo') : result.winners.length ? 'Pezzi rimasti sulla damiera' : 'Patta: 40 mosse a testa senza prese'}</p>,
       summary: {
         game: 'dama' as const,
         powers: !!s.powers,
@@ -444,7 +478,16 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
       {crownDrop && <Ancora key={crownDrop.key} at={casa(crownDrop.sq)} className="pointer-events-none z-30"><CrownDrop /></Ancora>}
       <Stamp show={!!stamp} text={stamp ?? ''} color="blue" />
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
-        {!m.over && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? (m.current === viewer && !cfg.spectator && cfg.mode !== 'local' ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`)}</p>}
+        {s.offerta && !m.over && canPlay && (
+          <div className="pannello pannello-acceso flex flex-col items-center gap-2 rounded-2xl px-4 py-3" role="alertdialog" aria-label="Proposta di patta">
+            <p className="text-sm"><b>{cfg.seats[s.turn].name}</b> propone la patta</p>
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" onClick={() => m.submit({ t: 'no' })}>Si gioca</Button>
+              <Button size="sm" onClick={() => m.submit({ t: 'si' })}>Va bene, patta</Button>
+            </div>
+          </div>
+        )}
+        {!m.over && !(s.offerta && canPlay) && <p className={clsx('consiglio', suggerimento ? 'text-mio' : 'text-muted')}>{suggerimento ?? (m.current === viewer && !cfg.spectator && cfg.mode !== 'local' ? 'Tocca a te…' : `Tocca a ${cfg.seats[m.current].name}…`)}</p>}
         {s.powers && (
           <PowerBar
             powers={[
@@ -457,7 +500,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
             energy={s.energy?.[bar] ?? 0}
             max={DAMA_MAX_ENERGY}
             active={power}
-            disabled={!canPlay || s.double?.stage === 'second'}
+            disabled={!canPlay || !!s.offerta || s.double?.stage === 'second'}
             onPick={(p) => {
               if (p === 'double') return m.submit({ t: 'double' })
               setSel(null)

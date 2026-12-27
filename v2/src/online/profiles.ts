@@ -5,7 +5,7 @@ import type { DailyTry } from '../core/daily'
 import { mergeSnapshots, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { myAvatarId, useSettings } from '../core/settings'
-import { ensureUser, getFs } from './firebase'
+import { ensureUser, getFs, nickKey } from './firebase'
 
 /** Progressi completi di un giocatore (tutti i suoi dispositivi), letti dal suo profilo online. */
 export function profileTotals(p: Profile): StatsSnapshot | null {
@@ -118,6 +118,19 @@ export async function crewMembers(crew: string) {
 export async function allProfiles(n = 300) {
   const q = query(collection(getFs(), 'users'), limit(n))
   return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+}
+
+/** Chi ha questo nick, per aggiungerlo agli amici. Maiuscole e accenti non contano; prima chi ha giocato di più. */
+export async function cercaNick(nick: string): Promise<Profile[]> {
+  const n = nick.trim()
+  const chiave = nickKey(n)
+  if (!chiave) return []
+  const me = (await ensureUser()).uid
+  const forme = [...new Set([n, n.toLowerCase(), n.toUpperCase(), n[0].toUpperCase() + n.slice(1), n[0].toUpperCase() + n.slice(1).toLowerCase()])]
+  let tutti = (await getDocs(query(collection(getFs(), 'users'), where('name', 'in', forme), limit(20)))).docs.map((d) => normalize(d.id, d.data()))
+  // scritto in un altro modo: si guarda l'elenco della classifica
+  if (!tutti.some((p) => p.uid !== me)) tutti = (await allProfiles()).filter((p) => nickKey(p.name) === chiave)
+  return tutti.filter((p) => p.uid !== me).sort((a, b) => overall(b).played - overall(a).played).slice(0, 5)
 }
 
 /** Somme su tutti i giochi */

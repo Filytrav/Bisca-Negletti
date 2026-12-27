@@ -20,6 +20,7 @@ import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
 import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
+import { Mazzetto } from './UltimaPresa'
 import { basso, useVista } from '../tre/scena'
 import { RoundOverlay, carte, EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, TurnBanner, useDealIntro, useHandoff, cheer, facce, isMe } from './common'
 import { trickOffset } from './Seats'
@@ -249,7 +250,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         const mie = t === myTeam
         return s.taken[t].length > 0 && (
           <Ancora key={t} at={!palco.alto && mie ? sopraPrese : palco.scrittaPrese(mie)} className="pointer-events-none">
-            <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {fmtThirds(thirdsOf(s.taken[t]))}</span>
+            <Mazzetto mie={mie} presa={s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick : null} seats={cfg.seats} viewer={cfg.spectator ? -1 : viewer}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {fmtThirds(thirdsOf(s.taken[t]))}</Mazzetto>
           </Ancora>
         )
       })}

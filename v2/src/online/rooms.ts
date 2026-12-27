@@ -78,6 +78,8 @@ export interface Room {
   pause?: Attimi | null
   /** stanza aperta prima di scegliere il gioco: `game` non vale ancora */
   daScegliere?: boolean | null
+  /** si è tornati in stanza dopo una partita: il gioco di prima è già pronto, ma si può cambiare */
+  ultimo?: { game: GameId; n: number; opts?: Record<string, unknown> } | null
   /** i risultati finiscono nel canale Discord della crew (lo decide chi ospita) */
   canale?: boolean | null
 }
@@ -213,16 +215,51 @@ export function postiPer(seats: (RoomSeat | null)[], n: number): (RoomSeat | nul
 /** In sala d'attesa chi ospita sceglie (o cambia) gioco, regole e numero di posti. */
 export async function scegliGioco(room: Room, game: GameId, n: number, opts: Record<string, unknown>) {
   // cambia solo una regola: posti e proposte non si toccano
-  if (game === room.game && n === room.n) return void (await update(roomRef(room.code), { opts, daScegliere: null }))
+  if (game === room.game && n === room.n) return void (await update(roomRef(room.code), { opts, daScegliere: null, ultimo: null }))
   // coi posti veri di adesso, non con quelli che vedevo io: qualcuno può essersi seduto in questo istante
   await runTransaction(roomRef(room.code), (cur) => cur && cambiaGioco(cur, game, n, opts))
 }
 /** la stanza col gioco nuovo, partendo da com'è scritta nel database */
-export function cambiaGioco<R extends { game: GameId; n: number; seats?: Record<number, RoomSeat> | (RoomSeat | null)[] | null }>(cur: R, game: GameId, n: number, opts: Record<string, unknown>) {
+export function cambiaGioco<R extends { game: GameId; n: number; seats?: Record<number, RoomSeat> | (RoomSeat | null)[] | null; tally?: Record<number, number> | null }>(cur: R, game: GameId, n: number, opts: Record<string, unknown>) {
   const sedute = Array.from({ length: cur.n }, (_, i) => (cur.seats as (RoomSeat | null)[] | undefined)?.[i] ?? null)
   // se nel frattempo siamo in troppi, resta tutto com'è
   if (sedute.filter((s) => s?.kind === 'human').length > n) return cur
-  return { ...cur, game, n, opts, daScegliere: null, ...(game === cur.game ? {} : { rematchVotes: null }), seats: Object.fromEntries(postiPer(sedute, n).flatMap((s, i) => (s ? [[i, s]] : []))) }
+  const nuove = postiPer(sedute, n)
+  return { ...cur, game, n, opts, daScegliere: null, ultimo: null, ...(game === cur.game ? {} : { rematchVotes: null }), ...(cur.tally ? { tally: contoPer(sedute, nuove, cur.tally) } : {}), seats: perPosto(nuove) }
+}
+const perPosto = (seats: (RoomSeat | null)[]) => Object.fromEntries(seats.flatMap((s, i) => (s ? [[i, s]] : [])))
+/** le vittorie nella stanza seguono le persone quando cambiano posto */
+const contoPer = (prima: (RoomSeat | null)[], dopo: (RoomSeat | null)[], tally: Record<number, number>) =>
+  Object.fromEntries(dopo.flatMap((s, i) => {
+    const vinte = s?.uid ? tally[prima.findIndex((x) => x?.uid === s.uid)] : 0
+    return vinte ? [[i, vinte]] : []
+  }))
+
+const POSTI_STANZA = 6
+/**
+ * A partita finita si torna tutti nella stanza: resta seduto chi è qui, i bot si alzano e gli altri posti sono liberi, così può entrare qualcun altro.
+ * Il gioco di prima resta pronto, da rifare o da cambiare.
+ */
+export function inStanza(cur: Room, qui: Record<string, unknown>, seed: number) {
+  const sedute = Array.from({ length: cur.n }, (_, i) => (cur.seats as (RoomSeat | null)[] | undefined)?.[i] ?? null)
+  const nuove = sedute.filter((s): s is RoomSeat => s?.kind === 'human' && !!s.uid && !!qui[s.uid])
+  return { ...cur, status: 'lobby' as const, n: POSTI_STANZA, seed, daScegliere: true, ultimo: { game: cur.game, n: cur.n, opts: cur.opts ?? {} }, seats: perPosto(nuove), tally: contoPer(sedute, nuove, cur.tally ?? {}), moves: null, pause: null, picks: null, next: null, rematchVotes: null, startedAt: null }
+}
+export async function tornaInStanza(room: Room) {
+  const user = await ensureUser()
+  if (room.host !== user.uid) await claimHost(room.code)
+  const seed = randomSeed()
+  await runTransaction(roomRef(room.code), (cur) => (!cur || cur.status === 'lobby' ? cur : inStanza(cur, { ...cur.presence, [user.uid]: true }, seed)))
+}
+/** Si rifà il gioco di prima: se i posti sono tutti presi si parte subito, se no si aspetta chi manca (o si mettono i bot). */
+export async function rifaiUltimo(room: Room, n: number) {
+  const u = room.ultimo
+  if (!u) return
+  const { snapshot } = await runTransaction(roomRef(room.code), (cur) => cur && cambiaGioco(cur, u.game, n, u.opts ?? {}))
+  const v = snapshot.val()
+  if (!v || v.daScegliere) return
+  const seats = Array.from({ length: v.n }, (_, i): RoomSeat | null => v.seats?.[i] ?? null)
+  if (seats.every(Boolean)) await startRoom({ ...v, code: room.code, seats, moves: [], presence: v.presence ?? {} })
 }
 /** Le squadre sono posti pari contro posti dispari: girando tutti tranne il primo, in quattro escono le tre coppie possibili */
 export const giraPosti = <T,>([primo, ...altri]: T[]): T[] => (altri.length ? [primo, altri[altri.length - 1], ...altri.slice(0, -1)] : [primo])

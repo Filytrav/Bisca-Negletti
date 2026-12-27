@@ -125,6 +125,11 @@ function powerMove(s: DamaState, level: BotLevel, rand: () => number): DamaAnyMo
 }
 
 export function damaBot(s: DamaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): DamaAnyMove {
+  if (s.offerta) {
+    // risponde chi non è di turno: accetta se è sotto, o se non si mangia da un pezzo e nessuno è davanti
+    const mio = evaluate(s.board, PLAIN) * (s.turn === 0 ? -1 : 1)
+    return { t: mio < -90 || (mio < 60 && s.quietPlies >= 24) ? 'si' : 'no' }
+  }
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   const moves = boardMoves(s)

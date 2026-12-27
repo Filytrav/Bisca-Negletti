@@ -1,6 +1,6 @@
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, UserMinus, UserPlus, Users, X } from 'lucide-react'
+import { Check, Search, UserMinus, UserPlus, Users, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
@@ -59,6 +59,53 @@ export function FriendButton({ uid, name, avatar }: { uid: string; name: string;
 
 const status = (o?: OnlineInfo) => (!o ? 'offline' : o.room && o.game ? `gioca a ${GAME_NAMES[o.game as GameId]?.classic ?? '…'}` : 'online')
 
+/** Aggiungi un amico scrivendo il suo nick */
+function CercaNick({ onPeek }: { onPeek: (uid: string) => void }) {
+  const [nick, setNick] = useState('')
+  const [esito, setEsito] = useState<{ stato: 'fermo' | 'cerco' | 'errore' | 'fatto'; trovati: { uid: string; name: string; avatar?: string; partite: number }[] }>({ stato: 'fermo', trovati: [] })
+  const friends = useSettings((s) => s.friends)
+  const cerca = async (e: React.FormEvent) => {
+    e.preventDefault()
+    if (!nick.trim() || esito.stato === 'cerco') return
+    setEsito({ stato: 'cerco', trovati: [] })
+    try {
+      const { cercaNick, overall } = await import('../online/profiles')
+      setEsito({ stato: 'fatto', trovati: (await cercaNick(nick)).map((p) => ({ uid: p.uid, name: p.name, avatar: p.avatar, partite: overall(p).played })) })
+    } catch {
+      setEsito({ stato: 'errore', trovati: [] })
+    }
+  }
+  return (
+    <div className="mb-3">
+      <form onSubmit={cerca} className="flex gap-2">
+        <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={20} placeholder="Nick dell’amico" aria-label="Nick dell’amico" autoComplete="off" autoCapitalize="off" spellCheck={false} className="min-w-0 flex-1 rounded-xl border border-filo/50 bg-fondo-950/60 px-3 py-2 text-base text-text placeholder:text-muted" />
+        <Button size="sm" type="submit" disabled={!nick.trim() || esito.stato === 'cerco'} icon={<Search size={14} />}>{esito.stato === 'cerco' ? 'Cerco…' : 'Cerca'}</Button>
+      </form>
+      <div aria-live="polite">
+        {esito.stato === 'errore' && <p className="mt-2 text-sm text-suo">Non riesco a cercare: controlla la rete e riprova.</p>}
+        {esito.stato === 'fatto' && !esito.trovati.length && <p className="mt-2 text-sm text-muted">Nessuno con questo nick. Controlla come è scritto: compare dopo il primo accesso online.</p>}
+        {esito.trovati.map((p) => {
+          const gia = friends.some((f) => f.uid === p.uid)
+          return (
+            <div key={p.uid} className="mt-2 flex items-center gap-3 rounded-2xl bg-fondo-950/50 px-3 py-2">
+              <button className="flex min-w-0 flex-1 items-center gap-3 text-left" onClick={() => onPeek(p.uid)} aria-label={`Profilo di ${p.name}`}>
+                <Avatar name={p.name} avatar={p.avatar} size={36} />
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{p.name}</span>
+                  <span className="block text-xs text-muted">{p.partite === 1 ? '1 partita online' : `${p.partite} partite online`}</span>
+                </span>
+              </button>
+              <Button size="sm" variant={gia ? 'ghost' : undefined} disabled={gia} icon={gia ? <Check size={14} /> : <UserPlus size={14} />} onClick={() => friendsApi().then((f) => { f.addFriend({ uid: p.uid, name: p.name, ...(p.avatar ? { avatar: p.avatar } : {}) }); sfx('unlock') })}>
+                {gia ? 'Tra gli amici' : 'Aggiungi'}
+              </Button>
+            </div>
+          )
+        })}
+      </div>
+    </div>
+  )
+}
+
 /** Profilo: la lista degli amici, chi è online e dove gioca */
 export function FriendsSection({ me }: { me: string | null }) {
   const friends = useSettings((s) => s.friends)
@@ -72,8 +119,9 @@ export function FriendsSection({ me }: { me: string | null }) {
         <Users size={20} /> Amici
         {friends.length > 0 && <span className="font-cifre text-xs text-muted">{Object.keys(on).length} online</span>}
       </h2>
+      {firebaseEnabled && <CercaNick onPeek={setPeek} />}
       {!friends.length ? (
-        <p className="text-sm text-muted">Apri il profilo di qualcuno (classifica, eventi o nella stanza) e tocca «Aggiungi agli amici».</p>
+        <p className="text-sm text-muted">Scrivi il nick di un amico qui sopra. Oppure apri il profilo di qualcuno (classifica, eventi o nella stanza) e tocca «Aggiungi agli amici».</p>
       ) : (
         <div className="space-y-2">
           {sorted.map((f) => {
@@ -117,7 +165,7 @@ export function InviteFriends({ code, game, label }: { code: string; /** null: i
         Invita amici{Object.keys(on).length ? ` (${Object.keys(on).length} online)` : ''}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Invita amici">
-        {!friends.length && <Vuoto chi="nonna">Non hai ancora amici salvati. Apri il profilo di qualcuno e tocca «Aggiungi agli amici».</Vuoto>}
+        {!friends.length && <Vuoto chi="nonna">Non hai ancora amici salvati. Aggiungili dal Profilo scrivendo il loro nick.</Vuoto>}
         <div className="space-y-2">
           {sorted.map((f) => {
             const o = on[f.uid]
@@ -157,6 +205,8 @@ export function InviteFriends({ code, game, label }: { code: string; /** null: i
 /** Sempre attivo: mi segna online e mostra gli inviti che arrivano */
 export function InviteToasts() {
   const [list, setList] = useState<Invite[]>([])
+  /** partita lasciata e finita senza di me */
+  const [persa, setPersa] = useState<GameId | null>(null)
   const navigate = useNavigate()
   useEffect(() => {
     if (!firebaseEnabled) return
@@ -174,6 +224,10 @@ export function InviteToasts() {
           first = false
           setList(l)
         })
+        const biglietti = (await import('../online/abbandoni')).ascoltaBiglietti(u.uid, (b) => setPersa(b.game))
+        const inviti = off
+        off = () => (inviti(), biglietti())
+        if (stop) off()
       } catch {
         /* senza rete niente inviti */
       }
@@ -194,8 +248,19 @@ export function InviteToasts() {
   }, [stale])
   /** via tutti gli avvisi della stessa stanza (chi ha cambiato gioco ne ha mandato più di uno) */
   const dropRoom = (code: string) => list.filter((x) => x.code === code).forEach((x) => drop(x.id))
+  useEffect(() => {
+    if (!persa) return
+    const t = setTimeout(() => setPersa(null), 9000)
+    return () => clearTimeout(t)
+  }, [persa])
   return (
     <AnimatePresence>
+      {persa && !inv && (
+        <motion.button key="persa" role="status" onClick={() => setPersa(null)} className="fixed inset-x-3 top-3 z-[80] mx-auto max-w-md rounded-3xl border border-suo/60 bg-fondo-900/95 px-4 py-3 text-left text-sm shadow-[var(--shadow-suo)]" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }}>
+          <b className="block">{GAME_NAMES[persa].classic}: partita persa</b>
+          <span className="text-muted">Eri uscito e non sei tornato prima della fine: per la classifica l’hai persa.</span>
+        </motion.button>
+      )}
       {inv && (
         <motion.div key={inv.id} className="fixed inset-x-3 top-3 z-[80] mx-auto flex max-w-md items-center gap-3 rounded-3xl border border-suo/60 bg-fondo-900/95 p-3 shadow-[var(--shadow-suo)]" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }}>
           <div className="relative">

@@ -59,6 +59,8 @@ export interface OnlineEnd {
   wait?: { names: string[]; left: number; run?: () => void } | null
   /** gioco proposto al posto della rivincita */
   next?: GameId | null
+  /** Torniamo in stanza: solo chi ospita */
+  stanza?: (() => void) | null
   /** Cambia gioco: solo chi ospita */
   swap?: { games: GameId[]; now: GameId; powers: (g: GameId) => boolean; pick: (g: GameId) => void } | null
 }
@@ -177,7 +179,7 @@ const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa
 
 /** cosa succede davvero alla partita se si esce: online continua, da soli resta salvata, il resto si perde */
 export function leaveText(pathname: string, game: GameId) {
-  if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dalla Home.' : 'Un bot gioca al posto tuo. Finché la stanza è aperta puoi rientrare dalla Home.'
+  if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dalla Home.' : 'Un bot gioca al posto tuo. Puoi rientrare dalla Home: se non torni prima della fine, per la classifica hai perso.'
   if (pathname === '/partita' && game !== 'intesa') return `La partita resta salvata: la ritrovi in Home finché non ne inizi un’altra a ${GAME_NAMES[game].classic}.`
   return pathname.startsWith('/torneo/') ? 'Il torneo resta salvato: lo riprendi dalla Home, da questa partita.' : 'La partita in corso andrà persa.'
 }

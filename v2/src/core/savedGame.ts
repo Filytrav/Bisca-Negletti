@@ -1,5 +1,6 @@
 import type { MatchConfig } from '../play/useMatch'
 import { RULES, withRules } from './replays'
+import { buttaTorneo } from './torneoSospeso'
 
 /**
  * Partite contro i bot o "passa il telefono" lasciate a metà: si salvano a ogni mossa e si riprendono dalla Home.
@@ -91,6 +92,16 @@ export function saveSeries(seed: number, series: { wins: number[]; game: number 
   serie.set(seed, series)
   const prev = partitaColSeme(seed)
   if (prev) saveGame({ ...prev, series })
+}
+
+/** chi esce dall'account non lascia le sue partite a metà a chi entra dopo */
+export function buttaSospese() {
+  try {
+    for (const k of [KEY, VECCHIA]) localStorage.removeItem(k)
+  } catch {
+    /* modalità privata: non c'era niente */
+  }
+  buttaTorneo()
 }
 
 /** partita finita o buttata: le altre restano */

@@ -23,7 +23,12 @@ export interface DamaMove {
  * - ritirata: una tua pedina torna indietro di una casa (finisce il turno)
  */
 export type DamaPowerMove = { t: 'armor'; sq: number } | { t: 'double' } | { t: 'swap'; a: number; b: number } | { t: 'freeze'; sq: number } | { t: 'retreat'; from: number; to: number }
-export type DamaAnyMove = DamaMove | DamaPowerMove
+/**
+ * Gesti fuori dalla damiera: resa, proposta di patta, risposta. La proposta occupa il turno di chi la fa e la risposta quello dell'altro:
+ * poi tocca di nuovo a chi l'aveva fatta, così il conto dei turni (e l'orologio online) resta pari.
+ */
+export type DamaGesto = { t: 'resa' } | { t: 'patta' } | { t: 'si' } | { t: 'no' }
+export type DamaAnyMove = DamaMove | DamaPowerMove | DamaGesto
 export type DamaPower = DamaPowerMove['t']
 export const DAMA_COST: Record<DamaPower, number> = { armor: 3, swap: 4, double: 6, freeze: 4, retreat: 4 }
 /** costi di prima del 19/12 (v73): valgono per replay e partite salvate prima del cambio */
@@ -33,7 +38,11 @@ export const DAMA_COST_V2: typeof DAMA_COST = { ...DAMA_COST, double: 5 }
 /** costi della partita: quelli vecchi solo se la partita è nata coi costi vecchi */
 export const damaCost = (s: { oldCosts?: boolean; costsV2?: boolean }) => (s.oldCosts ? DAMA_COST_V1 : s.costsV2 ? DAMA_COST_V2 : DAMA_COST)
 export const DAMA_MAX_ENERGY = 6
-export const isPower = (m: DamaAnyMove): m is DamaPowerMove => 't' in m
+export const isGesto = (m: DamaAnyMove): m is DamaGesto => 't' in m && ['resa', 'patta', 'si', 'no'].includes(m.t)
+export const isPower = (m: DamaAnyMove): m is DamaPowerMove => 't' in m && !isGesto(m)
+/** la patta si propone a partita avviata, e dopo un no si aspetta un po' */
+const PATTA_DA = 10, PATTA_ANCORA = 20
+export const puoPatta = (s: DamaState, chi: 0 | 1) => !s.offerta && s.moveCount >= Math.max(PATTA_DA, (s.rifiuti?.[chi] ?? -99) + PATTA_ANCORA)
 
 export interface DamaState {
   /** partita coi costi dei poteri di prima della v73 (replay e salvataggi vecchi) */
@@ -43,6 +52,12 @@ export interface DamaState {
   board: Board
   turn: 0 | 1
   quietPlies: number
+  /** chi è di turno ha proposto la patta: adesso risponde l'altro */
+  offerta?: boolean
+  /** a che mossa è arrivato l'ultimo no, per ognuno */
+  rifiuti?: [number, number]
+  /** finita senza giocarla fino in fondo: chi si è arreso, o patta d'accordo */
+  chiusa?: { resa: 0 | 1 } | { patta: true }
   lastMove: DamaMove | null
   moveCount: number
   powers?: boolean
@@ -182,7 +197,7 @@ const sameMove = (a: DamaMove, b: DamaMove) => a.path.length === b.path.length &
 export const shieldFor = (s: DamaState, turn: 0 | 1) => new Set((s.armor ?? []).filter((a) => a.owner !== turn).map((a) => a.sq))
 /** mosse normali (con le corazze) */
 export function boardMoves(s: DamaState): DamaMove[] {
-  if (s.quietPlies >= DRAW_QUIET_PLIES) return []
+  if (s.chiusa || s.quietPlies >= DRAW_QUIET_PLIES) return []
   const shield = s.powers ? shieldFor(s, s.turn) : undefined
   const iced = s.frozen && s.frozen.owner === s.turn ? s.frozen.sq : -1
   const moves = legalMovesFor(s.board, s.turn, shield, iced)
@@ -204,9 +219,11 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
     const base: DamaState = { board: initialBoard(), turn: first, quietPlies: 0, lastMove: null, moveCount: 0 }
     return opts?.poteri ? { ...base, powers: true, ...(opts?.costi === 1 ? { oldCosts: true } : opts?.costi === 2 ? { costsV2: true } : {}), energy: first === 0 ? [1, 0] : [0, 1], armor: [], double: null, used: [0, 0], lastPower: null, ...picksOf('dama', opts, 2) } : base
   },
-  current: (s) => s.turn,
+  current: (s) => (s.offerta ? 1 - s.turn : s.turn),
   numPlayers: () => 2,
+  // resa e patta non stanno nell'elenco: un bot non deve trovarle tra le mosse
   legalMoves(s) {
+    if (s.offerta) return [{ t: 'si' }, { t: 'no' }]
     const moves: DamaAnyMove[] = boardMoves(s)
     if (!s.powers || !moves.length) return moves
     const me = s.turn
@@ -224,6 +241,20 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
 
   apply(s, m) {
     const me = s.turn
+    if (s.chiusa) throw new Error('Partita finita')
+    if (isGesto(m)) {
+      if (m.t === 'resa') return { ...s, offerta: false, chiusa: { resa: (s.offerta ? 1 - me : me) as 0 | 1 } }
+      if (m.t === 'patta') {
+        if (!puoPatta(s, me)) throw new Error('Adesso non si può proporre la patta')
+        return { ...s, offerta: true }
+      }
+      if (!s.offerta) throw new Error('Nessuno ha proposto la patta')
+      if (m.t === 'si') return { ...s, offerta: false, chiusa: { patta: true } }
+      const rifiuti = [...(s.rifiuti ?? [-99, -99])] as [number, number]
+      rifiuti[me] = s.moveCount
+      return { ...s, offerta: false, rifiuti }
+    }
+    if (s.offerta) throw new Error('Prima si risponde alla patta')
     if (isPower(m)) {
       if (!s.powers) throw new Error('Poteri non attivi')
       if (!hasPower('dama', s, me, m.t)) throw new Error('Potere non scelto')
@@ -284,6 +315,7 @@ export const dama: Engine<DamaState, DamaAnyMove> = {
   result(s): GameResult {
     const white = s.board.filter((p) => p > 0).length
     const black = s.board.filter((p) => p < 0).length
+    if (s.chiusa) return { teamScores: [white, black], winners: 'resa' in s.chiusa ? [1 - s.chiusa.resa] : [] }
     const draw = s.quietPlies >= DRAW_QUIET_PLIES
     return { teamScores: [white, black], winners: draw ? [] : [1 - s.turn] }
   },
