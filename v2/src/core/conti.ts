@@ -53,18 +53,17 @@ export const useConti = create<Conti>()(
 )
 
 type Posto = { kind: string; level?: BotLevel; mood?: MoodChoice; avatar?: string }
-/** che personaggio c'è seduto; niente per le persone e per chi è "A sorpresa" (finché non si scopre) */
-export function chiSiede(game: GameId, seat: Posto | undefined, seed: number, i: number, scoperto = false): Chi | null {
+/** che personaggio c'è seduto; niente per le persone */
+export function chiSiede(game: GameId, seat: Posto | undefined): Chi | null {
   if (seat?.kind !== 'bot' || !seat.level) return null
-  if (seat.mood === 'sorpresa') return scoperto ? (moodOf(game, seat.mood, seed, i) ?? seat.level) : null
-  return chiDa(seat.avatar) ?? moodOf(game, seat.mood, seed, i) ?? seat.level
+  return chiDa(seat.avatar) ?? moodOf(game, seat.mood) ?? seat.level
 }
 /** il rivale con cui c'è il conto più lungo tra quelli seduti al tavolo; a fine partita (`solo`) tra quelli che hanno appena vinto o perso con te */
-export function rivale(game: GameId, seats: Posto[], seed: number, c: Conti['c'], solo?: Set<string>) {
+export function rivale(game: GameId, seats: Posto[], c: Conti['c'], solo?: Set<string>) {
   const l = seats.flatMap((x, i) => {
     // il compagno di squadra non è un rivale
     if (!solo && seats.length > 2 && teamOfIn(game, i, seats.length) === teamOfIn(game, 0, seats.length)) return []
-    const chi = chiSiede(game, x, seed, i, !!solo)
+    const chi = chiSiede(game, x)
     const n = chi && (!solo || solo.has(chi)) && c[chi]
     return chi && n ? [{ i, chi, n }] : []
   })

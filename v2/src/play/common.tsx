@@ -594,13 +594,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (info.summary.vsBotLevel && end.game && outcome !== 'draw') {
       const mia = info.viewerTeam, visti = new Set<string>(), cartelli: (Cartello | null)[] = []
       end.seats.forEach((x, i) => {
-        const chi = chiSiede(end.game!, x, end.seed, i, true), sua = teamOfIn(end.game!, i, end.seats.length)
+        const chi = chiSiede(end.game!, x), sua = teamOfIn(end.game!, i, end.seats.length)
         if (!chi || visti.has(chi) || sua === mia || (outcome === 'lose' && !info.result.winners.includes(sua))) return
         visti.add(chi)
         cartelli.push(useConti.getState().segna(chi, outcome === 'win', end.game!))
       })
       setCartello(cartelli.find((x) => x) ?? null)
-      const r = rivale(end.game, end.seats, end.seed, useConti.getState().c, visti)
+      const r = rivale(end.game, end.seats, useConti.getState().c, visti)
       setConto(r && { chi: r.chi, n: r.n, nuova: outcome === 'win' ? 'tu' : 'lui' })
     } else setConto(null)
     setEarned(got)

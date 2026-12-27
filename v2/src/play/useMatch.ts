@@ -42,6 +42,8 @@ export interface Seat {
   level?: BotLevel
   /** carattere del bot (facoltativo, vedi core/moods.ts) */
   mood?: MoodChoice
+  /** pescato a caso: alla prossima partita cambia (vedi `siedono`) */
+  sorpresa?: boolean
   uid?: string
   avatar?: string
 }
@@ -396,7 +398,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     thinkingRef.current = true
     const key = appliedRef.current, giro = giroRef.current
     const started = performance.now()
-    askBot<M>(cfg.game, seat.level ?? 'medio', state, moodOf(cfg.game, seat.mood, cfg.seed, current)).then((move) => {
+    askBot<M>(cfg.game, seat.level ?? 'medio', state, moodOf(cfg.game, seat.mood)).then((move) => {
       if (giroRef.current !== giro) return
       const think = (650 + Math.random() * 700) * speedFactor()
       later(() => {

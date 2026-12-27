@@ -8,7 +8,7 @@ export function MoodPicker({ moods: list, value, onChange }: { moods: BotMood[];
     ...list.map((x) => ({ id: x, label: `${MOODS[x].emoji} ${MOODS[x].label}` })),
     { id: 'sorpresa', label: '🎲 A sorpresa' },
   ]
-  const text = !value ? 'Gioca come sempre, senza un carattere.' : value === 'sorpresa' ? 'Ogni partita uno diverso: scopri chi era alla fine.' : `${MOODS[value].name}: ${MOODS[value].text}`
+  const text = !value ? 'Gioca come sempre, senza un carattere.' : value === 'sorpresa' ? 'A ogni partita si siede un personaggio diverso.' : `${MOODS[value].name}: ${MOODS[value].text}`
   return (
     <>
       <div className="flex flex-wrap gap-2">

@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
 import { setAttempt } from '../core/daily'
+import { siedono } from '../core/moods'
 import { randomSeed } from '../core/rng'
 import { setCurrentDaily } from '../core/stats'
 import type { GameResult } from '../core/engine'
@@ -12,7 +13,7 @@ import type { MatchConfig } from '../play/useMatch'
 export default function Play() {
   const location = useLocation()
   const initial = location.state as MatchConfig | null
-  const [cfg, setCfg] = useState(initial && { ...initial, saveable: true })
+  const [cfg, setCfg] = useState(initial && { ...initial, seats: siedono(initial.seats, initial.seed, initial.game), saveable: true })
   const daily = (cfg?.opts?.daily as string | undefined) ?? null
 
   // sfida del giorno: il tentativo conta da quando si inizia
@@ -44,7 +45,8 @@ export default function Play() {
       onRematch={() => {
         // si riparte da capo: via la sfida del giorno, e chi iniziava, i poteri e i costi di una partita ripresa
         const opts = { ...cleanOpts(cfg.opts), ...(cfg.opts?.guida ? { guida: true } : {}) }
-        setCfg({ ...cfg, opts, resume: undefined, seed: randomSeed() })
+        const seed = randomSeed()
+        setCfg({ ...cfg, seats: siedono(cfg.seats, seed, cfg.game), opts, resume: undefined, seed })
       }}
     />
   )
