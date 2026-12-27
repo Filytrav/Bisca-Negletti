@@ -1,9 +1,9 @@
 import { AnimatePresence, motion } from 'motion/react'
-import { Megaphone, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { avvisoVivo, CHIUSO, useBar } from '../core/bar'
 import { sfx } from '../core/fx'
+import { Biglietto } from '../ui/Biglietto'
 import { useScenaLibera } from '../ui/useScenaLibera'
 
 /**
@@ -31,10 +31,8 @@ export default function AvvisoBar() {
   return (
     <AnimatePresence>
       {mostra && cosa && (
-        <motion.div key={cosa.id} role="status" className="fixed inset-x-3 top-[max(0.75rem,env(safe-area-inset-top))] z-[79] mx-auto flex max-w-md items-center gap-3 rounded-3xl border border-oro/60 bg-fondo-900/95 py-2 pl-4 pr-2 text-sm shadow-[0_6px_16px_rgb(0_0_0/0.45)]" initial={{ y: -80, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -80, opacity: 0 }}>
-          <Megaphone size={20} className="shrink-0 text-oro" aria-hidden />
-          <p className="min-w-0 flex-1 leading-snug [overflow-wrap:anywhere]">{cosa.testo}</p>
-          <button aria-label="Chiudi l’avviso" onClick={via} className="flex h-10 w-10 shrink-0 items-center justify-center text-muted"><X size={18} /></button>
+        <motion.div key={cosa.id} role="status" className="fixed inset-x-6 top-[max(0.9rem,env(safe-area-inset-top))] z-[79] mx-auto max-w-sm" initial={{ y: -90, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -90, opacity: 0 }}>
+          <Biglietto onChiudi={via}><p className="[overflow-wrap:anywhere]">{cosa.testo}</p></Biglietto>
         </motion.div>
       )}
     </AnimatePresence>

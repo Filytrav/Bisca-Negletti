@@ -1,14 +1,12 @@
+import clsx from 'clsx'
 import { AlertTriangle, ChevronRight, DoorOpen, ExternalLink, Flag, RefreshCw } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { AVVISO_MAX, useBar, type DateEvento } from '../core/bar'
+import { AVVISO_MAX, useBar } from '../core/bar'
 import { GAME_NAMES } from '../core/brand'
-import { todayKey } from '../core/daily'
 import { sfx } from '../core/fx'
-import { XMAS, XMAS_ID } from '../core/natale'
-import { THEMED_EVENTS } from '../core/themed'
-import { cambiaEvento, chiudiBar, chiudiStanze, giocatori, mandaAvviso, numeri, segnalazioni, senzaPermesso, stanze, togliAvviso, type Numeri, type StanzaVista, type Voce } from '../online/bancone'
+import { chiudiBar, chiudiStanze, giocatori, mandaAvviso, numeri, segnalazioni, senzaPermesso, stanze, togliAvviso, type Numeri, type StanzaVista, type Voce } from '../online/bancone'
 import { firebaseConfig } from '../online/config'
 import { ensureUser } from '../online/firebase'
 import type { Profile } from '../online/profiles'
@@ -19,6 +17,7 @@ import { Modal } from '../ui/Modal'
 import { Schede } from '../ui/Schede'
 import { Panel, Screen } from '../ui/Screen'
 import { Vuoto } from '../ui/Vuoto'
+import { Eventi } from './BanconeEventi'
 import { Persone } from './BanconePersone'
 import { Segnalazioni } from './BanconeSegnalazioni'
 
@@ -108,8 +107,8 @@ function Dentro() {
       back="/impostazioni"
       actions={<button className="tondo" aria-label="Aggiorna" disabled={occupato} onClick={() => { sfx('tap'); void carica() }}><RefreshCw size={18} className={occupato ? 'animate-spin' : ''} /></button>}
     >
-      <div className="mx-auto w-full max-w-2xl">
-        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" file className="mb-4" />
+      <div className={clsx('mx-auto w-full', scheda === 'eventi' ? 'max-w-5xl' : 'max-w-2xl')}>
+        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" file className="mx-auto mb-4 max-w-2xl" />
         {guaio && <Panel className="mb-4 flex items-start gap-3"><AlertTriangle size={20} className="mt-0.5 shrink-0 text-suo" /><p className="text-sm">{guaio}</p></Panel>}
         {scheda === 'oggi' && <Oggi conti={conti} aperte={aperte} voci={voci} vai={vai} />}
         {scheda === 'segnalazioni' && <Segnalazioni voci={voci} onVoci={setVoci} />}
@@ -260,64 +259,7 @@ function Stanze({ lista, onLista }: { lista: StanzaVista[] | null; onLista: (l: 
   )
 }
 
-/* ---------------- Eventi ---------------- */
 const giorno = (g: string) => new Date(`${g}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })
-const EVENTI = [{ id: XMAS_ID, name: 'Natale', icon: '🎁', from: XMAS.from as string, to: XMAS.to as string }, ...THEMED_EVENTS]
-
-function Eventi() {
-  const cambiati = useBar((s) => s.eventi)
-  const oggi = todayKey()
-  // il Natale ha un posto suo; degli altri se ne vede uno alla volta
-  const doppi = useMemo(() => {
-    const l = THEMED_EVENTS.filter((e) => !cambiati[e.id]?.spento).map((e) => ({ name: e.name, da: cambiati[e.id]?.da ?? e.from, a: cambiati[e.id]?.a ?? e.to })).filter((e) => e.a >= oggi)
-    return l.flatMap((x, i) => l.slice(i + 1).filter((y) => x.da <= y.a && y.da <= x.a).map((y) => [x.name, y.name] as const))
-  }, [cambiati, oggi])
-  return (
-    <div className="space-y-3">
-      <p className="text-sm text-muted">Le date valgono subito per tutti quelli che aprono il gioco, senza aggiornarlo.</p>
-      {doppi.map(([x, y]) => <Panel key={x + y} className="flex items-start gap-3"><AlertTriangle size={20} className="mt-0.5 shrink-0 text-suo" /><p className="text-sm">{x} e {y} hanno giorni in comune: in quei giorni si vede solo {x}.</p></Panel>)}
-      {EVENTI.map((e) => <Evento key={`${e.id}${JSON.stringify(cambiati[e.id] ?? '')}`} e={e} x={cambiati[e.id]} oggi={oggi} />)}
-    </div>
-  )
-}
-function Evento({ e, x, oggi }: { e: { id: string; name: string; icon: string; from: string; to: string }; x?: DateEvento; oggi: string }) {
-  const da0 = x?.da ?? e.from, a0 = x?.a ?? e.to
-  const [da, setDa] = useState(da0)
-  const [a, setA] = useState(a0)
-  const { occupato, guaio, fai } = useMossa()
-  const salva = (d: string, f: string, spento: boolean) => {
-    const sue = d === e.from && f === e.to
-    return fai(() => cambiaEvento(e.id, sue && !spento ? null : { ...(sue ? {} : { da: d, a: f }), ...(spento ? { spento } : {}) }))
-  }
-  const stato = x?.spento ? 'Spento' : oggi < da0 ? `Comincia il ${giorno(da0)}` : oggi > a0 ? 'Finito' : `In corso fino al ${giorno(a0)}`
-  const cambiate = da !== da0 || a !== a0
-  const buone = !!da && !!a && da <= a
-  // il gioco della Tombola si apre da solo a Natale: fuori da lì le sfide non si potrebbero fare
-  const tombola = e.id === 'tombola26' && buone && (da.slice(5) < '12-16' && da.slice(5) > '01-06' || a.slice(5) < '12-16' && a.slice(5) > '01-06')
-  return (
-    <Panel>
-      <Toggle nome={e.name} checked={!x?.spento} onChange={(si) => !occupato && void salva(da0, a0, !si)} label={<span className="flex items-center gap-3"><span className="text-2xl" aria-hidden>{e.icon}</span><span className="leading-tight"><b className="block">{e.name}</b><span className="text-xs text-muted">{stato}</span></span></span>} />
-      {!x?.spento && (
-        <>
-          <div className="mt-3 grid gap-2 min-[360px]:grid-cols-2">
-            {([['Dal', da, setDa], ['Al', a, setA]] as const).map(([nome, v, set]) => (
-              <label key={nome} className="min-w-0 text-xs text-muted">{nome}<input type="date" value={v} onChange={(ev) => set(ev.target.value)} className={`${CAMPO} mt-1 min-w-0 px-2.5! text-sm! [color-scheme:dark]`} /></label>
-            ))}
-          </div>
-          {!buone && <p className="mt-2 text-sm text-suo">L’ultimo giorno viene prima del primo.</p>}
-          {tombola && <p className="mt-2 text-sm text-oro">La Tombola si gioca solo dal 16 dicembre al 6 gennaio: fuori da quei giorni le sfide non si possono fare.</p>}
-          {(cambiate || x?.da) && (
-            <div className="mt-3 flex flex-wrap justify-end gap-2">
-              {cambiate ? <Button size="sm" variant="outline" onClick={() => { setDa(da0); setA(a0) }}>Annulla</Button> : <Button size="sm" variant="outline" disabled={occupato} onClick={() => void salva(e.from, e.to, false)}>Rimetti le date di prima</Button>}
-              {cambiate && <Button size="sm" disabled={occupato || !buone} onClick={() => void salva(da, a, false)}>Salva le date</Button>}
-            </div>
-          )}
-        </>
-      )}
-      <Guaio>{guaio}</Guaio>
-    </Panel>
-  )
-}
 
 /* ---------------- Avvisi ---------------- */
 type Quando = 'stasera' | 'domani' | 'settimana'
@@ -340,7 +282,7 @@ function Avvisi() {
     <div className="space-y-4">
       <Panel>
         <h2 className="font-display text-xl">Avviso a tutti</h2>
-        <p className="mb-3 mt-1 text-sm text-muted">Una riga in alto nel menu, per chi apre il gioco.</p>
+        <p className="mb-3 mt-1 text-sm text-muted">Un biglietto attaccato al muro del menu, per chi apre il gioco.</p>
         {vivo && (
           <div className="mb-4 rounded-xl border border-oro/50 bg-fondo-950/50 p-3">
             <p className="text-xs text-muted">Si vede adesso, fino a {new Date(vivo.fino).toLocaleString('it-IT', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })}</p>

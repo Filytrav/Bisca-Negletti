@@ -18,7 +18,8 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Il bot “A sorpresa” ha la faccia e il nome di chi si siede davvero',
       'Guida per mettere il gioco sulla Home, giusta per il tuo telefono o computer',
       'Regole con le copertine, Novità in una pagina sua, Profilo con i tuoi numeri in cima',
-      'Gli avvisi del bar, come una serata in arrivo, si leggono nel menu',
+      'Gli avvisi del bar, come una serata in arrivo, sono un biglietto attaccato al muro del menu',
+      'Gli eventi in corso sono medaglioni: il bordo si riempie man mano che fai le sfide',
     ],
   },
   {

@@ -59,10 +59,11 @@ function Insegna({ t }: { t: Sala }) {
   const posto = useRef<THREE.Group>(null)
   const fascia = useRef({ ora: -1, c: false })
   useFrame(({ clock, size }, dt) => {
-    // da PC, nel menu, si fa più piccola e più bassa: deve starci tutta. Con la fascia degli eventi se ne va, se no spunta tagliata da dietro
+    // da PC, nel menu, si fa più piccola e più bassa: deve starci tutta. Con gli eventi resta, perché stanno alla sua destra:
+    // se ne va solo se lo schermo è così stretto che le finirebbero sopra
     // davanti alle copertine se ne va: spunterebbe a pezzi dietro. Lo stesso col telefono dritto, dietro ai tasti in alto o alla testa di chi gioca
     const menu = useSala.getState().modo === 'menu', largo = menu && (size.width > size.height || !!useSala.getState().logo)
-    if (clock.elapsedTime - fascia.current.ora > 0.4) fascia.current = { ora: clock.elapsedTime, c: !!document.querySelector('[data-event-band]') }
+    if (clock.elapsedTime - fascia.current.ora > 0.4) fascia.current = { ora: clock.elapsedTime, c: size.width < 1000 && !!document.querySelector('[data-event-band] > *') }
     const via = !useSala.getState().logo && ((largo && fascia.current.c) || useSala.getState().modo === 'giochi' || size.width < size.height * 0.86)
     const g = posto.current, k = 1 - Math.exp(-dt * 4)
     if (g) {
