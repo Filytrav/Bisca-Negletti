@@ -32,7 +32,7 @@ export function ReplayLastCard() {
   const game = last.online ? last.game : last.cfg.game
   const powers = !!(last.online ? last.opts : last.cfg.opts)?.poteri
   const name = `${GAME_NAMES[game].classic}${powers ? ' coi poteri' : ''}`
-  const who = last.online ? 'online con gli amici' : last.cfg.mode === 'bot' ? `contro ${last.cfg.seats.filter((x) => x.kind === 'bot').map((x) => x.name).join(', ')}` : 'passa il telefono'
+  const who = last.online ? 'online con gli amici' : last.cfg.mode === 'bot' ? `contro ${last.cfg.seats.filter((x) => x.kind === 'bot').map((x) => x.name).join(', ') || 'il banco'}` : 'passa il telefono'
   const go = async () => {
     if (!last.online) return navigate('/partita', { state: { ...last.cfg, seed: randomSeed() } })
     setBusy(true)

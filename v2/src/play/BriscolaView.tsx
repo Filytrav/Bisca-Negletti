@@ -280,9 +280,9 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       })
     }
     // la presa in corso, grande al centro
-    const T = palco.alto ? 1.75 : n > 2 ? 1.92 : 2
+    const T = palco.alto ? 1.6 : 1.55
     // in quattro la croce sta più stretta: la mia carta non deve finire sotto alla mano, né quella del compagno sotto al suo nome
-    const [lungo, su] = palco.alto ? [1.42, -0.5] : n > 2 ? [1.08, -0.14] : [1.42, 0]
+    const [lungo, su] = palco.alto ? [1.42, -0.5] : n > 2 ? [1.3, -0.14] : [1.42, 0]
     presaRef.current = riquadro([[0.1, 0, palco.alto ? -0.5 : 0]], n > 2 ? 2.6 : 1.9, n > 2 ? 2.5 : 2)
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)

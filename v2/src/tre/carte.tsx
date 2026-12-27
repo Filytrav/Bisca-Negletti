@@ -63,7 +63,8 @@ const FERMO = { x: 0, y: 0 }
 const NX = 8
 const NY = 14
 const R = 0.085
-const SPESS = 0.024
+/** più spessa di una carta vera: sul tavolo si guarda da lontano, e il bordo si deve vedere */
+const SPESS = 0.055
 function foglio(z: number, dietro: boolean) {
   const pos: number[] = [], uv: number[] = [], idx: number[] = []
   // righe più fitte vicino agli angoli, così il tondo si vede
@@ -287,6 +288,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     k.q ? tQ.copy(k.q) : distesa(k.rot ?? 0, k.su, tQ)
     tP.set(...k.p)
     if (presa) S = inMano(presa, k.tenuta!, tP, tQ)
+    // il punto è dove la carta appoggia: se no metà dello spessore finirebbe sotto al panno
+    else if (!k.q) tP.y += (SPESS * S) / 2
     // mescolata: due metà che si aprono, si intrecciano e si ricompattano
     if (k.mescola !== undefined) {
       const T = (((st.clock.elapsedTime * 1000) / (720 * veloce)) % 2) as number

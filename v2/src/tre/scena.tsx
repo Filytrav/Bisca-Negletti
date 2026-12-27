@@ -111,6 +111,8 @@ export interface Vista {
   pos: V3
   look: V3
   fov: number
+  /** sposta l'immagine di lato senza girare la camera (frazione della larghezza): la scena resta dritta, ma sta al centro dello spazio libero dai tasti */
+  lato?: number
 }
 export const FOV = 34
 /** telefono tenuto di traverso: poca altezza, tanto spazio ai lati */
@@ -200,7 +202,7 @@ export function inquadra(punti: V3[], gradi: number, w: number, h: number, m: { 
 export function Inquadra({ vista }: { vista: Vista }) {
   const k = JSON.stringify(vista)
   useLayoutEffect(() => {
-    useVista.setState(JSON.parse(k) as Vista)
+    useVista.setState({ lato: 0, ...(JSON.parse(k) as Vista) })
   }, [k])
   return null
 }
@@ -213,6 +215,7 @@ function Regia() {
   const primo = useRef<{ k: number; punti: V3[] | null; v: Vista | null }>({ k: 0, punti: null, v: null })
   const allaRibalta = useRef(false)
   const ultimoTaglio = useRef<number | undefined>(undefined)
+  const lato = useRef(0)
   useLayoutEffect(() => {
     useVista.setState({ aspect: size.width / size.height, w: size.width, h: size.height })
     const k = scala(size.width, size.height), st = document.documentElement.style
@@ -268,6 +271,10 @@ function Regia() {
       cam.fov = c.fov
       cam.updateProjectionMatrix()
     }
+    const verso = c.lato ?? 0
+    lato.current = Math.abs(verso - lato.current) < 0.0005 ? verso : lato.current + (verso - lato.current) * k
+    if (lato.current) cam.setViewOffset(size.width, size.height, -lato.current * size.width, 0, size.width, size.height)
+    else if (cam.view) cam.clearViewOffset()
     cam.lookAt(v.l)
     cam.updateMatrixWorld()
     aggiornaAncore(cam, size.width, size.height)

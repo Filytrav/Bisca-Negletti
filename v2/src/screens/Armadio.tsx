@@ -15,6 +15,7 @@ import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { BarraSalva, useSalva } from '../ui/Salva'
 import { Screen } from '../ui/Screen'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 
@@ -40,6 +41,8 @@ interface Pezzo {
   /** la scheda con la sfida si apre anche se è già tuo */
   info?: boolean
 }
+/** quello che si cambia qui: Annulla lo rimette com'era */
+const CAMBIA = ['avatar', 'frame', 'hat', 'cardBack', 'table'] as const
 const TOLTO = (nome: string): Pezzo => ({ id: null, nome, ok: true, come: '' })
 
 /**
@@ -109,6 +112,7 @@ export default function Armadio() {
   // nella colonna stretta (telefono di lato) le carte stanno una sotto l'altra, più piccole
   const largo = useVista((v) => v.w < 640 || v.w >= 1024)
   const [deck] = useDecks()
+  const salva = useSalva(CAMBIA)
 
   return (
     <Screen title="Armadio" back={da}>
@@ -121,17 +125,13 @@ export default function Armadio() {
       </div>
       <div className="sm:grid sm:grid-cols-[230px_1fr] sm:gap-5 lg:grid-cols-[320px_1fr] lg:gap-8">
         <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
-          {anta === 'cornici' ? (
-            <div className="flex h-48 items-center justify-center rounded-3xl border-2 border-white/15 lg:h-80" style={{ background: 'radial-gradient(ellipse at 50% 40%, #5a3018, transparent 68%), linear-gradient(#1a0d0a, #2a150c)' }}>
-              <Avatar name={nome} avatar={intero} size={largo ? 104 : 84} className="lg:scale-[1.5]" />
-            </div>
-          ) : vesti ? (
+          {vesti ? (
             <>
               <Suspense fallback={<div className="mb-[3.25rem] h-48 rounded-3xl border-2 border-white/15 lg:h-80" />}>
                 <Anteprima avatar={intero} nome={nome} className="h-48 lg:h-80" />
               </Suspense>
               <div className="pointer-events-none absolute left-4 top-4">
-                <Avatar name={nome} avatar={intero} size={46} />
+                <Avatar name={nome} avatar={intero} size={anta === 'cornici' ? 64 : 46} />
               </div>
             </>
           ) : (
@@ -211,6 +211,7 @@ export default function Armadio() {
           )}
         </div>
       </div>
+      <BarraSalva {...salva} />
       <UnlockInfo target={info} onClose={() => setInfo(null)} nickname={s.nickname} avatar={avatarId(avatar)} />
     </Screen>
   )

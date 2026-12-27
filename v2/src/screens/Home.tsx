@@ -1,3 +1,4 @@
+import { create } from 'zustand'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Coffee, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
@@ -84,8 +85,12 @@ export default function Home() {
   const alto = useVista((v) => v.w / v.h < 0.86)
   const basso = useVista((v) => v.h < 640)
   const sdraiato = useVista((v) => v.h < 520 && v.w < 1024)
+  const spazio = useSpazio((x) => x.px)
+  const schermo = useVista((v) => v.w), altezza = useVista((v) => v.h)
   const vista: Vista =
-    stanza === 'crew'
+    !alto && !sdraiato && spazio && stanza !== 'giochi'
+      ? davantiAlTavolo(spazio, stanza === 'crew', schermo, altezza)
+    : stanza === 'crew'
       ? alto ? { pos: [2.6, 6.4, 20], look: [1, 1, 0], fov: 34 } : { pos: [4.2, 4.8, 14.5], look: [3.6, 2.7, 0], fov: 34 }
       : alto
         ? { pos: [0, 6.6, basso ? 22 : 23], look: [0, basso ? -1 : 0.15, 0], fov: 34 }
@@ -107,6 +112,15 @@ export default function Home() {
 
 const entra = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { duration: 0.3 } }
 
+/** da largo: quanto schermo si prendono i tasti, in pixel. Il tavolo con la compagnia sta nel resto */
+const useSpazio = create<{ px: number }>(() => ({ px: 0 }))
+/** la camera guarda il tavolo dritto davanti, abbastanza da lontano perché la compagnia stia tutta fuori dai tasti */
+function davantiAlTavolo(tasti: number, aDestra: boolean, w: number, h: number): Vista {
+  const libero = w - tasti
+  const D = Math.max(15.5, (13.4 * h) / (2 * Math.tan((17 * Math.PI) / 180) * libero))
+  return { pos: [0, 0.335 * D, D], look: [0, 0.174 * D, 0], fov: 34, lato: ((aDestra ? -1 : 1) * tasti) / 2 / w }
+}
+
 /** Il menu deve starci tutto: se la finestra è bassa si rimpicciolisce quanto basta, e i tasti in fondo non escono mai dallo schermo. */
 function useCiSta() {
   const ref = useRef<HTMLDivElement>(null)
@@ -122,6 +136,8 @@ function useCiSta() {
       const k = troppo > 1 ? Math.max(0.6, (alto - troppo) / alto) : 1
       if (Math.abs(k - ora) > 0.004) ora = k
       el.style.zoom = String(ora)
+      const r = el.getBoundingClientRect()
+      useSpazio.setState({ px: r.left > innerWidth / 3 ? innerWidth - r.left : r.right })
     }
     misura()
     const ro = new ResizeObserver(misura)
@@ -193,7 +209,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
       </header>
       <div className="mt-2 largo:hidden"><EventBand /></div>
 
-      <div ref={ciSta} className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[27rem] largo:gap-3">
+      <div ref={ciSta} className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[25rem] largo:gap-3">
         <motion.h1 className="titolo-gioco" initial={{ scale: 0.7, opacity: 0, rotate: -5 }} animate={{ scale: 1, opacity: 1, rotate: -3 }} transition={{ type: 'spring', stiffness: 220, damping: 15 }}>
           <span>{BRAND.locale}</span>
           <span className="titolo-sotto">{BRAND.dei}</span>

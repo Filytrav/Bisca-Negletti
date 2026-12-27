@@ -27,7 +27,7 @@ export const trophyKind = (t: Trophy): CupKind => (t.natale ? (t.place === 1 ? '
 export const eventCup = (p: { natale?: boolean }): CupKind => (p.natale ? 'natale' : 'evento')
 
 /** stop della "gradient map" che trasforma l'argento nel colore scelto (scuri → chiari) */
-function tintTable(color: TrophyColor) {
+export function tintTable(color: TrophyColor) {
   const [hi, mid, lo] = TROPHY_COLORS[color].c
   const hex = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255)
   const stops = [[0.04, 0.04, 0.08], hex(lo), hex(mid), hex(hi), [1, 1, 1]]

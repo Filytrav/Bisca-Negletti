@@ -57,15 +57,15 @@ function Insegna({ t }: { t: Sala }) {
   const m = useRef<THREE.MeshBasicMaterial>(null)
   const al = useRef<THREE.MeshBasicMaterial>(null)
   const posto = useRef<THREE.Group>(null)
+  const fascia = useRef({ ora: -1, c: false })
   useFrame(({ clock, size }, dt) => {
-    // da PC, nel menu, si sposta un po' a sinistra: se no la fascia degli eventi la copre
-    // e si fa più piccola e più bassa: deve starci tutta
+    // da PC, nel menu, si fa più piccola e più bassa: deve starci tutta. Con la fascia degli eventi se ne va, se no spunta tagliata da dietro
     // davanti alle copertine se ne va: spunterebbe a pezzi dietro. Lo stesso col telefono dritto, dietro ai tasti in alto o alla testa di chi gioca
     const menu = useSala.getState().modo === 'menu', largo = menu && size.width > size.height
-    const via = useSala.getState().modo === 'giochi' || size.width < size.height * 0.86
+    if (clock.elapsedTime - fascia.current.ora > 0.4) fascia.current = { ora: clock.elapsedTime, c: !!document.querySelector('[data-event-band]') }
+    const via = (largo && fascia.current.c) || useSala.getState().modo === 'giochi' || size.width < size.height * 0.86
     const g = posto.current, k = 1 - Math.exp(-dt * 4)
     if (g) {
-      g.position.x += ((largo ? -2.2 : 0) - g.position.x) * k
       g.position.y += ((largo ? 5.75 : 6.6) - g.position.y) * k
       g.scale.setScalar(Math.max(0.001, g.scale.x + ((via ? 0 : largo ? 0.62 : 0.86) - g.scale.x) * k))
       g.visible = g.scale.x > 0.02

@@ -8,6 +8,7 @@ import { giftOpened } from '../core/natale'
 import { Avatar } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
 import { Flag, Shirt } from 'lucide-react'
+import { BarraSalva, useSalva } from '../ui/Salva'
 import { Panel, Screen } from '../ui/Screen'
 import { segnala } from '../core/segnala'
 import { Button } from '../ui/Button'
@@ -15,6 +16,9 @@ import { Seg, Toggle, Volume } from '../ui/Controlli'
 import { statoPossibile } from '../discord/stato'
 import { firebaseEnabled } from '../online/config'
 import { CHANGELOG } from '../core/changelog'
+
+/** quello che si cambia qui: Annulla lo rimette com'era */
+const CAMBIA = ['animSpeed', 'qualita', 'soundOn', 'sfxVolume', 'brusioOn', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord', 'lite'] as const
 
 export default function SettingsScreen() {
   const s = useSettings()
@@ -25,6 +29,7 @@ export default function SettingsScreen() {
     if (hash === '#novita') setTimeout(() => document.getElementById('novita')?.scrollIntoView({ behavior: 'smooth' }), 300)
   }, [hash])
   const misura = useMisura((x) => x.q)
+  const salva = useSalva(CAMBIA)
   return (
     <Screen title="Impostazioni" back="/">
       <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
@@ -84,6 +89,7 @@ export default function SettingsScreen() {
         <Link to="/privacy" className="inline-flex min-h-11 items-center text-mio underline">Privacy</Link>
         <Link to="/crediti" className="inline-flex min-h-11 items-center text-mio underline">Crediti</Link>
       </nav>
+      <BarraSalva {...salva} />
     </Screen>
   )
 }

@@ -22,7 +22,9 @@ import { nuovaPresa, prese, IN_MANO } from './mani'
 import { suono } from './momenti/suoni'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
 import { Attore, ditaDi, INDOLE, TIC, ESULTA, GIOCA, maniDi, Molla, onda3, PUGNO, VIVI, visoDi, type Umore, type Vivo } from './recita'
-import { carica, fedele, texAlone, useTex, type Fedele } from './risorse'
+import { TROPHY_COLORS, tintTable } from '../ui/TrophyCup'
+import type { TrophyColor } from '../core/stats'
+import { carica, fedele, pittura, texAlone, useTex, type Fedele } from './risorse'
 import { useQualita, type V3 } from './scena'
 
 
@@ -299,6 +301,28 @@ if (typeof window !== 'undefined') {
 const presenti = new Map<string, number>()
 const vTesta = new THREE.Vector3()
 
+/** la cornice degli eventi in una texture sola: il legno, e sopra il nastro tinto come fa TintFilter */
+const cornici = new Map<TrophyColor, THREE.Texture>()
+function corniceEvento(legno: THREE.Texture, nastro: THREE.Texture, colore: TrophyColor) {
+  const fatta = cornici.get(colore)
+  if (fatta) return fatta
+  const scala = tintTable(colore).map((c) => c.split(' ').map(Number))
+  const t = pittura(256, 256, (g, w, h) => {
+    g.drawImage(nastro.image as CanvasImageSource, 0, 0, w, h)
+    const d = g.getImageData(0, 0, w, h), p = d.data
+    for (let i = 0; i < p.length; i += 4) {
+      const l = ((p[i] * 0.213 + p[i + 1] * 0.715 + p[i + 2] * 0.072) / 255) * 4
+      const k = Math.min(3, Math.floor(l))
+      for (let c = 0; c < 3; c++) p[i + c] = (scala[c][k] + (scala[c][k + 1] - scala[c][k]) * (l - k)) * 255
+    }
+    g.putImageData(d, 0, 0)
+    g.globalCompositeOperation = 'destination-over'
+    g.drawImage(legno.image as CanvasImageSource, 0, 0, w, h)
+  })
+  cornici.set(colore, t)
+  return t
+}
+
 export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, segui, curioso, entra, seat, posto, at, yaw, s, active, guarda = 0, assente, umore }: PostoVero & { /** senza poltrona: al bancone, sul podio */ inPiedi?: boolean; seat: Seat; /** quello che tiene in mano, se non è il suo solito */ vizio?: Vizio; /** riempie lo schermo: usa sempre il disegno grande, anche in qualità bassa */ vicino?: boolean; /** sta in fondo alla sala: un po' in ombra */ lontano?: boolean; posto?: number; active?: boolean; /** da che parte sta succedendo qualcosa (-1 sinistra, 1 destra) */ guarda?: number; assente?: boolean; umore?: Umore | null; prova?: Prova | null; /** dove sta il dito o il mouse (-1..1): lo segue con lo sguardo */ segui?: React.RefObject<{ x: number; y: number; quando: number }>; /** guarda dove tocchi, in tutto lo schermo */ curioso?: boolean; /** si siede al tavolo quando compare */ entra?: boolean }) {
   const b = useMemo(() => bustoDi(seat), [seat])
   const poltrona = useTex('v2/sala/poltrona.webp')
@@ -310,8 +334,12 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
   const base = useTex(vivo ? `v2/personaggi/${b.id}${q === 'alta' ? '' : '-basso'}.webp` : `v2/busti/${b.id}.webp`)
   const grande = useTex(vicino && vivo && q !== 'alta' ? `v2/personaggi/${b.id}.webp` : null)
   const tex = grande ?? base
-  const fr = b.cornice && b.cornice in FRAMES ? b.cornice : null
-  const cornice = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
+  // le cornici degli eventi ("ev-oro") sono una sola, col nastro del colore della coppa
+  const evento = b.cornice?.startsWith('ev-') && b.cornice.slice(3) in TROPHY_COLORS ? (b.cornice.slice(3) as TrophyColor) : null
+  const fr = evento ? 'evento' : b.cornice && b.cornice in FRAMES ? b.cornice : null
+  const legno = useTex(fr ? frameUrl(fr).replace(BASE, '') : null)
+  const nastro = useTex(evento ? frameUrl('evento-nastro').replace(BASE, '') : null)
+  const cornice = useMemo(() => (evento ? legno && nastro && corniceEvento(legno, nastro, evento) : legno), [evento, legno, nastro])
   const acc = b.hat && ACCESSORIES[b.hat]?.art ? ACCESSORIES[b.hat] : null
   const cappello = useTex(b.hat === HAT ? 'art/natale/cappello.webp' : acc ? `art/accessori/${acc.id}.webp` : null)
   const lite = useSettings((x) => x.lite)

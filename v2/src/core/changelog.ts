@@ -1,6 +1,16 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.8,
+    date: '27/12/2026',
+    items: [
+      'Menu: il tavolo sta al centro dello spazio libero, e i tasti non coprono più nessuno',
+      'Le carte sul tavolo sono più piccole, e adesso hanno uno spessore che si vede',
+      'La cornice degli eventi si vede anche sul personaggio, al tavolo e nell’Armadio',
+      'Armadio e Impostazioni hanno i tasti Salva e Annulla',
+    ],
+  },
+  {
     v: 2.7,
     date: '27/12/2026',
     items: [

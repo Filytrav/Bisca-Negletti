@@ -39,7 +39,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const K = scala(sw, sh).hud
   const mano = (o.mano ?? 0) * K
   // più in alto di così le carte sul panno si leggono meglio, ma spariscono il bancone e le facce
-  const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? (corto ? 34 : 40))
+  const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? (corto ? 34 : 35))
   const senza = !!o.senzaPersone
   const suM = (o.su ?? 54) * K
   const vista = useMemo(() => {
