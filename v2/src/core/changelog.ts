@@ -5,6 +5,7 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     date: '27/12/2026',
     items: [
       'Menu: tavolo ovale da poker, con la compagnia seduta intorno e carte, fiches e dadi in ordine',
+      'Don Fiches passa dietro alle sedie, non più attraverso',
       'Disegni nuovi per le 12 medaglie quasi impossibili',
       'Medaglia e cornice nuove per chi c’era dalla versione 1',
     ],

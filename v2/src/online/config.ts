@@ -22,7 +22,9 @@ export const firebaseEnabled = Boolean(firebaseConfig.apiKey && firebaseConfig.d
 export const googleQui = typeof location === 'undefined' || (location.protocol.startsWith('http') && !inDiscord)
 
 /**
- * Prova sui dati veri: l'app costruita con VITE_SOLO_ACCOUNT=<uid> accetta solo quell'account.
- * Niente profili anonimi, niente account nuovi e niente "Cancella tutto": finché non entra lui, online non si scrive niente.
+ * Prova sui dati veri: l'app costruita con VITE_SOLO_ACCOUNT accetta solo quegli account, uno o più separati da virgola,
+ * ognuno scritto come uid o come indirizzo interno (nick@dominio).
+ * Niente profili anonimi, niente account nuovi e niente "Cancella tutto": finché non entra uno di loro, online non si scrive niente.
  */
-export const SOLO = env.VITE_SOLO_ACCOUNT as string | undefined
+const invitati = ((env.VITE_SOLO_ACCOUNT as string | undefined) ?? '').split(',').map((x) => x.trim()).filter(Boolean)
+export const SOLO = invitati.length ? new Set(invitati) : undefined

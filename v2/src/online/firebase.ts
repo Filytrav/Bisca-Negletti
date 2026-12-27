@@ -58,11 +58,11 @@ export const getFbAuth = () => (init(), auth!)
 
 let userPromise: Promise<User> | null = null
 
-const SOLO_TESTO = 'Questa è una prova: per ora entra solo l’account del proprietario'
+const SOLO_TESTO = 'Questa è una prova: per ora entra solo chi è stato invitato'
 /** chi non è accettato passa di qui un attimo, prima di uscire: nessuno deve salvare niente a suo nome */
-export const accettato = (u: User) => !SOLO || u.uid === SOLO
+export const accettato = (u: Pick<User, 'uid' | 'email'>) => !SOLO || SOLO.has(u.uid) || (!!u.email && SOLO.has(u.email))
 /** chi è entrato va bene? se no lo si fa uscire subito, prima che si salvi qualcosa */
-async function soloLui(u: User) {
+async function soloInvitati(u: User) {
   if (accettato(u)) return u
   await signOut(getFbAuth())
   userPromise = null
@@ -80,7 +80,7 @@ export function ensureUser(): Promise<User> {
     const a = getFbAuth()
     userPromise = (async () => {
       await a.authStateReady()
-      if (a.currentUser) return soloLui(a.currentUser)
+      if (a.currentUser) return soloInvitati(a.currentUser)
       try {
         if (SOLO) throw new Error('Entra col tuo account, dal Profilo')
         return (await signInAnonymously(a)).user
@@ -109,7 +109,7 @@ export async function signInWithGoogle() {
     }
   }
   try {
-    const u = await soloLui((await signInWithPopup(a, provider)).user)
+    const u = await soloInvitati((await signInWithPopup(a, provider)).user)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {
@@ -200,7 +200,7 @@ export async function loginAccount(nick: string, password: string, stay: boolean
   const a = getFbAuth()
   try {
     await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
-    const u = await soloLui((await signInWithEmailAndPassword(a, accountEmail(nick), password)).user)
+    const u = await soloInvitati((await signInWithEmailAndPassword(a, accountEmail(nick), password)).user)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {

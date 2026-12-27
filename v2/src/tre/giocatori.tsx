@@ -686,18 +686,18 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
         <meshBasicMaterial ref={alone} map={texAlone()} color={colore} transparent opacity={0.2} blending={THREE.AdditiveBlending} depthWrite={false} />
       </mesh>
       <group ref={g}>
-        {/* la poltrona, fatta con la sala (strumenti/sala/sedia.py) */}
+        {/* la poltrona, fatta con la sala (strumenti/sala/sedia.py). Scrive la profondità: mani e bicchiere di chi sta al bancone si disegnano dopo, e le passerebbero attraverso */}
         {poltrona && !inPiedi && (
           // di lato si scosta dal tavolo, se no lo schienale finisce sopra al panno
           <mesh position={[lato ? -Math.sign(yaw) * 0.42 : 0, lato ? 1.12 : 1.02, -0.32]}>
             <planeGeometry args={[lato ? 2.8 : 3.1, 3.1]} />
-            <meshBasicMaterial map={poltrona} color="#c9bdb4" transparent alphaTest={0.02} depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial map={poltrona} color="#c9bdb4" transparent alphaTest={0.02} toneMapped={false} />
           </mesh>
         )}
         {fr && cornice && (
           <mesh position={[0, vivo ? 0.57 * L : py(0.5), -0.12]}>
             <planeGeometry args={[(vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr]), (vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr])]} />
-            <meshBasicMaterial map={cornice} transparent depthWrite={false} toneMapped={false} />
+            <meshBasicMaterial map={cornice} transparent alphaTest={0.05} toneMapped={false} />
           </mesh>
         )}
         {tex && (
