@@ -241,7 +241,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         <>
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-cifre text-xs text-muted sm:inline">A {s.target}</span>
+          <span className="hidden font-cifre text-xs text-muted sm:inline">a {s.target}</span>
         </>
       }
     >

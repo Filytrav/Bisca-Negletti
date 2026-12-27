@@ -46,6 +46,19 @@ describe('Forza 4 con i poteri', () => {
     expect(forza4.legalMoves(s)).toContain(3)
   })
 
+  it('blocco: non vale sull’unica colonna rimasta, se no la partita si ferma', () => {
+    const board = ['1122112', '2211221', '1122112', '2211221', '1122112', '2211221'].flatMap((r) => [...r].map(Number))
+    board[at(0, 6)] = 0
+    board[at(1, 6)] = 0
+    board[at(2, 6)] = 0
+    let s: Forza4State = { ...fresh(), board, moveCount: 39, energy: [3, 0] }
+    s = forza4.apply(s, { t: 'block', col: 6 })
+    s = forza4.apply(s, 6)
+    expect(forza4.isOver(s)).toBe(false)
+    expect(forza4.legalMoves(s)).toEqual([6])
+    expect(forza4.apply(s, 6).blocked).toBeNull()
+  })
+
   it('due bot con i poteri finiscono la partita', () => {
     const rand = createRng(3)
     let s = forza4.create(2, 2, { poteri: true })

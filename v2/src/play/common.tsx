@@ -349,7 +349,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
     <AnimatePresence>
       {show && (
         <motion.div
-          className={clsx('pointer-events-none inset-0 z-[45] flex justify-center', at === 'top' ? 'fixed items-start pt-[calc(env(safe-area-inset-top)+4.25rem)]' : 'absolute items-center')}
+          className={clsx('pointer-events-none inset-0 z-[45] flex justify-center', at === 'top' ? 'fixed items-start pt-[calc(env(safe-area-inset-top)+4.25rem)] max-sm:portrait:pt-[calc(env(safe-area-inset-top)+0.4rem)]' : 'absolute items-center')}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.3 } }}

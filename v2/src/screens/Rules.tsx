@@ -536,7 +536,7 @@ function DamaRules() {
         />
       </Section>
       <Section title="Fine partita">
-        <List items={['Vince chi lascia l’avversario senza pezzi o senza mosse possibili.', 'È patta se si giocano 40 mosse a testa senza prese né promozioni.']} />
+        <List items={['Vince chi lascia l’avversario senza pezzi o senza mosse possibili.', 'È patta se si giocano 40 mosse a testa senza prese né promozioni.', 'Dal menu di pausa ti puoi arrendere o proporre la patta: finisce pari solo se l’altro accetta.']} />
       </Section>
     </>
   )

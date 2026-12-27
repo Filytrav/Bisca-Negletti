@@ -32,11 +32,13 @@ export const VUOTO: StatoBar = { avviso: null, chiuso: null, eventi: {} }
 interface Bar extends StatoBar {
   /** avviso già letto e chiuso su questo dispositivo */
   visto: string | null
+  /** avvisi già usciti a gioco aperto, fuori dal menu: non si ripetono cambiando pagina */
+  usciti: string[]
   /** sono io quello dietro al bancone (lo dice online/sync.ts) */
   capo: boolean
 }
 export const useBar = create<Bar>()(
-  persist((): Bar => ({ ...VUOTO, visto: null, capo: false }), {
+  persist((): Bar => ({ ...VUOTO, visto: null, usciti: [], capo: false }), {
     name: 'bisca-negletti:bar',
     partialize: ({ capo: _c, ...resto }) => resto,
   }),

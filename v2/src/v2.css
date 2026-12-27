@@ -275,7 +275,7 @@ html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }
 .biglietto-chiodo { position: absolute; top: 4px; left: 50%; z-index: 1; height: 9px; width: 9px; border-radius: 99px; background: radial-gradient(circle at 35% 30%, #f3dcab, #8a6228 60%, #3a2408); box-shadow: 0 2px 3px rgb(0 0 0 / .5); }
 /* sullo schermo grande il biglietto sta sotto agli eventi, stretto: il logo sul muro resta libero */
 @media (min-width: 640px) { .fascia-eventi { flex-direction: column-reverse; align-items: flex-end; } .fascia-eventi .biglietto { flex: none; width: max-content; max-width: 14.5rem; } .fascia-eventi .biglietto-lungo { max-width: 17rem; } }
-@media (min-width: 1024px) and (max-width: 1279.9px) { .fascia-eventi .biglietto { max-width: 12.5rem; } }
+@media (min-width: 1024px) { .fascia-eventi .biglietto:not(.biglietto-lungo) { max-width: 12.5rem; } }
 
 /* ---------- La lavagna del bar ---------- */
 .lavagna-catena { position: absolute; top: -100vh; height: calc(100vh + 1.2rem); width: 9px; background: repeating-linear-gradient(180deg, transparent 0 2px, #c79a4e 2px 4px, transparent 4px 10px, #c79a4e 10px 12px, transparent 12px 14px), repeating-linear-gradient(180deg, transparent 0 3px, #8a6228 3px 11px, transparent 11px 14px); background-size: 9px 14px, 3px 14px; background-position: 0 0, 3px 0; background-repeat: repeat-y; }

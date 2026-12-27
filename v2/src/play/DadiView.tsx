@@ -396,7 +396,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
               </div>
             </div>
             <div className="flex gap-3">
-              <Button data-mossa disabled={!valid} onClick={() => m.submit({ t: 'bid', q, v })}>Rilancia</Button>
+              <Button data-mossa disabled={!valid} onClick={() => m.submit({ t: 'bid', q, v })}>{s.bid ? 'Rilancia' : 'Punta'}</Button>
               {s.bid && (
                 <Button data-mossa variant="danger" onClick={() => m.submit({ t: 'call' })}>BUGIARDO!</Button>
               )}

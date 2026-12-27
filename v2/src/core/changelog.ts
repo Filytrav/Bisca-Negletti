@@ -20,6 +20,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Regole con le copertine, Novità in una pagina sua, Profilo con i tuoi numeri in cima',
       'Gli avvisi del bar, come una serata in arrivo, sono un biglietto attaccato al muro del menu',
       'Gli eventi in corso sono medaglioni: il bordo si riempie man mano che fai le sfide',
+      'Sistemate le scritte che coprivano carte e facce nei giochi in tanti, e una partita a Forza 4 coi poteri che poteva bloccarsi',
     ],
   },
   {
