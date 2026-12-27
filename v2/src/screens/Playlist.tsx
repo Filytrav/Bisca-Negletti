@@ -152,7 +152,7 @@ export default function PlaylistSetup() {
         {list.length > 1 && (
           <button onClick={() => setRandom((v) => !v)} aria-pressed={random} className={clsx('mt-3 flex min-h-10 w-full items-center gap-2 rounded-xl border px-3 py-2 text-left text-sm transition', random ? 'border-oro bg-oro/10 text-oro' : 'border-white/15 text-muted')}>
             <Shuffle size={16} className="shrink-0" />
-            <span>{random ? 'Ordine casuale: si mescolano quando crei la stanza' : 'Gioca in ordine casuale'}</span>
+            <span>{random ? 'Ordine a sorpresa: si mescolano quando crei la stanza' : 'Ordine a sorpresa'}</span>
           </button>
         )}
         {list.length < MAX && (
@@ -175,7 +175,7 @@ export default function PlaylistSetup() {
       <StickySpacer />
       <StickyBar summary={<><span className="font-semibold text-text">{valid.length} {valid.length === 1 ? 'gioco' : 'giochi'}</span> in scaletta</>}>
         <Button size="lg" icon={<ListMusic size={18} />} onClick={create} disabled={busy || !firebaseEnabled || !valid.length}>
-          {busy ? 'Creo la stanza…' : 'Crea la stanza'}
+          {busy ? 'Creo la stanza…' : 'Crea una stanza'}
         </Button>
       </StickyBar>
     </Screen>
@@ -231,7 +231,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
     {premi && premiabile && <Cerimonia nome={name} gara={gara} coppa={{ color: 'oro' }} titolo={st.leaders.length === 1 && st.leaders[0] === viewer ? 'La serata è tua!' : `${st.leaders.length > 1 ? 'Vincono' : 'Vince'} ${st.leaders.map((i) => names[i]).join(' e ')}`} onChiudi={() => setPremi(false)} chiudi="Momenti della serata" onHome={() => navigate('/')} />}
     <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
       <div className="mb-4 flex items-center justify-between">
-        <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
+        <button onClick={() => navigate('/')} aria-label="Menu" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
           <Home size={18} />
         </button>
         <span className="font-cifre text-[11px] uppercase tracking-widest text-muted">
@@ -300,7 +300,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
 
       {!done && extra && <div className="mt-6">{extra}</div>}
       <div className="mt-6 flex flex-col items-center gap-3">
-        {!done && (onNext ? <Button size="lg" icon={<Play size={18} />} onClick={onNext}>Gioca: {GAME_NAMES[seq[played].game].classic}</Button> : <p className="text-sm text-muted">L’host fa partire il prossimo gioco…</p>)}
+        {!done && (onNext ? <Button size="lg" icon={<Play size={18} />} onClick={onNext}>Gioca: {GAME_NAMES[seq[played].game].classic}</Button> : <p className="text-sm text-muted">Chi ospita fa partire il prossimo gioco…</p>)}
         {done && onRestart && (
           <Button variant="ghost" icon={<RotateCcw size={16} />} onClick={onRestart}>
             Rifacciamo la serata

@@ -99,8 +99,8 @@ export function CalmeModal({ open, onClose }: { open: boolean; onClose: () => vo
                 <div className="mt-2 flex flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-2 text-sm">
                   <span>{c.stato === 'attesa' || c.stato === 'finita' ? 'La togli dall’elenco?' : 'Al tuo posto continua un bot.'}</span>
                   <span className="flex gap-2">
-                    <Button size="sm" variant="ghost" onClick={() => setLascio(null)}>No</Button>
-                    <Button size="sm" onClick={() => lascia(c.code)}>Lascia</Button>
+                    <Button size="sm" variant="danger" onClick={() => lascia(c.code)}>Lascia</Button>
+                    <Button size="sm" onClick={() => setLascio(null)}>Resta</Button>
                   </span>
                 </div>
               )}

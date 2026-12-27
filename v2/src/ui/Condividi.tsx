@@ -54,7 +54,7 @@ export function Condividi({ r, onClose }: { r: Replay | null; onClose: () => voi
   const discord = async () => {
     if (inDiscord) return (await (await import('../discord/attivita')).fotoInDiscord(foto!.blob)) ? null : 'Discord non ha preso la foto, riprova'
     await (await import('../discord/canale')).mandaFoto(foto!.blob, '')
-    return 'Mandata nel canale della crew.'
+    return 'Mandata nel canale Discord.'
   }
   return (
     <Modal open={!!r} onClose={onClose} title="Condividi il momento">

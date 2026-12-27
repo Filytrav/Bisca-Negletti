@@ -16,7 +16,7 @@ const VARIANTS: Record<Variant, string> = {
   pieno: 'tasto font-display tracking-wide',
   outline: 'border-2 border-[var(--bordo-su)] text-text bg-[var(--legno-notte)]/80 shadow-[0_3px_0_rgb(0_0_0/0.4)] font-display tracking-wide',
   ghost: 'bg-white/5 text-text border border-white/15 hover:bg-white/10',
-  danger: 'bg-[#c43d2c] text-white font-semibold shadow-[0_4px_0_#7a1c12,0_8px_14px_rgb(0_0_0/0.4)]',
+  danger: 'tasto-rosso font-display tracking-wide',
 }
 
 const SIZES: Record<Size, string> = {

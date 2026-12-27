@@ -37,8 +37,8 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
           {
             place: '1°',
             items: [
-              [<TrophyCup kind="evento" color={prize.color} emblem={prize.emblem} emblemBg={prize.emblemBg} size={58} />, 'Coppa dell’evento'],
-              ...(prize.frame ? ([[<Avatar key="c" name="Re" avatar={`${face}~ev-${prize.color}`} size={36} />, 'Cornice dell’evento']] as [React.ReactNode, string][]) : []),
+              [<TrophyCup kind="evento" color={prize.color} emblem={prize.emblem} emblemBg={prize.emblemBg} size={58} />, 'Coppa del torneo'],
+              ...(prize.frame ? ([[<Avatar key="c" name="Re" avatar={`${face}~ev-${prize.color}`} size={36} />, 'Cornice del torneo']] as [React.ReactNode, string][]) : []),
             ],
           },
           { place: '2°', items: [[plaque('argento'), 'Targa d’argento']] },

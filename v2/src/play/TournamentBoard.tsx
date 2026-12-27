@@ -80,7 +80,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
   return (
     <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
       <div className="mb-5 flex items-center justify-between">
-        <button onClick={() => navigate('/')} aria-label="Home" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
+        <button onClick={() => navigate('/')} aria-label="Menu" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
           <Home size={18} />
         </button>
         <p className="font-cifre text-[11px] uppercase tracking-widest text-muted">
@@ -183,10 +183,10 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
             Gioca: {!!next.opts?.poteri && '⚡ '}{GAME_NAMES[next.game].classic}
           </Button>
         )}
-        {next && !onNext && <p className="text-sm text-muted">Aspetto che l’host faccia partire la prossima…</p>}
+        {next && !onNext && <p className="text-sm text-muted">Aspetto che chi ospita faccia partire la prossima…</p>}
         {done && (
           <>
-            <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+            <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Menu</Button>
             {premiabile && <Button variant="outline" icon={<MedalIcon size={18} />} onClick={() => setPremi(true)}>Rivedi il podio</Button>}
             {onRestart && <Button icon={<RotateCcw size={18} />} onClick={onRestart}>Nuovo torneo</Button>}
           </>

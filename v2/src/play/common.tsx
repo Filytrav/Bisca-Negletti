@@ -179,9 +179,9 @@ const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa
 
 /** cosa succede davvero alla partita se si esce: online continua, da soli resta salvata, il resto si perde */
 export function leaveText(pathname: string, game: GameId) {
-  if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dalla Home.' : 'Un bot gioca al posto tuo. Puoi rientrare dalla Home: se non torni prima della fine, per la classifica hai perso.'
-  if (pathname === '/partita' && game !== 'intesa') return `La partita resta salvata: la ritrovi in Home finché non ne inizi un’altra a ${GAME_NAMES[game].classic}.`
-  return pathname.startsWith('/torneo/') ? 'Il torneo resta salvato: lo riprendi dalla Home, da questa partita.' : 'La partita in corso andrà persa.'
+  if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dal menu.' : 'Un bot gioca al posto tuo. Puoi rientrare dal menu: se non torni prima della fine, per la classifica hai perso.'
+  if (pathname === '/partita' && game !== 'intesa') return `La partita resta salvata: la ritrovi nel menu finché non ne inizi un’altra a ${GAME_NAMES[game].classic}.`
+  return pathname.startsWith('/torneo/') ? 'Il torneo resta salvato: lo riprendi dal menu, da questa partita.' : 'La partita in corso andrà persa.'
 }
 
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
@@ -896,11 +896,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-2 fine-barra px-4 sm:gap-3 sm:px-6 py-4">
               {!(online && !rematchLabel && !tour.active) && (cambia ? (
                 <>
-                  <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Home" icon={<Home size={18} />} onClick={() => navigate('/')} />
-                  <Button variant="outline" className="!px-3.5" aria-label="Cambia avversario o regole" icon={<SlidersHorizontal size={17} />} onClick={() => navigate(`/${info.summary.powers ? 'poteri' : 'gioco'}/${info.summary.game}`)}>Cambia</Button>
+                  <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Menu" icon={<Home size={18} />} onClick={() => navigate('/')} />
+                  <Button variant="outline" className="!px-3.5" aria-label="Cambia avversario o regole" icon={<SlidersHorizontal size={17} />} onClick={() => navigate(`/${info.summary.powers ? 'poteri' : 'gioco'}/${info.summary.game}`)}>Cambia regole</Button>
                 </>
               ) : (
-                <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+                <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Menu</Button>
               ))}
               {tour.active ? (
                 onRematch ? (
@@ -911,7 +911,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     </span>
                   </Button>
                 ) : (
-                  <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'L’host fa partire il prossimo gioco…' : 'L’host apre il tabellone…'}</p>
+                  <p className="self-center text-sm text-muted">{tour.kind === 'lista' ? 'Chi ospita fa partire il prossimo gioco…' : 'Chi ospita apre il tabellone…'}</p>
                 )
               ) : online && !rematchLabel ? (
                 <RematchBar online={online} />

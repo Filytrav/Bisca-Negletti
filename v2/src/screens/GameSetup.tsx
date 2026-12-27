@@ -23,10 +23,11 @@ import { sceltePer, segnaScelte } from '../core/scelte'
 import { inDiscord } from '../discord/dove'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
-import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
+import { avatarId, useMyAvatar } from '../ui/Avatar'
 import { powerEvery, POWER_CHARGE, POWER_GAMES } from '../core/powers'
 import { PicksCard, PowerPicker, useMyPicks } from '../play/PowerPicker'
 import { Button } from '../ui/Button'
+import { SceltaBot } from '../ui/SceltaBot'
 import { Modal } from '../ui/Modal'
 import { NomiTavolo, nomeAlTavolo } from '../ui/NomiTavolo'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
@@ -141,7 +142,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
     { id: 'bot', icon: <Bot size={22} />, title: 'Allenamento', text: 'Da solo: due bot ti suggeriscono, tu scrivi. 60 secondi.' },
   ] : [
     { id: 'bot', icon: <Bot size={22} />, title: 'Contro i bot', text: 'Tre livelli, dal lag al genio.' },
-    { id: 'online', icon: <Globe size={22} />, title: 'Online con la crew', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
+    { id: 'online', icon: <Globe size={22} />, title: 'Online con gli amici', text: 'Crea una stanza e condividi il codice.', disabled: firebaseEnabled ? undefined : 'Spento in questa versione di prova' },
     { id: 'local', icon: <Smartphone size={22} />, title: 'Passa il telefono', text: 'Sullo stesso dispositivo.' },
   ]
 
@@ -294,23 +295,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
           )}
           {mode === 'bot' && !intesa && (
             <Field label="Avversario">
-              <div className="flex flex-wrap gap-2">
-                {(Object.keys(BOTS) as BotLevel[]).map((l) => (
-                  <button
-                    key={l}
-                    onClick={() => setLevel(l)}
-                    aria-pressed={level === l}
-                    className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-oro bg-oro/10 shadow-[var(--shadow-filo)]' : 'border-white/15 bg-fondo-950/40 hover:border-filo/60')}
-                  >
-                    <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={34} bot />
-                    <span>
-                      <span className="block text-sm font-semibold">{BOTS[l].name}</span>
-                      <span className="block text-[11px] capitalize text-muted">{l}</span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <p className="mt-2 text-xs italic text-muted">“{BOTS[level].quote}”</p>
+              <SceltaBot value={level} onChange={setLevel} />
               {n > 2 && <p className="mt-1 text-xs text-muted">Gli altri al tavolo sono personaggi diversi, bravi quanto il livello che scegli.</p>}
             </Field>
           )}
@@ -336,7 +321,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
       <StickySpacer />
       <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${n > 2 ? ' e compagnia' : ''}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
-          {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Gioca'}
+          {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea una stanza') : 'Gioca'}
         </Button>
       </StickyBar>
     </Screen>

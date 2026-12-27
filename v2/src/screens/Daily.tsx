@@ -113,7 +113,7 @@ export function DailyBanner({ intro }: { /** pagina Sfide: la prima volta del gi
           <div className="flex shrink-0 flex-col gap-1.5">
             {!attempt?.done && !(elsewhere && !inProgress) && (
               <Button size="sm" icon={<Play size={14} />} onClick={inProgress ? resume : start}>
-                {inProgress ? 'Continua' : 'Gioca'}
+                {inProgress ? 'Riprendi' : 'Gioca'}
               </Button>
             )}
             {firebaseEnabled && (

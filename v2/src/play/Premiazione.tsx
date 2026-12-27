@@ -255,7 +255,7 @@ export function Cerimonia({ nome, gara, coppa, titolo, onChiudi, chiudi = 'Tabel
           })}
           {finito ? (
             <motion.div className={clsx('absolute z-20 flex justify-center gap-2 px-3 sm:gap-3', corto ? 'right-0 top-0 flex-col pr-[max(0.75rem,env(safe-area-inset-right))] pt-[max(0.75rem,env(safe-area-inset-top))]' : 'inset-x-0 bottom-0 pb-[max(1.1rem,env(safe-area-inset-bottom))]')} initial={{ y: 60, opacity: 0 }} animate={{ y: 0, opacity: 1 }}>
-              {onHome && <Button variant="ghost" icon={<Home size={18} />} aria-label="Home" className={alto ? '!px-3.5' : undefined} onClick={onHome}>{alto ? null : 'Home'}</Button>}
+              {onHome && <Button variant="ghost" icon={<Home size={18} />} aria-label="Menu" className={alto ? '!px-3.5' : undefined} onClick={onHome}>{alto ? null : 'Menu'}</Button>}
               <Button variant={onRifai ? 'outline' : undefined} className={alto ? '!px-3.5' : undefined} icon={<ListOrdered size={18} />} onClick={onChiudi}>{chiudi}</Button>
               {onRifai && <Button className={alto ? '!px-3.5' : undefined} icon={<RotateCcw size={18} />} onClick={onRifai}>{rifai ?? 'Nuovo torneo'}</Button>}
             </motion.div>

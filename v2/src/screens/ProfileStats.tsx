@@ -179,7 +179,7 @@ export function ProfileStats() {
         </div>
       </Panel>
 
-      <Link to="/numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-mio/40 bg-fondo-950/50 px-4 py-2">
+      <Link to="/classifiche?scheda=numeri" className="mt-4 flex min-h-12 items-center gap-3 rounded-2xl border border-mio/40 bg-fondo-950/50 px-4 py-2">
         <BarChart3 size={18} className="text-mio" />
         <span className="min-w-0 flex-1 text-sm"><b>Numeri {BRAND.delLocale}</b> <span className="text-muted">· tutti i {BRAND.gruppo} insieme</span></span>
         <ChevronRight size={18} className="text-muted" />
@@ -518,7 +518,6 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
           {tab !== 'contro' && <div className="flex items-center gap-4">
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
-              {p.crew && <p className="font-cifre text-xs tracking-widest text-mio">CREW {p.crew}</p>}
               {titleOf(p.won) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titleOf(p.won)}</p>}
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>

@@ -1,15 +1,13 @@
 import { BRAND } from '../tema'
-import clsx from 'clsx'
 import { Shirt } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
 import { myAvatarId } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { getProfile, saveMyProfile } from '../online/profiles'
+import { saveMyProfile } from '../online/profiles'
 import { useSyncStatus } from '../online/sync'
 import { Avatar } from '../ui/Avatar'
-import { Button } from '../ui/Button'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
 import { Account } from './Account'
@@ -21,12 +19,15 @@ import { ReplayRow } from './Replay'
 import { MuroRicordi } from './MuroRicordi'
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Vuoto } from '../ui/Vuoto'
+import { BarraSalva, useSalva } from '../ui/Salva'
+import { Schede } from '../ui/Schede'
 
 const PROFILE_TABS = [
   ['profilo', 'Profilo'],
   ['trofei', 'Trofei'],
   ['statistiche', 'Statistiche'],
 ] as const
+const NICK = ['nickname'] as const
 type ProfileTab = (typeof PROFILE_TABS)[number][0]
 
 export default function Profile() {
@@ -51,7 +52,7 @@ function Scheda() {
   useEffect(() => {
     if (firebaseEnabled) ensureUser().then((u) => setMyUid(u.uid)).catch(() => {})
   }, [])
-  // da "Con la crew" si arriva dritti agli amici
+  // da "Con gli amici" si arriva dritti agli amici
   const { hash } = useLocation()
   useEffect(() => {
     if (hash !== '#amici') return
@@ -59,35 +60,16 @@ function Scheda() {
     return () => clearTimeout(t)
   }, [hash])
   const unlocked = all.unlocked
-  const [crew, setCrew] = useState('')
-  const [saved, setSaved] = useState(false)
-
-  useEffect(() => {
-    if (!firebaseEnabled) return
-    ensureUser()
-      .then(async (u) => {
-        const p = await getProfile(u.uid)
-        if (p?.crew) setCrew(p.crew)
-      })
-      .catch(() => {})
-  }, [])
-
-  const save = async () => {
-    if (!firebaseEnabled) return
-    await saveMyProfile({ name: nickname || BRAND.uno, crew: crew.trim().toUpperCase() || null, avatar: myAvatarId() })
-    setSaved(true)
-    setTimeout(() => setSaved(false), 1500)
+  // il nick si vede subito qui; con Salva lo vedono anche gli altri
+  const salva = useSalva(NICK)
+  const conferma = () => {
+    salva.salva()
+    if (firebaseEnabled) saveMyProfile({ name: nickname.trim() || BRAND.uno, avatar: myAvatarId() }).catch(console.error)
   }
 
   return (
     <Screen title="Profilo" back="/">
-      <div role="tablist" aria-label="Sezioni del profilo" className="sticky top-0 z-30 -mx-4 mb-6 flex gap-1 overflow-x-auto bg-fondo-950/85 px-4 py-2 backdrop-blur-md">
-        {PROFILE_TABS.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={tab === id} onClick={() => setTab(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-4 text-sm font-semibold transition', tab === id ? 'border-oro bg-oro/15 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Schede voci={PROFILE_TABS} scelta={tab} onScelta={setTab} nome="Sezioni del profilo" className="sticky top-0 z-30 mb-6 bg-fondo-950/85 backdrop-blur-md" />
 
       {tab === 'profilo' && (
         <>
@@ -99,21 +81,10 @@ function Scheda() {
               </button>
               <div className="w-full flex-1 space-y-3">
                 <label className="block text-sm text-muted">
-                  Nickname
+                  Nick
                   <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none disabled:opacity-60" />
                   {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
-                {firebaseEnabled && (
-                  <>
-                    <label className="block text-sm text-muted">
-                      Codice crew (uguale per tutti gli amici, es. {BRAND.gruppo.toUpperCase()})
-                      <input value={crew} maxLength={16} onChange={(e) => setCrew(e.target.value.toUpperCase())} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 font-cifre tracking-widest text-text focus:border-mio focus:outline-none" />
-                    </label>
-                    <div className="flex flex-wrap gap-2">
-                      <Button size="sm" onClick={save}>{saved ? 'Salvato!' : 'Salva profilo online'}</Button>
-                    </div>
-                  </>
-                )}
               </div>
             </div>
           </Panel>
@@ -142,6 +113,7 @@ function Scheda() {
           <ReplaySection />
         </>
       )}
+      <BarraSalva {...salva} salva={conferma} />
     </Screen>
   )
 }

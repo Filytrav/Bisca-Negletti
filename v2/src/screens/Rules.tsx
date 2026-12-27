@@ -12,6 +12,7 @@ import { CardView } from '../ui/CardView'
 import { FrenchCard } from '../ui/FrenchCard'
 import { Cup, Die } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
+import { Schede } from '../ui/Schede'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
 import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 
@@ -28,21 +29,8 @@ export default function Rules() {
   }, [game])
 
   return (
-    <Screen title="Regolamento" back="/">
-      <div role="tablist" className="-mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1">
-        {GAMES.map((g) => (
-          <button
-            key={g}
-            role="tab"
-            aria-selected={game === g}
-            data-rules-tab={game === g ? 'on' : undefined}
-            onClick={() => navigate(`/regole/${g}`, { replace: true })}
-            className={clsx('whitespace-nowrap rounded-full px-4 py-2 text-sm font-semibold transition', game === g ? 'tasto' : 'border border-filo/40 bg-fondo-900/60 text-muted hover:text-text')}
-          >
-            {GAME_NAMES[g].classic}
-          </button>
-        ))}
-      </div>
+    <Screen title="Regole" back="/">
+      <Schede voci={GAMES.map((g) => [g, GAME_NAMES[g].classic] as const)} scelta={game} onScelta={(g) => navigate(`/regole/${g}`, { replace: true })} nome="Gioco" className="mb-6" />
       <RegoleDi game={game} />
     </Screen>
   )

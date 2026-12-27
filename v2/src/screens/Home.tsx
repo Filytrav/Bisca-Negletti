@@ -215,7 +215,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <div className="flex w-auto max-w-[21rem] flex-col items-end gap-2 largo:w-full">
           <div className="flex gap-2">
             <Tondo to="/classifiche" label="Classifiche"><Trophy size={20} /></Tondo>
-            <Tondo to="/regole" label="Regolamento"><BookOpen size={20} /></Tondo>
+            <Tondo to="/regole" label="Regole"><BookOpen size={20} /></Tondo>
             <Tondo to="/impostazioni" label="Impostazioni"><Settings size={20} /></Tondo>
           </div>
           <div className="hidden w-full pt-1 largo:block"><EventBand /></div>
@@ -231,7 +231,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze e tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo="Stanze e tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
           <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${n < all && left === 1 ? 'ultimo giorno' : oggi} · ${n}/${all}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
           <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
@@ -503,7 +503,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
     <motion.div {...entra} className="absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] lg:px-10 lg:py-7">
       <header className="flex items-center gap-3">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
-        <h2 className="font-display text-2xl insegna sm:text-4xl">Con la crew</h2>
+        <h2 className="font-display text-2xl insegna sm:text-4xl">Con gli amici</h2>
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
       <div ref={ciSta} className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">

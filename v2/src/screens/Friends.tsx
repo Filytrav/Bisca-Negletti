@@ -121,7 +121,7 @@ export function FriendsSection({ me }: { me: string | null }) {
       </h2>
       {firebaseEnabled && <CercaNick onPeek={setPeek} />}
       {!friends.length ? (
-        <p className="text-sm text-muted">Scrivi il nick di un amico qui sopra. Oppure apri il profilo di qualcuno (classifica, eventi o nella stanza) e tocca «Aggiungi agli amici».</p>
+        <p className="text-sm text-muted">Scrivi il nick di un amico qui sopra. Oppure apri il profilo di qualcuno (classifica, tornei o nella stanza) e tocca «Aggiungi agli amici».</p>
       ) : (
         <div className="space-y-2">
           {sorted.map((f) => {
@@ -161,7 +161,7 @@ export function InviteFriends({ code, game, label }: { code: string; /** null: i
   const sorted = [...friends].sort((a, b) => Number(!!on[b.uid]) - Number(!!on[a.uid]))
   return (
     <>
-      <Button variant="ghost" icon={<UserPlus size={16} />} onClick={() => setOpen(true)}>
+      <Button variant="outline" size="sm" icon={<UserPlus size={16} />} onClick={() => setOpen(true)}>
         Invita amici{Object.keys(on).length ? ` (${Object.keys(on).length} online)` : ''}
       </Button>
       <Modal open={open} onClose={() => setOpen(false)} title="Invita amici">
