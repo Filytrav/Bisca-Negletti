@@ -11,7 +11,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       '“Conferma prima di giocare”: il primo tocco alza la carta, il secondo la gioca. Si accende nelle Impostazioni',
       'Lo schermo non si spegne più a metà partita',
       'Gioca: la prima scheda è “I tuoi”, con i giochi che fai di più e quelli con la stella',
-      'Impara giocando: il tasto “Che faresti?” ti consiglia la mossa',
+      'Impara giocando: il tasto “Che faresti?” ti consiglia la mossa. Quelle partite non contano per medaglie e statistiche',
       'Scegli le tue sei reazioni nell’Armadio: in partita le trovi per prime',
       'Vedi quanti amici sono in linea già dal menu',
       'Armadio: i premi da vincere si vedono a colori, con scritto quanto manca',
