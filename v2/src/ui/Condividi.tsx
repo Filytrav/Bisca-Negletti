@@ -9,7 +9,7 @@ import { inDiscord } from '../discord/dove'
 import { Button } from './Button'
 import { Modal } from './Modal'
 
-/** La foto della mano migliore: si vede prima, poi si manda alla crew o si salva. */
+/** La foto della mano migliore: si vede prima, poi si manda agli amici o si salva. */
 export function Condividi({ r, onClose }: { r: Replay | null; onClose: () => void }) {
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [esito, setEsito] = useState<string | null>(null)

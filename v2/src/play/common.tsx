@@ -489,7 +489,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   useEffect(() => {
     if (fine && !tour.spectator) useRicordi.getState().scatta(loadReplays().slice(0, 1))
   }, [fine, tour.spectator])
-  // la partita appena finita, per la foto da mandare alla crew
+  // la partita appena finita, per la foto da mandare
   const scatto = useMemo(() => {
     const r = fine && !tour.spectator && end.game !== 'intesa' ? loadReplays().find((x) => x.seed === end.seed && x.game === end.game) : null
     return r && scenaDi(r) ? r : null
@@ -893,11 +893,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </div>
             )}
             {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
-            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-2 fine-barra px-4 sm:gap-3 sm:px-6 py-4">
+            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex flex-wrap justify-center gap-2 fine-barra px-4 sm:gap-3 sm:px-6 py-4">
               {!(online && !rematchLabel && !tour.active) && (cambia ? (
                 <>
                   <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Menu" icon={<Home size={18} />} onClick={() => navigate('/')} />
-                  <Button variant="outline" className="!px-3.5" aria-label="Cambia avversario o regole" icon={<SlidersHorizontal size={17} />} onClick={() => navigate(`/${info.summary.powers ? 'poteri' : 'gioco'}/${info.summary.game}`)}>Cambia regole</Button>
+                  <Button variant="outline" className="!px-3.5 max-[430px]:!px-2.5 max-[430px]:!text-sm" aria-label="Cambia avversario o regole" icon={<SlidersHorizontal size={17} className="max-[430px]:hidden" />} onClick={() => navigate(`/${info.summary.powers ? 'poteri' : 'gioco'}/${info.summary.game}`)}>Cambia regole</Button>
                 </>
               ) : (
                 <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Menu</Button>
@@ -916,7 +916,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               ) : online && !rematchLabel ? (
                 <RematchBar online={online} />
               ) : (
-                onRematch && <Button icon={<RotateCcw size={18} />} onClick={onRematch}>{label}</Button>
+                onRematch && <Button className={cambia ? 'max-[430px]:flex-auto max-[430px]:!px-2.5 max-[430px]:!text-sm' : undefined} icon={<RotateCcw size={18} className={cambia ? 'max-[379px]:hidden' : undefined} />} onClick={onRematch}>{label}</Button>
               )}
             </div>
           </motion.div>

@@ -155,11 +155,11 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
           <p className="font-display text-lg leading-tight lg:text-2xl">{GAME_NAMES[game].classic}</p>
           <p className="mt-0.5 text-sm text-muted">{GAME_NAMES[game].tagline}</p>
           <div className="mt-2 flex flex-wrap gap-2 lg:justify-center">
-          <Link to={`/regole/${game}`} className="inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
+          <Link to={`/regole/${game}`} className="inline-flex items-center gap-1.5 rounded-lg voce-pausa px-3 py-1.5 font-display text-sm tracking-wide">
             <BookOpen size={16} /> Regole
           </Link>
           {haLezioni(game) && !powers && (
-            <button onClick={() => navigate('/partita', { state: guidedMatch(game) })} className="inline-flex items-center gap-1.5 rounded-full voce-pausa px-3 py-1.5 text-sm font-semibold">
+            <button onClick={() => navigate('/partita', { state: guidedMatch(game) })} className="inline-flex items-center gap-1.5 rounded-lg voce-pausa px-3 py-1.5 font-display text-sm tracking-wide">
               <GraduationCap size={16} /> Impara giocando
             </button>
           )}

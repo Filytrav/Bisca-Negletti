@@ -426,6 +426,19 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         </div>
       )}
 
+      {isHost && !full && !room.daScegliere && (
+        <Panel className="mt-5">
+          <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">I bot da far sedere</h2>
+          <SceltaBot value={botLevel} onChange={setBotLevel} />
+          {moods && (
+            <div className="mt-4">
+              <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">Carattere</p>
+              <MoodPicker moods={moods} value={botMood} onChange={setBotMood} />
+            </div>
+          )}
+        </Panel>
+      )}
+
       {isHost ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">
           <span className="flex min-w-0 items-center gap-2 text-sm">
@@ -482,26 +495,14 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           {powerGames.map((g) => <PicksCard key={g} game={g} onSaved={(p) => savePicks(room, lobbySeat, g, p).catch(console.error)} />)}
         </div>
       )}
-
-      {isHost && !full && !room.daScegliere && (
-        <Panel className="mt-5">
-          <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">I bot da far sedere</h2>
-          <SceltaBot value={botLevel} onChange={setBotLevel} />
-          {moods && (
-            <div className="mt-4">
-              <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">Carattere</p>
-              <MoodPicker moods={moods} value={botMood} onChange={setBotMood} />
-            </div>
-          )}
-        </Panel>
-      )}
       {!isHost && <p className="mt-6 text-center text-muted">{room.daScegliere ? 'Aspetta che chi ospita scelga il gioco.' : 'Aspetta che chi ospita faccia partire la partita.'}</p>}
       {inCalma(room) && <p className="mt-3 text-center text-sm text-oro">{full ? 'Ci siete tutti: si può partire anche se qualcuno adesso non c’è.' : 'Puoi uscire: il posto resta tuo, e la stanza la ritrovi nel menu.'}</p>}
       <p className="mt-3 text-center text-[11px] text-muted">Tocca l’avatar di un giocatore per vedere il profilo e aggiungerlo agli amici.</p>
       <PlayerProfileModal uid={peek} me={uid} onClose={() => setPeek(null)} />
+      {/* sotto resta lo spazio per la barra, o per il tasto della chat */}
+      <StickySpacer />
       {isHost && (
         <>
-          <StickySpacer />
           <StickyBar summary={<><span className="font-semibold text-text">{diNuovo ? `Di nuovo ${GAME_NAMES[room.ultimo!.game].classic}` : room.daScegliere ? 'Gioco da scegliere' : nomeStanza(room)}</span><br />{room.daScegliere ? (seduti === 1 ? 'Ci sei solo tu' : `Siete in ${seduti}`) : `${seduti} su ${room.n} al tavolo`}</>}>
             <Button size="lg" icon={<PlayIcon size={18} />} disabled={room.daScegliere ? !diNuovo || !sameVersion : !full || !sameVersion} onClick={() => (room.daScegliere ? rifaiUltimo(room, diNuovo) : startRoom(room)).catch(console.error)}>
               {!sameVersion ? 'Versioni diverse' : room.daScegliere ? (diNuovo ? 'Inizia' : 'Scegli il gioco') : full ? 'Inizia' : 'Aspetto gli altri'}

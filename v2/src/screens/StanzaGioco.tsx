@@ -58,7 +58,7 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
           </p>
         </div>
         {!room.daScegliere && (
-          <button onClick={() => setAperta(!aperta)} aria-expanded={aperta} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl voce-pausa px-3 text-sm font-semibold">
+          <button onClick={() => setAperta(!aperta)} aria-expanded={aperta} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg voce-pausa px-3 font-display text-sm tracking-wide">
             <Shuffle size={15} /> {isHost ? 'Cambia gioco' : 'Proponi'}
           </button>
         )}

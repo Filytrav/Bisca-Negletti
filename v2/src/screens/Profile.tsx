@@ -77,7 +77,7 @@ function Scheda() {
             <div className="flex flex-col items-center gap-4 sm:flex-row sm:items-start">
               <button onClick={() => navigate('/armadio')} className="flex shrink-0 flex-col items-center gap-3 pt-6">
                 <Avatar name={nickname || 'Ospite'} avatar={myAvatarId({ avatar, frame, hat })} size={96} />
-                <span className="flex min-h-11 items-center gap-1.5 rounded-full border border-white/25 px-4 text-sm font-semibold"><Shirt size={16} /> Apri l’armadio</span>
+                <span className="flex min-h-11 items-center gap-1.5 rounded-lg voce-pausa px-4 font-display text-sm tracking-wide"><Shirt size={16} /> Apri l’armadio</span>
               </button>
               <div className="w-full flex-1 space-y-3">
                 <label className="block text-sm text-muted">

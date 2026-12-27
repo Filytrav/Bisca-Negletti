@@ -52,7 +52,7 @@ export function RematchBar({ online }: { online: OnlineEnd }) {
         </Button>
       </div>
       {online.stanza && (
-        <button onClick={online.stanza} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl voce-pausa px-3 text-sm font-semibold">
+        <button onClick={online.stanza} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl voce-pausa px-3 font-display text-sm tracking-wide">
           <Users size={16} className="shrink-0" /> Torniamo in stanza
         </button>
       )}

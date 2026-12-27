@@ -241,7 +241,7 @@ function tavolo(c: G, d: Disegno, x: number, y: number) {
   c.restore()
 }
 
-/** La foto da mandare alla crew: chi ha giocato seduto al bancone, la sua mano sul tavolo e com'è andata. */
+/** La foto da mandare agli amici: chi ha giocato seduto al bancone, la sua mano sul tavolo e com'è andata. */
 export async function disegnaFoto(r: Replay, s: Scena): Promise<HTMLCanvasElement> {
   const imp = useSettings.getState()
   const base = import.meta.env.BASE_URL

@@ -52,7 +52,7 @@ export function Modal({ open, onClose, title, children, footer }: ModalProps) {
                   <X size={20} />
                 </button>
               </div>
-              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 text-text/90">{children}</div>
+              <div className="-mx-1 min-h-0 flex-1 overflow-y-auto overscroll-contain px-1 pb-2 text-text/90">{children}</div>
               {footer && <div className="mt-5 flex shrink-0 justify-end gap-2">{footer}</div>}
             </div>
           </motion.div>
