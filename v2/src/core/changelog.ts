@@ -1,5 +1,19 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
-export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
+export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
+  {
+    v: '2.10',
+    date: '27/12/2026',
+    items: [
+      'Partite in sospeso: ne resta una per ogni gioco, e dalla prima pagina le riprendi o le lasci perdere',
+      'I tornei coi bot o passandosi il telefono si riprendono da dove eri, anche a metà partita',
+      'La sfida del giorno non va più persa se nel frattempo inizi un’altra partita',
+      'Ogni gioco si ricorda le ultime scelte: avversario, regole e giocatori',
+      'Passa il telefono: ognuno scrive il suo nome',
+      'A fine partita il tasto Cambia porta subito ad avversario e regole',
+      'Online, nei giochi a coppie, chi ospita può cambiare le squadre',
+      'Gli amici si aprono anche da Con la crew',
+    ],
+  },
   {
     v: 2.9,
     date: '27/12/2026',

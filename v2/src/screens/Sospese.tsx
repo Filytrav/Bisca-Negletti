@@ -28,7 +28,7 @@ export interface Sospesa {
 
 function quando(t: number) {
   const min = Math.max(1, Math.round((Date.now() - t) / 60_000))
-  return min < 60 ? `${min} min fa` : min < 1440 ? `${Math.round(min / 60)} h fa` : `${Math.round(min / 1440)} g fa`
+  return min < 60 ? `${min}\u00a0min\u00a0fa` : min < 1440 ? `${Math.round(min / 60)}\u00a0h\u00a0fa` : `${Math.round(min / 1440)}\u00a0g\u00a0fa`
 }
 
 function diPartita(s: SavedGame): Sospesa {
@@ -39,7 +39,7 @@ function diPartita(s: SavedGame): Sospesa {
   return {
     chiave: String(seed),
     t: s.t,
-    sopra: oggi ? 'Sfida del giorno' : opts?.guida ? 'Partita guidata' : 'Partita in sospeso',
+    sopra: oggi ? 'Sfida del giorno' : opts?.guida ? 'Partita guidata' : 'In sospeso',
     titolo: `${GAME_NAMES[game].classic}${opts?.poteri ? ' coi poteri' : ''}`,
     sotto: `${chi} · ${quando(s.t)}`,
     game,
@@ -56,7 +56,7 @@ export function sospese(): Sospesa[] {
     ? [{
         chiave: 'torneo',
         t: t.t,
-        sopra: 'Torneo in sospeso',
+        sopra: 'In sospeso',
         titolo: t.tour.name ?? 'Torneo',
         sotto: `${t.results.length >= t.tour.seq.length ? 'manca solo la premiazione' : `partita ${t.results.length + 1} di ${t.tour.seq.length}`} · ${quando(t.t)}`,
         game: (t.tour.seq[t.results.length] ?? t.tour.seq[0]).game,

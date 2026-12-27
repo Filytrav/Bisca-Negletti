@@ -891,7 +891,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </div>
             )}
             {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
-            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 fine-barra px-6 py-4">
+            <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-2 fine-barra px-4 sm:gap-3 sm:px-6 py-4">
               {!(online && !rematchLabel && !tour.active) && (cambia ? (
                 <>
                   <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Home" icon={<Home size={18} />} onClick={() => navigate('/')} />
