@@ -15,7 +15,7 @@ import './v2.css'
 import { avviaDiscord } from './discord/attivita'
 import { tornaDaDiscord } from './discord/accesso'
 import { inDiscord } from './discord/dove'
-import { useApertura } from './tre/apertura'
+import { portePronte, useApertura } from './tre/apertura'
 import { salaPronta } from './tre/risorse'
 import { startUpdateWatch } from './core/appVersion'
 
@@ -80,16 +80,17 @@ if ('serviceWorker' in navigator && import.meta.env.PROD && !inDiscord && locati
   })
 }
 
-// schermata di caricamento, una sola: il cartello CHIUSO resta finché la sala non è pronta, si gira su APERTO e lascia il posto alle luci
+// schermata di caricamento, una sola: il cartello CHIUSO resta finché la sala non è pronta. Con l'apertura diventa quello appeso sopra alle porte (tre/apertura), se no si gira su APERTO e se ne va
 const splash = document.getElementById('splash')
 if (splash) {
   const almeno = new Promise((r) => setTimeout(r, Math.max(0, 1100 - performance.now())))
-  Promise.all([salaPronta(6000), almeno]).then(() => {
-    splash.classList.add('aperto')
-    setTimeout(() => splash.classList.add('out'), 950)
+  Promise.all([salaPronta(6000), almeno, portePronte]).then(() => {
+    const porte = useApertura.getState().in
+    if (!porte) splash.classList.add('aperto')
     setTimeout(() => {
-      splash.remove()
-      useApertura.setState({ via: true })
-    }, 1350)
+      splash.classList.add('out')
+      if (porte) useApertura.setState({ via: true })
+    }, porte ? 0 : 950)
+    setTimeout(() => splash.remove(), porte ? 450 : 1350)
   })
 }

@@ -207,6 +207,9 @@ export function Inquadra({ vista }: { vista: Vista }) {
   return null
 }
 
+/** l'apertura guida la camera un fotogramma alla volta; quando lascia, si riparte da dov'era */
+export const carrello: { vista: Vista | null } = { vista: null }
+
 function Regia() {
   const { camera, size } = useThree()
   const pos = useRef(new THREE.Vector3(0, 6, 20))
@@ -226,7 +229,8 @@ function Regia() {
   useFrame((st, dt) => {
     const base = useVista.getState()
     const { vista: rib, taglio, segui } = useRibalta.getState()
-    const c = rib ?? base
+    const guida = carrello.vista
+    const c = guida ?? rib ?? base
     // dal tavolo al podio e ritorno si stacca, come al cinema (il buio copre il taglio)
     const stacco = !!rib !== allaRibalta.current || taglio !== ultimoTaglio.current
     allaRibalta.current = !!rib
@@ -234,7 +238,7 @@ function Regia() {
     const cam = camera as THREE.PerspectiveCamera
     const lite = useSettings.getState().lite
     const fermo = lite || matchMedia('(prefers-reduced-motion: reduce)').matches
-    const k = fermo || stacco ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? (segui ?? 1.5) : 3.4))
+    const k = fermo || stacco || guida ? 1 : 1 - Math.exp(-Math.min(dt, 0.25) * (rib ? (segui ?? 1.5) : 3.4))
     pos.current.lerp(v.p.set(...c.pos), k)
     look.current.lerp(v.l.set(...c.look), k)
     const pp = primo.current

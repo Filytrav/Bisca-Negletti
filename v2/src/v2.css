@@ -362,12 +362,10 @@ html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }
 @keyframes conto-via { to { transform: translateY(190%); } }
 .saloon.is-aperto .saloon-conto { animation: conto-via calc(.4s * var(--ff)) ease-in both; }
 
-/* si accendono le luci: il buio che copre la sala all'apertura */
+/* l'apertura: si tocca ovunque per saltarla; alla fine i tasti del menu affiorano */
 .apertura { position: fixed; inset: 0; z-index: 70; cursor: pointer; }
-.apertura.is-accesa { opacity: 0; pointer-events: none; animation: luce-tutta .5s linear; }
-.luce-on { animation: luce-tubo .38s linear; }
-@keyframes luce-tubo { 0% { opacity: 0; } 12% { opacity: .9; } 22% { opacity: .1; } 38% { opacity: .75; } 50% { opacity: .3; } 70%, 100% { opacity: 1; } }
-@keyframes luce-tutta { 0% { opacity: 1; } 18% { opacity: .25; } 34% { opacity: .8; } 60%, 100% { opacity: 0; } }
+html.affiora .hud > :not(.fixed) { animation: affiora .5s ease-out; }
+@keyframes affiora { from { opacity: 0; } }
 /* la schermata di caricamento a tema bar */
 
 /* ---- moviola: la pellicola attorno allo schermo; mentre torna indietro la riga scorre ---- */

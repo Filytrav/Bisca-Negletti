@@ -13,7 +13,7 @@ import type { Qualita } from './scena'
 import { Ottone, useVena } from './legno'
 
 /** quanto è accesa la sala: in partita la luce si stringe sul tavolo */
-export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean; /** si lancia la moneta: il tavolo c'è già, la partita no */ moneta?: boolean }>(() => ({ modo: 'menu', mare: false }))
+export const useSala = create<{ modo: 'menu' | 'giochi' | 'tavolo' | 'pagina'; mare: boolean; /** si lancia la moneta: il tavolo c'è già, la partita no */ moneta?: boolean; /** all'apertura il logo sta sul muro tutto intero, qualunque cosa ci sia nel menu */ logo?: boolean }>(() => ({ modo: 'menu', mare: false }))
 
 export { PAVIMENTO }
 const MURO_Z = -17
@@ -61,9 +61,9 @@ function Insegna({ t }: { t: Sala }) {
   useFrame(({ clock, size }, dt) => {
     // da PC, nel menu, si fa più piccola e più bassa: deve starci tutta. Con la fascia degli eventi se ne va, se no spunta tagliata da dietro
     // davanti alle copertine se ne va: spunterebbe a pezzi dietro. Lo stesso col telefono dritto, dietro ai tasti in alto o alla testa di chi gioca
-    const menu = useSala.getState().modo === 'menu', largo = menu && size.width > size.height
+    const menu = useSala.getState().modo === 'menu', largo = menu && (size.width > size.height || !!useSala.getState().logo)
     if (clock.elapsedTime - fascia.current.ora > 0.4) fascia.current = { ora: clock.elapsedTime, c: !!document.querySelector('[data-event-band]') }
-    const via = (largo && fascia.current.c) || useSala.getState().modo === 'giochi' || size.width < size.height * 0.86
+    const via = !useSala.getState().logo && ((largo && fascia.current.c) || useSala.getState().modo === 'giochi' || size.width < size.height * 0.86)
     const g = posto.current, k = 1 - Math.exp(-dt * 4)
     if (g) {
       g.position.y += ((largo ? 5.75 : 6.6) - g.position.y) * k
