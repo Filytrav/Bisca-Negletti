@@ -33,7 +33,7 @@
           }
         },
         "host": {
-          ".write": "auth != null && newData.val() === auth.uid && data.parent().child('presence').child(auth.uid).exists() && (data.parent().child('seats/0/uid').val() === auth.uid || data.parent().child('seats/1/uid').val() === auth.uid || data.parent().child('seats/2/uid').val() === auth.uid || data.parent().child('seats/3/uid').val() === auth.uid || data.parent().child('seats/4/uid').val() === auth.uid || data.parent().child('seats/5/uid').val() === auth.uid)"
+          ".write": "auth != null && newData.val() === auth.uid && data.parent().child('presence').child(auth.uid).exists() && (data.parent().child('seats/0/uid').val() === auth.uid || data.parent().child('seats/1/uid').val() === auth.uid || data.parent().child('seats/2/uid').val() === auth.uid || data.parent().child('seats/3/uid').val() === auth.uid || data.parent().child('seats/4/uid').val() === auth.uid || data.parent().child('seats/5/uid').val() === auth.uid) && (!data.parent().child('guardia').exists() || !data.exists() || !data.parent().child('presence').child(data.val()).exists() || data.parent().child('finita').val() === data.parent().child('seed').val() || data.parent().child('tempo').val() >= 86400)"
         }
       }
     },

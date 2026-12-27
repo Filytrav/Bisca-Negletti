@@ -50,6 +50,26 @@ await si('Bea si risiede', set(bea.r(`${S}/seats/2`), bea.posto))
 await si('Ada libera e rimette un posto altrui', set(ada.r(`${S}/seats/2`), bea.posto))
 await no('Bea chiede una pausa prima di giocare', set(bea.r(`${S}/pause/${bea.uid}`), { da: serverTimestamp() }))
 
+/* ---- chi ospita (stanze con la guardia) ---- */
+{
+  const G = `${S}G`
+  await si('Ada crea una stanza con la guardia', set(ada.r(G), { game: 'dama', n: 2, host: ada.uid, guardia: true, tempo: 120, status: 'playing', seed: 7, seats: { 0: ada.posto, 1: bea.posto } }))
+  for (const p of [ada, bea, ciro]) await set(p.r(`${G}/presence/${p.uid}`), 200)
+  const ospita = (p) => set(p.r(`${G}/host`), p.uid)
+  await no('Bea ospita mentre Ada c’è', ospita(bea))
+  await no('Bea dice che la partita è finita', set(bea.r(`${G}/finita`), 7))
+  await no('Bea si dà la calma', set(bea.r(`${G}/tempo`), 86400))
+  await si('Ada segna la fine', update(ada.r(G), { finita: 7 }))
+  await no('Ciro, che guarda, ospita', ospita(ciro))
+  await si('Partita finita: Bea fa la rivincita', ospita(bea).then(() => update(bea.r(G), { seed: 8, moves: null })))
+  await no('Ada se lo riprende a partita iniziata', ospita(ada))
+  await remove(bea.r(`${G}/presence/${bea.uid}`))
+  await si('Bea sparisce: Ada ospita', ospita(ada))
+  await set(bea.r(`${G}/presence/${bea.uid}`), 200)
+  await si('Con calma Ada resta collegata e Bea ospita', update(ada.r(G), { tempo: 86400 }).then(() => ospita(bea)))
+  await remove(bea.r(G))
+}
+
 /* ---- partita ---- */
 await si('Ada fa partire', update(ada.r(S), { status: 'playing', startedAt: serverTimestamp() }))
 const mossa = (p, i, by = p.uid) => set(p.r(`${S}/moves/${i}`), { m: '1', by, t: serverTimestamp() })

@@ -24,7 +24,7 @@ import { scriviRisultato } from '../discord/canale'
 import { inDiscord } from '../discord/dove'
 import { useStatoDiscord } from '../discord/stato'
 import { segnaStanza } from '../online/pulizia'
-import { askSeatBack, benched, rifaiUltimo, tornaInStanza, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
+import { askSeatBack, benched, rifaiUltimo, segnaFinita, tornaInStanza, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed } from '../play/CoinToss'
@@ -626,6 +626,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     if (recordedSeed.current === room.seed) return
     recordedSeed.current = room.seed
     setOverSeed(room.seed)
+    if (room.host === uid) segnaFinita(room).catch(console.error)
     // torneo: il risultato lo salva l'host, uguale per tutti
     if (tour && isHost && !tour.results?.[tour.idx]) saveTourResult(room.code, tour.idx, toResult(room.game, result, room.n)).catch(console.error)
     // serata: l'host salva chi ha vinto questo gioco

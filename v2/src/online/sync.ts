@@ -7,6 +7,7 @@ import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { buttaSospese } from '../core/savedGame'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
+import { salvaCronologia } from './cronologia'
 import { accettato, accountMail, ensureUser, getFbAuth, getFs, logout } from './firebase'
 
 /**
@@ -89,6 +90,8 @@ export async function syncNow() {
   try {
     await pull()
     await push()
+    // le statistiche contano di più: se l'elenco delle partite non passa, riprova al prossimo salvataggio
+    await salvaCronologia(uid).catch(console.error)
     useSyncStatus.setState({ state: 'ok', at: Date.now() })
     return true
   } catch (e) {

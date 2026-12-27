@@ -2,6 +2,7 @@
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { createHash } from 'node:crypto'
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { BRAND as NOSTRI } from './src/tema/bar/nomi.ts'
@@ -27,6 +28,36 @@ const nomi = (BRAND: typeof NOSTRI): Plugin => ({
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest(BRAND), null, 2) }) },
 })
 
+// Seconda serratura della pagina: il browser carica solo roba nostra, di Firebase (che per entrare con Google apre un riquadro suo) e di Discord.
+// Solo nella pagina compilata: mentre si sviluppa Vite infila script suoi. Gli indirizzi scritti nelle variabili VITE_ (database, server di Discord) si aggiungono da soli.
+const serratura = (env: Record<string, string>): Plugin => ({
+  name: 'serratura',
+  apply: 'build',
+  transformIndexHtml: { order: 'post', handler: (html) => {
+    const nostri = [...new Set(Object.values(env).filter((v) => /^https?:\/\//.test(v)).map((v) => new URL(v).origin))]
+    const prove = env.VITE_EMULATORI ? [`http://${env.VITE_EMULATORI}:*`, `ws://${env.VITE_EMULATORI}:*`] : []
+    const database = ['https://*.firebaseio.com', 'https://*.firebasedatabase.app']
+    const scritti = [...html.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => `'sha256-${createHash('sha256').update(m[1].replace(/\r\n/g, '\n')).digest('base64')}'`)
+    const regole = {
+      'default-src': ["'self'"],
+      'script-src': ["'self'", ...scritti, 'https://apis.google.com', ...database, ...prove],
+      'style-src': ["'self'", "'unsafe-inline'"],
+      'img-src': ["'self'", 'data:', 'blob:'],
+      'font-src': ["'self'", 'data:'],
+      'media-src': ["'self'", 'data:', 'blob:'],
+      'worker-src': ["'self'", 'blob:'],
+      'connect-src': ["'self'", 'data:', 'blob:', 'https://*.googleapis.com', 'https://discord.com', ...database, ...database.map((d) => d.replace('https', 'wss')), ...nostri, ...prove],
+      'frame-src': ["'self'", 'https://*.firebaseapp.com', 'https://accounts.google.com', ...database, ...prove],
+      'object-src': ["'none'"],
+      'base-uri': ["'self'"],
+      'form-action': ["'self'"],
+    }
+    const content = Object.entries(regole).map(([k, v]) => `${k} ${v.join(' ')}`).join('; ')
+    // subito dopo charset, che deve stare tra i primi 1024 caratteri
+    return html.replace(/<meta charset=[^>]*>/, (m) => `${m}\n    <meta http-equiv="Content-Security-Policy" content="${content}" />`)
+  } },
+})
+
 export default defineConfig(({ mode }) => ({
   // percorsi relativi: la stessa cartella funziona su un sito, dentro Discord e nell'app per computer
   base: './',
@@ -40,6 +71,7 @@ export default defineConfig(({ mode }) => ({
     react({ jsxImportSource: '#emoji' }),
     tailwindcss(),
     ...(mode === 'tutti' ? [scambio(), perTutti(loadEnv(mode, process.cwd(), 'VITE_'), DI_TUTTI), nomi(DI_TUTTI)] : [nomi(NOSTRI)]),
+    serratura({ ...loadEnv(mode, process.cwd(), 'VITE_') }),
     { name: 'version-json', generateBundle() { this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ v: APP_VERSION }) }) } },
   ],
   test: { environment: 'node', include: ['src/**/*.test.ts', 'src/**/*.test.tsx'], testTimeout: 60000, env: { VITE_FIREBASE_API_KEY: 'prova', VITE_FIREBASE_DATABASE_URL: 'https://prova.invalid', VITE_FIREBASE_PROJECT_ID: 'prova' } },

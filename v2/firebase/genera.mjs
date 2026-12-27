@@ -34,8 +34,9 @@ const rules = {
           '.write': `auth != null && ${io} === $uid && ${seduto('data.parent().parent()')} && data.parent().parent().child('status').val() === 'playing' && ((!data.exists() && newData.child('da').val() === now && !newData.child('a').exists()) || (data.exists() && !data.child('a').exists() && newData.child('da').val() === data.child('da').val() && newData.child('a').val() === now))`,
         },
       },
-      // se chi ospita sparisce, il suo posto lo prende chi è seduto e collegato
-      host: { '.write': `auth != null && newData.val() === ${io} && ${S}.child('presence').child(${io}).exists() && ${seduto(S)}` },
+      // il posto di chi ospita lo prende chi è seduto e collegato, ma solo se lui non c'è, se la partita è finita o se si gioca con calma.
+      // Le stanze senza `guardia` le ha fatte una versione di prima: lì resta come prima
+      host: { '.write': `auth != null && newData.val() === ${io} && ${S}.child('presence').child(${io}).exists() && ${seduto(S)} && (!${S}.child('guardia').exists() || !data.exists() || !${S}.child('presence').child(data.val()).exists() || ${S}.child('finita').val() === ${S}.child('seed').val() || ${S}.child('tempo').val() >= 86400)` },
     },
   },
   publicRooms: { '.read': 'auth != null', $code: { '.write': voce } },

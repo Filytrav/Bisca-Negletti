@@ -80,6 +80,10 @@ export interface Room {
   daScegliere?: boolean | null
   /** si è tornati in stanza dopo una partita: il gioco di prima è già pronto, ma si può cambiare */
   ultimo?: { game: GameId; n: number; opts?: Record<string, unknown> } | null
+  /** il posto di chi ospita si prende solo se non c'è, o a partita finita (vedi firebase/genera.mjs) */
+  guardia?: boolean
+  /** seme dell'ultima partita arrivata in fondo: da lì chiunque è seduto può far ripartire la stanza */
+  finita?: number
   /** i risultati finiscono nel canale Discord della crew (lo decide chi ospita) */
   canale?: boolean | null
 }
@@ -117,7 +121,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
       if (cur) return // codice già usato
       const seats: Record<number, RoomSeat | null> = {}
       seats[0] = { kind: 'human', name, uid: user.uid, ...(avatar ? { avatar } : {}), picks: allMyPicks() }
-      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', tempo: TEMPO_BASE, seed: randomSeed(), seats, createdAt: serverTimestamp(), ...(extra ?? {}) }
+      return { game, n, opts: opts ?? {}, host: user.uid, status: 'lobby', tempo: TEMPO_BASE, guardia: true, seed: randomSeed(), seats, createdAt: serverTimestamp(), ...(extra ?? {}) }
     })
     if (res.committed) {
       localStorage.setItem(LAST_ROOM, code)
@@ -271,6 +275,8 @@ export async function cambiaSquadre(room: Room) {
     return { ...cur, seats: Object.fromEntries(posti.flatMap((s, i) => (s ? [[i, s]] : []))) }
   })
 }
+/** chi ospita segna che la partita è arrivata in fondo: se poi non risponde, la rivincita la può far partire un altro */
+export const segnaFinita = (room: Room) => update(roomRef(room.code), { finita: room.seed })
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 /** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */
 export async function rematchRoom(room: Room, out: number[] = []) {

@@ -35,7 +35,7 @@ export default function Privacy() {
             <li><b>Account</b>: nick e password. L’email non serve. La password la custodisce Google in forma protetta, e nessuno la può leggere. Se crei un codice di recupero, se ne salva anche una copia che si apre solo con quel codice.</li>
             <li><b>Se entri con Google</b>: Google ci passa nome, email e foto del tuo account. Servono solo per farti entrare: gli altri giocatori non li vedono.</li>
             <li><b>Se entri con Discord</b>: Discord ci dice il tuo nome, il tuo numero e se sei nel server della crew. Se colleghi l’account, si salva una copia di nick e password che si apre solo entrando con quel Discord.</li>
-            <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi e risultati contro gli altri. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
+            <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi, risultati contro gli altri e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
             <li><b>Partite online</b>: posti, mosse, chat e reazioni della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.</li>
             <li><b>Errori e segnalazioni</b>: quando il gioco si rompe, o tocchi “Segnala un problema”, si salvano versione, tipo di dispositivo e browser, misure dello schermo, scritte che si vedevano, partita aperta e quello che scrivi tu. Niente foto.</li>
           </ul>
@@ -67,7 +67,7 @@ export default function Privacy() {
 
         <Pezzo titolo="Per quanto tempo">
           <ul>
-            <li><b>Account, profilo e progressi</b>: finché non li cancelli.</li>
+            <li><b>Account, profilo e progressi</b>: finché non li cancelli. Se giochi da ospite e poi entri in un account che avevi già, il profilo da ospite si cancella.</li>
             <li><b>Stanze e chat</b>: di solito spariscono quando esce l’ultimo o quando chi ospita ne apre un’altra. Se una partita si interrompe possono restare più a lungo. Quelle con calma restano finché si giocano, poi una settimana.</li>
             <li><b>Errori e segnalazioni</b>: si tengono solo gli ultimi 10 errori e le ultime 6 segnalazioni.</li>
             <li><b>Copie di sicurezza</b>: ogni tanto si salva una copia privata di profili e tornei, per rimediare a un guasto. Le password non ci sono.</li>
