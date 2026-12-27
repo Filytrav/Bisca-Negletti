@@ -6,8 +6,8 @@ const base = useStats.getState()
 beforeEach(() => useStats.setState({ ...base, unlocked: {}, history: [], streak: 0, games: Object.fromEntries(Object.entries(base.games).map(([k]) => [k, { played: 0, won: 0, streak: 0, bestStreak: 0 }])) as typeof base.games }))
 
 describe('medaglie per gioco', () => {
-  it('ogni gioco ha 5 medaglie (Intesa 4, senza bot) e un platino', () => {
-    for (const [g, list] of Object.entries(GAME_ACHIEVEMENTS)) expect(list).toHaveLength(g === 'intesa' ? 4 : 5)
+  it('ogni gioco ha 5 medaglie (Intesa 4, senza bot; Briscola 4) e un platino', () => {
+    for (const [g, list] of Object.entries(GAME_ACHIEVEMENTS)) expect(list).toHaveLength(g === 'intesa' || g === 'briscola' ? 4 : 5)
     expect(PLATINUM.briscola.tier).toBe('platino')
   })
   it('professore, serie e veterano contano per il gioco giusto', () => {
@@ -27,10 +27,11 @@ describe('medaglie per gioco', () => {
     expect(got).toContain('navale-platino')
   })
   it('il Cappotto non blocca il platino di Briscola', () => {
-    const ids = GAME_ACHIEVEMENTS.briscola.map((a) => a.id).filter((id) => id !== 'cappotto' && id !== 'centoventi')
+    const ids = GAME_ACHIEVEMENTS.briscola.map((a) => a.id).filter((id) => id !== 'centoventi')
     useStats.setState({ unlocked: Object.fromEntries(ids.map((id) => [id, 1])) })
     expect(useStats.getState().record({ game: 'briscola', outcome: 'win', briscolaPoints: 95 }).map((a) => a.id)).toEqual(expect.arrayContaining(['centoventi', 'briscola-platino']))
     expect(useStats.getState().unlocked.cappotto).toBeUndefined()
+    expect(GAME_ACHIEVEMENTS.briscola.some((a) => a.id === 'cappotto')).toBe(false)
   })
   it('niente platino se manca una medaglia', () => {
     const got = useStats.getState().record({ game: 'navale', outcome: 'win', flags: ['cecchino'] }).map((a) => a.id)
@@ -65,7 +66,7 @@ describe('medaglie sommate tra i dispositivi', () => {
       const p = progressOf(a.id, t)
       if (p && progressRatio(p) >= 1) expect(t.unlocked[a.id], a.id).toBeTruthy()
     }
-    // due speciali di Briscola + veterano, serie e professore = platino
+    // la speciale di Briscola + veterano, serie e professore = platino
     expect(t.unlocked['briscola-platino']).toBeTruthy()
   })
   it('senza averle raggiunte non regala niente', () => {

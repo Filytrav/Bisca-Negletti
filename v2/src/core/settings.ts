@@ -1,14 +1,9 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
-export type CardStyleSetting = 'pop' | 'retro'
-export const CARD_STYLES: [CardStyleSetting, string][] = [['pop', 'Fumetto'], ['retro', 'Retrò']]
-
-export type ArtLayout = 'full' | 'frame'
-
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
-/** negletti = retro illustrato, logo = l'insegna, deck = retro del mazzo scelto */
-export type CardBack = 'negletti' | 'logo' | 'deck' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
+/** negletti = retro illustrato, logo = l'insegna */
+export type CardBack = 'negletti' | 'logo' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
@@ -21,8 +16,6 @@ export interface Friend {
 interface SettingsState {
   nickname: string
   avatar: number
-  cardStyle: CardStyleSetting
-  artLayout: ArtLayout
   animSpeed: AnimSpeed
   soundOn: boolean
   musicOn: boolean
@@ -41,7 +34,6 @@ interface SettingsState {
   /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
-  deckId: string
   /** cornice dell'avatar (gioco platinato) */
   frame: string | null
   /** accessorio sopra l'avatar (es. cappello di Natale) */
@@ -69,8 +61,11 @@ function slowDevice() {
   return (navigator.hardwareConcurrency ?? 8) < 4 || (mem !== undefined && mem <= 2)
 }
 
+/** dorsi che non ci sono più: chi li aveva si ritrova quello di partenza */
+const RETRI_TOLTI = ['neon', 'deck']
+
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'cardStyle', 'artLayout', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'deckId', 'friends', 'calme'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'friends', 'calme'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -83,7 +78,7 @@ export function mergeSettings(local: Times, remote: Record<string, unknown> & Ti
   const keys = SYNCED.filter((k) => k in remote && (all || theirs[k] > mine[k]))
   if (!keys.length) return null
   return {
-    ...Object.fromEntries(keys.map((k) => [k, k === 'cardBack' && remote[k] === 'neon' ? 'negletti' : remote[k]])),
+    ...Object.fromEntries(keys.map((k) => [k, k === 'cardBack' && RETRI_TOLTI.includes(remote[k] as string) ? 'negletti' : remote[k]])),
     at: { ...mine, ...Object.fromEntries(keys.map((k) => [k, theirs[k]])) },
     updatedAt: Math.max(remote.updatedAt ?? 0, local.updatedAt ?? 0),
   }
@@ -98,8 +93,6 @@ export const useSettings = create<SettingsState>()(
       hat: null,
       snow: true,
       table: null,
-      cardStyle: 'pop',
-      artLayout: 'full',
       animSpeed: 'normale',
       soundOn: true,
       musicOn: true,
@@ -112,7 +105,6 @@ export const useSettings = create<SettingsState>()(
       statoDiscord: true,
       qualita: 'auto',
       cardBack: 'negletti',
-      deckId: 'negletti',
       friends: [],
       calme: {},
       updatedAt: 0,
@@ -125,15 +117,16 @@ export const useSettings = create<SettingsState>()(
     }),
     {
       name: 'bisca-negletti:settings',
-      version: 8,
+      version: 9,
       migrate: (vecchio, v) => {
         // dalla 7 c'è un aspetto solo: chi aveva un altro tema o il retro Neon si ritrova quello di tutti
-        const { theme: _via, ...s } = vecchio as Record<string, unknown>
-        const base = { friends: [], cardStyle: 'pop', artLayout: 'full', musicVolume: 0.5, sfxVolume: 0.8, ...s }
+        // dalla 9 c'è anche un mazzo solo, a tutta carta
+        const { theme: _via, cardStyle: _stile, artLayout: _figure, deckId: _mazzo, ...s } = vecchio as Record<string, unknown>
+        const base = { friends: [], musicVolume: 0.5, sfxVolume: 0.8, ...s }
         // dalla 8 la musica parte accesa e bassa: si accende anche a chi non aveva mai toccato quell'interruttore
         const at = (s.at ?? {}) as Record<string, number>
         const musica = v < 8 && !at.musicOn ? { musicOn: true, ...(at.musicVolume ? {} : { musicVolume: 0.25 }) } : {}
-        return { ...base, ...musica, ...(v < 6 || s.cardBack === 'neon' ? { cardBack: 'negletti' } : {}), ...(v < 6 || s.deckId === 'neon' ? { deckId: 'negletti' } : {}) } as unknown as SettingsState
+        return { ...base, ...musica, ...(v < 6 || RETRI_TOLTI.includes(s.cardBack as string) ? { cardBack: 'negletti' } : {}) } as unknown as SettingsState
       },
     },
   ),

@@ -19,7 +19,7 @@ let desk: Desk | null = null
 /** cursore da 0 a 1 → volume: al quadrato, così metà cursore suona davvero come metà */
 export const loudness = (v: number, full: number) => v * v * full
 const SFX_FULL = 1
-const MUSIC_FULL = 1.2
+const MUSIC_FULL = 0.6
 
 export function audio(): Desk | null {
   if (!desk) {

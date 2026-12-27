@@ -1,6 +1,17 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
   {
+    v: 2.7,
+    date: '27/12/2026',
+    items: [
+      'Il tavolo si vede più dall’alto e le carte al centro sono più grandi, più spesse e con la loro ombra',
+      'Un mazzo solo, il Negletti, con i disegni a tutta carta',
+      'Cornice degli eventi rifatta, e nell’Armadio le cornici si provano in grande',
+      'Il Cappotto non conta più tra le medaglie di Briscola: sta tra quelle generali',
+      'Undici medaglie ridisegnate e musica più bassa',
+    ],
+  },
+  {
     v: 2.6,
     date: '26/12/2026',
     items: [

@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
-import { cella, COLONNE, fogliDi, righe } from '../core/fogli'
+import { cella, COLONNE, FOGLI, righe } from '../core/fogli'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
@@ -50,7 +50,8 @@ export interface CartaSpec {
   etichetta?: string
 }
 
-const RETRI = ['negletti', 'logo', 'bar', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
+/** l'ordine è quello del foglio; il terzo posto era di un mazzo che non c'è più */
+const RETRI = ['negletti', 'logo', '', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
 const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
 
@@ -62,7 +63,7 @@ const FERMO = { x: 0, y: 0 }
 const NX = 8
 const NY = 14
 const R = 0.085
-const SPESS = 0.014
+const SPESS = 0.024
 function foglio(z: number, dietro: boolean) {
   const pos: number[] = [], uv: number[] = [], idx: number[] = []
   // righe più fitte vicino agli angoli, così il tondo si vede
@@ -116,6 +117,7 @@ const DAVANTI = foglio(SPESS / 2, false)
 const RETRO = foglio(-SPESS / 2, true)
 const COSTA = costa()
 const ALONE = new THREE.PlaneGeometry(1.75, 2.45)
+const APPOGGIO = new THREE.PlaneGeometry(1.24, 1.84)
 
 /** la piega sta nello shader: la carta si curva mentre vola e quando la prendi in mano */
 interface Uni {
@@ -143,11 +145,7 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.customProgramCacheKey = () => (f ? 'carta-v4' : 'carta-costa')
 }
 
-const useFogli = () => {
-  const deckId = useSettings((s) => s.deckId), cardStyle = useSettings((s) => s.cardStyle), artLayout = useSettings((s) => s.artLayout)
-  const f = fogliDi({ deckId, cardStyle, artLayout })
-  return { it: useTex(f.it), fr: useTex(f.fr), retri: useTex('v2/carte/retri.webp'), bar: f.bar }
-}
+const useFogli = () => ({ it: useTex(FOGLI.it), fr: useTex(FOGLI.fr), retri: useTex('v2/carte/retri.webp') })
 
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
   const c = t.clone()
@@ -182,6 +180,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const g = useRef<THREE.Group>(null)
   const corpo = useRef<THREE.Group>(null)
   const luce = useRef<THREE.Mesh>(null)
+  const appoggio = useRef<THREE.Mesh>(null)
   const setting = useSettings((s) => s.cardBack)
   const lite = useSettings((s) => s.lite)
   const q = useQualita()
@@ -200,7 +199,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     // colori fedeli: niente riflessi e niente correzione dell'immagine, la carta si vede com'è disegnata
     const f = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
     const b = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
-    const k = new THREE.MeshLambertMaterial({ color: '#8f8a80' })
+    const k = new THREE.MeshLambertMaterial({ color: '#d8cdb8' })
     const luci: Fedele = { ombra: { value: 0.55 }, forza: { value: 1 } }
     piegabile(f, u, luci)
     // i retri sono quasi tutti scuri: un filo più accesi, così si staccano dal panno
@@ -223,12 +222,12 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }, [faccia, fogli.fr, fogli.it, mats])
   useLayoutEffect(() => {
     if (!fogli.retri) return void mats.b.color.set('#3a2416')
-    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso === 'deck' && fogli.bar ? 'bar' : dorso)), 5, 2)
+    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
     mats.b.map = m
     mats.b.color.set('#fff')
     mats.b.needsUpdate = true
     return () => m.dispose()
-  }, [dorso, fogli.retri, fogli.bar, mats])
+  }, [dorso, fogli.retri, mats])
   useLayoutEffect(() => {
     // in mano si legge sempre piena; sul tavolo prende le ombre
     mats.luci.ombra.value = c.mano ? 0.96 : 0.55
@@ -374,6 +373,12 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       lampo.current += dt / 0.8
       u.lampo.value = Math.max(0, lampo.current - 0.2)
     }
+    // l'ombra a contatto c'è solo quando la carta è ferma sul panno: in volo resterebbe attaccata sotto
+    if (appoggio.current) {
+      const m = appoggio.current.material as THREE.MeshBasicMaterial
+      m.opacity += ((v.dur || k.mano || k.q || !k.su ? 0 : 0.62) - m.opacity) * a
+      appoggio.current.visible = m.opacity > 0.02
+    }
     if (luce.current) {
       luce.current.visible = !!k.luce
       if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
@@ -443,12 +448,34 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
           <mesh geometry={RETRO} material={mats.b} castShadow={q === 'alta' && !c.mano} />
           <mesh geometry={COSTA} material={mats.k} />
         </group>
+        <mesh ref={appoggio} geometry={APPOGGIO} position={[0.05, -0.07, -SPESS / 2 - 0.003]} visible={false}>
+          <meshBasicMaterial map={macchia()} color="#000" transparent opacity={0} depthWrite={false} toneMapped={false} fog={false} polygonOffset polygonOffsetFactor={-1} polygonOffsetUnits={-1} />
+        </mesh>
         <mesh ref={luce} geometry={ALONE} position-z={c.su ? -0.02 : 0.02} rotation-y={c.su ? 0 : Math.PI} visible={false}>
           <meshBasicMaterial map={cornice()} color={c.luce ?? ORO} transparent depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} side={THREE.DoubleSide} />
         </mesh>
       </group>
     </group>
   )
+}
+
+/** l'ombra morbida che una carta lascia sul panno: le dà corpo anche quando si guarda il tavolo da lontano */
+let tMacchia: THREE.Texture | null = null
+function macchia() {
+  if (tMacchia) return tMacchia
+  const c = document.createElement('canvas')
+  c.width = 144
+  c.height = 204
+  const g = c.getContext('2d')!
+  g.fillStyle = '#fff'
+  for (let i = 0; i < 18; i++) {
+    g.globalAlpha = 0.12
+    g.beginPath()
+    g.roundRect(4 + i, 4 + i, 136 - 2 * i, 196 - 2 * i, 24 - i * 0.7)
+    g.fill()
+  }
+  tMacchia = new THREE.CanvasTexture(c)
+  return tMacchia
 }
 
 /** bordo di luce sfumato attorno alla carta */

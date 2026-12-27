@@ -3,11 +3,10 @@ import { Link, useParams } from 'react-router-dom'
 import { RANKS, SUITS, SUIT_NAMES, type CardId } from '../core/cards'
 import { CardView } from '../ui/CardView'
 import { FRENCH_SUITS, FrenchCard, FrenchPipCard, SUIT_NAME } from '../ui/FrenchCard'
-import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Screen } from '../ui/Screen'
 
 /**
- * I mazzi, ognuno per conto suo: l'italiano (40 carte, quello scelto nell'Armadio)
+ * I mazzi, ognuno per conto suo: l'italiano (40 carte)
  * e il francese (Blackjack e Carte bugiarde, cartella public/decks/francese).
  */
 const DECKS = [
@@ -20,9 +19,7 @@ export default function DeckGallery() {
   const deck = DECKS.find((d) => d.id === deckId)
   if (!deck)
     return (
-      <Screen title="I mazzi" back="/armadio?scheda=carte">
-        <p className="mb-2 text-sm text-muted">Con che carte vuoi giocare?</p>
-        <div className="mb-5"><SceltaMazzo /></div>
+      <Screen title="Le carte" back="/armadio?scheda=carte">
         <div className="grid gap-4 sm:grid-cols-2">
           {DECKS.map((d) => (
             <Link key={d.id} to={`/mazzo/${d.id}`} className="pannello flex items-center gap-4 rounded-3xl p-4">
@@ -48,8 +45,6 @@ export default function DeckGallery() {
             {d.name}
           </Link>
         ))}
-        <span className="mx-1 h-6 w-px bg-white/15 max-sm:hidden" />
-        <SceltaMazzo />
       </div>
       {deck.id === 'italiano' ? (
         <div className="space-y-6">

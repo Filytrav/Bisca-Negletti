@@ -130,6 +130,6 @@ function Pagina() {
     </div>
   )
 }
-useSettings.setState({ lite: false, table: undefined, deckId: 'bar', cardBack: 'deck', cardStyle: 'pop', artLayout: 'full' } as never)
+useSettings.setState({ lite: false, table: undefined, cardBack: 'negletti' } as never)
 initSounds()
 void document.fonts.load('80px Gesso').finally(() => createRoot(document.getElementById('root')!).render(<Pagina />))

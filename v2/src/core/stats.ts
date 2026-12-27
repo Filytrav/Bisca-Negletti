@@ -40,6 +40,8 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'settimana-1', title: 'Settimana piena', text: 'Vinci tutte e 3 le sfide di una settimana' },
   { id: 'settimana-4', title: 'Un mese di fila', text: 'Completa le sfide della settimana 4 volte' },
   { id: 'poteri-finale', title: 'Colpo di scena', text: 'Vinci nella Sala dei poteri con un potere all’ultima mossa' },
+  // non sta tra quelle di Briscola: è quasi solo fortuna, e lì sembrava che mancasse per la coppa d'oro
+  { id: 'cappotto', title: 'Cappotto', text: 'Vinci a Briscola senza far prendere punti' },
 ]
 
 /** medaglie di Natale 2026 (a tempo) */
@@ -58,9 +60,9 @@ export const setCurrentDaily = (d: string | null) => {
   currentDaily = d
 }
 
-/** le due medaglie speciali di ogni gioco */
+/** le medaglie speciali di ogni gioco: due, a Briscola una */
 const SPECIAL: Record<GameId, [string, string, string][]> = {
-  briscola: [['cappotto', 'Cappotto', 'Vinci senza far prendere punti'], ['centoventi', 'Oltre i 90', 'Fai almeno 90 punti in una partita']],
+  briscola: [['centoventi', 'Oltre i 90', 'Fai almeno 90 punti in una partita']],
   scopa: [['scopa-3', 'Spazzino', 'Fai 3 scope nella stessa partita'], ['settebello', 'Il bello dei sette', 'Prendi il settebello 10 volte']],
   tressette: [['napoli', 'Smazzata perfetta', 'Fai almeno 9 punti in una smazzata'], ['tressette-lezione', 'Lezione di Tressette', 'Vinci facendo almeno il doppio dei punti dell’avversario']],
   settemezzo: [['reale', 'Sette e mezzo reale', 'Fai 7½ con due carte'], ['settemezzo-raddoppio', 'Fiches raddoppiate', 'Vinci finendo con almeno 200 fiches']],
@@ -94,14 +96,9 @@ export const GAME_ACHIEVEMENTS: Record<GameId, Achievement[]> = Object.fromEntri
   }),
 ) as Record<GameId, Achievement[]>
 
-/** medaglie che restano una sfida ma non bloccano il platino: vincere a Briscola senza far prendere punti è quasi solo fortuna */
-const FUORI_PLATINO = ['cappotto']
-/** quelle che servono per il platino */
-export const perPlatino = (g: GameId) => GAME_ACHIEVEMENTS[g].filter((a) => !FUORI_PLATINO.includes(a.id))
-
-/** la coppa d'oro (nel codice e nei dati salvati si chiama ancora platino): tutte le medaglie del gioco, tranne quelle fuori */
+/** la coppa d'oro (nel codice e nei dati salvati si chiama ancora platino): tutte le medaglie del gioco */
 export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
-  TUTTI_I_GIOCHI.map((g) => [g, { id: `${g}-platino`, title: `Coppa d’oro: ${GAME_NAMES[g].classic}`, text: g === 'briscola' ? 'Sblocca le medaglie di Briscola: il Cappotto è in più, non serve' : `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
+  TUTTI_I_GIOCHI.map((g) => [g, { id: `${g}-platino`, title: `Coppa d’oro: ${GAME_NAMES[g].classic}`, text: `Sblocca tutte le medaglie di ${GAME_NAMES[g].classic}`, game: g, tier: 'platino', kind: 'platino' }]),
 ) as Record<GameId, Achievement>
 
 export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, VETERANO, ...IMPOSSIBILI, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
@@ -347,7 +344,7 @@ export function progressOf(id: string, t: StatsSnapshot): Progress | null {
   for (const g of GAME_IDS) {
     if (id === `${g}-veterano`) return { cur: t.games[g]?.won ?? 0, goal: 15, unit: 'vittorie' }
     if (id === `${g}-serie`) return { cur: t.games[g]?.bestStreak ?? 0, goal: 5, record: true, unit: 'di fila' }
-    if (id === `${g}-platino`) return { cur: perPlatino(g).filter((a) => t.unlocked[a.id]).length, goal: perPlatino(g).length, unit: 'medaglie' }
+    if (id === `${g}-platino`) return { cur: GAME_ACHIEVEMENTS[g].filter((a) => t.unlocked[a.id]).length, goal: GAME_ACHIEVEMENTS[g].length, unit: 'medaglie' }
   }
   return null
 }
@@ -653,7 +650,7 @@ export const useStats = create<StatsState>()(
         // platino: tutte le medaglie del gioco (controllo tutti i giochi, alcune medaglie si sommano nel tempo)
         for (const gid of GAME_IDS) {
           const have = (id: string) => everywhere[id] || earned.includes(id)
-          check(`${gid}-platino`, perPlatino(gid).every((a) => have(a.id)))
+          check(`${gid}-platino`, GAME_ACHIEVEMENTS[gid].every((a) => have(a.id)))
         }
 
         set({

@@ -27,7 +27,7 @@ const sbircia = (t: number) => (t < 1.5 ? 0 : t < 2.3 ? liscia((t - 1.5) / 0.8) 
 const GIRA = 4.5
 export function CartaChePesa() {
   const alto = useAlto()
-  const faccia = useTex('v2/carte/bar.webp'), retri = useTex('v2/carte/retri.webp')
+  const faccia = useTex('v2/carte/italiane.webp'), retri = useTex('v2/carte/retri.webp')
   const geo = useMemo(() => { const g = new THREE.PlaneGeometry(1, 1.6, 14, 46); g.userData.base = (g.attributes.position.array as Float32Array).slice(); return g }, [])
   const f = useMemo(() => taglio(faccia, 10, 8, 5, true), [faccia]), r = useMemo(() => taglio(retri, 2, 5, 2), [retri])
   const tondo = usePittura(200, 320, (c, W, H) => { c.fillStyle = '#000'; c.fillRect(0, 0, W, H); c.fillStyle = '#fff'; c.beginPath(); c.roundRect(1, 1, W - 2, H - 2, 18); c.fill() }, [])
@@ -193,7 +193,7 @@ function useRitaglio(url: string, orlo = 13) {
 }
 const SALTA = 1.15, GIU = 4.7
 export function Figura() {
-  const alto = useAlto(), re = useRitaglio('decks/bar/art/D10.webp')
+  const alto = useAlto(), re = useRitaglio('decks/negletti/art/D10.webp')
   const g = useRef<THREE.Group>(null), mon = useRef<(THREE.Group | null)[]>([]), z = alto ? 0.9 : 0.6
   const moneta = usePittura(200, 200, (c) => {
     c.clearRect(0, 0, 200, 200)

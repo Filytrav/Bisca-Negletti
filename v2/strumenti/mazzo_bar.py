@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """Il mazzo da bar: le stesse figure del mazzo Negletti, ritagliate dallo sfondo scuro e rimesse in colori da carta vera.
 
-    python3 strumenti/mazzo_bar.py        (dalla cartella v2/, poi: node strumenti/atlanti.mjs)
+    python3 strumenti/mazzo_bar.py        (dalla cartella v2/)
 
-Scrive public/decks/bar/art (italiane), public/decks/bar/francese, dorso e jolly. La carta intorno la disegna src/ui/BarFace.tsx.
+Nel gioco questo mazzo non c'è più (dalla 2.7 c'è solo quello dei Negletti): i suoi semi servono ancora a copertine.py e da_gemini.py.
+Scrive strumenti/mazzo-bar/art (italiane), strumenti/mazzo-bar/francese, dorso e jolly.
 """
 import os, sys
 from multiprocessing import Pool
@@ -15,7 +16,7 @@ sys.path.insert(0, QUI)
 from ricolora import ricolora, rgb, hsv
 from iridi import iridi, OCCHI, NOCE, GRIGIO, VERDE, AMBRA
 
-DA, A = QUI + '/../../public/decks/', QUI + '/../public/decks/bar/'  # gli originali sono quelli della versione 1
+DA, A = QUI + '/../../public/decks/', QUI + '/mazzo-bar/'  # gli originali sono quelli della versione 1
 # vestito di ogni seme: (tinta di prima, di dopo, saturazione, luce)
 METALLO = [(150, 150, .5, 1), (172, 46, .5, 1.02)]
 ROSSO = METALLO + [(196, 205, .3, 1), (215, 24, .45, 1), (255, 22, .5, 1), (285, 6, .7, 1), (315, 3, .82, .96), (340, 1, .9, .96), (360, 0, 1, 1)]

@@ -14,7 +14,7 @@ import { Ancora } from '../tre/ancore'
 import { Carte, griglia, nomeCarta, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
-import { Comandi, Partita, usePalco } from '../tre/palco'
+import { Partita, usePalco } from '../tre/palco'
 import { avvicina, basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
@@ -228,9 +228,9 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     }, mia.length)
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]
-    const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 1.2, palco.alto ? 1.6 : 1.7, 0.2, 4)
+    const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 2.2, palco.alto ? 1.6 : 1.9, 0.2, 4)
     // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
-    const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : 0
+    const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : -0.15
     // da vicino si guarda la presa: la carta giocata e quelle che prende, non tutta la tavola
     if (pend && pend.take.length && pend.take.length === s.table.length) {
       const x = tav.map((_, i) => gr.at(i)[0]), z = tav.map((_, i) => gr.at(i)[1] + zc)
@@ -293,11 +293,11 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
       })}
       <Stamp show={!!stamp} text={stamp ?? ''} color={stamp === 'SCOPA!' ? 'pink' : 'gold'} />
       <AnimatePresence>{summary && <RoundSummary r={summary} counted={counted} onCounted={() => setCounted(true)} myTeam={myTeam} names={names} totals={s.totals} gate={gate} />}</AnimatePresence>
-      {/* scelta della presa quando ce n'è più di una */}
-      <Comandi mano={mano.alta}>
+      {/* scelta della presa quando ce n'è più di una: sul largo sta di lato, se no copre le carte in tavola */}
+      <div className={palco.alto ? 'pointer-events-none absolute inset-x-0 z-30 flex justify-center px-2' : 'pointer-events-none absolute right-2 z-30 flex justify-end'} style={palco.alto ? { bottom: mano.alta + 8 } : { bottom: s.powers ? 100 : 8, maxWidth: 'calc(50% - 170px)' }}>
         <AnimatePresence>
           {options.length > 1 && (
-            <motion.div className="pointer-events-auto flex max-w-full gap-2 overflow-x-auto px-3 pb-2" initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
+            <motion.div className={`pointer-events-auto flex max-w-full gap-2 ${palco.alto ? 'overflow-x-auto px-3' : 'flex-wrap justify-end'} pb-2`} initial={{ y: 20, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: 20, opacity: 0 }}>
               <span className="consiglio self-center whitespace-nowrap">Cosa prendi?</span>
               {options.map((o, i) => (
                 <button key={i} data-mossa aria-label={`Prendi ${o.take.map((c) => nomeCarta(c)).join(' e ')}`} onClick={() => (setSelected(null), m.submit(o))} className="pannello flex shrink-0 gap-1 rounded-xl p-1.5">
@@ -309,7 +309,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
             </motion.div>
           )}
         </AnimatePresence>
-      </Comandi>
+      </div>
       {s.powers && (
         <div className="absolute inset-x-0 bottom-0 z-30 flex justify-center px-2 pb-1.5">
             <PowerBar

@@ -93,7 +93,7 @@ def carte(coppa, semi):
         t = i - (n - 1) / 2
         c = Image.new('RGBA', (w, h))
         ImageDraw.Draw(c).rounded_rectangle([1, 1, w - 2, h - 2], 18, fill=(250, 238, 212, 255), outline=(52, 30, 16, 255), width=8)
-        f = Image.open(f'{ART}/../decks/bar/art/{s}.webp').convert('RGBA')
+        f = Image.open(f'{os.path.dirname(os.path.abspath(__file__))}/mazzo-bar/art/{s}.webp').convert('RGBA')
         f.thumbnail((w * .68, h * .8), Image.LANCZOS)
         c.alpha_composite(f, ((w - f.width) // 2, (h - f.height) // 2))
         c = c.rotate(-t * 15, expand=True, resample=Image.BICUBIC)
@@ -105,11 +105,13 @@ def carte(coppa, semi):
     return im.resize(coppa.size, Image.LANCZOS)
 
 
-def argento(p):
-    """la cornice degli eventi la colora il gioco (oro, argento, bronzo...): serve chiara e senza tinta"""
+def nastro(p):
+    """della cornice degli eventi il gioco colora solo il nastro: qui il rosso da solo, in grigio chiaro"""
     a = np.asarray(p).astype(np.float32)
-    luce = (a[..., :3] @ [.3, .59, .11]) / 255
-    a[..., :3] = (np.clip(luce * 1.5, 0, 1) ** .8 * 255)[..., None] * [.95, .97, 1]
+    rosso = np.clip((a[..., 0] - np.maximum(a[..., 1], a[..., 2]) - 62) / 34, 0, 1)
+    luce = (a[..., :3] @ [.5, .4, .1]) / 255
+    a[..., :3] = (np.clip(luce * 1.35, 0, 1) * 255)[..., None]
+    a[..., 3] *= rosso
     return Image.fromarray(a.clip(0, 255).astype(np.uint8))
 
 
@@ -161,7 +163,7 @@ def foglio(da, nome):
         if cartella == 'platinum' and id_ in CARTE:
             p = carte(p, CARTE[id_])
         if id_ == 'frame-evento':
-            p = argento(p)
+            nastro(p).save(f'{ART}/{cartella}/frame-evento-nastro.webp', quality=90, method=6)
         p.save(f'{ART}/{cartella}/{id_}.webp', quality=90, method=6)
     return nome, buchi
 

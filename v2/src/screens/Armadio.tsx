@@ -7,7 +7,7 @@ import { COSMETICS, isListed, isUnlocked, type CosmeticKind } from '../core/cosm
 import { useDecks } from '../core/decks'
 import { GAME_IDS } from '../core/engine'
 import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
-import { CARD_STYLES, myAvatarId, useSettings, type CardBack } from '../core/settings'
+import { myAvatarId, useSettings, type CardBack } from '../core/settings'
 import { PLATINUM, totalsOf, useStats } from '../core/stats'
 import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
 import { CORNICE_VETERANI } from '../core/veterani'
@@ -15,8 +15,6 @@ import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
-import { Seg } from '../ui/Controlli'
-import { SceltaMazzo } from '../ui/SceltaMazzo'
 import { Screen } from '../ui/Screen'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 
@@ -69,7 +67,7 @@ export default function Armadio() {
     // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
     ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale })),
     // vinte agli eventi
-    ...[...new Set((all.trophies ?? []).map((t) => t.frame).filter((f) => f && !f.startsWith('natale')) as string[])].map((f) => ({ id: f, nome: 'Evento', ok: true, come: '' })),
+    ...[...new Map((all.trophies ?? []).filter((t) => t.frame && !t.frame.startsWith('natale')).map((t) => [t.frame!, t.name]))].map(([id, n]) => ({ id, nome: n, ok: true, come: '' })),
   ]
   const miei = new Set(ownedAccessories(all).map((a) => a.id))
   const cappello = xmasDone(all, 'cappello')
@@ -80,7 +78,7 @@ export default function Armadio() {
   ]
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text} (${Math.min(c.need(all), c.target)} su ${c.target}).`, vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
-  const dorsi: Pezzo[] = [...([['negletti', BRAND.gruppo], ['logo', 'Insegna'], ['deck', 'Del mazzo']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
+  const dorsi: Pezzo[] = [...([['negletti', BRAND.gruppo], ['logo', 'Insegna']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
   const tavoli: Pezzo[] = [TOLTO('Panno verde'), ...premi('table')]
 
   /** quello che si vede: cosa ho addosso, o cosa sto provando */
@@ -110,8 +108,7 @@ export default function Armadio() {
   const vesti = anta !== 'carte' && anta !== 'tavolo'
   // nella colonna stretta (telefono di lato) le carte stanno una sotto l'altra, più piccole
   const largo = useVista((v) => v.w < 640 || v.w >= 1024)
-  const decks = useDecks()
-  const deck = decks.find((d) => d.id === s.deckId) ?? decks[0]
+  const [deck] = useDecks()
 
   return (
     <Screen title="Armadio" back={da}>
@@ -124,7 +121,11 @@ export default function Armadio() {
       </div>
       <div className="sm:grid sm:grid-cols-[230px_1fr] sm:gap-5 lg:grid-cols-[320px_1fr] lg:gap-8">
         <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
-          {vesti ? (
+          {anta === 'cornici' ? (
+            <div className="flex h-48 items-center justify-center rounded-3xl border-2 border-white/15 lg:h-80" style={{ background: 'radial-gradient(ellipse at 50% 40%, #5a3018, transparent 68%), linear-gradient(#1a0d0a, #2a150c)' }}>
+              <Avatar name={nome} avatar={intero} size={largo ? 104 : 84} className="lg:scale-[1.5]" />
+            </div>
+          ) : vesti ? (
             <>
               <Suspense fallback={<div className="mb-[3.25rem] h-48 rounded-3xl border-2 border-white/15 lg:h-80" />}>
                 <Anteprima avatar={intero} nome={nome} className="h-48 lg:h-80" />
@@ -195,21 +196,7 @@ export default function Armadio() {
               <Griglia lista={dorsi} ora={dorso} onScelta={(x) => scegli('carte', x, () => set({ cardBack: x.id as CardBack }))}>
                 {(x) => <CardView faceUp={false} back={x.id as CardBack} width={56} />}
               </Griglia>
-              <div className="mt-8"><Titolo nota="Vale per i giochi con le carte italiane.">Il mazzo</Titolo></div>
-              <SceltaMazzo />
-              {deck?.faces === 'builtin' && (
-                <div className="mt-4 flex flex-wrap gap-x-8 gap-y-4">
-                  <div>
-                    <p className="mb-2 text-sm text-muted">Stile carte</p>
-                    <Seg value={s.cardStyle} options={CARD_STYLES} onChange={(cardStyle) => set({ cardStyle })} />
-                  </div>
-                  <div>
-                    <p className="mb-2 text-sm text-muted">Illustrazioni di figure e assi</p>
-                    <Seg value={s.artLayout} options={[['full', 'A tutta carta'], ['frame', 'In cornice']]} onChange={(artLayout) => set({ artLayout })} />
-                  </div>
-                </div>
-              )}
-              <Link to="/mazzo" className="mt-3 inline-flex min-h-11 items-center text-sm text-mio underline">Guarda tutte le carte (italiane e francesi)</Link>
+              <Link to="/mazzo" className="mt-6 inline-flex min-h-11 items-center text-sm text-mio underline">Guarda tutte le carte (italiane e francesi)</Link>
               {deck?.credits && <p className="text-xs text-muted">Crediti: {deck.credits}</p>}
             </>
           )}

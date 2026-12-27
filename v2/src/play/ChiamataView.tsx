@@ -167,10 +167,10 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     }
     const puo = myTurn && s.phase === 'play'
     T.mia(sortHand(hand(viewer)), mano, (c) => ({ luce: c === s.called ? ORO : null, onTap: puo ? () => m.submit({ t: 'play', card: c }) : undefined }), mia.length)
-    const G = palco.alto ? 1.45 : 1.5
+    const G = palco.alto ? 1.45 : 1.62
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, 5)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * 1.4 + (palco.alto ? -0.2 : 0.2)], rot: (i % 2 ? -5 : 4) - ox * 5, s: G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? ORO : null })
+      T.metti(card, { su: true, p: [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * (palco.alto ? 1.4 : 1.3) - 0.2], rot: (i % 2 ? -5 : 4) - ox * 5, s: G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? ORO : null })
     })
   }
 

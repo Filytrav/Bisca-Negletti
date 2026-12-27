@@ -46,7 +46,7 @@ def quadretto(w, h, *disegni):
     """la stessa targa, con semi del mazzo da bar al posto delle lettere"""
     im = targa('', w, h)
     for i, n in enumerate(disegni):
-        d = Image.open(QUI + f'/../public/decks/bar/art/{n}.webp').convert('RGBA'); d.thumbnail((w * 4, int(h * 4 * .68)), Image.LANCZOS)
+        d = Image.open(QUI + f'/mazzo-bar/art/{n}.webp').convert('RGBA'); d.thumbnail((w * 4, int(h * 4 * .68)), Image.LANCZOS)
         x = int(w * 4 * (i + .5 + (.12 if i == 0 else -.12) * (len(disegni) > 1)) / len(disegni) - d.width / 2)
         im.paste(d, (x, int((h * 4 - d.height) / 2)), d)
     return im

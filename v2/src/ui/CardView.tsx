@@ -3,9 +3,8 @@ import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { cardName, rankOf, type CardId, type Suit } from '../core/cards'
-import { artUrl, backUrl, builtinDeck, faceUrl, useDecks } from '../core/decks'
+import { artUrl, backUrl, builtinDeck, useDecks } from '../core/decks'
 import { useSettings, type CardBack } from '../core/settings'
-import { BarFace } from './BarFace'
 import { NegFace } from './NegFace'
 import { useTilt } from './useTilt'
 
@@ -101,26 +100,16 @@ export function CardView({ card, faceUp = true, width = 72, back, highlight, dim
 const HL = { blue: 'var(--mio)', pink: 'var(--suo)', gold: 'var(--oro)' }
 
 function Face({ card }: { card: CardId }) {
-  const deckId = useSettings((s) => s.deckId)
-  const cardStyle = useSettings((s) => s.cardStyle)
-  const artLayout = useSettings((s) => s.artLayout)
-  const decks = useDecks()
-  const deck = decks.find((d) => d.id === deckId) ?? builtinDeck
-  if (deck.faces === 'builtin-bar') return <BarFace card={card} />
-  const url = faceUrl(deck, card)
-  if (url) return <img src={url} alt="" draggable={false} decoding="async" className="h-full w-full rounded-[inherit] bg-white object-cover" />
-  return <NegFace card={card} variant={cardStyle} art={artUrl(deck, card)} full={artLayout === 'full'} />
+  const [deck] = useDecks()
+  return <NegFace card={card} variant="pop" art={artUrl(deck, card)} full />
 }
 
 function Back({ kind }: { kind?: CardBack }) {
   const setting = useSettings((s) => s.cardBack)
-  const deckId = useSettings((s) => s.deckId)
-  const decks = useDecks()
   const k = kind ?? setting
   if (BACK_ART.has(k)) return <ImgBack url={`${import.meta.env.BASE_URL}art/backs/${k}.webp`} />
   if (k === 'logo') return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
-  const deck = k === 'negletti' ? builtinDeck : (decks.find((d) => d.id === deckId) ?? builtinDeck)
-  const url = backUrl(deck)
+  const url = backUrl(builtinDeck)
   if (!url) return <RetroSemplice />
   return <ImgBack url={url} />
 }

@@ -38,7 +38,8 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
   const K = scala(sw, sh).hud
   const mano = (o.mano ?? 0) * K
-  const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? 29)
+  // più in alto di così le carte sul panno si leggono meglio, ma spariscono il bancone e le facce
+  const gradi = alto ? (o.gradi?.[1] ?? 41) : (o.gradi?.[0] ?? (corto ? 34 : 40))
   const senza = !!o.senzaPersone
   const suM = (o.su ?? 54) * K
   const vista = useMemo(() => {
@@ -47,7 +48,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
     if (!senza) punti.push([0, n > 2 && alto ? 2.95 : corto ? 2.85 : 4.05, -Z - 0.5])
     if (!senza && n > 3 && !alto) punti.push([X + 1.7, 1, 0], [-X - 1.7, 1, 0])
     if (o.punti) punti.splice(0, punti.length, ...o.punti(alto, w, d))
-    return inquadra(punti, gradi, sw, sh, { su: corto ? Math.min(suM, 48) : suM, giu: alto ? mano + 6 : mano * (corto && !o.largo ? 0.55 : 0.74), lati: alto ? 2 : 14 })
+    return inquadra(punti, gradi, sw, sh, { su: corto ? Math.min(suM, 48) : suM, giu: alto ? mano + 6 : mano * (corto && !o.largo ? 0.55 : o.gradi ? 0.74 : 0.5), lati: alto ? 2 : 14 })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, n, gradi, sw, sh, mano, senza, suM])
   const palco = useMemo<Palco>(() => {

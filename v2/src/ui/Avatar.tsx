@@ -129,7 +129,7 @@ function seedOf(name: string) {
 
 /** cornice del platino attorno all'avatar: illustrata se c'è, altrimenti anello di platino con la copertina del gioco */
 export function AvatarFrame({ game, size }: { game: string; size: number }) {
-  // cornice vinta a un evento: "ev-oro", "ev-neon"… anello del colore della coppa con la coppa in alto
+  // cornice vinta a un evento: "ev-oro", "ev-neon"… cornice di legno col nastro del colore della coppa
   if (game.startsWith('ev-') && game.slice(3) in TROPHY_COLORS) {
     const color = game.slice(3) as TrophyColor
     // il buco della cornice copre appena il bordo dell'avatar
@@ -137,8 +137,9 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
     const fid = `ev${color}`
     return (
       <svg aria-hidden viewBox="0 0 256 256" width={W} height={W} className="pointer-events-none absolute max-w-none" style={{ left: (size - W) / 2, top: (size - W) / 2, filter: `drop-shadow(0 2px 3px rgb(0 0 0 / .55))` }}>
-        <defs>{color !== 'argento' && <TintFilter id={fid} color={color} />}</defs>
-        <image href={`${import.meta.env.BASE_URL}art/frames/frame-evento.webp`} width="256" height="256" filter={color !== 'argento' ? `url(#${fid})` : undefined} />
+        <defs><TintFilter id={fid} color={color} /></defs>
+        <image href={frameUrl('evento')} width="256" height="256" />
+        <image href={frameUrl('evento-nastro')} width="256" height="256" filter={`url(#${fid})`} />
       </svg>
     )
   }

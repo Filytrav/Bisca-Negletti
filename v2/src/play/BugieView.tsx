@@ -191,7 +191,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const mano = useMano(Math.max(3, s.hands[viewer].length), { maxW: 124, sopra: 64 })
   const corto = useVista((v) => basso(v.w, v.h))
   const piccolo = useVista((v) => v.w < v.h && v.h < 600)
-  const palco = usePalco(n, viewer, { mano: mano.alta })
+  const palco = usePalco(n, viewer, { mano: mano.alta, gradi: [38, 41] })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator || handoff.needCover })
   // durante la sfida la pila resta com'era prima della nuova distribuzione
   const pilaPrima = useRef<number[]>([])

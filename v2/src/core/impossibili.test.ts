@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { GAME_IDS } from './engine'
 import { MEDALS } from './art'
 import { giroDelBar, IMPOSSIBILI, meglioImpossibili } from './impossibili'
-import { ACHIEVEMENTS, perPlatino, progressOf, totalsOf, useStats, VETERANO, visibleMedal, type HistoryEntry, type MatchSummary } from './stats'
+import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, progressOf, totalsOf, useStats, VETERANO, visibleMedal, type HistoryEntry, type MatchSummary } from './stats'
 import { eraDellaUno } from './veterani'
 
 const base = useStats.getState()
@@ -14,7 +14,7 @@ describe('medaglie quasi impossibili', () => {
   it('hanno tutte il disegno e nessuna serve per un platino', () => {
     for (const a of IMPOSSIBILI) {
       expect(MEDALS.has(a.id), a.id).toBe(true)
-      for (const g of GAME_IDS) expect(perPlatino(g).some((x) => x.id === a.id)).toBe(false)
+      for (const g of GAME_IDS) expect(GAME_ACHIEVEMENTS[g].some((x) => x.id === a.id)).toBe(false)
     }
   })
   it('arrivano al traguardo e non un passo prima', () => {

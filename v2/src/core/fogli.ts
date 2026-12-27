@@ -15,8 +15,5 @@ export function cella(f: string): { fr: boolean; i: number } {
   return { fr: false, i: SEMI_IT.indexOf(f[0]) * 10 + Number(f.slice(1)) - 1 }
 }
 
-/** i due fogli da usare col mazzo e lo stile scelti */
-export const fogliDi = (s: { deckId: string; cardStyle: string; artLayout: string }) => {
-  const bar = s.deckId === 'bar'
-  return { bar, it: `v2/carte/${bar ? 'bar' : `${s.cardStyle}-${s.artLayout}`}.webp`, fr: `v2/carte/francese${bar ? '-bar' : ''}.webp` }
-}
+/** i due fogli: carte italiane e francesi */
+export const FOGLI = { it: 'v2/carte/italiane.webp', fr: 'v2/carte/francese.webp' }
