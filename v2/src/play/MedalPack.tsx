@@ -16,6 +16,8 @@ export function MedalPack({ count, onOpen }: { count: number; onOpen: () => void
   // su schermi bassi il riepilogo scorre: la bustina deve vedersi tutta
   const box = useRef<HTMLButtonElement>(null)
   useEffect(() => {
+    // col telefono sdraiato non ci sta comunque: meglio lasciare in vista esito e punti
+    if (innerHeight < 450) return
     const t = setTimeout(() => box.current?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 1600)
     return () => clearTimeout(t)
   }, [])

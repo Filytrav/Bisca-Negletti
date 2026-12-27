@@ -11,8 +11,8 @@ function Una({ r, size }: { r: string; size: number }) {
 /** come le trovi in partita, nell'ordine in cui le hai scelte */
 export function Pronte({ mie }: { mie: string[] }) {
   return (
-    <div className="flex h-48 flex-col justify-center gap-2 rounded-3xl border-2 border-white/15 bg-fondo-900/80 px-3 lg:h-80 lg:gap-4">
-      <p className="px-12 text-center text-xs text-muted">In partita le trovi per prime</p>
+    <div className="flex h-48 flex-col sm:max-lg:h-52 justify-center gap-2 rounded-3xl border-2 border-white/15 bg-fondo-900/80 px-3 lg:h-80 lg:gap-4">
+      <p className="px-12 text-center text-xs sm:max-lg:pl-1 sm:max-lg:text-left text-muted">In partita le trovi per prime</p>
       <div className="grid grid-cols-3 gap-2">
         {Array.from({ length: PRONTE_MAX }, (_, i) => (
           <div key={i} className={clsx('flex h-16 items-center justify-center rounded-2xl px-1 lg:h-24', mie[i] ? 'bg-fondo-950/60' : 'border-2 border-dashed border-white/20')}>

@@ -1,6 +1,27 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.12',
+    date: '27/12/2026',
+    items: [
+      'Mazzo nuovo “Velluto e oro”, italiano e francese: lo scegli nell’Armadio e lo vedi solo tu',
+      'Impostazioni a schede: Gioco, Audio, Grafica e Account',
+      'Grafica con una scelta sola: Automatica, Bella o Leggera',
+      'Audio: “Silenzia tutto” e il volume del brusio del bar',
+      '“Conferma prima di giocare”: il primo tocco alza la carta, il secondo la gioca. Si accende nelle Impostazioni',
+      'Lo schermo non si spegne più a metà partita',
+      'Gioca: la prima scheda è “I tuoi”, con i giochi che fai di più e quelli con la stella',
+      'Impara giocando: il tasto “Che faresti?” ti consiglia la mossa',
+      'Scegli le tue sei reazioni nell’Armadio: in partita le trovi per prime',
+      'Vedi quanti amici sono in linea già dal menu',
+      'Armadio: i premi da vincere si vedono a colori, con scritto quanto manca',
+      'Il bot “A sorpresa” ha la faccia e il nome di chi si siede davvero',
+      'Guida per mettere il gioco sulla Home, giusta per il tuo telefono o computer',
+      'Regole con le copertine, Novità in una pagina sua, Profilo con i tuoi numeri in cima',
+      'Gli avvisi del bar, come una serata in arrivo, si leggono nel menu',
+    ],
+  },
+  {
     v: '2.11',
     date: '27/12/2026',
     items: [

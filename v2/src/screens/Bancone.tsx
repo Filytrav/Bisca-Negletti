@@ -109,7 +109,7 @@ function Dentro() {
       actions={<button className="tondo" aria-label="Aggiorna" disabled={occupato} onClick={() => { sfx('tap'); void carica() }}><RefreshCw size={18} className={occupato ? 'animate-spin' : ''} /></button>}
     >
       <div className="mx-auto w-full max-w-2xl">
-        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" className="mb-4" />
+        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" file className="mb-4" />
         {guaio && <Panel className="mb-4 flex items-start gap-3"><AlertTriangle size={20} className="mt-0.5 shrink-0 text-suo" /><p className="text-sm">{guaio}</p></Panel>}
         {scheda === 'oggi' && <Oggi conti={conti} aperte={aperte} voci={voci} vai={vai} />}
         {scheda === 'segnalazioni' && <Segnalazioni voci={voci} onVoci={setVoci} />}

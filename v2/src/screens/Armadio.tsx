@@ -127,11 +127,12 @@ export default function Armadio() {
   const [deck] = useDecks()
   const salva = useSalva(CAMBIA)
 
+  // sul telefono le schede stanno su due file e scorrono via: in alto resta in vista l'anteprima
   return (
     <Screen title="Armadio" back={da}>
-      <Schede voci={ANTE} scelta={anta} onScelta={apri} nome="Ante dell’armadio" className="sticky top-0 z-30 mb-4 bg-fondo-950/85 backdrop-blur-md max-sm:gap-1 max-sm:!px-1 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[13px] max-[389px]:gap-0.5 max-[389px]:[&>button]:px-1.5 max-[389px]:[&>button]:text-xs" />
+      <Schede voci={ANTE} scelta={anta} onScelta={apri} nome="Ante dell’armadio" file className="mb-4 sm:sticky sm:top-0 sm:z-30 sm:bg-fondo-950/85 sm:backdrop-blur-md" />
       <div className="sm:grid sm:grid-cols-[230px_1fr] sm:gap-5 lg:grid-cols-[320px_1fr] lg:gap-8">
-        <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
+        <div className="sticky top-2 z-20 -mx-1 sm:top-[3.75rem] mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
           {vesti ? (
             <>
               <Suspense fallback={<div className="mb-[3.25rem] h-48 rounded-3xl border-2 border-white/15 lg:h-80" />}>
