@@ -232,13 +232,14 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const corto = useVista((v) => basso(v.w, v.h))
   const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   const barra = meOut ? 64 : s.powers && !corto ? 200 : 118
-  const palco = usePalco(n, viewer, { mano: barra + (corto ? (stretto ? 26 : 0) : 44), gradi: [31, 43] })
+  const palco = usePalco(n, viewer, { mano: barra + (corto ? (stretto ? 52 : 22) : 44), gradi: [31, 43] })
   /** dove stanno bicchiere e dadi di un posto */
   const zona = (p: number): V3 => {
     if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.15 : 1.75)), 0, o.at[2] + (palco.alto ? (n > 4 ? 2.05 : 2.4) : 1)]
-    return [o.at[0], 0, -palco.d / 2 + (palco.alto ? 1.55 : 1.45)]
+    // in cinque o sei le targhette sono fitte: un po' più avanti, se no coprono i dadi scoperti
+    return [o.at[0], 0, -palco.d / 2 + (palco.alto ? (n > 4 ? 1.85 : 1.55) : n > 4 ? 1.95 : 1.45)]
   }
   /** dove si corica il bicchiere quando si scoprono i dadi */
   const posa = (p: number): V3 => {

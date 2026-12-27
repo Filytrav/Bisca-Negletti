@@ -13,6 +13,7 @@ import { Carte, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { scintille } from '../tre/effetti'
 import { ConVoce, Partita, usePalco } from '../tre/palco'
+import type { V3 } from '../tre/scena'
 import { contaPunti } from '../tre/punti'
 import { avvicina, riquadro } from '../tre/scena'
 import { CardView } from '../ui/CardView'
@@ -163,12 +164,15 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const mia = sortHand(s.hands[viewer])
   const mano = useMano(deal.intro ? 10 : mia.length, { maxW: 126 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
+  // per largo la mano è un ventaglio di dieci carte: sotto al mazzetto la scritta ne copriva l'ultima
+  const [px, , pz] = palco.prese(true)
+  const sopraPrese: V3 = [px, 0.1, pz - 0.95]
   const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   // le prese volano via con i punti contati uno alla volta
   useEffect(() => {
     if (!s.tricksPlayed || !s.lastTrick) return
     const mie = teamOf(s.lastTrick.winner, n) === myTeam
-    const t = setTimeout(() => (wonPoints ? contaPunti(palco.prese(mie), wonPoints, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 5, 0.5)), 420 * speedFactor())
+    const t = setTimeout(() => (wonPoints ? contaPunti(palco.contaPrese(mie), wonPoints, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), mie ? tinta('mio') : tinta('suo'), 5, 0.5)), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.tricksPlayed, s.round])
@@ -244,7 +248,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
       {!hiding && [0, 1].map((t) => {
         const mie = t === myTeam
         return s.taken[t].length > 0 && (
-          <Ancora key={t} at={palco.scrittaPrese(mie)} className="pointer-events-none">
+          <Ancora key={t} at={!palco.alto && mie ? sopraPrese : palco.scrittaPrese(mie)} className="pointer-events-none">
             <span className={clsx('mazzetto', mie ? 'mazzetto-blu' : 'mazzetto-rosa')}>{cfg.spectator ? (n === 4 ? `coppia ${t + 1}` : cfg.seats[t].name) : n === 4 ? (mie ? 'noi' : 'loro') : mie ? 'tue' : 'sue'} · {fmtThirds(thirdsOf(s.taken[t]))}</span>
           </Ancora>
         )

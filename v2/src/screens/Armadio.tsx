@@ -116,9 +116,9 @@ export default function Armadio() {
 
   return (
     <Screen title="Armadio" back={da}>
-      <div role="tablist" aria-label="Ante dell’armadio" className="sticky top-0 z-30 -mx-4 mb-4 flex justify-center gap-1 overflow-x-auto bg-fondo-950/85 px-1 py-2 sm:justify-start sm:px-4 backdrop-blur-md">
+      <div role="tablist" aria-label="Ante dell’armadio" className="sticky top-0 z-30 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-fondo-950/85 px-1 py-2 max-[389px]:gap-0.5 max-sm:[justify-content:safe_center] sm:justify-start sm:px-4 backdrop-blur-md">
         {ANTE.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={anta === id} onClick={() => apri(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-2 text-[13px] font-semibold transition sm:px-4 sm:text-sm', anta === id ? 'border-oro bg-oro/15 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}>
+          <button key={id} role="tab" aria-selected={anta === id} onClick={() => apri(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-2 text-[13px] max-[389px]:px-1.5 max-[389px]:text-xs font-semibold transition sm:px-4 sm:text-sm', anta === id ? 'border-oro bg-oro/15 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}>
             {label}
           </button>
         ))}

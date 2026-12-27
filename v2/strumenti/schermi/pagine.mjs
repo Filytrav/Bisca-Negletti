@@ -1,15 +1,25 @@
 // node pagine.mjs rotta rotta ... : apre ogni pagina su 6 schermi, segna cosa esce o è tagliato e fa la foto
+// "#/armadio@Cornici" apre la pagina e tocca quel tasto; più tasti si separano con >
 import { apri, URL0 } from './lib.mjs'
 import { appendFileSync, mkdirSync } from 'node:fs'
 const D = '/tmp/schermi/foto'
 mkdirSync(D, { recursive: true })
 const V = process.env.V ? JSON.parse(process.env.V) : [['suo', 393, 723], ['se', 375, 553], ['android', 360, 640], ['ipad', 820, 1100], ['lato', 852, 393], ['fhd', 1920, 960]]
 const { b, p, err } = await apri({ tel: true, w: 393, h: 723, set: { qualita: 'bassa', avatar: 3 } })
-for (const rotta of process.argv.slice(2)) {
+for (const voce of process.argv.slice(2)) {
+  const [rotta, tocchi] = voce.split('@')
+  await p.setViewportSize({ width: 393, height: 723 })
   await p.goto(URL0 + rotta)
   await p.reload()
-  await p.waitForTimeout(1800)
+  // cartello all'ingresso e luci che si accendono: le foto si fanno dopo
+  await p.waitForFunction(() => !document.getElementById('splash') && !document.querySelector('.apertura'), null, { timeout: 40000 })
+  await p.waitForTimeout(1200)
   await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Lo tengo!')?.click())
+  for (const t of tocchi?.split('>') ?? []) {
+    await p.waitForTimeout(900)
+    const c = await p.evaluate((t) => { const b = [...document.querySelectorAll('button, a')].find((x) => x.offsetParent && ((x.innerText || '').replace(/\s+/g, ' ').trim().startsWith(t) || x.getAttribute('aria-label')?.startsWith(t))); b?.click(); return !!b }, t)
+    if (!c) appendFileSync(D + '/pagine.txt', `${voce}: MANCA IL TASTO ${t}\n`)
+  }
   for (const [nome, w, h] of V) {
     await p.setViewportSize({ width: w, height: h })
     await p.waitForTimeout(500)
@@ -28,7 +38,7 @@ for (const rotta of process.argv.slice(2)) {
       }
       return [...new Set(out)]
     })
-    const f = rotta.replace(/[^a-z0-9]+/gi, '-')
+    const f = voce.replace(/[^a-z0-9]+/gi, '-')
     appendFileSync(D + '/pagine.txt', `${f} ${nome}: ${r.join(' | ') || 'ok'}\n`)
     await p.screenshot({ path: `${D}/P${f}-${nome}.jpg`, type: 'jpeg', quality: 75 })
   }

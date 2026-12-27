@@ -95,9 +95,10 @@ export default function Home() {
       : alto
         ? { pos: [0, 6.6, basso ? 22 : 23], look: [0, basso ? -1 : 0.15, 0], fov: 34 }
         : sdraiato ? { pos: [-3.7, 5, 14.5], look: [-3.7, 2.9, 0], fov: 34 } : { pos: [-3.4, 5.2, 15.5], look: [-3.4, 2.7, 0], fov: 34 }
+  const fascia = useSpazio((x) => x.fascia)
   return (
     <div className="hud fixed inset-0 z-10 overflow-hidden">
-      {stanza !== 'giochi' && <Inquadra vista={vista} />}
+      {stanza !== 'giochi' && <Inquadra vista={stanza === 'titolo' && (alto || sdraiato) ? sottoLaFascia(vista, fascia, altezza) : vista} />}
       <InScena>{stanza !== 'giochi' && <Compagnia />}</InScena>
       {stanza !== 'giochi' && <CarteCompagnia />}
       <AnimatePresence mode="wait">
@@ -113,7 +114,18 @@ export default function Home() {
 const entra = { initial: { opacity: 0 }, animate: { opacity: 1 }, exit: { opacity: 0, transition: { duration: 0.15 } }, transition: { duration: 0.3 } }
 
 /** da largo: quanto schermo si prendono i tasti, in pixel. Il tavolo con la compagnia sta nel resto */
-const useSpazio = create<{ px: number }>(() => ({ px: 0 }))
+const useSpazio = create<{ px: number; /** fin dove scende la fascia degli eventi, se sotto c'è posto per le facce */ fascia: number }>(() => ({ px: 0, fascia: 0 }))
+/** la cima delle teste della compagnia, in coordinate della sala */
+const TESTE = { y: 3.15, z: -3.2 }
+/** la fascia degli eventi copriva la fronte alla compagnia: la camera si alza quanto basta perché le teste comincino sotto */
+function sottoLaFascia(v: Vista, fascia: number, h: number): Vista {
+  if (!fascia) return v
+  const tan = Math.tan((v.fov * Math.PI) / 360)
+  const testa = Math.atan((v.pos[1] - TESTE.y) / (v.pos[2] - TESTE.z))
+  const giu = testa - Math.atan(((fascia + 8) / (h / 2) - 1) * tan)
+  const y = v.pos[1] - Math.tan(giu) * (v.pos[2] - v.look[2])
+  return y > v.look[1] ? { ...v, look: [v.look[0], y, v.look[2]] } : v
+}
 /** la camera guarda il tavolo dritto davanti, abbastanza da lontano perché la compagnia stia tutta fuori dai tasti */
 function davantiAlTavolo(tasti: number, aDestra: boolean, w: number, h: number): Vista {
   const libero = w - tasti
@@ -137,7 +149,9 @@ function useCiSta() {
       if (Math.abs(k - ora) > 0.004) ora = k
       el.style.zoom = String(ora)
       const r = el.getBoundingClientRect()
-      useSpazio.setState({ px: r.left > innerWidth / 3 ? innerWidth - r.left : r.right })
+      const banda = [...pagina.querySelectorAll<HTMLElement>('[data-event-band]')].find((x) => x.offsetParent && x.offsetHeight)?.getBoundingClientRect()
+      const diLato = !!banda && banda.left > r.right
+      useSpazio.setState({ fascia: banda && (diLato || r.top - banda.bottom > 90) ? banda.bottom : 0, px: r.left > innerWidth / 3 ? innerWidth - r.left : r.right })
     }
     misura()
     const ro = new ResizeObserver(misura)
@@ -217,7 +231,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze, serate, tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con la crew" testo="Stanze e tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
           <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${n < all && left === 1 ? 'ultimo giorno' : oggi} · ${n}/${all}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
           <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
@@ -347,23 +361,29 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   const w = useVista((v) => v.w)
   const passo = alto ? w * 0.62 : Math.min(420, w * 0.27)
   const vista: Vista = alto ? { pos: [0, 4.6, 20.5], look: [0, 3.15, 0], fov: 34 } : { pos: [0, 4.4, 16], look: [0, 3.2, 0], fov: 34 }
-  // da largo la copertina sta tutta tra i filtri e il nome, a qualunque altezza dello schermo
+  // la copertina sta tutta tra i filtri e il nome, a qualunque altezza dello schermo
   const libero = useRef<HTMLDivElement>(null)
   const [posto, setPosto] = useState({ su: 4.35, s: 1.02 })
   useLayoutEffect(() => {
     const el = libero.current
-    if (!el || alto || typeof ResizeObserver === 'undefined') return
+    if (!el || typeof ResizeObserver === 'undefined') return
     const misura = () => {
-      const r = el.getBoundingClientRect(), H = innerHeight, cy = 4.4, cz = 16 - 4.6, tan = Math.tan((17 * Math.PI) / 180)
+      const r = el.getBoundingClientRect(), H = innerHeight, [cy, lontano, mira] = alto ? [4.6, 20.5, 3.15] : [4.4, 16, 3.2], cz = lontano - 4.6, tan = Math.tan((17 * Math.PI) / 180)
       const c = 1 - (r.top + r.bottom) / H
-      const su = cy + cz * Math.tan(Math.atan(c * tan) - Math.atan2(cy - 3.2, 16))
-      setPosto({ su, s: Math.min(1.02, Math.max(0.3, ((r.height * 0.95) / H) * ((2 * cz * tan) / 4.15))) })
+      const su = cy + cz * Math.tan(Math.atan(c * tan) - Math.atan2(cy - mira, lontano))
+      setPosto({ su, s: Math.min(alto ? 1 : 1.02, Math.max(0.3, ((r.height * 0.95) / H) * ((2 * cz * tan) / 4.15))) })
     }
     misura()
     const ro = new ResizeObserver(misura)
     ro.observe(el)
     return () => ro.disconnect()
   }, [alto])
+  // sul telefono i filtri scorrono: quello scelto si deve vedere
+  const filtri = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const s = filtri.current, e = s?.querySelector<HTMLElement>('[aria-selected=true]')
+    if (s && e) s.scrollTo({ left: e.offsetLeft - s.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2, behavior: 'smooth' })
+  }, [f])
   const striscia = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const s = striscia.current
@@ -375,11 +395,11 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
     <motion.div {...entra} className="absolute inset-0 flex flex-col pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))]">
       <Inquadra vista={vista} />
       <InScena>
-        <Giostra giochi={lista.map((x) => x.id)} poteri={conPoteri} su={alto ? 4.15 : posto.su} s={alto ? 1 : posto.s} apri={apri} />
+        <Giostra giochi={lista.map((x) => x.id)} poteri={conPoteri} su={posto.su} s={posto.s} apri={apri} />
       </InScena>
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
-        <div className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
+        <div ref={filtri} className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
           {FILTRI.filter((x) => x.id !== 'inizio' || nuovo).map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => { sfx('tap'); setF(x.id) }} className={clsx('filtro', f === x.id && (x.id === 'poteri' ? 'filtro-oro' : 'filtro-on'))}>
               {x.label}

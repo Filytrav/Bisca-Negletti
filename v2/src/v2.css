@@ -188,6 +188,8 @@ html .fine-velo.is-vinta { background: radial-gradient(ellipse 75% 65% at 50% 40
 html .fine-velo.is-persa { background: radial-gradient(ellipse 70% 60% at 50% 45%, rgb(26 16 10 / .55), rgb(10 6 4 / .92)); }
 html .posto { border-color: rgb(168 113 63 / .5); background: rgb(28 16 8 / .55); }
 html .posto-preso { border: 2px solid var(--bordo-su); border-bottom-width: 6px; background: radial-gradient(ellipse 80% 60% at 50% 35%, rgb(255 170 70 / .18), transparent 70%), linear-gradient(180deg, var(--legno), var(--legno-notte)); }
+/* per largo il buio sta solo dietro a titolo e punteggi: al centro c'è la faccia di chi siede in fondo */
+@media (orientation: landscape), (min-width: 700px) { .barra-alta::before { -webkit-mask-image: linear-gradient(90deg, #000 22%, transparent 40% 60%, #000 78%); mask-image: linear-gradient(90deg, #000 22%, transparent 40% 60%, #000 78%); } }
 html .barra-alta::before { background: linear-gradient(180deg, color-mix(in srgb, var(--buio) 86%, transparent) 45%, transparent); }
 html .menu-basso::before { background: linear-gradient(transparent, color-mix(in srgb, var(--buio) 82%, transparent) 5.5rem, color-mix(in srgb, var(--buio) 60%, transparent) 60%, color-mix(in srgb, var(--buio) 85%, transparent)); }
 html .moneta-in-aria { background: radial-gradient(ellipse at 50% 55%, transparent 40%, color-mix(in srgb, var(--buio) 70%, transparent)); }

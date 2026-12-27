@@ -12,7 +12,7 @@ import { Carte, GIRATA, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Comandi, ConVoce, Partita, usePalco } from '../tre/palco'
-import { riquadro, type V3 } from '../tre/scena'
+import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useDealIntro, useHandoff, cheer, isMe } from './common'
 import { clutch } from './Clutch'
@@ -137,7 +137,10 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const mano = useMano(Math.max(1, myCards.length), { maxW: 122, sopra: 78 })
   const palco = usePalco(n, viewer, { mano: mano.alta + 30 })
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator, dando: deal.dealing })
-  const mz: V3 = [0, 0, palco.alto ? 0.5 : 0.95]
+  // sul telefono di traverso sopra le mie carte c'è già il totale di chi siede in fondo
+  const vicino = useVista((v) => basso(v.w, v.h)) || palco.alto
+  // lontano da carte, totali e puntate: al centro il mazzo finiva sotto le scritte di chi siede in fondo
+  const mz: V3 = palco.alto ? [0, 0, 2] : [palco.w / 2 - 1.9, 0, -palco.d / 2 + 1.35]
   /** dove stanno le carte e le puntate di un posto */
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
@@ -173,7 +176,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [voli.length > 0 && s.hand])
 
-  /** il mio punteggio: in verticale accanto al nome, se no sopra le carte */
+  /** il mio punteggio: sul telefono accanto al nome, se no sopra le carte */
   const mio = myCards.length > 0 && (!cfg.spectator || shown) ? <ScorePill value={shown ? shown.totals[viewer] : myScore} bust={statusOf(viewer) === 'bust'} delta={shown?.delta[viewer]} big /> : null
 
   return (
@@ -190,9 +193,9 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       mano={mano.alta}
       info={(p) => <><Chips v={s.chips[p]} />{banco === p && <b className="ml-1 text-oro">BANCO</b>}{statusOf(p) === 'stood' && !shown && ' · sta'}</>}
       me={
-        <ConVoce palco={palco} chiave={`${s.hand}-${!!shown}`} className="text-left" voce={(shown || (palco.alto && mio)) && (
+        <ConVoce palco={palco} chiave={`${s.hand}-${!!shown}`} className="text-left" voce={(shown || (vicino && mio)) && (
           <span className="flex items-center gap-2">
-            {palco.alto && mio}
+            {vicino && mio}
             {shown && <span><Esito r={shown} viewer={viewer} watching={cfg.spectator} /></span>}
           </span>
         )}>
@@ -227,7 +230,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       <TurnBanner show={myTurn && betting} text="Punta!" />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <Comandi mano={mano.alta - 12}>
-        {!palco.alto && mio}
+        {!vicino && mio}
       </Comandi>
       <div className="absolute inset-x-0 bottom-0 z-30 fila-tasti flex min-h-[62px] flex-wrap items-center justify-center gap-2 px-2 pb-2">
         {myTurn && betting &&

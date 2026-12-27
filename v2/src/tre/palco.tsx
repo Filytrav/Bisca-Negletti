@@ -20,7 +20,7 @@ export interface Palco {
   d: number
   /** schermo in verticale */
   alto: boolean
-  posto: (p: number) => PostoVero & { place: Place | 'bottom'; p: number }
+  posto: (p: number) => PostoVero & { place: Place | 'bottom'; p: number; /** targa accanto alla spalla: davanti coprirebbe la faccia di chi siede più vicino */ aLato?: boolean }
   /** punto del tavolo davanti a un posto, dove cala le carte (k = quanto lontano dal centro, 0-1) */
   davanti: (p: number, k?: number) => V3
   mazzo: V3
@@ -28,10 +28,14 @@ export interface Palco {
   prese: (mie: boolean) => V3
   /** dove va la scritta del mazzetto: in quattro sul telefono si sposta, se no finisce sotto la targa di chi siede a destra */
   scrittaPrese: (mie: boolean) => V3
+  /** dove si contano i punti presi: in quattro sul telefono più in dentro, se no il numero copre la faccia di chi siede a destra */
+  contaPrese: (mie: boolean) => V3
   s: number
 }
 
-export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place }>) } = {}): Palco {
+const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean): V3 => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
+
+export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
   const corto = basso(sw, sh)
@@ -85,7 +89,11 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
         const stretto = alto && !mie && n > 3
         return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 0.6 : 0.86)]
       },
-      prese: (mie) => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)],
+      contaPrese: (mie) => {
+        const [x, y, z] = palcoPrese(w, d, alto, mie)
+        return alto && !mie && n > 3 ? [x - 0.9, -0.9, z + 1.2] : [x, y, z]
+      },
+      prese: (mie) => palcoPrese(w, d, alto, mie),
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, viewer, n])
@@ -156,7 +164,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
       </InScena>
       {!senzaPersone && altri.map((p) => {
         const o = palco.posto(p)
-        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} bassa={palco.alto && (seats.length > 4 || game === 'tombola' || game === 'bugie')} aLato={targheALato && o.place === 'top'} />
+        return <Targa key={p} seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} info={info?.(p)} offline={offline?.includes(p)} extra={extra?.(p)} stretta={palco.alto && seats.length > 3} bassa={palco.alto && (seats.length > 4 || game === 'tombola' || game === 'bugie')} aLato={o.aLato || (targheALato && o.place === 'top')} />
       })}
       <TopBar game={game}>{barra}</TopBar>
       <div className="pointer-events-none absolute left-0 z-20 flex max-w-full justify-start px-2 sm:px-5" style={{ bottom: Math.max(8, palco.alto ? mano + 8 : corto ? 0 : mano * 0.4) }}>

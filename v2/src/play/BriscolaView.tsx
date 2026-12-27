@@ -238,7 +238,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     if (!trickKey || !s.lastTrick) return
     const mie = teamOf(s.lastTrick.winner, n) === myTeam
     const pts = s.lastTrick.points
-    const t = setTimeout(() => (pts ? contaPunti(palco.prese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), tinta('terzo'), 5, 0.5)), 420 * speedFactor())
+    const t = setTimeout(() => (pts ? contaPunti(palco.contaPrese(mie), pts, mie ? 'blu' : 'rosa') : scintille(palco.prese(mie), tinta('terzo'), 5, 0.5)), 420 * speedFactor())
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [trickKey])

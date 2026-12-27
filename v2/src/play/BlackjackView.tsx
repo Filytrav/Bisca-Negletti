@@ -55,7 +55,7 @@ function postiBJ(n: number, viewer: number) {
     const largo = n === 4 || n === 5
     // in sei e in piedi il tavolo è più lungo (vedi usePalco), per tre facce una sotto l'altra
     const primo = largo ? 1.15 : n > 5 ? -0.8 : 0.2, secondo = -d * (largo ? 0.4 : n > 5 ? 0.41 : 0.34)
-    const L: { at: V3; yaw: number; s: number; place: Place }[] = alto
+    const L: { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }[] = alto
       ? [
           { at: [-w / 2 + 0.05, -0.42, primo], yaw: 0.5, s: 0.85, place: 'left' },
           { at: [-w / 2 + 0.05, -0.42, secondo], yaw: 0.5, s: 0.85, place: 'left' },
@@ -68,7 +68,7 @@ function postiBJ(n: number, viewer: number) {
           { at: [-w * 0.33, -0.42, -d / 2 - 0.95], yaw: 0.2, s: 1.15, place: 'topLeft' },
           { at: [w * 0.33, -0.42, -d / 2 - 0.95], yaw: -0.2, s: 1.15, place: 'topRight' },
           { at: [w / 2 + 1, -0.42, -d * 0.06], yaw: -0.66, s: 1.2, place: 'right' },
-          { at: [-w / 2 - 1.2, -0.42, -d * 0.26], yaw: 0.6, s: 1.1, place: 'left' },
+          { at: [-w / 2 - 1.2, -0.42, -d * 0.26], yaw: 0.6, s: 1.1, place: 'left', aLato: true },
         ]
     const out: Record<number, (typeof L)[number]> = {}
     for (let k = 1; k < n; k++) out[(viewer + k) % n] = L[SPOTS[n - 1][k - 1]]
@@ -260,7 +260,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') {
       const l = o.place === 'left' ? -1 : 1
-      return [l * (palco.w / 2 - (palco.alto ? 1.65 : 1.9)), 0, o.at[2] + (palco.alto ? (n > 3 ? (o.at[2] < -1 ? 2.65 : 2.1) : 2.45) : 0.9)]
+      return [l * (palco.w / 2 - (palco.alto ? 1.65 : 1.9)), 0, o.at[2] + (palco.alto ? (n > 3 ? (o.at[2] < -1 ? 2.65 : 2.1) : 2.45) : o.aLato ? 1.45 : 0.9)]
     }
     return [o.at[0], 0, -palco.d / 2 + (corto ? 1.95 : 1.5)]
   }
