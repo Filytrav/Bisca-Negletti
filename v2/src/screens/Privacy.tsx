@@ -20,7 +20,7 @@ function Pezzo({ titolo, children }: { titolo: string; children: React.ReactNode
 /** Cosa salva il gioco, dove e per quanto. Se cambia quello che si salva (src/online), va cambiato anche qui. */
 export default function Privacy() {
   const da = (useLocation().state as { da?: string } | null)?.da ?? '/impostazioni'
-  const contatto = CONTATTO ? <a href={`mailto:${CONTATTO}`} className="break-all text-mio underline">{CONTATTO}</a> : <Manca cosa="email" />
+  const contatto = CONTATTO ? <a href={`mailto:${CONTATTO}`} className="inline-block max-w-full text-mio underline [overflow-wrap:anywhere]">{CONTATTO}</a> : <Manca cosa="email" />
   return (
     <Screen title="Privacy" back={da}>
       <p className="mb-4 text-sm text-muted">In breve: niente pubblicità, niente strumenti che ti seguono, niente dati venduti. Si salva quello che serve per giocare e ritrovare i tuoi progressi, e puoi cancellarlo da solo.</p>

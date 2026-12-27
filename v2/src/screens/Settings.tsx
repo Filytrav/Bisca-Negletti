@@ -57,6 +57,7 @@ export default function SettingsScreen() {
           </div>
         </Panel>
 
+        <div className="flex flex-col gap-5">
         <Panel>
           <h2 className="mb-1 font-display text-xl">Armadio</h2>
           <p className="mb-4 text-sm text-muted">Personaggio, accessori, cornici, carte e tavolo si cambiano lì.</p>
@@ -67,7 +68,7 @@ export default function SettingsScreen() {
           </div>
           <Link to="/armadio" state={{ da: '/impostazioni' }} className="tasto inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold"><Shirt size={16} /> Apri l’armadio</Link>
         </Panel>
-        <Panel className="sm:col-span-2" id="novita">
+        <Panel id="novita">
           <h2 className="mb-1 font-display text-xl">Novità</h2>
           <p className="mb-3 text-sm text-muted">Stai usando la versione {CHANGELOG[0].v}.</p>
           <ul className="space-y-3">
@@ -84,6 +85,7 @@ export default function SettingsScreen() {
             <button onClick={() => setAllNews(true)} className="mt-3 text-sm text-mio underline">Mostra anche quelle di prima</button>
           )}
         </Panel>
+        </div>
       </div>
       <nav className="mt-4 flex justify-center gap-6 text-sm">
         <Link to="/privacy" className="inline-flex min-h-11 items-center text-mio underline">Privacy</Link>

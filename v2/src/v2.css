@@ -66,7 +66,9 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
   .menu-basso::before { display: none; }
   .menu-basso .voce .font-display { font-size: 1.05rem !important; } .menu-basso .voce-grande .font-display { font-size: 1.7rem !important; }
   .menu-basso .guidata { padding: .3rem .6rem !important; border-radius: 1.1rem !important; border-width: 2px; }
-  .menu-crew { display: grid !important; grid-template-columns: 1fr 1fr; width: min(40rem, 100%) !important; padding-top: 0; } .menu-crew .voce-grande { grid-column: span 2; }
+  /* con la crew: due file da tre in fondo, se no i tasti arrivano al mento di chi siede al tavolo */
+  .menu-crew { display: grid !important; grid-template-columns: repeat(3, minmax(0, 1fr)); width: 100% !important; padding-top: 0; }
+  .menu-crew .voce-grande .voce-icona { width: 2rem; height: 2rem; } .menu-crew .voce-grande .font-display { font-size: 1.05rem !important; }
   .nome-gioco { margin-bottom: -.5rem; } .nome-gioco h2 { font-size: 1.6rem !important; }
   .menu-pagina > p { display: none; } .nome-gioco p { display: none; }
 }

@@ -18,13 +18,13 @@ export function NataleBanner() {
   const n = xmasCount(t)
   const next = XMAS_REWARDS.find((r) => r.at > n)
   return (
-    <motion.div className="pannello relative overflow-hidden rounded-3xl sm:col-span-2 lg:col-span-1" style={{ borderColor: 'rgb(255 209 102 / 0.6)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
-      <button onClick={() => navigate('/natale')} className="relative block aspect-[3/1] w-full overflow-hidden text-left sm:aspect-[4/1] lg:aspect-[3/1]" aria-label={`Natale ${BRAND.dei}: apri l’albero`}>
+    <motion.div className="pannello relative overflow-hidden rounded-3xl" style={{ borderColor: 'rgb(255 209 102 / 0.6)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      <button onClick={() => navigate('/natale')} className="relative block aspect-[3/1] w-full overflow-hidden text-left sm:max-md:aspect-[4/1]" aria-label={`Natale ${BRAND.dei}: apri l’albero`}>
         <img src={XMAS_ART.banner} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <span className="absolute inset-0 bg-gradient-to-r from-fondo-950/80 via-fondo-950/20 to-transparent" />
         <span className="absolute inset-y-0 left-3 flex w-[42%] flex-col justify-center">
           <span className="font-cifre text-[11px] uppercase tracking-widest text-oro">Fino al 6 gennaio</span>
-          <span className="font-display text-lg leading-tight sm:text-2xl lg:text-lg">Natale {BRAND.dei}</span>
+          <span className="font-display text-lg leading-tight sm:max-md:text-2xl">Natale {BRAND.dei}</span>
         </span>
       </button>
       <div className="flex items-center gap-3 p-3">

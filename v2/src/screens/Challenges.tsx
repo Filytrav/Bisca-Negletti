@@ -17,12 +17,15 @@ export default function Challenges() {
   return (
     <Screen title="Sfide" back="/">
       <div className="mx-auto grid w-full max-w-xl items-start gap-3 md:max-w-none md:grid-cols-2">
-        <DailyBanner intro={!toEvent} />
-        <WeeklyCard />
-        <div ref={themed} className="scroll-mt-4 empty:hidden">
-          <ThemedCard />
+        {/* dal tablet in su due colonne che si riempiono da sole; sul telefono una sola, nell'ordine dei numeri */}
+        <div className="contents md:flex md:flex-col md:gap-3">
+          <div className="order-1 empty:hidden"><DailyBanner intro={!toEvent} /></div>
+          <div ref={themed} className="order-3 scroll-mt-4 empty:hidden"><ThemedCard /></div>
         </div>
-        <NataleBanner />
+        <div className="contents md:flex md:flex-col md:gap-3">
+          <div className="order-2 empty:hidden"><WeeklyCard /></div>
+          <div className="order-4 empty:hidden"><NataleBanner /></div>
+        </div>
       </div>
     </Screen>
   )

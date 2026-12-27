@@ -156,6 +156,8 @@ export default function TombolaView({ cfg, remoteMoves, onRematch, elo, onOver, 
         </>
       }
     >
+      {/* la faccia di chi estrae: i fumetti le girano intorno */}
+      <Ancora at={[0, -0.42 + 2.75 * (alto ? 0.95 : 1.35), -palco.d / 2 - 0.95]} dentro={false} className="pointer-events-none"><i data-testa="don" className="block h-px w-px" /></Ancora>
       <Ancora at={alto ? [PALLA[0], 0.1, PALLA[2] + 1.25] : corto ? [PALLA[0] + 1.4, 0.1, PALLA[2]] : [5.5, 0.1, 0.35]} verso={corto ? 'giu' : 'centro'} className="pointer-events-none z-20">
         <AnimatePresence mode="wait">
           <motion.p key={last ?? s.phase} className="consiglio max-w-[8.5rem] !px-2 !py-1 !text-xs text-text sm:max-w-[16rem] sm:!text-sm" initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }}>

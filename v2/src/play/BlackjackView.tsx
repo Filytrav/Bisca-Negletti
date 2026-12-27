@@ -360,6 +360,8 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
         </>
       }
     >
+      {/* la faccia del banco: i fumetti le girano intorno */}
+      <Ancora at={[0, -0.42 + 2.75 * (palco.alto ? 1.15 : 1.35), -palco.d / 2 - 0.95]} dentro={false} className="pointer-events-none"><i data-testa="don" className="block h-px w-px" /></Ancora>
       <Carte carte={T.tutte} />
       <Ancora at={[0, 0.1, -palco.d / 2 + 0.3]} verso="su"><span className="targa !flex-row gap-1.5" style={{ ['--tc' as string]: ORO }}><b className="font-display text-[12px] text-oro">{DON_FICHES}</b>{!dealing && <TotalPill cards={shown && !settled ? dealer.slice(0, 2) : dealer} hideSecond={hideHole} />}</span></Ancora>
       {others.map((p) => {

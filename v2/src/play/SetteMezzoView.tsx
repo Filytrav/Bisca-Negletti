@@ -141,11 +141,13 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const vicino = useVista((v) => basso(v.w, v.h)) || palco.alto
   // lontano da carte, totali e puntate: al centro il mazzo finiva sotto le scritte di chi siede in fondo
   const mz: V3 = palco.alto ? [0, 0, 2] : [palco.w / 2 - 1.9, 0, -palco.d / 2 + 1.35]
+  // telefoni alti ma corti (iPhone SE): i posti si stringono, le carte di lato scendono un po' sotto le targhette
+  const tozzo = useVista((v) => v.w / v.h > 0.62)
   /** dove stanno le carte e le puntate di un posto */
   const zona = (p: number): V3 => {
     const o = palco.posto(p)
     const lato = o.place === 'left' ? -1 : o.place === 'right' ? 1 : 0
-    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.4 : 1.7)), 0, palco.alto ? o.at[2] + 2.8 : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
+    return lato ? [lato * (palco.w / 2 - (palco.alto ? 1.4 : 1.7)), 0, palco.alto ? o.at[2] + (tozzo ? 3.5 : 2.8) : 0.2] : [o.at[0], 0, -palco.d / 2 + (palco.alto ? 2.1 : 2.05)]
   }
   zonaRef.current = zona
   const puntata = (p: number): V3 => {

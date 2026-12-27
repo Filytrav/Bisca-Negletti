@@ -238,7 +238,7 @@ function Griglia({ lista, ora, largo, onScelta, children }: { lista: Pezzo[]; or
         return (
           <div key={x.id ?? 'niente'} className="relative">
             <button onClick={() => onScelta(x)} aria-pressed={scelto} aria-label={x.ok ? x.nome : `${x.nome}, da vincere: provalo`} className={clsx('flex h-full w-full flex-col items-center justify-between gap-3 rounded-2xl p-2 pt-5 transition', scelto ? (x.ok ? 'bg-mio/15 ring-2 ring-mio' : 'bg-oro/10 ring-2 ring-oro') : 'bg-fondo-950/40 hover:bg-fondo-950/70')}>
-              <span className={clsx(largo && 'w-full', !x.ok && !scelto && 'opacity-45 grayscale')}>{children(x)}</span>
+              <span className={clsx(largo && 'w-full', !x.ok && !scelto && (largo ? 'opacity-80' : 'opacity-45 grayscale'))}>{children(x)}</span>
               <span className="w-full text-balance break-words text-center text-xs leading-tight">{x.nome}</span>
             </button>
             {x.info ? (

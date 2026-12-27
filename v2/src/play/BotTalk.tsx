@@ -106,8 +106,50 @@ interface Bubble {
   fianco: boolean
   /** mezza targhetta: di fianco si parte da lì */
   largo: number
-  /** quanto può essere largo senza finire sulla faccia di chi siede accanto */
-  max?: number
+  /** il primo posto libero intorno a chi parla; `basso` = distanza dal fondo, per chi parla sopra la testa */
+  libero?: Libero
+}
+
+type Libero = { x: number; max: number; alto?: number; basso?: number }
+type Riquadro = { l: number; t: number; r: number; b: number }
+const sopra = (a: Riquadro, b: Riquadro) => Math.max(0, Math.min(a.r, b.r) - Math.max(a.l, b.l)) * Math.max(0, Math.min(a.b, b.b) - Math.max(a.t, b.t))
+
+/**
+ * Si prova sopra la testa e di fianco, da tutte e due le parti (chi sta in cima allo schermo prima di fianco), poi più stretti:
+ * vince il primo posto che non copre le facce e le targhette degli altri né la barra in alto.
+ */
+function trovaPosto(testo: string, seat: number, x: number, largo: number, testa: number, tag: number, fianco: boolean): Libero | null {
+  const W = window.innerWidth, hud = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--hud')) || 1
+  const alta = Math.max(40, tag - testa)
+  const pieni: Riquadro[] = [...document.querySelectorAll('.barra-alta > :is(button, h1, div)')].map((e) => e.getBoundingClientRect()).map((r) => ({ l: r.left, t: r.top, r: r.right, b: r.bottom }))
+  for (const e of document.querySelectorAll<HTMLElement>('[data-testa]')) {
+    if (e.dataset.testa === String(seat)) continue
+    const t = e.getBoundingClientRect(), cx = t.left + t.width / 2
+    pieni.push({ l: cx - alta * 0.4, r: cx + alta * 0.4, t: t.top, b: t.top + alta })
+    const targa = document.querySelector(`[data-player-tag][data-seat="${e.dataset.testa}"]`)?.getBoundingClientRect()
+    if (targa?.width) pieni.push({ l: targa.left, r: targa.right, t: targa.top, b: targa.bottom })
+  }
+  const misura = (max: number) => {
+    const riga = testo.length * 7.6 * hud, dentro = max - 26
+    const righe = Math.ceil(riga / dentro)
+    return { w: Math.min(max, righe > 1 ? max : riga + 26), h: righe * 19.5 * hud + 14 }
+  }
+  let meglio: Libero | null = null, peggio = Infinity
+  for (const m of [Math.min(W * 0.46, 240 * hud), 170 * hud, 120 * hud]) {
+    const { w, h } = misura(m)
+    const y = Math.max(48, Math.min((testa + tag) / 2 - 30, tag - h + 2))
+    const lati = [{ l: x + largo, t: y }, { l: x - largo - w, t: y }]
+    if (x > W * 0.62) lati.reverse()
+    const verso = x < W / 2 ? [x - w + 52, x - 52] : [x - 52, x - w + 52]
+    const cima = verso.map((l) => ({ l: Math.max(8, Math.min(W - 8 - w, l)), t: testa - h - 2 }))
+    for (const c of fianco ? [...lati, ...cima] : [...cima, ...lati]) {
+      if (c.l < 6 || c.l + w > W - 6 || c.t < 4) continue
+      const costo = pieni.reduce((s, p) => s + sopra({ l: c.l, t: c.t, r: c.l + w, b: c.t + h }, p), 0)
+      if (costo < peggio - 1) [meglio, peggio] = [{ x: c.l, max: w, ...(c.t === y ? { alto: y } : { basso: window.innerHeight - testa + 2 }) }, costo]
+      if (costo < 1) return meglio
+    }
+  }
+  return meglio
 }
 
 /** Fumetto che esce dall'avatar del bot e sparisce da solo. */
@@ -123,17 +165,9 @@ export function BotTalk() {
     const x = rect.left + rect.width / 2
     const testa = cima?.top ?? rect.top - 92
     const fianco = testa < 104
-    // le facce vicine alla stessa altezza: il fumetto si ferma prima
-    const W = window.innerWidth, k = W < 640 ? 24 : 40, aDestra = x > W * 0.5
-    const bordo = aDestra ? Math.min(W - 8, x + 52) : Math.max(8, x - 52)
-    let max: number | undefined
-    if (!fianco) for (const e of document.querySelectorAll<HTMLElement>('[data-testa]')) {
-      const t = e.getBoundingClientRect(), tx = t.left + t.width / 2
-      if (e.dataset.testa === String(talk.seat) || t.top > testa || t.top + k * 2 < testa - 50 || aDestra !== tx < x) continue
-      const posto = aDestra ? bordo - tx - k : tx - k - bordo
-      max = Math.max(96, Math.min(max ?? Infinity, posto))
-    }
-    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(48, Math.min((testa + rect.top) / 2 - 30, rect.top - 42)) : window.innerHeight - testa + 2, largo: rect.width / 2, max })
+    const y = fianco ? Math.max(48, Math.min((testa + rect.top) / 2 - 30, rect.top - 42)) : window.innerHeight - testa + 2
+    const libero = trovaPosto(talk.text, talk.seat, x, rect.width / 2, testa, rect.top, fianco)
+    setBubble({ key: talk.key, text: talk.text, x, fianco, y, largo: rect.width / 2, libero: libero ?? undefined })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)
@@ -145,7 +179,7 @@ export function BotTalk() {
   }, [])
   const W = window.innerWidth
   // sopra la testa il fumetto cresce verso il centro; di fianco ci va tutto, perché ai bordi non c'è posto
-  const destra = !!bubble && bubble.x > W * (bubble.fianco ? 0.62 : 0.5)
+  const destra = !!bubble && (bubble.libero ? bubble.libero.x < bubble.x - 60 : bubble.x > W * (bubble.fianco ? 0.62 : 0.5))
   return (
     <AnimatePresence>
       {bubble && (
@@ -154,9 +188,9 @@ export function BotTalk() {
           data-bot-talk
           className="pointer-events-none fixed z-40 max-w-[min(46vw,calc(15rem*var(--hud,1)))]"
           style={{
-            ...(bubble.max && { maxWidth: `min(${Math.round(bubble.max)}px, 46vw, calc(15rem * var(--hud, 1)))` }),
-            ...(bubble.fianco ? { top: bubble.y } : { bottom: bubble.y }),
-            ...(destra ? { right: Math.max(8, W - bubble.x + (bubble.fianco ? bubble.largo : -52)) } : { left: Math.max(8, bubble.x + (bubble.fianco ? bubble.largo : -52)) }),
+            ...(bubble.libero && { maxWidth: Math.ceil(bubble.libero.max) }),
+            ...(bubble.libero?.basso !== undefined ? { bottom: bubble.libero.basso } : bubble.libero ? { top: bubble.libero.alto } : bubble.fianco ? { top: bubble.y } : { bottom: bubble.y }),
+            ...(bubble.libero ? { left: bubble.libero.x } : destra ? { right: Math.max(8, W - bubble.x + (bubble.fianco ? bubble.largo : -52)) } : { left: Math.max(8, bubble.x + (bubble.fianco ? bubble.largo : -52)) }),
           }}
           initial={{ y: 12, opacity: 0, scale: 0.6 }}
           animate={{ y: 0, opacity: 1, scale: 1 }}

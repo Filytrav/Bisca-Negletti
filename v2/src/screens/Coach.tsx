@@ -20,6 +20,7 @@ import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
 import { FrenchCard, FrenchPipCard, type FrenchRank } from '../ui/FrenchCard'
 import { Panel, Screen } from '../ui/Screen'
+import { Vuoto } from '../ui/Vuoto'
 
 /** Allenatore: i momenti della partita in cui si poteva fare molto meglio, spiegati dal Professore Glitch. */
 export default function CoachScreen() {
@@ -54,7 +55,7 @@ export default function CoachScreen() {
   if (!r || !ok)
     return (
       <Screen title="Allenatore" back="/replay">
-        <p className="text-muted">{r ? 'L’allenatore non guarda questo tipo di partita.' : 'Partita non trovata: si tengono solo le ultime 15.'}</p>
+        <Vuoto chi="prof" tasto="Le tue partite" a="/replay">{r ? 'Questo tipo di partita non lo guardo. Scegline un’altra e ti dico dove potevi fare meglio.' : 'Questa partita non ce l’ho più: tengo solo le ultime 15. Scegline un’altra.'}</Vuoto>
       </Screen>
     )
 

@@ -176,9 +176,9 @@ export function LocalStats() {
                 ['Vinte', `${pct}%`],
                 ['Serie top', st.bestStreak],
               ].map(([k, v]) => (
-                <div key={k as string} className="rounded-xl bg-fondo-950/50 p-2">
+                <div key={k as string} className="rounded-xl bg-fondo-950/50 px-0.5 py-2">
                   <p className="tabular font-display text-xl text-mio">{v}</p>
-                  <p className="text-[11px] text-muted">{k}</p>
+                  <p className="whitespace-nowrap text-[11px] tracking-tight text-muted">{k}</p>
                 </div>
               ))}
             </div>

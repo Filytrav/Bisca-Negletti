@@ -71,7 +71,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
 
   return (
     <>
-      <div className={clsx('mb-3 flex items-end justify-between gap-3', compact ? 'mt-4' : 'mt-8')}>
+      <div className={clsx('mb-3 flex items-end justify-between gap-3', compact ? 'mt-4' : 'mt-1')}>
         <h2 className={clsx(compact ? 'text-xs font-semibold uppercase tracking-wider text-muted' : 'font-display text-xl insegna')}>{title}</h2>
         <p className="text-sm text-muted">
           <span className="text-oro">{cups} prim{cups === 1 ? 'o posto' : 'i posti'}</span> · {plats} {plats === 1 ? 'coppa' : 'coppe'} d’oro
