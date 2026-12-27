@@ -382,13 +382,13 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   const filtri = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const s = filtri.current, e = s?.querySelector<HTMLElement>('[aria-selected=true]')
-    if (s && e) s.scrollTo({ left: e.offsetLeft - s.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2, behavior: 'smooth' })
+    if (s && e) s.scrollTo({ left: e.offsetLeft - s.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2 })
   }, [f])
   const striscia = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const s = striscia.current
     const e = s?.children[i] as HTMLElement | undefined
-    if (s && e) s.scrollTo({ left: e.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2, behavior: 'smooth' })
+    if (s && e) s.scrollTo({ left: e.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2 })
   }, [i, f])
 
   return (

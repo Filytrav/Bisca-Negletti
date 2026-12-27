@@ -244,6 +244,13 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   useEffect(() => {
     if (open && tab === 'chat') logRef.current?.scrollTo({ top: 1e6 })
   }, [open, tab, log.length])
+  // nella stanza il tasto sta nell'angolo: girando il telefono finiva fuori dallo schermo
+  const [, gira] = useState(0)
+  useEffect(() => {
+    const su = () => gira((n) => n + 1)
+    window.addEventListener('resize', su)
+    return () => window.removeEventListener('resize', su)
+  }, [])
   const send = (e: string) => {
     onSend(e)
     setOpen(false)

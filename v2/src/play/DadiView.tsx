@@ -347,7 +347,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
       }
       scena={<>{oggetti}{puntati}</>}
     >
-      {!bid && !busy && <Ancora at={[0, 0.1, 0.3]} className="pointer-events-none z-20"><span className="consiglio block max-w-[15rem] text-balance text-center">{myTurn ? 'Apri tu: quanti dadi uguali ci sono sul tavolo?' : `Apre ${cfg.seats[m.current].name}…`}</span></Ancora>}
+      {!bid && !busy && <Ancora at={corto ? [0, 0.1, -0.1] : [0, 0.1, 0.3]} className="pointer-events-none z-20"><span className={clsx('consiglio block text-center', corto ? 'whitespace-nowrap !px-3 !py-0.5 !text-xs' : 'max-w-[15rem] text-balance')}>{myTurn ? (corto ? 'Apri tu: quanti uguali sul tavolo?' : 'Apri tu: quanti dadi uguali ci sono sul tavolo?') : `Apre ${cfg.seats[m.current].name}…`}</span></Ancora>}
       {mio && <Scuoti alto={barra} online={cfg.mode === 'online'} premi={!!premi} setPremi={setPremi} fine={() => setRolling(false)} at={zona(viewer)} />}
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <TurnBanner show={myTurn && !s.bid} low />

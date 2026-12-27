@@ -1,6 +1,12 @@
 @import "tailwindcss";
 
 @import "./tema/bar/colori.css";
+/* fine partita su due colonne: tablet, PC e telefoni sdraiati */
+@custom-variant duecol {
+  @media (min-width: 768px), (min-width: 600px) and (max-height: 480px) {
+    @slot;
+  }
+}
 /* menu su due colonne: computer, e telefono girato di lato */
 @custom-variant largo {
   @media (min-width: 1024px) { @slot; }

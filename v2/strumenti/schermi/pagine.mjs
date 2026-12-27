@@ -14,7 +14,12 @@ for (const voce of process.argv.slice(2)) {
   // cartello all'ingresso e luci che si accendono: le foto si fanno dopo
   await p.waitForFunction(() => !document.getElementById('splash') && !document.querySelector('.apertura'), null, { timeout: 40000 })
   await p.waitForTimeout(1200)
-  await p.evaluate(() => [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Lo tengo!')?.click())
+  // il regalo di Natale arriva sulla prima pagina con calma: si aspetta e si chiude
+  for (let i = 0; i < 6; i++) {
+    if (await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.trim() === 'Lo tengo!'); b?.click(); return !!b })) break
+    if (voce !== process.argv[2]) break
+    await p.waitForTimeout(500)
+  }
   for (const t of tocchi?.split('>') ?? []) {
     await p.waitForTimeout(900)
     const c = await p.evaluate((t) => { const b = [...document.querySelectorAll('button, a')].find((x) => x.offsetParent && ((x.innerText || '').replace(/\s+/g, ' ').trim().startsWith(t) || x.getAttribute('aria-label')?.startsWith(t))); b?.click(); return !!b }, t)

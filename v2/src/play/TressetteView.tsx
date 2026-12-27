@@ -314,7 +314,7 @@ function RoundSummary({ r, myTeam, names, totals, target, gate, counted, onCount
         <RoundTally r={r} myTeam={myTeam} names={names} onDone={onCounted} />
         <motion.div className="mt-3" initial={false} animate={{ opacity: counted ? 1 : 0 }}>
         <RoundTable r={r} myTeam={myTeam} names={names} />
-        <p className="mt-2 text-center text-xs text-muted">I terzi avanzati non contano.</p>
+        <p className="mt-2 text-center text-xs text-muted [@media(max-height:600px)]:hidden">I terzi avanzati non contano.</p>
         <p className="mt-2 text-center text-sm text-muted">
           Totale: <span className="text-mio">{totals[myTeam]}</span> – <span className="text-suo">{totals[1 - myTeam]}</span> · si gioca a {target}
         </p>

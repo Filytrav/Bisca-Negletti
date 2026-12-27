@@ -54,7 +54,7 @@ export function PointTally({ sides, fmt = String, onDone }: { sides: TallySide[]
   // telefoni bassi: carte più piccole, così il tasto Avanti resta in vista
   const W = window.innerHeight < 700 ? 28 : 40
   return (
-    <div className="grid gap-3 [@media(max-height:700px)]:gap-2">
+    <div className="grid grid-cols-1 gap-3 [@media(max-height:700px)]:gap-2">
       {sides.map((x, t) => {
         const seen = rows[t].slice(0, k)
         const last = k <= rows[t].length ? seen.at(-1) : undefined
@@ -64,11 +64,11 @@ export function PointTally({ sides, fmt = String, onDone }: { sides: TallySide[]
         return (
           <div key={t} className={clsx('rounded-2xl border px-3 py-2 [@media(max-height:700px)]:py-1 transition-shadow duration-300', x.tone === 'blue' ? 'border-mio/50 bg-filo/10' : 'border-suo/50 bg-suo/10', wins && 'shadow-[0_6px_16px_rgb(0_0_0/0.45)]')}>
             <div className="flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-left text-sm font-semibold">{x.name}</span>
+              <span className="line-clamp-2 min-w-0 text-left text-sm font-semibold leading-tight">{x.name}</span>
               <span className="flex items-center gap-2 font-display">
                 <AnimatePresence mode="popLayout" initial={false}>
                   {last && (
-                    <motion.span key={k} className="whitespace-nowrap text-sm text-oro" initial={{ y: 12, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.16 }}>
+                    <motion.span key={k} className="whitespace-nowrap text-xs text-oro sm:text-sm" initial={{ y: 12, opacity: 0, scale: 0.6 }} animate={{ y: 0, opacity: 1, scale: 1 }} exit={{ y: -12, opacity: 0 }} transition={{ duration: 0.16 }}>
                       {last.label ? `${last.label} ` : ''}{last.v < 0 ? '−' : '+'}{fmt(Math.abs(last.v))}
                     </motion.span>
                   )}

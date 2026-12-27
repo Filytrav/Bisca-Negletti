@@ -106,6 +106,8 @@ interface Bubble {
   fianco: boolean
   /** mezza targhetta: di fianco si parte da lì */
   largo: number
+  /** quanto può essere largo senza finire sulla faccia di chi siede accanto */
+  max?: number
 }
 
 /** Fumetto che esce dall'avatar del bot e sparisce da solo. */
@@ -121,7 +123,17 @@ export function BotTalk() {
     const x = rect.left + rect.width / 2
     const testa = cima?.top ?? rect.top - 92
     const fianco = testa < 104
-    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(48, Math.min((testa + rect.top) / 2 - 30, rect.top - 42)) : window.innerHeight - testa + 2, largo: rect.width / 2 })
+    // le facce vicine alla stessa altezza: il fumetto si ferma prima
+    const W = window.innerWidth, k = W < 640 ? 24 : 40, aDestra = x > W * 0.5
+    const bordo = aDestra ? Math.min(W - 8, x + 52) : Math.max(8, x - 52)
+    let max: number | undefined
+    if (!fianco) for (const e of document.querySelectorAll<HTMLElement>('[data-testa]')) {
+      const t = e.getBoundingClientRect(), tx = t.left + t.width / 2
+      if (e.dataset.testa === String(talk.seat) || t.top > testa || t.top + k * 2 < testa - 50 || aDestra !== tx < x) continue
+      const posto = aDestra ? bordo - tx - k : tx - k - bordo
+      max = Math.max(96, Math.min(max ?? Infinity, posto))
+    }
+    setBubble({ key: talk.key, text: talk.text, x, fianco, y: fianco ? Math.max(48, Math.min((testa + rect.top) / 2 - 30, rect.top - 42)) : window.innerHeight - testa + 2, largo: rect.width / 2, max })
     sfx('chat')
     const t = setTimeout(() => setBubble(null), 2600)
     return () => clearTimeout(t)
@@ -142,6 +154,7 @@ export function BotTalk() {
           data-bot-talk
           className="pointer-events-none fixed z-40 max-w-[min(46vw,calc(15rem*var(--hud,1)))]"
           style={{
+            ...(bubble.max && { maxWidth: `min(${Math.round(bubble.max)}px, 46vw, calc(15rem * var(--hud, 1)))` }),
             ...(bubble.fianco ? { top: bubble.y } : { bottom: bubble.y }),
             ...(destra ? { right: Math.max(8, W - bubble.x + (bubble.fianco ? bubble.largo : -52)) } : { left: Math.max(8, bubble.x + (bubble.fianco ? bubble.largo : -52)) }),
           }}

@@ -674,13 +674,13 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center md:max-w-3xl md:pt-6 [@media(max-height:480px)]:!pt-4"
+            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center duecol:max-w-3xl duecol:pt-6 [@media(max-height:480px)]:!pt-4"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
           >
             {/* da PC due colonne: a sinistra com'è andata, a destra punti e premi */}
-            <div className="md:grid md:grid-cols-2 md:items-center md:gap-7 [@media(max-height:480px)]:md:items-start">
+            <div className="duecol:grid duecol:grid-cols-2 duecol:items-center duecol:gap-7 [@media(max-height:480px)]:duecol:items-start">
             <div className="min-w-0">
             <div className="relative mx-auto mb-3 flex items-center justify-center">
               {/* vittoria: raggi di luce che girano dietro e corona che cade. Dopo la scena al bancone i raggi non servono */}
