@@ -269,7 +269,7 @@ export function useTappeto() {
   return TAVOLI[table ?? ''] ?? TAVOLO
 }
 
-export function Tavolo({ w, d, r = 0.7, liscio }: { w: number; d: number; /** quanto sono tondi gli angoli: metà di d fa un tavolo ovale, da poker */ r?: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
+export function Tavolo({ w, d, r = 0.7, liscio, senzaStemma }: { /** una pezza dello stesso panno copre lo stemma */ senzaStemma?: boolean; w: number; d: number; /** quanto sono tondi gli angoli: metà di d fa un tavolo ovale, da poker */ r?: number; /** senza tappeto illustrato (giochi col loro piano) */ liscio?: string }) {
   const tp = useTappeto()
   const { caldo } = SALA
   const alto = d > w
@@ -295,6 +295,15 @@ export function Tavolo({ w, d, r = 0.7, liscio }: { w: number; d: number; /** qu
     for (let i = 0; i < p.count; i++) uv.setXY(i, 0.5 + (p.getX(i) / a) * kx, giu + (p.getY(i) / b) * ky)
     return g
   }, [w, d, r, gira])
+  const pezza = useMemo(() => {
+    if (!senzaStemma) return null
+    const lungo = Math.max(w, d), corto = Math.min(w, d)
+    // il panno sotto è fermo lungo il lato lungo: la pezza prende il colore da lì, di fianco allo stemma
+    const g = new THREE.PlaneGeometry(lungo * 0.3, corto * 0.4), p = g.attributes.position, uv = g.attributes.uv
+    for (let i = 0; i < p.count; i++) uv.setXY(i, alto && !gira ? 0.5 + p.getY(i) / corto : 0.5 + (p.getX(i) / lungo) * 0.3 + 0.24, alto && !gira ? 0.5 + (p.getX(i) / lungo) * 0.3 + 0.24 : 0.5 + p.getY(i) / corto)
+    return g
+  }, [senzaStemma, w, d, alto, gira])
+  useLayoutEffect(() => () => pezza?.dispose(), [pezza])
   const legno = useVena()
   const { sponda, intarsio, ombra } = useMemo(() => cornice(w, d, r), [w, d, r])
   useLayoutEffect(() => () => [piano, sponda, intarsio, ombra].forEach((g) => g.dispose()), [piano, sponda, intarsio, ombra])
@@ -303,6 +312,7 @@ export function Tavolo({ w, d, r = 0.7, liscio }: { w: number; d: number; /** qu
       <mesh geometry={piano} rotation-z={gira ? Math.PI / 2 : 0} receiveShadow>
         {liscio || !tex ? <meshStandardMaterial color={liscio ?? '#17402f'} roughness={0.95} /> : <primitive object={panno} attach="material" />}
       </mesh>
+      {pezza && tex && !liscio && <mesh geometry={pezza} position-z={0.002} rotation-z={alto ? Math.PI / 2 : 0} receiveShadow><primitive object={panno} attach="material" /></mesh>}
       {/* cerchio di luce calda della lampada: le carte si staccano dal panno */}
       {!liscio && (
         <mesh position-z={0.004}>

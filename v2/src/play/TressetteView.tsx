@@ -167,7 +167,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const palco = usePalco(n, viewer, { mano: mano.alta })
   // per largo la mano è un ventaglio di dieci carte: sotto al mazzetto la scritta ne copriva l'ultima
   const [px, , pz] = palco.prese(true)
-  const sopraPrese: V3 = [px, 0.1, pz - 0.95]
+  // in quattro sta più in dentro, se no tocca la targhetta di chi siede a destra
+  const sopraPrese: V3 = [n === 4 ? px - 0.8 : px, 0.1, pz - 0.95]
   const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   // le prese volano via con i punti contati uno alla volta
   useEffect(() => {

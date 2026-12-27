@@ -94,7 +94,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
   useInGameScale()
   const View = VIEWS[props.cfg.game]
   useEffect(() => {
-    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game, seed: props.cfg.seed })
+    useEndSeats.setState({ seats: props.cfg.seats, game: props.cfg.game, seed: props.cfg.seed, guida: props.cfg.opts?.guida === true && props.cfg.mode === 'bot' })
   }, [props.cfg.seats, props.cfg.game, props.cfg.seed])
   const alta = useQualita() === 'alta'
   useEffect(() => {

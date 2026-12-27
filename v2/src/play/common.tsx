@@ -392,7 +392,7 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
 }
 
 /** giocatori della partita in corso (li imposta GameView): servono al podio del riepilogo */
-export const useEndSeats = create<{ seats: Seat[]; game: GameId | null; seed: number }>(() => ({ seats: [], game: null, seed: 0 }))
+export const useEndSeats = create<{ seats: Seat[]; game: GameId | null; seed: number; /** "Impara giocando" */ guida?: boolean }>(() => ({ seats: [], game: null, seed: 0 }))
 
 /** Podio finale: l'avatar di chi vince sale sul gradino più alto. */
 function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }) {
@@ -587,7 +587,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
-    const got = record({ ...info.summary, ...info.live?.(), seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    const got = record({ ...info.summary, ...info.live?.(), guida: end.guida, seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
     // i numeri del bancone: quelle online le conta la stanza, una volta sola
     if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
     // retri e tavoli appena sbloccati
@@ -781,6 +781,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
+            {end.guida && <p className="mt-4 text-xs text-muted">Questa era per imparare: non conta per medaglie e statistiche.</p>}
             {packed && (
               <MedalPack
                 count={earned.length + newCos.length}

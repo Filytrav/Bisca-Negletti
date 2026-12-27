@@ -139,6 +139,8 @@ export interface HistoryEntry {
   opp?: number
   /** Sala dei poteri */
   p?: true
+  /** partita per imparare */
+  l?: true
 }
 
 const settebelliOf = (m: { settebello?: boolean; settebelli?: number }) => m.settebelli ?? (m.settebello ? 1 : 0)
@@ -172,6 +174,8 @@ export interface MatchSummary {
   flags?: string[]
   /** partita della Sala dei poteri: non conta per le medaglie dei giochi classici */
   powers?: boolean
+  /** "Impara giocando": resta nelle ultime partite e basta, niente medaglie né conteggi */
+  guida?: boolean
   /** poteri usati in questa partita */
   powersUsed?: number
   /** per le medaglie quasi impossibili: conteggi di tutta la partita */
@@ -545,6 +549,11 @@ export const useStats = create<StatsState>()(
       },
       record(m) {
         const s = get()
+        if (m.guida) {
+          // vittorie e serie portano medaglie più avanti: una partita per imparare non le tocca, e nemmeno le sfide
+          set({ history: [{ g: m.game, o: m.outcome, t: Date.now(), ...(m.vsBotLevel ? { bot: m.vsBotLevel } : {}), ...(m.myScore !== undefined ? { me: m.myScore, opp: m.oppScore } : {}), l: true as const }, ...(s.history ?? [])].slice(0, 60) })
+          return []
+        }
         const g = { ...(s.games[m.game] ?? empty()) }
         const win = m.outcome === 'win'
         const bump = (p?: [number, number]): [number, number] => [(p?.[0] ?? 0) + 1, (p?.[1] ?? 0) + (win ? 1 : 0)]

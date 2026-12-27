@@ -226,6 +226,8 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
         if (!cards.length || p === viewer) return null
         const z = zona(p)
         const v = shown ? shown.totals[p] : cards.slice(1).reduce((t, c) => t + cardValue(c), 0)
+        // in due, per largo: di fianco alle carte. Sotto ci arriva il mio punteggio
+        if (n === 2 && !palco.alto) return <Ancora key={p} at={[z[0] - 2.4, 0, z[2]]} className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
         return <Ancora key={p} at={[z[0], 0, z[2] + (palco.alto ? (n > 3 ? 0.92 : 1.05) : 1.15) * 0.84]} verso="giu" className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
       })}
       {!hiding && !shown && cfg.seats.map((_, p) => s.bets[p] > 0 && <Ancora key={p} at={[puntata(p)[0] + 0.5, 0.5, puntata(p)[2]]} className="pointer-events-none"><span className="mazzetto mazzetto-oro">{s.bets[p]}</span></Ancora>)}

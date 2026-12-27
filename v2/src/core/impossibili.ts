@@ -70,7 +70,7 @@ export function progressoImpossibile(id: string, t: StatsSnapshot): Progress | n
 export function giroDelBar(storia: HistoryEntry[]) {
   const visti = new Set<string>()
   for (const e of storia) {
-    if (e.bot !== 'difficile' || e.p) continue
+    if (e.bot !== 'difficile' || e.p || e.l) continue
     if (e.o !== 'win' || visti.has(e.g)) break
     visti.add(e.g)
   }
