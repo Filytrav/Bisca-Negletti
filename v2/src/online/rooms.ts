@@ -1,5 +1,6 @@
 import { get, goOffline, goOnline, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
+import { controllaAperto } from '../core/bar'
 import { BRAND } from '../tema'
 import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
@@ -113,6 +114,7 @@ const roomRef = (code: string, path = '') => ref(getRtdb(), `rooms/${code}${path
 export const LAST_ROOM = 'bisca-negletti:lastRoom'
 
 export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>, /** codice già deciso: se nel frattempo la stanza c'è, si torna quella */ codice?: string) {
+  controllaAperto()
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
@@ -187,6 +189,7 @@ export async function savePicks(room: Room, seat: number, game: GameId, picks: s
   else await setReady(room.code, picksCode(game, picks))
 }
 export async function startRoom(room: Room) {
+  controllaAperto()
   // con calma si può partire anche se chi ospita non c'è: il suo posto lo prende chi preme
   if (inCalma(room) && room.host !== (await ensureUser()).uid) await claimHost(room.code)
   await update(roomRef(room.code), { status: 'playing', moves: null, pause: null, rematchVotes: null, picks: matchPicks(room.game, room.opts, room.seats), startedAt: serverTimestamp(), rules: RULES, coin: true })
@@ -262,6 +265,7 @@ export async function tornaInStanza(room: Room) {
 export async function rifaiUltimo(room: Room, n: number) {
   const u = room.ultimo
   if (!u) return
+  controllaAperto()
   const { snapshot } = await runTransaction(roomRef(room.code), (cur) => cur && cambiaGioco(cur, u.game, n, u.opts ?? {}))
   const v = snapshot.val()
   if (!v || v.daScegliere) return
@@ -283,6 +287,7 @@ export const segnaFinita = (room: Room) => update(roomRef(room.code), { finita: 
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 /** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */
 export async function rematchRoom(room: Room, out: number[] = []) {
+  controllaAperto()
   const user = await ensureUser()
   // l'host non ha risposto: chi parte prende il suo posto (le regole lo permettono a chi è nella stanza)
   if (room.host !== user.uid) await claimHost(room.code)

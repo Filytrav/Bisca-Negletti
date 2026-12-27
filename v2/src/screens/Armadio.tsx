@@ -11,7 +11,7 @@ import { giftOpened, HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from 
 import { PRONTE_MAX, sceglibili, useMieReazioni } from '../core/reazioni'
 import { myAvatarId, useSettings, type CardBack } from '../core/settings'
 import { GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats } from '../core/stats'
-import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
+import { eventi, ownedAccessories } from '../core/themed'
 import { CORNICE_VETERANI } from '../core/veterani'
 import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
@@ -85,7 +85,7 @@ export default function Armadio() {
   const accessori: Pezzo[] = [
     TOLTO('Nessuno'),
     ...(cappello || isXmas() ? [{ id: HAT, nome: 'Cappello Natale 2026', ok: cappello, come: 'Si vince con le sfide di Natale.', vedi: natale }] : []),
-    ...THEMED_EVENTS.map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}", dal ${giorno(e.from)}.`, vedi: () => navigate('/eventi') })),
+    ...eventi().map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}"${e.from > e.to ? '' : `, dal ${giorno(e.from)}`}.`, vedi: () => navigate('/eventi') })),
   ]
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text}.`, quanto: [Math.min(c.need(all), c.target), c.target] as [number, number], vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))

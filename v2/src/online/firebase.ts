@@ -23,7 +23,7 @@ import {
   type Auth,
   type User,
 } from 'firebase/auth'
-import { connectDatabaseEmulator, getDatabase, type Database } from 'firebase/database'
+import { connectDatabaseEmulator, get, getDatabase, ref, type Database } from 'firebase/database'
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 
 import { BRAND } from '../core/brand'
@@ -63,9 +63,41 @@ let userPromise: Promise<User> | null = null
 const SOLO_TESTO = 'Questa è una prova: per ora entra solo chi è stato invitato'
 /** chi non è accettato passa di qui un attimo, prima di uscire: nessuno deve salvare niente a suo nome */
 export const accettato = (u: Pick<User, 'uid' | 'email'>) => !SOLO || SOLO.has(u.uid) || (!!u.email && SOLO.has(u.email))
+/** come si scrive un nick nell'elenco degli invitati del bancone: nelle chiavi del database il punto non si può usare */
+export const chiaveInvito = (nick: string) => nickKey(nick).replaceAll('.', ',')
+
+/** l'ultimo entrato grazie all'elenco del bancone: senza rete lo si fa entrare lo stesso */
+const INVITATO = 'bisca-negletti:invitato'
+const chiesti = new Map<string, Promise<boolean>>()
+/**
+ * Tra gli invitati di questa versione, o in quelli aggiunti da dietro al bancone (`bar/invitati`, per nick o per uid)?
+ * Chi viene tolto dall'elenco resta fuori dalla volta dopo che apre il gioco.
+ */
+export function ammesso(u: User): Promise<boolean> {
+  if (accettato(u)) return Promise.resolve(true)
+  if (u.isAnonymous) return Promise.resolve(false)
+  if (!chiesti.has(u.uid)) chiesti.set(u.uid, chiedi(u).finally(() => chiesti.delete(u.uid)))
+  return chiesti.get(u.uid)!
+}
+async function chiedi(u: User) {
+  const mail = accountMail(u)
+  const nomi = [u.uid, ...(mail ? [mail.split('@')[0].replaceAll('.', ',')] : [])]
+  let si: boolean
+  try {
+    const cerca = Promise.all(nomi.map((n) => get(ref(getRtdb(), `bar/invitati/${n}`)))).then((l) => l.some((s) => s.exists()))
+    si = await Promise.race([cerca, new Promise<never>((_, no) => setTimeout(() => no(new Error('senza rete')), 6000))])
+    if (si) localStorage.setItem(INVITATO, u.uid)
+    else if (localStorage.getItem(INVITATO) === u.uid) localStorage.removeItem(INVITATO)
+  } catch {
+    si = globalThis.localStorage?.getItem(INVITATO) === u.uid
+  }
+  if (si) SOLO?.add(u.uid)
+  return si
+}
+
 /** chi è entrato va bene? se no lo si fa uscire subito, prima che si salvi qualcosa */
 async function soloInvitati(u: User) {
-  if (accettato(u)) return u
+  if (await ammesso(u)) return u
   await signOut(getFbAuth())
   userPromise = null
   throw new Error(SOLO_TESTO)

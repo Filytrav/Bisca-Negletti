@@ -24,6 +24,7 @@ import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
+import { firebaseEnabled } from '../online/config'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Lavagna } from './Lavagna'
 import { useAttimo } from '../online/attimo'
@@ -587,6 +588,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const sc = info.result.teamScores
     const before = unlockedIds(totalsOf(useStats.getState()))
     const got = record({ ...info.summary, ...info.live?.(), seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    // i numeri del bancone: quelle online le conta la stanza, una volta sola
+    if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
     // retri e tavoli appena sbloccati
     const cos = unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id))
     setNewCos(cos)

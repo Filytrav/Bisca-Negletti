@@ -2,7 +2,7 @@ import { deleteField, doc, runTransaction } from 'firebase/firestore'
 import { ensureUser, getFs } from './firebase'
 
 /**
- * Errori e segnalazioni stanno in users/<uid>/privato/diario: li legge solo chi li ha scritti, e Filippo dalla console di Firebase.
+ * Errori e segnalazioni stanno in users/<uid>/privato/diario: li legge solo chi li ha scritti, e Filippo da dietro al bancone (screens/Bancone.tsx).
  * Nella 1 erano nel profilo, che leggono tutti per le classifiche: alla prima scrittura quelli vecchi si spostano qui.
  */
 export async function scriviDiario<T>(campo: 'errors' | 'reports', aggiungi: (cur: T[]) => T[]) {

@@ -1,9 +1,10 @@
 import { BRAND } from '../core/brand'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, Coffee, Megaphone, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { lazy, Suspense } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { giftWaiting, isXmas, XMAS_ART, XMAS_CHALLENGES, xmasCount, xmasDaysLeft, xmasDone } from '../core/natale'
+import { avvisoVivo, useBar } from '../core/bar'
 import { useGift } from '../core/nataleUi'
 import { totalsOf, useStats } from '../core/stats'
 import { accessoryUrl, eventDaysLeft, liveEvent, themedCount } from '../core/themed'
@@ -22,10 +23,25 @@ export function EventBand() {
   const navigate = useNavigate()
   const t = totalsOf(useStats())
   const themed = liveEvent()
+  const chiuso = useBar((s) => !!s.chiuso)
+  const avviso = useBar((s) => avvisoVivo(s))
   const n = xmasCount(t)
   const won = themed ? themedCount(t, themed) : 0
   return (
     <div data-event-band className="pannello relative mb-4 divide-y largo:mb-3 divide-white/10 overflow-hidden rounded-3xl empty:hidden" style={{ borderColor: 'rgb(255 209 102 / 0.6)' }}>
+      {chiuso && (
+        <p className="flex items-center gap-3 bg-suo/15 px-3 py-2 text-sm leading-tight">
+          <Coffee size={20} className="w-9 shrink-0 text-suo" aria-hidden />
+          <span><b className="block font-display font-normal">Torniamo tra poco</b><span className="text-[11px] text-muted">Aggiorniamo il gioco: niente stanze nuove. Coi bot si gioca.</span></span>
+        </p>
+      )}
+      {avviso && (
+        <div className="flex items-center gap-3 py-1 pl-3 pr-1 text-sm">
+          <Megaphone size={20} className="w-9 shrink-0 text-oro" aria-hidden />
+          <p className="min-w-0 flex-1 py-1 font-semibold leading-tight [overflow-wrap:anywhere]">{avviso.testo}</p>
+          <button onClick={() => useBar.setState({ visto: avviso.id })} aria-label="Chiudi l’avviso" className="flex h-10 w-10 shrink-0 items-center justify-center text-muted"><X size={18} /></button>
+        </div>
+      )}
       {isXmas() && (
         <motion.button onClick={() => (giftWaiting(t) ? useGift.setState({ open: true }) : navigate('/natale'))} whileTap={{ scale: 0.98 }} className="relative block aspect-[4.6/1] w-full overflow-hidden text-left sm:aspect-[5/1] largo:aspect-[3.3/1]">
           <img src={XMAS_ART.banner} alt="" className="absolute inset-0 h-full w-full object-cover" />

@@ -9,6 +9,7 @@ import { riavviaApp, useVersioneApp } from '../core/aggiornaApp'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import { GAME_IDS, siVede, type GameId } from '../core/engine'
+import { useBar } from '../core/bar'
 import { sfx } from '../core/fx'
 import { POWER_GAMES } from '../core/powers'
 import { useDuration, useSettings } from '../core/settings'
@@ -510,6 +511,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
   const calme = useCalme((s) => s.lista) ?? []
   const daFare = calme.filter((c) => c.tocca).length
   const [apro, setApro] = useState<'no' | 'si' | 'errore'>('no')
+  const chiuso = useBar((s) => !!s.chiuso && !s.capo)
   // si entra subito: il gioco lo si sceglie dentro, insieme
   const stanza = async () => {
     if (apro === 'si') return
@@ -530,7 +532,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <span className="ml-auto">{firebaseEnabled && <LiveButton />}</span>
       </header>
       <div ref={ciSta} className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
-        <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled} onClick={stanza} />
+        <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : chiuso ? 'Torniamo tra poco' : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled || chiuso} onClick={stanza} />
         <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Degli amici e per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />
         {calme.length > 0 && <Voce i={3} icona={<Coffee size={22} />} titolo="Con calma" testo={daFare ? `${daFare === 1 ? 'Una partita ti aspetta' : `${daFare} partite ti aspettano`} · ${calme.length === 1 ? '1 aperta' : `${calme.length} aperte`}` : 'Adesso tocca agli altri'} colore="var(--v-viola)" onClick={() => setLente(true)} />}

@@ -214,6 +214,8 @@ export interface StatsSnapshot {
   themed?: Record<string, number>
   /** vetrina: i trofei che vedono gli altri (al massimo 8), con la data della scelta */
   showcase?: { ids: string[]; at: number }
+  /** medaglie tolte da dietro al bancone: restano tolte finché non vengono ridate (solo nella voce del bancone, vedi online/bancone.ts) */
+  tolte?: Record<string, number>
 }
 
 export interface H2H extends FaceOffDetail {
@@ -362,7 +364,7 @@ export function owedMedals(t: StatsSnapshot): string[] {
   const unlocked = { ...t.unlocked }
   const out: string[] = []
   const give = (id: string, ok: boolean) => {
-    if (!ok || unlocked[id]) return
+    if (!ok || unlocked[id] || t.tolte?.[id]) return
     unlocked[id] = 1
     out.push(id)
   }
@@ -409,13 +411,15 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
       return [g, st]
     }),
   ) as Record<GameId, GameStats>
+  const tolte: Record<string, number> = Object.assign({}, ...all.map((x) => x.tolte ?? {}))
   return {
     games,
     streak,
     totalScope: sum(all.map((x) => x.totalScope ?? 0)),
     totalSettebelli: sum(all.map((x) => x.totalSettebelli ?? 0)),
     bestCapture: Math.max(...all.map((x) => x.bestCapture ?? 0)),
-    unlocked: Object.assign({}, ...all.map((x) => x.unlocked ?? {})),
+    unlocked: Object.fromEntries(Object.entries<number>(Object.assign({}, ...all.map((x) => x.unlocked ?? {}))).filter(([id]) => !tolte[id])),
+    ...(Object.keys(tolte).length ? { tolte } : {}),
     tournamentsWon: sum(all.map((x) => x.tournamentsWon ?? 0)),
     dailyWins: sum(all.map((x) => x.dailyWins ?? 0)),
     trophies: [...new Map(all.flatMap((x) => x.trophies ?? []).map((t) => [t.id, t])).values()].sort((a, b) => b.date - a.date),
@@ -534,7 +538,8 @@ export const useStats = create<StatsState>()(
         if (trophy) get().addTrophy(trophy)
         if (!won) return []
         const s = get()
-        const first = !totalsOf(s).unlocked.torneo
+        const { unlocked, tolte } = totalsOf(s)
+        const first = !unlocked.torneo && !tolte?.torneo
         set({ tournamentsWon: (s.tournamentsWon ?? 0) + 1, unlocked: first ? { ...s.unlocked, torneo: Date.now() } : s.unlocked })
         return first ? ACHIEVEMENTS.filter((a) => a.id === 'torneo') : []
       },
@@ -594,11 +599,11 @@ export const useStats = create<StatsState>()(
         best('imp-giro', giroDelBar(history))
 
         const earned: string[] = []
-        const everywhere = totalsOf(s).unlocked
+        const { unlocked: everywhere, tolte } = totalsOf(s)
         const powersUsed = (s.powersUsed ?? 0) + (m.powersUsed ?? 0)
         // nella Sala dei poteri contano solo le medaglie generali (e quelle dei poteri)
         const gameMedal = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)?.game
-        const check = (id: string, cond: boolean | undefined) => cond && !(m.powers && gameMedal(id)) && !everywhere[id] && earned.push(id)
+        const check = (id: string, cond: boolean | undefined) => cond && !(m.powers && gameMedal(id)) && !everywhere[id] && !tolte?.[id] && earned.push(id)
         check('poteri-10', totalsOf(s).powersUsed! + (m.powersUsed ?? 0) >= 10)
         check('poteri-finale', win && m.powers && !!m.flags?.includes('potere-finale'))
         check('first-win', win)

@@ -6,7 +6,7 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { sfx, xmasBall } from '../core/fx'
 import { setMusicScene } from '../core/music'
-import { giftWaiting, isXmas, XMAS_CHALLENGES, XMAS_REWARDS, xmasCount, xmasDaysLeft, xmasDone } from '../core/natale'
+import { giftWaiting, isXmas, XMAS_CHALLENGES, XMAS_REWARDS, xmasCount, xmasDate, xmasDaysLeft, xmasDone } from '../core/natale'
 import { useGift } from '../core/nataleUi'
 import type { CardBack } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
@@ -44,7 +44,7 @@ export default function Natale() {
   return (
     <Screen title={`Natale ${BRAND.dei}`} back="/">
       <p className="-mt-4 mb-5 text-sm text-muted">
-        {live ? `12 sfide, nell’ordine che vuoi. ${left === 1 ? 'Ultimo giorno!' : `Fino al 6 gennaio: ancora ${left} giorni.`}` : 'L’evento è finito. Quello che hai vinto resta tuo.'}
+        {live ? `12 sfide, nell’ordine che vuoi. ${left === 1 ? 'Ultimo giorno!' : `Fino al ${new Date(`${xmasDate().to}T12:00`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}: ancora ${left} giorni.`}` : 'L’evento è finito. Quello che hai vinto resta tuo.'}
       </p>
       {giftWaiting(t) && (
         <Button className="mb-5 w-full" icon={<Gift size={18} />} onClick={() => useGift.setState({ open: true })}>

@@ -1,4 +1,5 @@
 import { BRAND } from './brand'
+import { dateDi } from './bar'
 import { todayKey } from './daily'
 import { siVede } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
@@ -82,10 +83,12 @@ export const THEMED_EVENTS: ThemedEvent[] = [
 export const ACCESSORIES: Record<string, Accessory> = Object.fromEntries(THEMED_EVENTS.map((e) => [e.accessory.id, e.accessory]))
 export const accessoryUrl = (id: string) => `${import.meta.env.BASE_URL}art/accessori/${id}.webp`
 
+/** gli eventi con le date di adesso: quelle scritte qui sopra, o quelle cambiate da dietro al bancone */
+export const eventi = () => THEMED_EVENTS.map((e): ThemedEvent => ({ ...e, ...dateDi(e.id, e.from, e.to) }))
 /** l'evento in corso, se c'è */
 export const liveEvent = (d = new Date()) => {
   const k = todayKey(d)
-  return THEMED_EVENTS.find((e) => k >= e.from && k <= e.to) ?? null
+  return eventi().find((e) => k >= e.from && k <= e.to) ?? null
 }
 export const eventDaysLeft = (e: ThemedEvent, d = new Date()) => Math.max(0, Math.round((Date.parse(e.to) - Date.parse(todayKey(d))) / 86_400_000) + 1)
 

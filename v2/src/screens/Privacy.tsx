@@ -3,7 +3,7 @@ import { AUTORE, BRAND, CONTATTO } from '../tema'
 import { Panel, Screen } from '../ui/Screen'
 
 /** quando è cambiato il testo l'ultima volta: va aggiornato insieme al testo */
-const AGGIORNATA = '26 dicembre 2026'
+const AGGIORNATA = '27 dicembre 2026'
 
 /** dati che mette Filippo in tema/bar/crediti.ts: finché mancano si vede, così non si esce senza */
 export const Manca = ({ cosa }: { cosa: string }) => <b className="text-suo">[{cosa}: da scrivere prima dell’uscita]</b>
@@ -38,6 +38,8 @@ export default function Privacy() {
             <li><b>Profilo e progressi</b>: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi, risultati contro gli altri e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.</li>
             <li><b>Partite online</b>: posti, mosse, chat e reazioni della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.</li>
             <li><b>Errori e segnalazioni</b>: quando il gioco si rompe, o tocchi “Segnala un problema”, si salvano versione, tipo di dispositivo e browser, misure dello schermo, scritte che si vedevano, partita aperta e quello che scrivi tu. Niente foto.</li>
+            <li><b>Conteggi</b>: quante partite si fanno ogni giorno e a che gioco, senza dire chi le ha fatte.</li>
+            <li><b>Medaglie date o tolte a mano</b>: quale, a chi e quando. Il nick non si scrive, solo il numero del profilo.</li>
           </ul>
         </Pezzo>
 
@@ -45,7 +47,7 @@ export default function Privacy() {
           <ul>
             <li><b>Chi gioca online</b> vede il tuo nick, l’avatar, le statistiche e se sei collegato. Il profilo salvato, con dentro anche impostazioni e lista degli amici, può essere letto da chi usa il gioco: non usare un nick che dica chi sei, se non vuoi.</li>
             <li><b>Chi è nella tua stanza</b>, anche solo a guardare, legge la chat.</li>
-            <li><b>Errori e segnalazioni</b> li leggi solo tu e chi fa il gioco.</li>
+            <li><b>Chi fa il gioco</b> legge errori e segnalazioni, per sistemarli. Vede anche i profili, le stanze aperte con chi c’è seduto e quanta gente è collegata, può chiudere una stanza bloccata e correggere le medaglie. L’elenco delle tue partite non lo apre.</li>
           </ul>
           <p>Non li diamo a nessun altro, tranne ai servizi che fanno funzionare il gioco, qui sotto.</p>
         </Pezzo>
@@ -76,7 +78,7 @@ export default function Privacy() {
 
         <Pezzo titolo="Cancellare tutto">
           <p>Vai in <Link to="/impostazioni?scheda=account" className="text-mio underline">Impostazioni, Account</Link> e tocca “Cancella tutto”: spariscono account, profilo, progressi e segnalazioni. Google toglie i dati dell’account anche dalle sue copie entro 180 giorni.</p>
-          <p>Restano il tuo posto senza nome nei tornei già giocati e il tuo nick nei risultati di chi ha giocato contro di te. Per toglierlo anche da lì, o dalle nostre copie di sicurezza, scrivi a {contatto}.</p>
+          <p>Restano il tuo posto senza nome nei tornei già giocati e il tuo nick nei risultati di chi ha giocato contro di te e, se ti è stata data o tolta una medaglia a mano, il numero del tuo vecchio profilo in quel registro. Per toglierlo anche da lì, o dalle nostre copie di sicurezza, scrivi a {contatto}.</p>
         </Pezzo>
 
         <Pezzo titolo="I tuoi diritti">

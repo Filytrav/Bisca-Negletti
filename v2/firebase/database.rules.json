@@ -1,9 +1,10 @@
 {
   "rules": {
     "rooms": {
+      ".read": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
       "$code": {
         ".read": "auth != null",
-        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid)",
+        ".write": "(auth != null && (data.exists() ? data.child('host').val() === auth.uid : (!root.child('bar/stato/chiuso').exists() || (auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')))) || ((auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3') && !newData.exists())",
         "seats": {
           ".write": "auth != null && data.parent().child('status').val() === 'lobby' && newData.exists() && !newData.child('6').exists() && (((!data.child('0').exists() || data.child('0/uid').val() === auth.uid) && (!newData.child('0').exists() || newData.child('0/uid').val() === auth.uid)) || (newData.child('0/kind').val() === data.child('0/kind').val() && newData.child('0/uid').val() === data.child('0/uid').val() && newData.child('0/name').val() === data.child('0/name').val() && newData.child('0/was').val() === data.child('0/was').val() && newData.child('0/level').val() === data.child('0/level').val() && newData.child('0/avatar').val() === data.child('0/avatar').val())) && (((!data.child('1').exists() || data.child('1/uid').val() === auth.uid) && (!newData.child('1').exists() || newData.child('1/uid').val() === auth.uid)) || (newData.child('1/kind').val() === data.child('1/kind').val() && newData.child('1/uid').val() === data.child('1/uid').val() && newData.child('1/name').val() === data.child('1/name').val() && newData.child('1/was').val() === data.child('1/was').val() && newData.child('1/level').val() === data.child('1/level').val() && newData.child('1/avatar').val() === data.child('1/avatar').val())) && (((!data.child('2').exists() || data.child('2/uid').val() === auth.uid) && (!newData.child('2').exists() || newData.child('2/uid').val() === auth.uid)) || (newData.child('2/kind').val() === data.child('2/kind').val() && newData.child('2/uid').val() === data.child('2/uid').val() && newData.child('2/name').val() === data.child('2/name').val() && newData.child('2/was').val() === data.child('2/was').val() && newData.child('2/level').val() === data.child('2/level').val() && newData.child('2/avatar').val() === data.child('2/avatar').val())) && (((!data.child('3').exists() || data.child('3/uid').val() === auth.uid) && (!newData.child('3').exists() || newData.child('3/uid').val() === auth.uid)) || (newData.child('3/kind').val() === data.child('3/kind').val() && newData.child('3/uid').val() === data.child('3/uid').val() && newData.child('3/name').val() === data.child('3/name').val() && newData.child('3/was').val() === data.child('3/was').val() && newData.child('3/level').val() === data.child('3/level').val() && newData.child('3/avatar').val() === data.child('3/avatar').val())) && (((!data.child('4').exists() || data.child('4/uid').val() === auth.uid) && (!newData.child('4').exists() || newData.child('4/uid').val() === auth.uid)) || (newData.child('4/kind').val() === data.child('4/kind').val() && newData.child('4/uid').val() === data.child('4/uid').val() && newData.child('4/name').val() === data.child('4/name').val() && newData.child('4/was').val() === data.child('4/was').val() && newData.child('4/level').val() === data.child('4/level').val() && newData.child('4/avatar').val() === data.child('4/avatar').val())) && (((!data.child('5').exists() || data.child('5/uid').val() === auth.uid) && (!newData.child('5').exists() || newData.child('5/uid').val() === auth.uid)) || (newData.child('5/kind').val() === data.child('5/kind').val() && newData.child('5/uid').val() === data.child('5/uid').val() && newData.child('5/name').val() === data.child('5/name').val() && newData.child('5/was').val() === data.child('5/was').val() && newData.child('5/level').val() === data.child('5/level').val() && newData.child('5/avatar').val() === data.child('5/avatar').val()))"
         },
@@ -40,14 +41,15 @@
     "publicRooms": {
       ".read": "auth != null",
       "$code": {
-        ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid) && (!newData.exists() || newData.child('host').val() === auth.uid)"
+        ".write": "(auth != null && (!data.exists() || data.child('host').val() === auth.uid) && (!newData.exists() || newData.child('host').val() === auth.uid)) || ((auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3') && !newData.exists())"
       }
     },
     "stanzeAmici": {
+      ".read": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
       "$uid": {
         ".read": "auth != null && auth.uid === $uid",
         "$code": {
-          ".write": "auth != null && (!data.exists() || data.child('host').val() === auth.uid) && (!newData.exists() || newData.child('host').val() === auth.uid)"
+          ".write": "(auth != null && (!data.exists() || data.child('host').val() === auth.uid) && (!newData.exists() || newData.child('host').val() === auth.uid)) || ((auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3') && !newData.exists())"
         }
       }
     },
@@ -62,6 +64,82 @@
         ".read": "auth != null && auth.uid === $uid",
         "$id": {
           ".write": "auth != null && ((!data.exists() && newData.child('from').val() === auth.uid) || (auth.uid === $uid && !newData.exists()))"
+        }
+      }
+    },
+    "bar": {
+      "stato": {
+        ".read": true,
+        ".write": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
+        "avviso": {
+          ".validate": "newData.hasChildren(['id', 'testo', 'fino'])",
+          "id": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
+          "testo": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 120"
+          },
+          "fino": {
+            ".validate": "newData.isNumber()"
+          },
+          "aperto": {
+            ".validate": "newData.isBoolean()"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        },
+        "chiuso": {
+          ".validate": "newData.isNumber()"
+        },
+        "eventi": {
+          "$id": {
+            "da": {
+              ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)"
+            },
+            "a": {
+              ".validate": "newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)"
+            },
+            "spento": {
+              ".validate": "newData.isBoolean()"
+            },
+            "$altro": {
+              ".validate": false
+            }
+          }
+        },
+        "$altro": {
+          ".validate": false
+        }
+      },
+      "invitati": {
+        ".read": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
+        "$chi": {
+          ".read": true,
+          ".write": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
+          "nome": {
+            ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+          },
+          "at": {
+            ".validate": "newData.isNumber()"
+          },
+          "$altro": {
+            ".validate": false
+          }
+        }
+      }
+    },
+    "banco": {
+      ".read": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
+      ".write": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')"
+    },
+    "conti": {
+      ".read": "(auth != null && auth.uid === 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3')",
+      "$giorno": {
+        "$gioco": {
+          "$come": {
+            ".write": "auth != null && $giorno.matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/) && $gioco.matches(/^[a-z0-9]+$/) && $gioco.length <= 12 && ($come === 'online' || $come === 'qui') && newData.isNumber() && newData.val() === (data.exists() ? data.val() : 0) + 1"
+          }
         }
       }
     }

@@ -1,3 +1,4 @@
+import { BRAND } from './brand'
 import { useSettings } from './settings'
 
 /**
@@ -15,7 +16,7 @@ export interface Mazzo {
 
 /** il primo è quello di partenza */
 export const MAZZI: Mazzo[] = [
-  { id: 'negletti', nome: 'Negletti', fogli: { it: 'v2/carte/italiane.webp', fr: 'v2/carte/francese.webp' }, costa: '#d8cdb8' },
+  { id: 'negletti', nome: BRAND.gruppo, fogli: { it: 'v2/carte/italiane.webp', fr: 'v2/carte/francese.webp' }, costa: '#d8cdb8' },
   { id: 'velluto', nome: 'Velluto e oro', fogli: { it: 'v2/carte/velluto-it.webp', fr: 'v2/carte/velluto-fr.webp' }, costa: '#d9a441' },
 ]
 

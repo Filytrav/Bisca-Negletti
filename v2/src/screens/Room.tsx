@@ -26,6 +26,8 @@ import { useStatoDiscord } from '../discord/stato'
 import { segnaStanza } from '../online/pulizia'
 import { askSeatBack, benched, rifaiUltimo, segnaFinita, tornaInStanza, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
+import { useBar } from '../core/bar'
+import { contaPartita } from '../online/bar'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed } from '../play/CoinToss'
 import { MatchSplash, TournamentBoard } from '../play/TournamentBoard'
@@ -343,6 +345,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const aSquadre = !room.daScegliere && (room.tour?.seq ?? room.playlist?.seq ?? [{ game: room.game }]).some((m) => (room.n === 4 && !SOLO_GAMES.includes(m.game)) || (m.game === 'intesa' && room.n >= 4))
   const powerGames = [...new Set((room.tour?.seq ?? room.playlist?.seq ?? [{ game: room.game, opts: room.opts }]).flatMap((m) => (m.opts?.poteri ? [m.game] : [])))]
   const lobbySeat = room.seats.findIndex((s) => s?.uid === uid)
+  const chiuso = useBar((x) => !!x.chiuso && !x.capo)
   // se ho cambiato poteri altrove (o sono rientrato), il mio posto si aggiorna
   useEffect(() => {
     for (const g of lobbySeat >= 0 ? powerGames : []) if (room.seats[lobbySeat]?.picks?.[g]?.join() !== myPicks(g).join()) savePicks(room, lobbySeat, g, myPicks(g)).catch(console.error)
@@ -504,8 +507,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       {isHost && (
         <>
           <StickyBar summary={<><span className="font-semibold text-text">{diNuovo ? `Di nuovo ${GAME_NAMES[room.ultimo!.game].classic}` : room.daScegliere ? 'Gioco da scegliere' : nomeStanza(room)}</span><br />{room.daScegliere ? (seduti === 1 ? 'Ci sei solo tu' : `Siete in ${seduti}`) : `${seduti} su ${room.n} al tavolo`}</>}>
-            <Button size="lg" icon={<PlayIcon size={18} />} disabled={room.daScegliere ? !diNuovo || !sameVersion : !full || !sameVersion} onClick={() => (room.daScegliere ? rifaiUltimo(room, diNuovo) : startRoom(room)).catch(console.error)}>
-              {!sameVersion ? 'Versioni diverse' : room.daScegliere ? (diNuovo ? 'Inizia' : 'Scegli il gioco') : full ? 'Inizia' : 'Aspetto gli altri'}
+            <Button size="lg" icon={<PlayIcon size={18} />} disabled={chiuso || (room.daScegliere ? !diNuovo || !sameVersion : !full || !sameVersion)} onClick={() => (room.daScegliere ? rifaiUltimo(room, diNuovo) : startRoom(room)).catch(console.error)}>
+              {chiuso ? 'Torniamo tra poco' : !sameVersion ? 'Versioni diverse' : room.daScegliere ? (diNuovo ? 'Inizia' : 'Scegli il gioco') : full ? 'Inizia' : 'Aspetto gli altri'}
             </Button>
           </StickyBar>
         </>
@@ -636,6 +639,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
       scriviRisultato({ tipo: 'partita', titolo: nomeStanza(room), chiave: `${room.code}-${room.seed}`, giocatori: room.seats.map((s, i) => ({ nome: s?.name ?? '', punti: result.teamScores[teamOfIn(room.game, i, room.n)], vince: result.winners.includes(teamOfIn(room.game, i, room.n)) })) }).catch(console.error)
     // chi se n'è andato e non è tornato ha perso: glielo si scrive
     if (scrivo && !calma && room.game !== 'intesa' && !contata()) lasciaBiglietti(live.current.room, lineup).catch(console.error)
+    // i numeri del bancone: una volta sola per partita, senza dire chi c'era
+    if (scrivo && !contata()) contaPartita(room.game, 'online').catch(() => {})
     if (spectator) return // chi ha solo guardato non muove l'ELO
     // riaperta dopo la fine: su questo dispositivo è già stata contata
     if (contata()) return
@@ -760,7 +765,8 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.code, uid, JSON.stringify(gameHumans), JSON.stringify(votes)])
   useEffect(() => () => useRoomReady.setState({ code: null, me: null, humans: [], votes: {} }), [])
-  const go = canRematch && again.allReady && again.starter === uid
+  const barChiuso = useBar((x) => !!x.chiuso && !x.capo)
+  const go = !barChiuso && canRematch && again.allReady && again.starter === uid
   useEffect(() => {
     if (!go) return
     const t = setTimeout(() => rematchRoom(live.current.room).catch(console.error), 900)

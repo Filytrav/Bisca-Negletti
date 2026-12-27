@@ -1,7 +1,8 @@
 import clsx from 'clsx'
-import { ChevronRight, Download, Flag, Lock, Scroll, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
+import { ChevronRight, ConciergeBell, Download, Flag, Lock, Scroll, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
 import { lazy, Suspense, useState } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { useBar } from '../core/bar'
 import { useSettings } from '../core/settings'
 import { giftOpened } from '../core/natale'
 import { totalsOf, useStats } from '../core/stats'
@@ -39,6 +40,7 @@ export default function SettingsScreen() {
   const scheda: Scheda = SCHEDE.find(([id]) => id === params.get('scheda'))?.[0] ?? 'gioco'
   const salva = useSalva(CAMBIA)
   const [guida, setGuida] = useState(false)
+  const capo = useBar((x) => x.capo)
   return (
     <Screen title="Impostazioni" back="/">
       <div className="mx-auto w-full max-w-2xl">
@@ -68,6 +70,7 @@ export default function SettingsScreen() {
         )}
 
         <nav aria-label="Altre pagine" className="mt-5 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+          {capo && <Riga icona={ConciergeBell} a="/bancone" nota="Lo vedi solo tu">Dietro al bancone</Riga>}
           <Riga icona={Shirt} a="/armadio" stato={{ da: '/impostazioni' }} nota="Personaggio, cornici, carte">Armadio</Riga>
           <Riga icona={Sparkles} a="/novita" nota={`Versione ${CHANGELOG[0].v}`}>Novità</Riga>
           {siInstalla() && <Riga icona={Download} onClick={() => setGuida(true)} nota="Si apre come un’app">{suTelefono(dispositivo()) ? 'Metti sulla Home' : 'Metti sul computer'}</Riga>}

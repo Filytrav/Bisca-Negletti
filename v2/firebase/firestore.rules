@@ -3,16 +3,35 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function io() { return request.auth.uid; }
     function dentro() { return request.auth != null; }
+    // chi sta dietro al bancone (src/online/capo.ts; l'uid lo scrive firebase/genera.mjs)
+    function capo() { return dentro() && io() == 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3'; }
 
     // Profili: tutti gli utenti autenticati leggono (classifiche), ognuno scrive solo il proprio.
     match /users/{uid} {
       allow read: if dentro();
       allow write: if dentro() && io() == uid;
+      // il capo dà e toglie medaglie: tocca solo la sua voce tra i dispositivi, mai quelle del giocatore
+      allow update: if capo() && soloBanco();
+      function voci(d) { return d.get('progress', {}).get('devices', {}); }
+      function soloBanco() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress'])
+          && request.resource.data.progress.diff(resource.data.get('progress', {})).affectedKeys().hasOnly(['devices'])
+          && voci(request.resource.data).diff(voci(resource.data)).affectedKeys().hasOnly(['zbanco']);
+      }
 
-      // Errori e segnalazioni: privati. Li legge solo chi li ha scritti (e Filippo dalla console).
+      // Errori, segnalazioni e ultime partite: privati. Errori e segnalazioni li legge anche il capo, il resto no.
       match /privato/{doc} {
         allow read, write: if dentro() && io() == uid;
+        allow read: if capo() && doc == 'diario';
       }
+    }
+
+    // Ogni medaglia data o tolta a mano: si aggiunge e basta, non si cambia e non si cancella.
+    match /registro/{id} {
+      allow read: if capo();
+      allow create: if capo() && request.resource.data.keys().hasOnly(['at', 'uid', 'medaglia', 'che'])
+        && request.resource.data.at is int && request.resource.data.uid is string && request.resource.data.medaglia is string
+        && request.resource.data.che in ['data', 'tolta'];
     }
 
     // Codici di recupero: password chiusa col codice (vedi src/online/recupero.ts). Chi ha il codice conosce già
