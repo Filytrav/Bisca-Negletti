@@ -1,12 +1,12 @@
 import { onAuthStateChanged, type User } from 'firebase/auth'
-import { doc, getDoc, setDoc } from 'firebase/firestore'
+import { doc, FieldPath, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { BRAND } from '../core/brand'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
-import { accettato, accountMail, ensureUser, getFbAuth, getFs } from './firebase'
+import { accettato, accountMail, ensureUser, getFbAuth, getFs, logout } from './firebase'
 
 /**
  * Salvataggio online dei progressi.
@@ -67,28 +67,33 @@ async function push() {
   if (!uid) return
   const st = useStats.getState()
   const se = useSettings.getState()
-  const settings = Object.fromEntries(SYNCED.map((k) => [k, se[k] ?? null]))
+  const settings = { ...Object.fromEntries(SYNCED.map((k) => [k, se[k] ?? null])), updatedAt: se.updatedAt }
+  const at = timesOf(se, SYNCED)
+  const me = deviceId()
+  const mie = { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() }
+  // ogni voce si riscrive intera: con un semplice "merge" quello che si toglie da un elenco (una partita con calma finita) online restava per sempre.
+  // Le voci che questa versione non conosce non si toccano
+  const voci = (dove: string[], che: object) => Object.keys(che).map((k) => new FieldPath('progress', ...dove, k))
   await setDoc(
     doc(getFs(), 'users', uid),
-    {
-      name: se.nickname || BRAND.uno,
-      avatar: myAvatarId(se),
-      progress: { devices: { [deviceId()]: { ...snapshotOf(st), epoch: STATS_EPOCH, updatedAt: Date.now() } }, settings: { ...settings, at: timesOf(se, SYNCED), updatedAt: se.updatedAt } },
-    },
-    { merge: true },
+    { name: se.nickname || BRAND.uno, avatar: myAvatarId(se), progress: { devices: { [me]: mie }, settings: { ...settings, at } } },
+    { mergeFields: ['name', 'avatar', ...voci(['devices', me], mie), ...voci(['settings'], settings), ...voci(['settings', 'at'], at)] },
   )
 }
 
+/** true = salvato */
 export async function syncNow() {
-  if (!uid || fermo) return
+  if (!uid || fermo) return false
   useSyncStatus.setState({ state: 'syncing' })
   try {
     await pull()
     await push()
     useSyncStatus.setState({ state: 'ok', at: Date.now() })
+    return true
   } catch (e) {
     console.error(e)
     useSyncStatus.setState({ state: 'error' })
+    return false
   } finally {
     useSyncReady.setState({ ready: true })
   }
@@ -137,4 +142,26 @@ export async function refreshAccount() {
   useSyncStatus.setState({ account, email: u && !u.isAnonymous && !account ? (u.email ?? 'Google') : null })
   if (account) useSettings.setState({ nickname: account })
   await syncNow()
+}
+
+/**
+ * Esce dall'account: prima salva, poi lascia questo dispositivo pulito. Se no le statistiche di chi esce
+ * finivano nell'account di chi entrava dopo. Il dispositivo prende un nome nuovo: con quello vecchio
+ * le statistiche vuote coprirebbero quelle appena salvate.
+ */
+export async function esci() {
+  // senza rete non si esce: le ultime partite andrebbero perse (l'errore si legge già sotto i tasti)
+  if (!(await syncNow())) return
+  fermaSync()
+  try {
+    // l'ospite nuovo parte da zero, appena il vecchio account è chiuso
+    await logout(() => {
+      localStorage.removeItem(DEVICE_KEY)
+      useStats.setState(useStats.getInitialState(), true)
+      useSettings.getState().set({ friends: [], calme: {} })
+    })
+  } finally {
+    fermaSync(false)
+  }
+  await refreshAccount()
 }

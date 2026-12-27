@@ -252,10 +252,11 @@ export async function cambiaPassword(password: string) {
   }
 }
 
-/** Esce dall'account e torna a un profilo anonimo nuovo. */
-export async function logout() {
+/** Esce dall'account e torna a un profilo anonimo nuovo. `uscito`: da fare tra i due. */
+export async function logout(uscito?: () => void) {
   const a = getFbAuth()
   await signOut(a)
+  uscito?.()
   userPromise = null
   return SOLO ? null : ensureUser()
 }

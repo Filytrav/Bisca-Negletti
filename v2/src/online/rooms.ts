@@ -8,7 +8,7 @@ import { inCalma } from './calma'
 import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
-import { serverClock } from './clock'
+import { serverClock, serverNow } from './clock'
 import type { BotLevel } from '../core/brand'
 import { chiDa, compagnia, type MoodChoice } from '../core/moods'
 import type { GameId } from '../core/engine'
@@ -294,9 +294,16 @@ export async function pushMove(code: string, index: number, move: unknown) {
   await runTransaction(roomRef(code, `/moves/${index}`), (cur) => (cur ? undefined : { m: JSON.stringify(move), by: user.uid, t: serverTimestamp() }))
 }
 
+let oraSeguita = false
+/** Tiene aggiornata la differenza tra il nostro orologio e quello del server. Un ascolto solo per tutto il gioco. */
+function segueOra() {
+  if (oraSeguita) return
+  oraSeguita = true
+  onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (serverClock.offset = Number(s.val()) || 0))
+}
+
 export function subscribeRoom(code: string, cb: (room: Room | null) => void) {
-  // differenza tra il nostro orologio e quello del server (per il tempo della Dama)
-  onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (serverClock.offset = Number(s.val()) || 0), { onlyOnce: false })
+  segueOra()
   return onValue(roomRef(code), (snap) => {
     const v = snap.val()
     if (!v) return cb(null)
@@ -349,12 +356,12 @@ export interface Reaction {
 
 export async function sendReaction(code: string, emoji: string, name?: string) {
   const user = await ensureUser()
-  await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: Date.now(), ...(name ? { name: name.slice(0, 20) } : {}) })
+  await push(roomRef(code, '/reactions'), { uid: user.uid, emoji, t: serverNow(), ...(name ? { name: name.slice(0, 20) } : {}) })
 }
 
 /** reazioni e messaggi: gli ultimi 30 (old = arrivati prima di entrare) e poi quelli nuovi */
 export function subscribeReactions(code: string, cb: (r: Reaction, old: boolean) => void) {
-  const since = Date.now() - 1000
+  const since = serverNow() - 1000
   return onChildAdded(query(roomRef(code, '/reactions'), limitToLast(30)), (snap) => {
     const r = snap.val() as Reaction
     if (r?.emoji) cb(r, r.t < since)
@@ -523,10 +530,9 @@ export async function publishLive(room: Room) {
 
 /** Partite in corso, dalla più recente. */
 export function subscribeLive(cb: (rooms: LiveRoom[]) => void) {
-  let offset = 0
-  const offClock = onValue(ref(getRtdb(), '.info/serverTimeOffset'), (s) => (offset = Number(s.val()) || 0))
-  const off = ascoltaElenco((voci) => {
-    const now = Date.now() + offset
+  segueOra()
+  return ascoltaElenco((voci) => {
+    const now = serverNow()
     cb(
       Object.entries(voci as unknown as Record<string, Omit<LiveRoom, 'code'> & { live?: boolean }>)
         .filter(([, r]) => r.live && now - r.t < LIVE_STALE_MS)
@@ -534,10 +540,6 @@ export function subscribeLive(cb: (rooms: LiveRoom[]) => void) {
         .sort((a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0)),
     )
   })
-  return () => {
-    offClock()
-    off()
-  }
 }
 
 /** Chi ospita decide se la partita si può guardare da fuori. */

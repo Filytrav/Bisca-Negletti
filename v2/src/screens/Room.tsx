@@ -85,23 +85,33 @@ export default function Room() {
 
   useEffect(() => {
     if (!firebaseEnabled) return
-    let offRoom = () => {}
+    let gone = false
+    let offRoom: (() => void) | undefined
     let offPresence: (() => void) | undefined
+    const ascolta = () => {
+      if (!gone) offRoom ??= subscribeRoom(code, setRoom)
+    }
     ensureUser()
       .then((u) => {
+        if (gone) return
         setUid(u.uid)
         return joinRoom(code, nickname, myAvatar)
       })
       .then(async () => {
-        offRoom = subscribeRoom(code, setRoom)
-        offPresence = await trackPresence(code)
+        ascolta()
+        if (gone) return
+        const off = await trackPresence(code)
+        // uscito mentre si collegava: se no resta "presente" nella stanza finché non chiude il gioco
+        if (gone) off()
+        else offPresence = off
       })
       .catch((e) => {
-        setError((e as Error).message)
-        offRoom = subscribeRoom(code, setRoom)
+        if (!gone) setError((e as Error).message)
+        ascolta()
       })
     return () => {
-      offRoom()
+      gone = true
+      offRoom?.()
       offPresence?.()
     }
   }, [code, nickname])
@@ -511,9 +521,10 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     if (!guest && !room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seed])
-  // chi entra a guardare salta subito alle mosse già giocate, chi torna a una partita con calma a quelle dopo la sua
+  // chi entra a guardare salta subito alle mosse già giocate, chi torna a una partita con calma a quelle dopo la sua.
+  // Chi rientra in una partita normale non rivede tutto da capo mentre l'orologio corre: riparte dalla sua ultima mossa
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const resume = useMemo(() => (guest ? room.moves.map((m) => m.m) : calma ? giaViste(room.moves, uid) : undefined), [room.seed])
+  const resume = useMemo(() => (guest ? room.moves.map((m) => m.m) : calma ? giaViste(room.moves, uid) : giaViste(room.moves, uid).slice(0, -1)), [room.seed])
   const cfg: MatchConfig = useMemo(
     () => ({
       game: room.game,

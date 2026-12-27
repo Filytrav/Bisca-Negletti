@@ -134,3 +134,54 @@ describe('tempo massimo per mossa', () => {
     h.unmount()
   })
 })
+
+describe('mosse che cambiano dopo essere arrivate', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    useAttimo.setState({ attivo: null })
+    server.moves = []
+  })
+  afterEach(() => vi.useRealTimers())
+  const seats = [{ name: 'A', uid: 'a' }, { name: 'B', uid: 'b' }]
+  const apri = (me: number, extra: Partial<MatchConfig> = {}) => {
+    const cfg: MatchConfig = { game: 'forza4', seed: 7, opts: { first: 0 }, mode: 'online', roomCode: 'TEST', isHost: me === 1, mySeat: me, seats: seats.map((s, i) => ({ ...s, kind: i === me ? 'human' : 'remote' })), ...extra }
+    return renderHook(({ moves }) => useMatch<unknown, unknown>(cfg, moves), { initialProps: { moves: [] as string[] } })
+  }
+  const passa = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+  const arriva = async (h: ReturnType<typeof apri>, moves: string[]) => {
+    await act(async () => h.rerender({ moves }))
+    await passa(4000)
+  }
+
+  it('se sul server ha vinto un’altra mossa, il tavolo torna uguale per tutti', async () => {
+    const a = apri(0), b = apri(1)
+    // chi perde la gara vede prima la sua mossa, poi quella vera allo stesso posto
+    await arriva(a, ['0'])
+    await arriva(a, ['2'])
+    await arriva(b, ['2'])
+    expect(JSON.stringify(a.result.current.state)).toBe(JSON.stringify(b.result.current.state))
+    // e si va avanti
+    await arriva(a, ['2', '4'])
+    await arriva(b, ['2', '4'])
+    expect(a.result.current.history).toHaveLength(2)
+    expect(a.result.current.canAct).toBe(true)
+    expect(JSON.stringify(a.result.current.state)).toBe(JSON.stringify(b.result.current.state))
+    a.unmount()
+    b.unmount()
+  })
+  it('una mossa illeggibile non ferma il gioco', async () => {
+    const a = apri(0)
+    await arriva(a, ['{rotta'])
+    expect(a.result.current.history).toHaveLength(0)
+    a.unmount()
+  })
+  // il primo gettone al centro non vale
+  it('dopo una mossa scartata il bot del tempo gioca ancora', async () => {
+    const b = apri(1, { tempo: 30 })
+    await arriva(b, ['3'])
+    expect(b.result.current.history).toHaveLength(0)
+    await passa(60_000)
+    expect(server.moves[1]).toBe('0')
+    b.unmount()
+  })
+})

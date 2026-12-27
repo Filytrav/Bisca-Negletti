@@ -2,12 +2,12 @@ import { Cloud, KeyRound, Link2, LogOut, RefreshCw, Trash2, Unlink } from 'lucid
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { SOLO } from '../online/config'
-import { aggiungiPassword, confermaIdentita, getFbAuth, logout } from '../online/firebase'
+import { aggiungiPassword, confermaIdentita, getFbAuth } from '../online/firebase'
 import { discordQui, dimenticaDiscord, useDiscord, vaiADiscord } from '../discord/accesso'
 import { inDiscord } from '../discord/dove'
 import { collegaDiscord } from '../online/conDiscord'
 import { haCodice, haDiscord, nuovoCodice, scollegaDiscord } from '../online/recupero'
-import { refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
+import { esci, refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Button } from '../ui/Button'
 import { CAMPO, CodiceNuovo, FormAccount } from '../ui/FormAccount'
 import { Modal } from '../ui/Modal'
@@ -60,7 +60,7 @@ export function Account() {
               <Button size="sm" variant="ghost" icon={conDiscord ? <Unlink size={14} /> : <Link2 size={14} />} onClick={() => (conDiscord ? scollegaDiscord(getFbAuth().currentUser!.uid).then(() => { dimenticaDiscord(); setConDiscord(false) }, console.error) : chiave ? setApri('discord') : inDiscord ? undefined : vaiADiscord())}>{conDiscord ? 'Scollega Discord' : 'Collega Discord'}</Button>
             )}
             <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>Sincronizza ora</Button>
-            <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => logout().then(refreshAccount).catch(console.error)}>Esci</Button>
+            <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => esci().catch(console.error)}>Esci</Button>
           </div>
           <p className="mt-2 text-xs text-muted">{status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}.` : ''}{conCodice === false && ' Non hai ancora un codice di recupero: se perdi la password non puoi rientrare.'}{erroreDiscord && ` ${erroreDiscord}.`}</p>
         </>

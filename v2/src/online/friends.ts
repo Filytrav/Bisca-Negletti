@@ -3,6 +3,7 @@ import { onDisconnect, onValue, push, ref, remove, serverTimestamp, set, update 
 import type { GameId } from '../core/engine'
 import { myAvatarId, useSettings, type Friend } from '../core/settings'
 import { ensureUser, getRtdb as getDb } from './firebase'
+import { serverNow } from './clock'
 
 /**
  * Amici e inviti.
@@ -95,7 +96,7 @@ export function subscribeInvites(uid: string, cb: (list: Invite[]) => void) {
     (snap) => {
       const v = (snap.val() ?? {}) as Record<string, Omit<Invite, 'id'>>
       // inviti più vecchi di 30 minuti non valgono più
-      const now = Date.now()
+      const now = serverNow()
       cb(Object.entries(v).map(([id, x]) => ({ ...x, id })).filter((x) => now - (x.at ?? now) < 30 * 60_000).sort((a, b) => b.at - a.at))
     },
     () => cb([]),

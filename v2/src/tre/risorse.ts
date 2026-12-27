@@ -59,9 +59,27 @@ export function caricaForma(url: string) {
   p.then(finita, finita)
   return p
 }
+/**
+ * Quanti stanno usando ogni immagine. Quelle che non usa più nessuno lasciano la scheda grafica: un personaggio intero
+ * occupa più di 20 MB, e dopo una serata coi tavoli che cambiano un telefono restava senza memoria.
+ * L'immagine scaricata resta: se torna in scena si rimanda alla scheda da sola.
+ */
+const usi = new Map<string, number>()
+const RIPOSO_MS = 20_000
+/** le carte servono in quasi tutti i giochi */
+const restaSempre = (url: string) => url.startsWith('v2/carte/')
+function usa(url: string) {
+  usi.set(url, (usi.get(url) ?? 0) + 1)
+  return () => {
+    usi.set(url, usi.get(url)! - 1)
+    if (usi.get(url) || restaSempre(url)) return
+    setTimeout(() => usi.get(url) || pronte.get(url)?.dispose(), RIPOSO_MS)
+  }
+}
 /** null finché non è arrivata: chi la usa mostra un colore pieno */
 export function useTex(url: string | null) {
   const [, giro] = useState(0)
+  useEffect(() => (url ? usa(url) : undefined), [url])
   useEffect(() => {
     if (!url || pronte.has(url)) return
     let vivo = true

@@ -218,7 +218,11 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   const [history, setHistory] = useState<{ player: number; move: M }[]>(resumed.hist)
   // chi entra a guardare parte dalle mosse già giocate: dal database servono solo le successive
   const enqueuedRef = useRef(cfg.mode === 'online' ? resumed.hist.length : 0)
+  /** le mosse già prese dal database, com'erano scritte: se poi cambiano il tavolo si rifà */
+  const visteRef = useRef(cfg.mode === 'online' ? (cfg.resume ?? []).slice(0, resumed.hist.length) : [])
   const appliedRef = useRef(resumed.hist.length)
+  /** cresce quando il tavolo riparte: quello che un bot stava pensando prima non vale più */
+  const giroRef = useRef(0)
   const thinkingRef = useRef(false)
   /** a che punto della partita il bot ha già mandato la sua mossa: sui telefoni lenti poteva mandarla due volte */
   const botSentRef = useRef(-1)
@@ -245,6 +249,8 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     setPaused(false)
     setHistory([])
     enqueuedRef.current = 0
+    visteRef.current = []
+    giroRef.current++
     appliedRef.current = 0
     thinkingRef.current = false
     botSentRef.current = -1
@@ -262,15 +268,57 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.seed])
 
+  /** rimette il tavolo com'era dopo queste mosse, senza animazioni */
+  const rifai = (mosse: string[]) => {
+    timers.current.forEach(clearTimeout)
+    timers.current = []
+    let s = create()
+    const hist: { player: number; move: M }[] = []
+    for (const j of mosse) {
+      // una mossa che non vale si salta, come quando arriva dal vivo
+      try {
+        const move = JSON.parse(j) as M
+        const player = engine.current(s)
+        s = engine.apply(s, move)
+        hist.push({ player, move })
+      } catch { /* niente */ }
+    }
+    setState(s)
+    setHistory(hist)
+    setQueue([])
+    setPending(null)
+    setLocked(false)
+    setWaitingEcho(false)
+    enqueuedRef.current = mosse.length
+    visteRef.current = mosse
+    appliedRef.current = hist.length
+    giroRef.current++
+    thinkingRef.current = false
+    botSentRef.current = -1
+    scenaRef.current = 0
+    setTick((t) => t + 1)
+  }
+
   // online: le mosse arrivano dal database, nell'ordine
   useEffect(() => {
     if ((cfg.mode !== 'online' && cfg.mode !== 'replay') || !remoteMoves) return
+    if (cfg.mode === 'online') {
+      // Firebase mostra subito la propria mossa, prima che il server dica sì. Se nello stesso istante ne era arrivata un'altra
+      // (il bot a tempo scaduto, o due che ospitano insieme) vale quella: si torna al punto in cui le mosse sono uguali per tutti
+      const diversa = visteRef.current.findIndex((m, i) => remoteMoves[i] !== m)
+      if (diversa >= 0) rifai(remoteMoves.slice(0, diversa))
+    }
     if (remoteMoves.length > enqueuedRef.current) {
-      const fresh = remoteMoves.slice(enqueuedRef.current).map((j) => JSON.parse(j) as M)
+      const nuove = remoteMoves.slice(enqueuedRef.current)
+      const fresh = nuove.flatMap((j) => {
+        try { return [JSON.parse(j) as M] } catch { return [] }
+      })
       enqueuedRef.current = remoteMoves.length
+      visteRef.current = [...visteRef.current, ...nuove]
       setWaitingEcho(false)
       setQueue((q) => [...q, ...fresh])
     }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [cfg.mode, remoteMoves])
 
   // esecuzione della coda, una mossa alla volta, con le pause per le animazioni
@@ -344,9 +392,10 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     if (seat?.kind !== 'bot') return
     if (cfg.mode === 'online' && !cfg.isHost) return
     thinkingRef.current = true
-    const key = appliedRef.current
+    const key = appliedRef.current, giro = giroRef.current
     const started = performance.now()
     askBot<M>(cfg.game, seat.level ?? 'medio', state, moodOf(cfg.game, seat.mood, cfg.seed, current)).then((move) => {
+      if (giroRef.current !== giro) return
       const think = (650 + Math.random() * 700) * speedFactor()
       later(() => {
         thinkingRef.current = false
@@ -355,6 +404,14 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
           enqueue(move)
         } else setTick((t) => t + 1)
       }, Math.max(0, think - (performance.now() - started)))
+    }).catch((e) => {
+      // il pezzo dei bot non si è caricato: si riprova tra poco
+      console.error(e)
+      if (giroRef.current !== giro) return
+      later(() => {
+        thinkingRef.current = false
+        setTick((t) => t + 1)
+      }, 3000)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [state, busy, over, current, tick])
@@ -378,7 +435,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     const n = enqueuedRef.current
     const resta = restaTempo({ tempo, ultima: ultima ?? serverNow(), scena: n ? scenaRef.current : 0, ripresa: ripresaRef.current.n === n ? ripresaRef.current.ora : 0, fermi }, serverNow())
     useTempo.setState({ pieno: tempo / 1000, fine: Date.now() + Math.max(0, resta), mio: !cfg.spectator && current === (cfg.mySeat ?? 0) })
-    const key = appliedRef.current
+    const key = appliedRef.current, giro = giroRef.current
     const conCalma = tempo >= GIORNO_S * 1000
     const t = setTimeout(() => {
       if (!conCalma) useTempo.setState({ scaduto: nome })
@@ -388,9 +445,10 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       botSentRef.current = key
       askBot<M>(cfg.game, 'medio', state, undefined).then((move) => {
         // intanto la mossa vera può essere arrivata
-        if (appliedRef.current === key && enqueuedRef.current === key) enqueue(move)
+        if (giroRef.current !== giro) return
+        if (appliedRef.current === key && enqueuedRef.current === n) enqueue(move)
         else botSentRef.current = -1
-      })
+      }, () => (botSentRef.current = -1))
     }, Math.max(resta, n || resumed.hist.length ? arrivo.current + 10_000 - Date.now() : 0) + TEMPO_GRAZIA_MS)
     return () => {
       clearTimeout(t)
