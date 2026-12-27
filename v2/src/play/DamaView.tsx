@@ -482,8 +482,8 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
           <div className="pannello pannello-acceso flex flex-col items-center gap-2 rounded-2xl px-4 py-3" role="alertdialog" aria-label="Proposta di patta">
             <p className="text-sm"><b>{cfg.seats[s.turn].name}</b> propone la patta</p>
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" onClick={() => m.submit({ t: 'no' })}>Si gioca</Button>
-              <Button size="sm" onClick={() => m.submit({ t: 'si' })}>Va bene, patta</Button>
+              <Button size="sm" variant="danger" style={{ background: '#2f7d4a', boxShadow: '0 4px 0 #17452a' }} onClick={() => m.submit({ t: 'no' })}>Si gioca</Button>
+              <Button size="sm" variant="danger" style={{ background: '#1f6d80', boxShadow: '0 4px 0 #0f3d49' }} onClick={() => m.submit({ t: 'si' })}>Va bene, patta</Button>
             </div>
           </div>
         )}

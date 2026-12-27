@@ -16,7 +16,7 @@ import { useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { RigaSospese, useSospese } from './Sospese'
-import { GuidedCard, ReplayLastCard } from './Weekly'
+import { GuidedCard, ReplayLastCard } from './HomeSchede'
 
 /** Pezzi del menu principale: riprendi, entra col codice, stanze pubbliche, partite da guardare. */
 

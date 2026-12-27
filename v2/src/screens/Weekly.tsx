@@ -1,82 +1,17 @@
 import clsx from 'clsx'
 import { Check, Play } from 'lucide-react'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { useEffect } from 'react'
-import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
-import { sfx } from '../core/fx'
-import { useWeeklyNews, useXmasNews } from '../core/nataleUi'
 import { totalsOf, useStats } from '../core/stats'
-import { WEEKLY_POOL, weekChallenges, weekDaysLeft, weeklyCount, weeklyDone, weeksFull } from '../core/weekly'
-import { eventDaysLeft, liveEvent, THEMED_EVENTS, themedCount, themedDone } from '../core/themed'
+import { weekChallenges, weekDaysLeft, weeklyCount, weeklyDone, weeksFull } from '../core/weekly'
+import { eventDaysLeft, liveEvent, themedCount, themedDone } from '../core/themed'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { GAME_IDS } from '../core/engine'
-import { guidedMatch } from '../play/guide'
-import { GAME_NAMES } from '../core/brand'
-import { loadLast } from '../core/lastMatch'
-import { randomSeed } from '../core/rng'
-import { myAvatarId, useSettings } from '../core/settings'
-import { Crown, RotateCcw } from 'lucide-react'
+import { Crown } from 'lucide-react'
 import { firebaseEnabled } from '../online/config'
 import { PlayerProfileModal } from './ProfileStats'
 import { useState } from 'react'
-import { useScenaLibera } from '../ui/useScenaLibera'
-
-/** "Rigioca": riapre l'ultima partita con le stesse regole e gli stessi avversari (online: stanza nuova, stesso gioco). */
-export function ReplayLastCard() {
-  const navigate = useNavigate()
-  const [last] = useState(loadLast)
-  const [busy, setBusy] = useState(false)
-  if (!last) return null
-  const game = last.online ? last.game : last.cfg.game
-  const powers = !!(last.online ? last.opts : last.cfg.opts)?.poteri
-  const name = `${GAME_NAMES[game].classic}${powers ? ' coi poteri' : ''}`
-  const who = last.online ? 'online con gli amici' : last.cfg.mode === 'bot' ? `contro ${last.cfg.seats.filter((x) => x.kind === 'bot').map((x) => x.name).join(', ') || 'il banco'}` : 'passa il telefono'
-  const go = async () => {
-    if (!last.online) return navigate('/partita', { state: { ...last.cfg, seed: randomSeed() } })
-    setBusy(true)
-    try {
-      const { createRoom } = await import('../online/rooms')
-      const st = useSettings.getState()
-      navigate(`/stanza/${await createRoom(last.game, last.n, st.nickname, last.opts, myAvatarId(st))}`)
-    } catch {
-      setBusy(false)
-      navigate(`/gioco/${last.game}`)
-    }
-  }
-  return (
-    <div className="pannello flex items-center gap-3 rounded-3xl p-3">
-      <span className="text-2xl" aria-hidden>🔁</span>
-      <div className="min-w-0 flex-1">
-        <h3 className="truncate font-display text-base leading-tight">{name}</h3>
-        <p className="line-clamp-2 text-[11px] leading-tight text-muted lg:text-xs">Ultima partita, {who}</p>
-      </div>
-      <Button size="sm" icon={<RotateCcw size={12} />} disabled={busy} onClick={go}>
-        Rigioca
-      </Button>
-    </div>
-  )
-}
-
-/** Per chi non ha ancora giocato: una Briscola contro il bot facile con i consigli sopra la mano. */
-export function GuidedCard() {
-  const navigate = useNavigate()
-  const t = totalsOf(useStats())
-  if (loadLast() || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
-  return (
-    <motion.div className="guidata pannello flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
-      <span className="text-3xl" aria-hidden>🎓</span>
-      <div className="min-w-0 flex-1">
-        <h3 className="font-display text-base leading-tight">Prima partita guidata</h3>
-        <p className="text-[11px] leading-snug text-muted">Una Briscola facile: ti spieghiamo cosa fare mentre giochi.</p>
-      </div>
-      <Button size="sm" icon={<Play size={12} />} onClick={() => navigate('/partita', { state: guidedMatch() })}>
-        Inizia
-      </Button>
-    </motion.div>
-  )
-}
 
 /** Riquadro in Home con le 3 sfide della settimana. */
 export function WeeklyCard() {
@@ -169,54 +104,6 @@ export function ThemedCard() {
       </ul>
       <p className="mt-2 text-[11px] text-muted">{n}/{e.challenges.length} sfide vinte</p>
     </motion.div>
-  )
-}
-
-/** Avviso in alto quando vinci una sfida della settimana (aspetta quelli dell'Albero). */
-export default function WeeklyToast() {
-  const news = useWeeklyNews((s) => s.news)
-  const natale = useXmasNews((s) => s.news.length > 0)
-  const libera = useScenaLibera(news.length > 0)
-  const xmasBusy = natale || !libera
-  const navigate = useNavigate()
-  const t = totalsOf(useStats())
-  const [week, id] = (news[0] ?? '').split(':')
-  const ev = THEMED_EVENTS.find((e) => e.id === week)
-  const c = xmasBusy ? undefined : (ev ? ev.challenges : WEEKLY_POOL).find((x) => x.id === id)
-  useEffect(() => {
-    if (!news.length || xmasBusy) return
-    sfx('medal')
-    const tm = setTimeout(() => useWeeklyNews.setState((s) => ({ news: s.news.slice(1) })), 4500)
-    return () => clearTimeout(tm)
-  }, [news, xmasBusy])
-  const n = ev ? themedCount(t, ev) : week ? weeklyCount(t, week) : 0
-  return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 top-[max(0.75rem,env(safe-area-inset-top))] z-[73] flex justify-center px-3">
-      <AnimatePresence mode="wait">
-        {c && (
-          <motion.button
-            key={news[0]}
-            onClick={() => {
-              useWeeklyNews.setState({ news: [] })
-              navigate('/sfide')
-            }}
-            className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-mio/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_6px_16px_rgb(0_0_0/0.45)]"
-            initial={{ y: -90, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: -90, opacity: 0 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 20 }}
-          >
-            <span className="text-3xl" aria-hidden>{c.icon}</span>
-            <span className="min-w-0 flex-1">
-              <span className="block font-cifre text-[11px] uppercase tracking-widest text-mio">{ev ? `${ev.name} · ${n}/${ev.challenges.length}` : `Sfida della settimana · ${n}/3`}</span>
-              <span className="block truncate font-display">{c.title}</span>
-              {ev ? n === ev.need && <span className="block text-xs text-oro">Hai vinto: {ev.accessory.name}</span> : n === 3 && <span className="block text-xs text-oro">Settimana piena!</span>}
-            </span>
-          </motion.button>
-        )}
-      </AnimatePresence>
-    </div>,
-    document.body,
   )
 }
 

@@ -98,6 +98,22 @@ export function ensureUser(): Promise<User> {
   return userPromise
 }
 
+/**
+ * Chi giocava da ospite ed entra in un account che aveva già: il profilo da ospite si cancella, se no in classifica ci sta due volte.
+ * Firebase ha già cambiato utente, quindi si scrive col permesso che l'ospite aveva ancora in mano.
+ */
+async function togliOspite(ospite: User | null, entrato: User) {
+  if (!ospite?.isAnonymous || ospite.uid === entrato.uid) return
+  try {
+    const emu = import.meta.env.VITE_EMULATORI as string | undefined
+    const posto = `${emu ? `http://${emu}:8085` : 'https://firestore.googleapis.com'}/v1/projects/${config.projectId}/databases/(default)/documents/users/${ospite.uid}`
+    const headers = { Authorization: `Bearer ${await ospite.getIdToken()}` }
+    await Promise.all(['', '/privato/diario', '/privato/cronologia'].map((p) => fetch(posto + p, { method: 'DELETE', headers })))
+  } catch (e) {
+    console.error(e) // resta un profilo in più in classifica: non è un buon motivo per non far entrare
+  }
+}
+
 /** Collega l'account anonimo a Google, così profilo e classifica seguono su altri dispositivi. */
 export async function signInWithGoogle() {
   const a = getFbAuth()
@@ -114,6 +130,7 @@ export async function signInWithGoogle() {
       const cred = GoogleAuthProvider.credentialFromError(e as FirebaseError)
       if (cred) {
         const u = await soloInvitati((await signInWithCredential(a, cred)).user)
+        void togliOspite(ospite, u)
         userPromise = Promise.resolve(u)
         return u
       }
@@ -204,9 +221,11 @@ export async function registerAccount(nick: string, password: string, stay: bool
 /** Entra con nick e password (anche da un altro dispositivo). */
 export async function loginAccount(nick: string, password: string, stay: boolean) {
   const a = getFbAuth()
+  const ospite = a.currentUser
   try {
     await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
     const u = await soloInvitati((await signInWithEmailAndPassword(a, accountEmail(nick), password)).user)
+    void togliOspite(ospite, u)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {

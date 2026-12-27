@@ -39,7 +39,7 @@ export async function cancellaTutto(password: string) {
     const u = await ensureUser()
     await lasciaTornei(u.uid)
     await togliCodici(u.uid)
-    await deleteDoc(doc(getFs(), 'users', u.uid, 'privato', 'diario'))
+    for (const che of ['diario', 'cronologia']) await deleteDoc(doc(getFs(), 'users', u.uid, 'privato', che))
     await deleteDoc(doc(getFs(), 'users', u.uid))
     const db = getRtdb()
     const inviti = ((await get(ref(db, `invites/${u.uid}`))).val() ?? {}) as Record<string, unknown>

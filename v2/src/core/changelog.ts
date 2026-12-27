@@ -1,6 +1,23 @@
 /** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.11',
+    date: '27/12/2026',
+    items: [
+      'Si entra dalle porte da saloon, col logo acceso sul muro',
+      'Dama: nel menu di pausa ti arrendi o proponi la patta',
+      'Briscola e Tressette: tocca il mazzetto e rivedi l’ultima presa',
+      'Online, a fine partita, “Torniamo in stanza”: si rifà lo stesso gioco o se ne sceglie un altro',
+      'Chi lascia una partita online e non torna prima della fine la perde',
+      'Aggiungi un amico scrivendo il suo nick',
+      'Le ultime partite seguono l’account, anche dopo “Esci”',
+      'Uscendo dall’account spariscono anche le partite a metà',
+      'Niente più crew: ci sono i tuoi amici. In Classifiche scegli Tutti o Amici, e i Numeri stanno lì',
+      'Stanza: bot con le facce, “Invita amici” e “Manda il link” separati, il tasto per iniziare sempre in vista',
+      'Schede, interruttori e tasti uguali in tutti i menu, e la freccia torna da dove venivi',
+    ],
+  },
+  {
     v: '2.10',
     date: '27/12/2026',
     items: [
