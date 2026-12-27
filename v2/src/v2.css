@@ -454,7 +454,6 @@ html.lite :is(.telefonino, .telefonino i) { animation: none; }
 /* Regole: i giochi con la copertina */
 .copertina-regole { border: 2px solid var(--bordo); border-bottom-width: 5px; background: linear-gradient(180deg, var(--legno), #35200f); transition: border-color .15s, translate .1s; }
 .copertina-regole:hover { border-color: var(--oro); } .copertina-regole:active { translate: 0 2px; }
-.mai-giocati > summary { list-style: none; } .mai-giocati > summary::-webkit-details-marker { display: none; } .mai-giocati[open] > summary > svg { rotate: 180deg; }
 
 /* Menu: le tre icone in alto. Il nome sotto c'è solo sul PC, dove c'è posto */
 .tondo-voce { display: flex; flex-direction: column; align-items: center; gap: .4rem; border-radius: 1rem; }

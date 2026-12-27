@@ -243,7 +243,7 @@ const Lucchetto = () => <span className="grid h-6 w-6 place-items-center rounded
 /** quanto manca per averlo */
 const Quanto = ({ fatti, su }: { fatti: number; su: number }) => (
   <span className="mx-auto mt-1.5 block max-w-24">
-    <span className="block h-1.5 overflow-hidden rounded-full bg-fondo-950"><span className="block h-full rounded-full bg-oro" style={{ width: `${(fatti / su) * 100}%` }} /></span>
+    <span className="block h-1.5 overflow-hidden rounded-full bg-white/15"><span className="block h-full rounded-full bg-oro" style={{ width: `${(fatti / su) * 100}%` }} /></span>
     <span className="tabular mt-0.5 block text-[11px] text-muted">{fatti} su {su}</span>
   </span>
 )

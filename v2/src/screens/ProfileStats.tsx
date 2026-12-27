@@ -170,6 +170,7 @@ export function ProfileStats() {
   const won = games.reduce((t, x) => t + x.st.won, 0)
   const best = Math.max(0, ...games.map((x) => x.st.bestStreak))
   const fav = games.filter((x) => x.st.played).sort((a, b) => b.st.played - a.st.played)[0]
+  const [altri, setAltri] = useState(false)
   const fatti = games.filter((x) => x.st.played).sort((a, b) => b.st.played - a.st.played || (b.st.last ?? 0) - (a.st.last ?? 0))
   const mai = games.filter((x) => !x.st.played)
 
@@ -220,13 +221,13 @@ export function ProfileStats() {
       <h3 className="mb-2 mt-6 font-display text-lg">Per gioco</h3>
       {fatti.length > 0 ? <Caselle giochi={fatti} onApri={setOpen} /> : <p className="text-sm text-muted">Dopo la prima partita trovi qui come vai in ogni gioco.</p>}
       {mai.length > 0 && (
-        <details className="mai-giocati mt-3">
-          <summary className="flex min-h-11 cursor-pointer items-center gap-2 rounded-xl border border-white/10 bg-fondo-950/40 px-4 font-sans text-sm text-muted">
-            Mai giocati <span className="tabular">({mai.length})</span>
-            <ChevronDown size={18} className="ml-auto transition-transform" aria-hidden />
-          </summary>
-          <div className="mt-3"><Caselle giochi={mai} onApri={setOpen} /></div>
-        </details>
+        <div className="mt-3">
+          <button onClick={() => setAltri(!altri)} aria-expanded={altri} aria-controls="mai-giocati" className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/10 bg-fondo-950/40 px-4 text-left text-sm text-muted">
+            Mai giocati ({mai.length})
+            <ChevronDown size={18} className={clsx('ml-auto transition-transform', altri && 'rotate-180')} aria-hidden />
+          </button>
+          {altri && <div id="mai-giocati" className="mt-3"><Caselle giochi={mai} onApri={setOpen} /></div>}
+        </div>
       )}
 
       <h3 className="mb-2 mt-6 font-display text-lg">Ultime partite</h3>
