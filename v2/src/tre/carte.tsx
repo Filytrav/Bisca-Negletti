@@ -3,14 +3,15 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
-import { cella, COLONNE, FOGLI, righe } from '../core/fogli'
+import { cella, COLONNE, righe } from '../core/fogli'
+import { useMazzo } from '../core/mazzi'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { sfx } from '../core/fx'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
 import { onda } from './effetti'
 import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
-import { fedele, useTex, type Fedele } from './risorse'
+import { fedele, FOGLIO_RETRI, useTex, type Fedele } from './risorse'
 import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, scala, type V3 } from './scena'
 
 /**
@@ -161,7 +162,10 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.customProgramCacheKey = () => (f ? 'carta-v4' : 'carta-costa')
 }
 
-const useFogli = () => ({ it: useTex(FOGLI.it), fr: useTex(FOGLI.fr), retri: useTex('v2/carte/retri.webp') })
+const useFogli = () => {
+  const { fogli, costa } = useMazzo()
+  return { it: useTex(fogli.it), fr: useTex(fogli.fr), retri: useTex(FOGLIO_RETRI), costa }
+}
 
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
   const c = t.clone()
@@ -220,7 +224,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     // colori fedeli: niente riflessi e niente correzione dell'immagine, la carta si vede com'è disegnata
     const f = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
     const b = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
-    const k = new THREE.MeshLambertMaterial({ color: '#d8cdb8' })
+    const k = new THREE.MeshLambertMaterial()
     const luci: Fedele = { ombra: { value: 0.55 }, forza: { value: 1 } }
     piegabile(f, u, luci)
     // i retri sono quasi tutti scuri: un filo più accesi, così si staccano dal panno
@@ -230,6 +234,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     return { f, b, k, luci, luciRetro }
   }, [u])
   useLayoutEffect(() => () => [mats.f, mats.b, mats.k].forEach((m) => m.dispose()), [mats])
+  useLayoutEffect(() => void mats.k.color.set(fogli.costa), [fogli.costa, mats])
   useLayoutEffect(() => {
     if (!faccia) return
     const { fr, i } = cella(faccia)

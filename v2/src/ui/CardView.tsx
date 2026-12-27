@@ -4,7 +4,9 @@ import { motion, type HTMLMotionProps } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { cardName, rankOf, type CardId, type Suit } from '../core/cards'
 import { artUrl, backUrl, builtinDeck, useDecks } from '../core/decks'
+import { daFoglio, useMazzo } from '../core/mazzi'
 import { useSettings, type CardBack } from '../core/settings'
+import { CartaDalFoglio } from './CartaDalFoglio'
 import { NegFace } from './NegFace'
 import { useTilt } from './useTilt'
 
@@ -101,6 +103,8 @@ const HL = { blue: 'var(--mio)', pink: 'var(--suo)', gold: 'var(--oro)' }
 
 function Face({ card }: { card: CardId }) {
   const [deck] = useDecks()
+  const mazzo = useMazzo()
+  if (daFoglio(mazzo)) return <CartaDalFoglio mazzo={mazzo} faccia={card} />
   return <NegFace card={card} variant="pop" art={artUrl(deck, card)} full />
 }
 

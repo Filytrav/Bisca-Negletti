@@ -5,7 +5,7 @@ import { appendFileSync, mkdirSync } from 'node:fs'
 const D = '/tmp/schermi/foto'
 mkdirSync(D, { recursive: true })
 const V = process.env.V ? JSON.parse(process.env.V) : [['suo', 393, 723], ['se', 375, 553], ['android', 360, 640], ['ipad', 820, 1100], ['lato', 852, 393], ['fhd', 1920, 960]]
-const { b, p, err } = await apri({ tel: true, w: 393, h: 723, set: { qualita: 'bassa', avatar: 3 } })
+const { b, p, err } = await apri({ tel: true, w: 393, h: 723, set: { qualita: 'bassa', avatar: 3, ...JSON.parse(process.env.SET ?? '{}') } })
 for (const voce of process.argv.slice(2)) {
   const [rotta, tocchi] = voce.split('@')
   await p.setViewportSize({ width: 393, height: 723 })

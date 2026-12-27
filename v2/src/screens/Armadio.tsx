@@ -6,6 +6,7 @@ import { BRAND, GAME_NAMES } from '../core/brand'
 import { COSMETICS, isListed, isUnlocked, type CosmeticKind } from '../core/cosmetics'
 import { useDecks } from '../core/decks'
 import { GAME_IDS } from '../core/engine'
+import { MAZZI, mazzoDi } from '../core/mazzi'
 import { giftOpened, HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
 import { PRONTE_MAX, sceglibili, useMieReazioni } from '../core/reazioni'
 import { myAvatarId, useSettings, type CardBack } from '../core/settings'
@@ -16,6 +17,7 @@ import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { CartaDalFoglio } from '../ui/CartaDalFoglio'
 import { Schede } from '../ui/Schede'
 import { BarraSalva, useSalva } from '../ui/Salva'
 import { Screen } from '../ui/Screen'
@@ -48,7 +50,7 @@ interface Pezzo {
   info?: boolean
 }
 /** quello che si cambia qui: Annulla lo rimette com'era */
-const CAMBIA = ['avatar', 'frame', 'hat', 'cardBack', 'table', 'reazioni'] as const
+const CAMBIA = ['avatar', 'frame', 'hat', 'cardBack', 'mazzo', 'table', 'reazioni'] as const
 const TOLTO = (nome: string): Pezzo => ({ id: null, nome, ok: true, come: '' })
 
 /**
@@ -88,6 +90,7 @@ export default function Armadio() {
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text}.`, quanto: [Math.min(c.need(all), c.target), c.target] as [number, number], vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
   const dorsi: Pezzo[] = [...([['negletti', BRAND.gruppo], ['logo', 'Insegna']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
+  const mazzi: Pezzo[] = MAZZI.map((m, i) => ({ id: m.id, nome: i ? m.nome : BRAND.gruppo, ok: true, come: '' }))
   const tavoli: Pezzo[] = [TOLTO('Panno verde'), ...premi('table')]
 
   /** quello che si vede: cosa ho addosso, o cosa sto provando */
@@ -114,7 +117,7 @@ export default function Armadio() {
     setProvo(null)
     if (anta === 'reazioni') set({ reazioni: aMazzo(sceglibili(natalizie)).slice(0, PRONTE_MAX) })
     else if (vesti) set({ avatar: Math.floor(Math.random() * 12), frame: mio(cornici), hat: mio(accessori) })
-    else set({ cardBack: mio(dorsi) as CardBack, table: mio(tavoli) })
+    else set({ mazzo: mio(mazzi)!, cardBack: mio(dorsi) as CardBack, table: mio(tavoli) })
   }
   const vesti = anta !== 'carte' && anta !== 'tavolo' && anta !== 'reazioni'
   const natalizie = giftOpened(all)
@@ -198,6 +201,15 @@ export default function Armadio() {
 
           {anta === 'carte' && (
             <>
+              <Titolo nota="Lo vedi solo tu: gli altri al tavolo giocano col loro.">Il mazzo</Titolo>
+              <Griglia lista={mazzi} ora={mazzoDi(s.mazzo).id} largo onScelta={(x) => scegli('carte', x, () => set({ mazzo: x.id! }))}>
+                {(x) => (
+                  <span className="flex justify-center">
+                    {['D10', 'S1', 'Q-h'].map((f, i) => <span key={f} className="block h-[90px] w-14 shadow-[var(--shadow-card)]" style={{ marginLeft: i ? -16 : 0, rotate: `${(i - 1) * 8}deg`, translate: `0 ${i === 1 ? -4 : 0}px` }}><CartaDalFoglio mazzo={mazzoDi(x.id!)} faccia={f} /></span>)}
+                  </span>
+                )}
+              </Griglia>
+              <div className="h-7" />
               <Titolo lista={dorsi}>Il dorso</Titolo>
               <Griglia lista={dorsi} ora={dorso} onScelta={(x) => scegli('carte', x, () => set({ cardBack: x.id as CardBack }))}>
                 {(x) => <CardView faceUp={false} back={x.id as CardBack} width={56} />}

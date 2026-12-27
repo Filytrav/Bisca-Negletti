@@ -44,6 +44,8 @@ interface SettingsState {
   /** grafica: auto = scelta dal dispositivo, alta = Bella, bassa = Leggera (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
+  /** le carte con cui gioco: le vedo solo io (core/mazzi.ts) */
+  mazzo: string
   /** cornice dell'avatar (gioco platinato) */
   frame: string | null
   /** accessorio sopra l'avatar (es. cappello di Natale) */
@@ -78,7 +80,7 @@ export const leggeraPer = (q: SettingsState['qualita']) => (q === 'auto' ? slowD
 const RETRI_TOLTI = ['neon', 'deck']
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'friends', 'calme', 'preferiti', 'reazioni'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'mazzo', 'friends', 'calme', 'preferiti', 'reazioni'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -123,6 +125,7 @@ export const useSettings = create<SettingsState>()(
       statoDiscord: true,
       qualita: 'auto',
       cardBack: 'negletti',
+      mazzo: 'negletti',
       friends: [],
       calme: {},
       updatedAt: 0,

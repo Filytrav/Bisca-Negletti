@@ -1,6 +1,7 @@
 import { coverUrl, TABLES_LARGHE } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
-import { cella, COLONNE, FOGLI, righe } from '../core/fogli'
+import { cella, COLONNE, righe } from '../core/fogli'
+import { mazzoDi } from '../core/mazzi'
 import { esitoDi, meritoDi, type Disegno, type Scena } from '../core/foto'
 import { disegnaPezzo } from '../core/pezzi'
 import type { Replay } from '../core/replays'
@@ -247,7 +248,7 @@ export async function disegnaFoto(r: Replay, s: Scena): Promise<HTMLCanvasElemen
   const base = import.meta.env.BASE_URL
   const io = r.seats[r.mySeat]
   const id = (io.avatar ?? '').split('~')[0]
-  const fogli = FOGLI
+  const { fogli } = mazzoDi(imp.mazzo)
   const [, sfondo, busto, panno, it, fr] = await Promise.all([
     Promise.all([document.fonts.load('60px "Lilita One"'), document.fonts.load('40px "Rubik Variable"')]).catch(() => {}),
     caricaImmagine(coverUrl(r.game)),
