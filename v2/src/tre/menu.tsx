@@ -14,14 +14,15 @@ import { PilaFiches } from './gettoni'
 import { formaTonda, texAlone, useTex } from './risorse'
 import type { V3 } from './scena'
 import { Legno } from './legno'
+import { PoltronaIntera } from './poltrona'
 
 /** Il menu dentro la bisca: la compagnia al tavolo e la giostra dei giochi. */
 
-export const SEDIE: { at: V3; yaw: number }[] = [
+export const SEDIE: { at: V3; yaw: number; /** siede a lato (-1 sinistra, 1 destra): la poltrona si vede tutta */ lato?: number }[] = [
   { at: [-2.1, -0.42, -3.55], yaw: 0.12 },
   { at: [2.1, -0.42, -3.55], yaw: -0.12 },
-  { at: [-5, -0.42, -0.4], yaw: 0.72 },
-  { at: [5, -0.42, -0.4], yaw: -0.72 },
+  { at: [-5, -0.42, -0.4], yaw: 0.72, lato: -1 },
+  { at: [5, -0.42, -0.4], yaw: -0.72, lato: 1 },
 ]
 /** tutti i personaggi, tranne Don Fiches che sta al bancone: a ogni apertura e a ogni ritorno nel menu si danno il cambio */
 const TUTTI = ['bot-medio', 'bot-bugiardo', 'bot-facile', 'bot-difficile', 'a2', 'bot-spericolato', 'a6', 'bot-prudente', 'a5', 'a10', 'a8', 'a3', 'a1', 'a11', 'a4', 'a9', 'a7', 'a12']
@@ -51,7 +52,8 @@ export function Compagnia() {
   return (
     <>
       <Tavolo w={8.2} d={5.2} />
-      {crew.map((c, i) => <Personaggio key={i} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
+      {crew.map((c, i) => c.lato && <PoltronaIntera key={i} x={c.at[0] + c.lato * -0.75} z={c.at[2]} destra={c.lato > 0} />)}
+      {crew.map((c, i) => <Personaggio key={i} inPiedi={!!c.lato} curioso seat={c.seat} posto={100 + i} at={c.at} yaw={c.yaw} s={1.3} active={false} guarda={0} />)}
       <PilaFiches at={[-2.7, 0, 1.2]} v={85} max={5} s={0.8} />
       <Dado at={[2.2, 0, 1.75]} v={5} s={0.5} tiro={0} />
       <Dado at={[2.95, 0, 1.5]} v={3} s={0.5} tiro={0} />
