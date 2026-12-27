@@ -6,6 +6,9 @@ export const CHANGELOG: { v: number; date: string; items: string[] }[] = [
     items: [
       'Menu: tavolo ovale da poker, con la compagnia seduta intorno e carte, fiches e dadi in ordine',
       'Don Fiches passa dietro alle sedie, non più attraverso',
+      'Online: quando torna la rete ci si ricollega in pochi secondi',
+      'Accesso con Google: se chiudi la finestra non si riapre da sola',
+      'Le stanze finite spariscono da sole dopo un giorno',
       'Disegni nuovi per le 12 medaglie quasi impossibili',
       'Medaglia e cornice nuove per chi c’era dalla versione 1',
     ],

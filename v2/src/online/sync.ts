@@ -113,7 +113,8 @@ export async function startSync() {
     uid = u.uid
     const account = nickOf(u)
     useSyncStatus.setState({ email: u.isAnonymous || account ? null : (u.email ?? 'Google'), account })
-    void syncNow()
+    // dopo il primo salvataggio, così si sa già quali partite con calma sono mie
+    void syncNow().then(() => import('./pulizia')).then((m) => m.pulisciStanze(u.uid)).catch(() => {})
   })
   // ogni modifica locale viene salvata dopo qualche secondo
   let t: number | undefined

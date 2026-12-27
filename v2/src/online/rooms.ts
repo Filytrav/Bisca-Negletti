@@ -1,4 +1,4 @@
-import { get, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
+import { get, goOffline, goOnline, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
 import { BRAND } from '../tema'
 import { inDiscord } from '../discord/dove'
@@ -331,6 +331,12 @@ export async function trackPresence(code: string) {
 /** collegato o no al database (cade la rete → false, torna → true) */
 export function watchConnection(cb: (online: boolean) => void) {
   return onValue(ref(getRtdb(), '.info/connected'), (snap) => cb(snap.val() === true))
+}
+
+/** scollegati: si riprova subito, senza aspettare il prossimo giro di Firebase. Le mosse in attesa restano in coda. */
+export function riprovaRete() {
+  goOffline(getRtdb())
+  goOnline(getRtdb())
 }
 
 export interface Reaction {

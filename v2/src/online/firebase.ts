@@ -1,4 +1,4 @@
-import { initializeApp, type FirebaseApp } from 'firebase/app'
+import { initializeApp, type FirebaseApp, type FirebaseError } from 'firebase/app'
 import {
   connectAuthEmulator,
   browserLocalPersistence,
@@ -13,6 +13,7 @@ import {
   setPersistence,
   signInAnonymously,
   signInWithEmailAndPassword,
+  signInWithCredential,
   signInWithPopup,
   signInWithRedirect,
   signOut,
@@ -101,25 +102,29 @@ export function ensureUser(): Promise<User> {
 export async function signInWithGoogle() {
   const a = getFbAuth()
   const provider = new GoogleAuthProvider()
-  if (a.currentUser?.isAnonymous) {
-    try {
-      return (await linkWithPopup(a.currentUser, provider)).user
-    } catch {
-      // account Google già usato altrove: si entra con quello
-    }
-  }
+  const ospite = a.currentUser?.isAnonymous ? a.currentUser : null
   try {
-    const u = await soloInvitati((await signInWithPopup(a, provider)).user)
+    const u = ospite ? (await linkWithPopup(ospite, provider)).user : await soloInvitati((await signInWithPopup(a, provider)).user)
     userPromise = Promise.resolve(u)
     return u
   } catch (e) {
-    // app installata su iPhone e browser che bloccano i popup: si passa al reindirizzamento
     const code = (e as { code?: string }).code ?? ''
-    if (code.includes('popup') || code.includes('operation-not-supported')) {
+    // account Google già usato altrove: si entra con quello, senza riaprire la finestra
+    if (ospite && /credential-already-in-use|email-already-in-use/.test(code)) {
+      const cred = GoogleAuthProvider.credentialFromError(e as FirebaseError)
+      if (cred) {
+        const u = await soloInvitati((await signInWithCredential(a, cred)).user)
+        userPromise = Promise.resolve(u)
+        return u
+      }
+    }
+    // app installata su iPhone e browser che bloccano le finestre: si passa al reindirizzamento.
+    // Se invece l'ha chiusa la persona non si insiste
+    if (/popup-blocked|operation-not-supported/.test(code)) {
       await signInWithRedirect(a, provider)
       return new Promise<User>(() => {})
     }
-    throw e
+    throw code ? authError(e) : e
   }
 }
 
@@ -166,6 +171,7 @@ export function authError(e: unknown): Error {
     'auth/network-request-failed': 'Connessione assente',
     'auth/requires-recent-login': 'È passato troppo tempo: esci, rientra e riprova',
     'auth/popup-closed-by-user': 'Finestra di Google chiusa',
+    'auth/cancelled-popup-request': 'Finestra di Google chiusa',
     'auth/popup-blocked': 'Il browser ha bloccato la finestra di Google: usa nick e password',
     'auth/internal-error': 'Google non risponde: riprova, o usa nick e password',
     'auth/provider-already-linked': 'Questo account ha già nick e password',

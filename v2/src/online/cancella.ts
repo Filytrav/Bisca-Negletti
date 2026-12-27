@@ -4,6 +4,7 @@ import { SOLO } from './config'
 import { authError, confermaIdentita, ensureUser, getFs, getRtdb } from './firebase'
 import type { NegEvent } from './events'
 import { togliCodici } from './recupero'
+import { buttaTutte } from './pulizia'
 import { LAST_ROOM } from './rooms'
 import { fermaSync } from './sync'
 
@@ -47,6 +48,7 @@ export async function cancellaTutto(password: string) {
       remove(ref(db, `online/${u.uid}`)),
       ...Object.keys(inviti).map((id) => remove(ref(db, `invites/${u.uid}/${id}`))),
       // la mia ultima stanza: se nel frattempo la ospita un altro, resta a lui
+      buttaTutte(),
       ...(stanza ? [remove(ref(db, `rooms/${stanza}`)).catch(() => {})] : []),
     ])
     await u.delete()

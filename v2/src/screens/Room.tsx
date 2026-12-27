@@ -22,7 +22,8 @@ import { useDiscord } from '../discord/accesso'
 import { scriviRisultato } from '../discord/canale'
 import { inDiscord } from '../discord/dove'
 import { useStatoDiscord } from '../discord/stato'
-import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, watchConnection, type Room as RoomT } from '../online/rooms'
+import { segnaStanza } from '../online/pulizia'
+import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed } from '../play/CoinToss'
@@ -120,6 +121,7 @@ export default function Room() {
     if (room === null) scordaCalma(code)
     if (room === null || room?.status === 'finished') return clearLastRoom(code)
     if (!room || !seatedHere) return
+    segnaStanza(code)
     // quelle con calma hanno il loro elenco nel menu
     if (calma) {
       segnaCalma(code)
@@ -1059,6 +1061,12 @@ function NetBanner() {
       off()
     }
   }, [])
+  // Firebase aspetta sempre di più tra un tentativo e l'altro, anche minuti: finché manca la rete glielo si richiede noi
+  useEffect(() => {
+    if (!down) return
+    const t = setInterval(riprovaRete, 12_000)
+    return () => clearInterval(t)
+  }, [down])
   if (!down) return null
   return (
     <div role="status" className="fixed inset-x-0 top-[max(0.5rem,env(safe-area-inset-top))] z-[80] flex justify-center px-3">
