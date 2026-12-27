@@ -12,6 +12,7 @@ try {
     if (had) {
       localStorage.removeItem('bisca-negletti:stats')
       localStorage.removeItem('bisca-negletti:partita')
+      localStorage.removeItem('bisca-negletti:partite')
       localStorage.removeItem('bisca-negletti:device')
       const raw = localStorage.getItem('bisca-negletti:settings')
       if (raw) {

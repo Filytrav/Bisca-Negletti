@@ -1,5 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
-import { loadSaved, saveSeries } from '../core/savedGame'
+import { partitaColSeme, saveSeries } from '../core/savedGame'
 import { lazyWithReload as lazy } from '../core/lazy'
 import type { GameId, GameResult } from '../core/engine'
 import { localPicks } from '../core/picks'
@@ -141,7 +141,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
   }, [])
   const bestOf = Number(props.cfg.opts?.bestOf ?? 1)
   const target = Math.ceil(bestOf / 2)
-  const saved = resuming && props.cfg.mode !== 'online' ? loadSaved() : null
+  const saved = resuming && props.cfg.mode !== 'online' ? partitaColSeme(props.cfg.seed) : null
   const [wins, setWins] = useState(saved?.series?.wins ?? [0, 0])
   const [game, setGame] = useState(saved?.series?.game ?? 1)
   // la serie si salva insieme alla partita

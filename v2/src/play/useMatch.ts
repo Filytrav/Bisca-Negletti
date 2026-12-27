@@ -59,6 +59,8 @@ export interface MatchConfig {
   mySeat?: number
   /** si salva a ogni mossa per poterla riprendere (partite contro i bot e passa il telefono) */
   saveable?: boolean
+  /** partita di un torneo coi bot: si riprende dal tabellone, non dalla Home */
+  torneo?: boolean
   /** guardo e basta: il tavolo si vede dal primo posto, con le carte in mano coperte */
   spectator?: boolean
   /** guardo da fuori (non ho un posto nella stanza): niente presentazioni, replay e serie */
@@ -500,7 +502,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   useEffect(() => {
     if (!cfg.saveable) return
     import('../core/savedGame').then(({ saveGame, clearSaved }) => {
-      if (engine.isOver(state)) clearSaved()
+      if (engine.isOver(state)) clearSaved(cfg.seed)
       else if (history.length) saveGame({ cfg: { ...cfg, resume: undefined }, moves: history.map((h) => JSON.stringify(h.move)) })
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps

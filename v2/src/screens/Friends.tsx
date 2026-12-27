@@ -67,7 +67,7 @@ export function FriendsSection({ me }: { me: string | null }) {
   const navigate = useNavigate()
   const sorted = [...friends].sort((a, b) => Number(!!on[b.uid]) - Number(!!on[a.uid]) || a.name.localeCompare(b.name))
   return (
-    <section className="mt-8">
+    <section id="amici" className="mt-8 scroll-mt-20">
       <h2 className="mb-3 flex items-center gap-2 font-display text-xl insegna">
         <Users size={20} /> Amici
         {friends.length > 0 && <span className="font-cifre text-xs text-muted">{Object.keys(on).length} online</span>}

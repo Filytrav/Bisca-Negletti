@@ -224,6 +224,16 @@ export function cambiaGioco<R extends { game: GameId; n: number; seats?: Record<
   if (sedute.filter((s) => s?.kind === 'human').length > n) return cur
   return { ...cur, game, n, opts, daScegliere: null, ...(game === cur.game ? {} : { rematchVotes: null }), seats: Object.fromEntries(postiPer(sedute, n).flatMap((s, i) => (s ? [[i, s]] : []))) }
 }
+/** Le squadre sono posti pari contro posti dispari: girando tutti tranne il primo, in quattro escono le tre coppie possibili */
+export const giraPosti = <T,>([primo, ...altri]: T[]): T[] => (altri.length ? [primo, altri[altri.length - 1], ...altri.slice(0, -1)] : [primo])
+/** In sala d'attesa chi ospita cambia le squadre. Coi posti veri di adesso: qualcuno può essersi seduto in questo istante. */
+export async function cambiaSquadre(room: Room) {
+  await runTransaction(roomRef(room.code), (cur) => {
+    if (!cur || cur.status !== 'lobby') return cur
+    const posti = giraPosti(Array.from({ length: cur.n }, (_, i): RoomSeat | null => cur.seats?.[i] ?? null))
+    return { ...cur, seats: Object.fromEntries(posti.flatMap((s, i) => (s ? [[i, s]] : []))) }
+  })
+}
 export const finishRoom = (code: string) => update(roomRef(code), { status: 'finished' })
 /** Rivincita (o il gioco nuovo, se ne è stato proposto uno). out: posti di chi non ha risposto, li tiene un bot. */
 export async function rematchRoom(room: Room, out: number[] = []) {

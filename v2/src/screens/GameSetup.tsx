@@ -19,6 +19,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { eLaPrimaVolta, segnaProposta } from '../core/primaVolta'
 import { useStats } from '../core/stats'
+import { sceltePer, segnaScelte } from '../core/scelte'
 import { inDiscord } from '../discord/dove'
 import { firebaseEnabled } from '../online/config'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -27,7 +28,9 @@ import { powerEvery, POWER_CHARGE, POWER_GAMES } from '../core/powers'
 import { PicksCard, PowerPicker, useMyPicks } from '../play/PowerPicker'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { NomiTavolo, nomeAlTavolo } from '../ui/NomiTavolo'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
+import { RigaSospesa, useSospese } from './Sospese'
 
 type Mode = 'bot' | 'online' | 'local' | 'scritta'
 
@@ -37,7 +40,11 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = useMyAvatar()
-  const [mode, setMode] = useState<Mode>(gameId === 'intesa' ? (inDiscord && firebaseEnabled ? 'online' : 'local') : 'bot')
+  // dal manifesto nel Profilo si arriva qui con l'avversario già scelto
+  const sfida = (useLocation().state as { sfida?: Chi } | null)?.sfida
+  // si riparte da come si è giocato l'ultima volta a questo gioco
+  const [prima] = useState(() => sceltePer(gameId as GameId))
+  const [mode, setMode] = useState<Mode>(() => sfida ? 'bot' : prima('mode', gameId === 'intesa' ? (inDiscord && firebaseEnabled ? 'online' : 'local') : 'bot', firebaseEnabled ? ['bot', 'local', 'online', 'scritta'] : ['bot', 'local']))
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {
     const base = import.meta.env.BASE_URL
@@ -47,24 +54,23 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])
-  const [players, setPlayers] = useState<1 | 2 | 3 | 4 | 5 | 6>(gameId === 'intesa' ? 4 : gameId === 'blackjack' ? 1 : 2)
-  const [mani, setMani] = useState(10)
-  const [giri, setGiri] = useState(3)
-  const [pairs, setPairs] = useState(12)
-  const [tTarget, setTTarget] = useState(21)
-  // dal manifesto nel Profilo si arriva qui con l'avversario già scelto
-  const sfida = (useLocation().state as { sfida?: Chi } | null)?.sfida
-  const [level, setLevel] = useState<BotLevel>(sfida && sfida in BOTS ? (sfida as BotLevel) : 'medio')
-  const [mood, setMood] = useState<MoodChoice | undefined>(sfida && !(sfida in BOTS) ? (sfida as MoodChoice) : undefined)
-  const [target, setTarget] = useState(11)
-  const [variant, setVariant] = useState<'classica' | 'scopone' | 'assi'>('classica')
-  const [bestOf, setBestOf] = useState(1)
-  const [clock, setClock] = useState(0)
-  const [diff, setDiff] = useState('tutte')
-  const [segnali, setSegnali] = useState(false)
-  const [raddoppio, setRaddoppio] = useState(true)
+  const [players, setPlayers] = useState<1 | 2 | 3 | 4 | 5 | 6>(() => prima('players', gameId === 'intesa' ? 4 : gameId === 'blackjack' ? 1 : 2, gameId === 'blackjack' ? [1, 2, 3, 4, 5, 6] : [2, 3, 4, 5, 6]))
+  const [mani, setMani] = useState(() => prima('mani', 10, [5, 10, 15]))
+  const [giri, setGiri] = useState(() => prima('giri', 3, [2, 3, 5]))
+  const [pairs, setPairs] = useState(() => prima('pairs', 12, [8, 12, 18]))
+  const [tTarget, setTTarget] = useState(() => prima('tTarget', 21, [21, 31]))
+  const [level, setLevel] = useState<BotLevel>(() => sfida && sfida in BOTS ? (sfida as BotLevel) : prima('level', 'medio', Object.keys(BOTS) as BotLevel[]))
+  const [mood, setMood] = useState<MoodChoice | undefined>(() => sfida ? (sfida in BOTS ? undefined : (sfida as MoodChoice)) : prima<MoodChoice | undefined>('mood', undefined, [...(GAME_MOODS[gameId as GameId] ?? []), 'sorpresa']))
+  const [target, setTarget] = useState(() => prima('target', 11, [11, 21]))
+  const [variant, setVariant] = useState(() => prima<'classica' | 'scopone' | 'assi'>('variant', 'classica', ['classica', 'scopone', 'assi']))
+  const [bestOf, setBestOf] = useState(() => prima('bestOf', 1, [1, 3]))
+  const [clock, setClock] = useState(() => prima('clock', 0, [0, 5, 10]))
+  const [diff, setDiff] = useState(() => prima('diff', 'tutte', ['tutte', 'facile', 'media', 'difficile']))
+  const [segnali, setSegnali] = useState(() => prima('segnali', false, [true, false]))
+  const [raddoppio, setRaddoppio] = useState(() => prima('raddoppio', true, [true, false]))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const sospesa = useSospese().lista.find((x) => x.a === '/partita' && x.game === gameId && !!(x.state as MatchConfig).opts?.poteri === powers && !(x.state as MatchConfig).opts?.daily)
   // la prima volta a un gioco si propone la partita guidata, e poi mai più
   const giocate = useStats((s) => s.games[gameId as GameId]?.played ?? 0)
   const [proponi, setProponi] = useState(() => !daiPoteri && !sfida && haLezioni(gameId as GameId) && eLaPrimaVolta(gameId as GameId, giocate))
@@ -99,6 +105,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
 
   const start = async () => {
     setError(null)
+    segnaScelte(game, { mode, players, mani, giri, pairs, tTarget, level, mood, target, variant, bestOf, clock, diff, segnali, raddoppio })
     if (mode === 'online' || mode === 'scritta') {
       setBusy(true)
       try {
@@ -121,7 +128,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
         ? Array.from({ length: n }, (_, i) =>
             i === 0 ? { name: nickname, kind: 'human', avatar: myAvatar } : { ...facce[i - 1], kind: 'bot', level, ...(mood ? { mood } : {}) },
           )
-        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : `Giocatore ${i + 1}`, kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
+        : Array.from({ length: n }, (_, i) => ({ name: i === 0 ? nickname : nomeAlTavolo(i), kind: 'human', avatar: i === 0 ? myAvatar : avatarId(i * 5) }))
     const cfg: MatchConfig = { game, seats, seed, opts, mode, mySeat: 0 }
     navigate('/partita', { state: cfg })
   }
@@ -159,6 +166,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
         </div>
       </div>
       <div className="min-w-0">
+      {sospesa && <div className="mb-4"><RigaSospesa s={sospesa} /></div>}
       {POWER_GAMES.includes(game) && (
         <div className={clsx('mb-4 rounded-2xl border px-4 py-3', powers ? 'border-oro/70 bg-oro/10' : 'border-white/15 bg-fondo-950/40')}>
           <Toggle label={<span><span className="flex items-center gap-1.5 font-display text-base leading-tight"><Zap size={16} className="text-oro" /> Con i poteri</span><span className="mt-0.5 block text-xs leading-snug text-muted">{powers ? 'Si gioca in due. Non conta per ELO e medaglie classiche.' : 'Carichi energia e fai mosse speciali.'}</span></span>} nome="Con i poteri" checked={powers} onChange={(on) => { sfx(on ? 'power' : 'tap'); setPowers(on) }} />
@@ -241,6 +249,9 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
               </Field>
               <p className="basis-full text-sm text-muted">{n <= 3 ? 'In 2 o 3 giocate insieme: provate a fare più parole possibile.' : 'Due squadre: posti pari contro posti dispari, a turno uno indovina e gli altri suggeriscono.'}</p>
             </>
+          )}
+          {mode === 'local' && n > 1 && (
+            <div className="basis-full"><Field label={`Chi gioca con te, ${nickname}?`}><NomiTavolo n={n} /></Field></div>
           )}
           {game === 'settemezzo' && (
             <Field label="Banco a testa">

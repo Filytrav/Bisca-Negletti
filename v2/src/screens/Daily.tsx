@@ -7,7 +7,7 @@ import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES } from '../core/brand'
 import { compagnia } from '../core/moods'
 import { clearAttempt, dailyChallenge, dailyRank, getAttempt, reconcileAttempt, setAttempt } from '../core/daily'
-import { loadSaved } from '../core/savedGame'
+import { sfidaSospesa } from '../core/savedGame'
 import { useSettings } from '../core/settings'
 import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
@@ -22,8 +22,8 @@ export function useDaily() {
   const avatar = useMyAvatar()
   const ch = dailyChallenge()
   const [attempt, setAtt] = useState(() => getAttempt(ch.date))
-  const saved = loadSaved()
-  const inProgress = attempt && !attempt.done && saved?.cfg.opts?.daily === ch.date
+  const saved = sfidaSospesa(ch.date)
+  const inProgress = attempt && !attempt.done && !!saved
   // iniziata ma senza nemmeno una mossa salvata: si può ricominciare (stesse carte, nessun vantaggio).
   // Se invece la partita salvata è stata scartata, conta come persa.
   useEffect(() => {

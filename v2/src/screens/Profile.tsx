@@ -51,6 +51,13 @@ function Scheda() {
   useEffect(() => {
     if (firebaseEnabled) ensureUser().then((u) => setMyUid(u.uid)).catch(() => {})
   }, [])
+  // da "Con la crew" si arriva dritti agli amici
+  const { hash } = useLocation()
+  useEffect(() => {
+    if (hash !== '#amici') return
+    const t = setTimeout(() => document.getElementById('amici')?.scrollIntoView({ behavior: 'smooth' }), 400)
+    return () => clearTimeout(t)
+  }, [hash])
   const unlocked = all.unlocked
   const [crew, setCrew] = useState('')
   const [saved, setSaved] = useState(false)

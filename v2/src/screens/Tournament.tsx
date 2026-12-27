@@ -4,7 +4,7 @@ import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
 import { Bot, Globe, Minus, Plus, Shuffle, SlidersHorizontal, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import type { GameResult } from '../core/engine'
@@ -28,6 +28,10 @@ import { Button } from '../ui/Button'
 import { PrizeBox } from '../ui/PrizeBox'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { Modal } from '../ui/Modal'
+import { NomiTavolo, nomeAlTavolo } from '../ui/NomiTavolo'
+import { partitaColSeme } from '../core/savedGame'
+import { buttaTorneo, salvaTorneo, torneoSospeso } from '../core/torneoSospeso'
+import { RigaSospesa, useSospese } from './Sospese'
 
 type Mode = 'bot' | 'online' | 'local'
 
@@ -72,6 +76,7 @@ export default function TournamentSetup() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const total = totalMatches(counts)
+  const sospeso = useSospese().lista.find((x) => x.chiave === 'torneo')
 
   const start = async () => {
     setError(null)
@@ -96,7 +101,7 @@ export default function TournamentSetup() {
         ? { name: nickname, kind: 'human', avatar: myAvatar }
         : mode === 'bot'
           ? { ...facce[i - 1], kind: 'bot', level, ...(mood ? { mood } : {}) }
-          : { name: `Giocatore ${i + 1}`, kind: 'human', avatar: avatarId(4 + i) },
+          : { name: nomeAlTavolo(i), kind: 'human', avatar: avatarId(4 + i) },
     )
     const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }
     navigate('/torneo/gioco', { state: tour })
@@ -111,6 +116,8 @@ export default function TournamentSetup() {
   return (
     <Screen title="Torneo" back="/">
       <p className="-mt-4 mb-6 text-muted">Una sfida su più giochi, da 2 a 4 giocatori. Chi fa più punti torneo diventa il Re {BRAND.delLocale}.</p>
+
+      {sospeso && <div className="mb-6"><RigaSospesa s={sospeso} /></div>}
 
       <div className="mb-6">
         <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
@@ -167,6 +174,7 @@ export default function TournamentSetup() {
             <MoodPicker moods={ALL_MOODS} value={mood} onChange={setMood} />
           </div>
         )}
+        {mode === 'local' && <div className="mt-4"><NomiTavolo n={players} /></div>}
         {mode === 'online' && <p className="mt-3 text-sm text-muted">Crei una stanza: {players > 2 ? 'gli amici entrano' : 'l’amico entra'} con il codice, oppure ci metti {players > 2 ? 'dei bot' : 'un bot'}.</p>}
         {error && <p className="mt-3 text-sm text-suo">{error}</p>}
       </Panel>
@@ -193,8 +201,13 @@ export default function TournamentSetup() {
 export function TournamentPlay() {
   const location = useLocation()
   const initial = location.state as LocalTour | null
-  const [tour, setTour] = useState(initial)
-  const [results, setResults] = useState<TourResult[]>([])
+  // lasciato a metà, o pagina ricaricata: si riparte dal tabellone com'era
+  const [ripreso] = useState(() => {
+    const s = initial && torneoSospeso()
+    return s && (s.radice === initial.seed || s.tour.seed === initial.seed) ? s : null
+  })
+  const [tour, setTour] = useState(ripreso?.tour ?? initial)
+  const [results, setResults] = useState<TourResult[]>(ripreso?.results ?? [])
   const n = tour?.seats.length ?? 2
   useEffect(() => {
     setMusicScene('torneo')
@@ -203,12 +216,22 @@ export function TournamentPlay() {
   /** partita in corso (indice nella scaletta); null = tabellone */
   const [playing, setPlaying] = useState<number | null>(null)
   /** lancio della moneta a inizio torneo: chi vince inizia la prima partita, poi si alterna */
-  const [first, setFirst] = useState<number | null>(null)
+  const [first, setFirst] = useState<number | null>(ripreso?.first ?? null)
   // il riepilogo di fine partita sa di essere in un torneo (e se è l'ultima)
   useEffect(() => {
     useTourCtx.setState({ active: playing !== null, last: playing !== null && !!tour && playing === tour.seq.length - 1 })
     return () => useTourCtx.setState({ active: false, last: false })
   }, [playing, tour])
+  // si salva da quando comincia la prima partita, e si butta quando si è vista la premiazione
+  useEffect(() => {
+    if (!tour || !initial) return
+    if (playing === null && results.length >= tour.seq.length) buttaTorneo()
+    else if (playing !== null || results.length) salvaTorneo({ tour, results, first, radice: initial.seed })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tour, results, first, playing])
+  // la partita lasciata a metà continua dalla mossa dov'era
+  const seme = tour && playing !== null ? tour.seed + (playing + 1) * 1009 : null
+  const salvata = useMemo(() => (seme === null ? null : partitaColSeme(seme)), [seme])
   if (!tour) return <Navigate to="/torneo" replace />
 
   const players: TourPlayer[] = tour.seats.map((s) => ({ name: s.name, avatar: s.avatar, bot: s.kind === 'bot' }))
@@ -248,7 +271,9 @@ export function TournamentPlay() {
   }
   // in due si alterna chi ha vinto la moneta; in più si gira il tavolo una partita alla volta
   const opts = n > 2 ? { ...match.opts, first: idx % n } : first === null ? match.opts : { ...match.opts, first: (first + idx) % 2 }
-  const cfg: MatchConfig = { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts, mode: tour.mode, mySeat: 0 }
+  const cfg: MatchConfig = salvata
+    ? { ...salvata.cfg, resume: salvata.moves }
+    : { game: match.game, seats: tour.seats, seed: tour.seed + (idx + 1) * 1009, opts, mode: tour.mode, mySeat: 0, saveable: true, torneo: true }
   return (
     <>
     <MatchSplash key={`s-${tour.seed}-${idx}`} index={idx} total={tour.seq.length} game={match.game} power={!!match.opts?.poteri} />

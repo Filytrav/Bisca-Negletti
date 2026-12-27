@@ -2,7 +2,7 @@ import { nellApp } from '../core/aggiornaApp'
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, UserX, Globe, Users } from 'lucide-react'
+import { Bot, Copy, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, Shuffle, UserX, Globe, Users } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
 import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
@@ -23,7 +23,7 @@ import { scriviRisultato } from '../discord/canale'
 import { inDiscord } from '../discord/dove'
 import { useStatoDiscord } from '../discord/stato'
 import { segnaStanza } from '../online/pulizia'
-import { askSeatBack, benched, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
+import { askSeatBack, benched, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { GameView } from '../play/GameView'
 import { CoinToss, codeSeed } from '../play/CoinToss'
@@ -319,6 +319,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   }
 
   /** giochi coi poteri di questa stanza: ognuno sceglie i suoi 3 */
+  /** chi sta con chi conta: lo decide chi ospita. In tornei e serate basta che ci sia un gioco a coppie */
+  const aSquadre = !room.daScegliere && (room.tour?.seq ?? room.playlist?.seq ?? [{ game: room.game }]).some((m) => (room.n === 4 && !SOLO_GAMES.includes(m.game)) || (m.game === 'intesa' && room.n >= 4))
   const powerGames = [...new Set((room.tour?.seq ?? room.playlist?.seq ?? [{ game: room.game, opts: room.opts }]).flatMap((m) => (m.opts?.poteri ? [m.game] : [])))]
   const lobbySeat = room.seats.findIndex((s) => s?.uid === uid)
   // se ho cambiato poteri altrove (o sono rientrato), il mio posto si aggiorna
@@ -386,7 +388,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
                     {s.name}
                     {s.uid === uid && <span className="text-xs text-muted">(tu)</span>}
                   </p>
-                  {((room.n === 4 && !SOLO_GAMES.includes(room.game)) || (room.game === 'intesa' && room.n >= 4)) && <p className="font-cifre text-[11px] text-muted">SQUADRA {teamOfIn(room.game, i, room.n) + 1}</p>}
+                  {aSquadre && <p className="font-cifre text-[11px] text-muted">SQUADRA {(i % 2) + 1}</p>}
                   {isHost && s.uid !== uid && (
                     <button onClick={() => setSeat(room.code, i, null)} className="flex items-center gap-1 text-xs text-suo hover:underline">
                       <UserX size={12} /> Libera il posto
@@ -410,6 +412,11 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           </motion.div>
         )))}
       </div>
+      {isHost && aSquadre && (
+        <div className="mt-3 flex justify-center">
+          <Button variant="outline" size="sm" icon={<Shuffle size={15} />} onClick={() => cambiaSquadre(room).catch(console.error)}>Cambia squadre</Button>
+        </div>
+      )}
 
       {isHost ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">

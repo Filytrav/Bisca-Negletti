@@ -1,7 +1,7 @@
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, Smartphone, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -178,8 +178,8 @@ const SHORT_NAME: Record<GameId, string> = { briscola: 'Briscola', scopa: 'Scopa
 /** cosa succede davvero alla partita se si esce: online continua, da soli resta salvata, il resto si perde */
 export function leaveText(pathname: string, game: GameId) {
   if (pathname.startsWith('/stanza/')) return game === 'intesa' ? 'Finché la stanza è aperta puoi rientrare dalla Home.' : 'Un bot gioca al posto tuo. Finché la stanza è aperta puoi rientrare dalla Home.'
-  if (pathname === '/partita' && game !== 'intesa') return 'La partita resta salvata: la ritrovi in Home finché non ne inizi un’altra.'
-  return pathname.startsWith('/torneo/') ? 'Il torneo in corso andrà perso.' : 'La partita in corso andrà persa.'
+  if (pathname === '/partita' && game !== 'intesa') return `La partita resta salvata: la ritrovi in Home finché non ne inizi un’altra a ${GAME_NAMES[game].classic}.`
+  return pathname.startsWith('/torneo/') ? 'Il torneo resta salvato: lo riprendi dalla Home, da questa partita.' : 'La partita in corso andrà persa.'
 }
 
 export function TopBar({ game, children }: { game: GameId; children?: React.ReactNode }) {
@@ -560,6 +560,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const seconds = usePlayTime(!wanted)
   const online = useOnlineEnd((x) => x.end)
   const navigate = useNavigate()
+  const { pathname } = useLocation()
   const record = useStats((s) => s.record)
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
@@ -637,6 +638,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const late = lite ? 1 : 0
   const lines = outcome === 'win' ? WIN_LINES : LOSE_LINES
   const seriesDone = series ? Math.max(...series.wins) >= series.target : false
+  /** da soli o passandosi il telefono: si torna alla scheda del gioco, già com'era. Non a metà di una serie */
+  const cambia = pathname === '/partita' && (!series || seriesDone)
   const seriesWon = series ? series.wins[info.viewerTeam] >= series.target : false
   const label = rematchLabel ?? (series ? (seriesDone ? 'Nuova serie' : `Partita ${series.game + 1}`) : 'Rivincita')
   const title = tour.spectator ? 'Fine partita' : outcome === 'win' ? 'Vittoria!' : outcome === 'lose' ? 'Sconfitta' : info?.result.teamScores.length === 1 ? 'Fine partita' : 'Pareggio'
@@ -889,7 +892,14 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             )}
             {/* sempre in vista: sugli schermi bassi il riepilogo scorre sotto */}
             <div className="sticky -bottom-6 z-10 -mx-6 -mb-6 mt-4 flex justify-center gap-3 fine-barra px-6 py-4">
-              {!(online && !rematchLabel && !tour.active) && <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>}
+              {!(online && !rematchLabel && !tour.active) && (cambia ? (
+                <>
+                  <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Home" icon={<Home size={18} />} onClick={() => navigate('/')} />
+                  <Button variant="outline" className="!px-3.5" aria-label="Cambia avversario o regole" icon={<SlidersHorizontal size={17} />} onClick={() => navigate(`/${info.summary.powers ? 'poteri' : 'gioco'}/${info.summary.game}`)}>Cambia</Button>
+                </>
+              ) : (
+                <Button variant="ghost" icon={<Home size={18} />} onClick={() => navigate('/')}>Home</Button>
+              ))}
               {tour.active ? (
                 onRematch ? (
                   <Button onClick={onRematch}>

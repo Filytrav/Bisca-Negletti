@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 vi.mock('./firebase', () => ({ ensureUser: vi.fn(), getRtdb: vi.fn(), firebaseEnabled: false }))
 import { BRAND } from '../core/brand'
-import { cambiaGioco, chiVede, linkStanza, postiPer, type RoomSeat } from './rooms'
+import { cambiaGioco, chiVede, giraPosti, linkStanza, postiPer, type RoomSeat } from './rooms'
 
 const uno = (uid: string): RoomSeat => ({ kind: 'human', name: uid, uid })
 const bot: RoomSeat = { kind: 'bot', name: 'Zio Lag', level: 'facile' }
@@ -14,6 +14,13 @@ describe('stanza', () => {
   it('cambiando gioco le persone restano sedute prima dei bot', () => {
     expect(postiPer([uno('a'), null, bot, uno('b'), null, null], 2).map((s) => s?.uid)).toEqual(['a', 'b'])
     expect(postiPer([uno('a'), null, bot, null], 4).map((s) => s?.kind ?? null)).toEqual(['human', 'bot', null, null])
+  })
+  it('cambiando squadre chi ospita gira tra tutti i compagni, e nessuno perde il posto', () => {
+    let posti = ['io', 'a', 'b', 'c']
+    const compagni = Array.from({ length: 3 }, () => (posti = giraPosti(posti))[2])
+    expect([...compagni].sort()).toEqual(['a', 'b', 'c'])
+    expect(posti).toEqual(['io', 'a', 'b', 'c'])
+    expect(giraPosti([uno('a'), null, null, uno('b')]).map((s) => s?.uid)).toEqual(['a', 'b', undefined, undefined])
   })
   it('una stanza nuova non la vede nessuno, e "tutti" si sceglie a parte', () => {
     expect(chiVede({ public: false })).toBe('nessuno')

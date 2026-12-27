@@ -1,11 +1,10 @@
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import { CalendarDays, Eye, Headphones, ListMusic, Play, Trophy } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
-import { clearSaved, loadSaved } from '../core/savedGame'
 import { useSettings } from '../core/settings'
 import { useDiscord } from '../discord/accesso'
 import { useChiamata } from '../discord/attivita'
@@ -16,15 +15,16 @@ import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
+import { RigaSospese, useSospese } from './Sospese'
 import { GuidedCard, ReplayLastCard } from './Weekly'
 
 /** Pezzi del menu principale: riprendi, entra col codice, stanze pubbliche, partite da guardare. */
 
-/** Una riga sola per continuare: stanza online aperta, se no partita in sospeso, se no Rigioca (o la partita guidata per chi è nuovo) */
+/** Una riga sola per continuare: stanza online aperta, se no quello che è in sospeso, se no Rigioca (o la partita guidata per chi è nuovo) */
 export function ContinueRow() {
   const [room, setRoom] = useState(false)
   const chiamata = useChiamata((c) => !!c.istanza) && firebaseEnabled
-  const [saved, setSaved] = useState(() => !!loadSaved())
+  const sospese = useSospese()
   useSegueCalme()
   const calme = useCalme((s) => !!s.lista?.some((c) => c.tocca))
   return (
@@ -32,7 +32,7 @@ export function ContinueRow() {
       <RoomResumeBanner onAlive={setRoom} />
       {!room && chiamata && <TavoloChiamata />}
       {!room && !chiamata && calme && <CalmeRow />}
-      {!room && !chiamata && !calme && (saved ? <ResumeBanner onDrop={() => setSaved(false)} /> : <><GuidedCard /><ReplayLastCard /></>)}
+      {!room && !chiamata && !calme && (sospese.lista.length ? <RigaSospese {...sospese} /> : <><GuidedCard /><ReplayLastCard /></>)}
     </>
   )
 }
@@ -290,44 +290,5 @@ function RoomResumeBanner({ onAlive }: { onAlive?: (on: boolean) => void }) {
         </button>
       </div>
     </motion.div>
-  )
-}
-
-function ResumeBanner({ onDrop }: { onDrop?: () => void }) {
-  const navigate = useNavigate()
-  const [saved, setSaved] = useState(() => loadSaved())
-  if (!saved) return null
-  const g = saved.cfg.game
-  const others = saved.cfg.seats.filter((_, i) => i !== (saved.cfg.mySeat ?? 0)).map((x) => x.name)
-  const who = saved.cfg.mode === 'local' ? 'passa il telefono' : `contro ${others.join(', ')}`
-  const ago = Math.max(1, Math.round((Date.now() - saved.t) / 60_000))
-  return (
-    <AnimatePresence>
-      <motion.div className="pannello relative flex items-center gap-3 overflow-hidden rounded-3xl p-3" initial={{ opacity: 0, y: 16, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, height: 0 }}>
-        <img src={coverUrl(g)} alt="" className="h-14 w-20 shrink-0 rounded-xl object-cover max-[359px]:hidden" />
-        <div className="min-w-0 flex-1">
-          <p className="font-cifre text-[11px] uppercase tracking-widest text-mio">Partita in sospeso</p>
-          <p className="line-clamp-2 font-display leading-tight">{GAME_NAMES[g].classic}</p>
-          <p className="line-clamp-2 text-xs text-muted">
-            {who} · {ago < 60 ? `${ago} min fa` : ago < 1440 ? `${Math.round(ago / 60)} h fa` : `${Math.round(ago / 1440)} g fa`}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-col gap-1.5">
-          <Button size="sm" icon={<Play size={14} />} onClick={() => navigate('/partita', { state: { ...saved.cfg, resume: saved.moves } })}>
-            Riprendi
-          </Button>
-          <button
-            className="text-xs text-muted underline-offset-2 hover:underline"
-            onClick={() => {
-              clearSaved()
-              setSaved(null)
-              onDrop?.()
-            }}
-          >
-            Lascia perdere
-          </button>
-        </div>
-      </motion.div>
-    </AnimatePresence>
   )
 }

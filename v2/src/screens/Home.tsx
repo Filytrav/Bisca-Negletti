@@ -512,7 +512,7 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
         <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Quelle dei tuoi amici e quelle per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />
         {calme.length > 0 && <Voce i={3} icona={<Coffee size={22} />} titolo="Con calma" testo={daFare ? `${daFare === 1 ? 'Una partita ti aspetta' : `${daFare} partite ti aspettano`} · ${calme.length === 1 ? '1 aperta' : `${calme.length} aperte`}` : 'Adesso tocca agli altri'} colore="var(--v-viola)" onClick={() => setLente(true)} />}
         <Voce i={3} icona={<Trophy size={22} />} titolo="Organizza" testo="Serata o torneo, adesso o per un altro giorno" colore="var(--v-oro)" onClick={() => setOrganizza(true)} />
-        <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/profilo')}><Users size={18} /> Amici</button>
+        {firebaseEnabled && <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/profilo#amici')}><Users size={18} /> Amici</button>}
       </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />
       <CalmeModal open={lente} onClose={() => setLente(false)} />
