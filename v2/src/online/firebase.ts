@@ -39,7 +39,8 @@ let fs: Firestore | null = null
 function init() {
   if (!firebaseEnabled) throw new Error('Firebase non configurato')
   if (!app) {
-    app = initializeApp(config)
+    // la pagina di prova sta accanto alla 1: con un altro nome il suo accesso non butta fuori chi gioca lì
+    app = initializeApp(config, import.meta.env.VITE_PROVA ? 'prova' : undefined)
     auth = getAuth(app)
     rtdb = getDatabase(app)
     fs = getFirestore(app)

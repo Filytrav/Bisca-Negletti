@@ -3,6 +3,7 @@
 Tutto passa da `uscita.json`, alla radice del repository, e parte solo con un push su `main`.
 
 - `"sito": 1` pubblica la versione 1. `"sito": 2` pubblica la 2 allo stesso indirizzo, con la 1 nascosta in `uno/`.
+- `"prova": ["nick", …]`, solo con `"sito": 1`, mette la 2 in `/Bisca-Negletti/prova/` coi dati veri, accanto alla 1. Entrano solo quegli account (nick o uid), e salvataggi, accesso e pagine senza rete hanno un altro nome. Per toglierla si cancella la voce.
 - `"windows": true` fa uscire l'app per Windows quando la versione in `v2/desktop/package.json` non è ancora uscita.
 
 ## Il giorno dell'uscita

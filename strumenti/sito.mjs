@@ -1,5 +1,6 @@
 // Costruisce il sito da pubblicare nella cartella dist, seguendo uscita.json.
 //   "sito": 1  la versione 1, com'è sempre stata
+//   "prova": ["nick", …]  solo con "sito": 1, mette la 2 in prova/ coi dati veri: entrano solo quegli account
 //   "sito": 2  la versione 2 all'indirizzo di sempre, con la 1 nascosta in uno/ (solo contro i bot, coi suoi salvataggi)
 // Prova sul proprio computer, senza dati veri:  node strumenti/sito.mjs --sito 2 --prova
 import { execFileSync } from 'node:child_process'
@@ -11,7 +12,9 @@ const RADICE = fileURLToPath(new URL('..', import.meta.url))
 const DUE = join(RADICE, 'v2'), FUORI = join(RADICE, 'dist')
 const arg = process.argv.slice(2)
 const prova = arg.includes('--prova')
-const sito = arg.includes('--sito') ? Number(arg[arg.indexOf('--sito') + 1]) : JSON.parse(readFileSync(join(RADICE, 'uscita.json'), 'utf8')).sito
+const uscita = JSON.parse(readFileSync(join(RADICE, 'uscita.json'), 'utf8'))
+const sito = arg.includes('--sito') ? Number(arg[arg.indexOf('--sito') + 1]) : uscita.sito
+const invitati = sito === 1 ? (uscita.prova ?? []) : []
 const leggi = (f) => readFileSync(join(RADICE, f), 'utf8')
 const basta = (perche) => {
   console.error(`\nIl sito non si può pubblicare:\n${perche.map((p) => `- ${p}`).join('\n')}`)
@@ -29,6 +32,12 @@ rmSync(FUORI, { recursive: true, force: true })
 if (sito === 1) {
   lancia(RADICE, ['tsc', '-b'])
   lancia(RADICE, ['vite', 'build'], prova ? spento : {})
+  if (invitati.length) {
+    const dominio = /dominio: '([^']+)'/.exec(leggi('v2/src/tema/bar/nomi.ts'))[1]
+    const account = invitati.map((n) => (n.length > 20 ? n : `${n.toLowerCase()}@${dominio}`)).join(',')
+    lancia(DUE, ['tsc', '-b'])
+    lancia(DUE, ['vite', 'build', '--outDir', join(FUORI, 'prova'), '--emptyOutDir'], { ...(prova ? spento : firebase), VITE_PROVA: '1', VITE_SOLO_ACCOUNT: account })
+  }
 } else {
   const manca = []
   if (!/USCITA_V2: string \| null = '\d{4}-\d\d-\d\dT/.test(leggi('v2/src/core/veterani.ts'))) manca.push("v2/src/core/veterani.ts: scrivere il giorno dell'uscita in USCITA_V2, se no nessuno prende la medaglia di chi c'era")
@@ -55,6 +64,12 @@ if (sito === 2 && !errori.length) {
     if (!f.endsWith('index.html') && /bisca-negletti:/.test(t)) errori.push(`${f}: usa i salvataggi della 2`)
     if (firebase.VITE_FIREBASE_API_KEY && t.includes(firebase.VITE_FIREBASE_API_KEY)) errori.push(`${f}: è collegata ai dati veri`)
   }
+}
+if (invitati.length && !errori.length) {
+  // la prova sta accanto alla 1 e non deve toccarne i salvataggi, e deve far entrare solo gli invitati
+  const codice = file(join(FUORI, 'prova')).filter((x) => /\.(js|html)$/.test(x)).map((f) => [f, readFileSync(f, 'utf8')])
+  for (const [f, t] of codice) if (/bisca-negletti(:|-v)/.test(t)) errori.push(`${f}: usa i salvataggi della 1`)
+  for (const n of invitati) if (!codice.some(([, t]) => t.toLowerCase().includes(n.toLowerCase()))) errori.push(`prova/: manca ${n} tra gli invitati`)
 }
 if (errori.length) basta(errori)
 const mega = file(FUORI).reduce((t, f) => t + statSync(f).size, 0) / 1048576

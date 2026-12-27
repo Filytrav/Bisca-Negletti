@@ -3,7 +3,8 @@ import { defineConfig, loadEnv, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 import { createHash } from 'node:crypto'
-import { readFileSync } from 'node:fs'
+import { readFileSync, writeFileSync } from 'node:fs'
+import { resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { BRAND as NOSTRI } from './src/tema/bar/nomi.ts'
 import { BRAND as DI_TUTTI } from './src/tutti/tema/bar/nomi.ts'
@@ -27,6 +28,29 @@ const nomi = (BRAND: typeof NOSTRI): Plugin => ({
   }) },
   generateBundle() { this.emitFile({ type: 'asset', fileName: 'manifest.webmanifest', source: JSON.stringify(manifest(BRAND), null, 2) }) },
 })
+
+// VITE_PROVA=1: la pagina di prova nella cartella prova/ del sito (strumenti/sito.mjs), finché all'indirizzo di sempre c'è la 1.
+// Stesso indirizzo vuol dire stessa memoria del browser: salvataggi, pagine senza rete e accesso hanno un altro nome, così le due non si toccano.
+const accanto = (): Plugin => {
+  let fuori = ''
+  const cambia = (t: string) => t.replaceAll('bisca-negletti:', 'bisca-prova:')
+  return {
+    name: 'pagina-di-prova',
+    enforce: 'pre',
+    apply: 'build',
+    configResolved(c) { fuori = resolve(c.root, c.build.outDir) },
+    transform(code, id) {
+      if (id.includes('/src/') && !id.includes('node_modules')) return cambia(code).replaceAll("'firebaseLocalStorageDb'", "'bisca-prova-niente'")
+    },
+    transformIndexHtml: { order: 'pre', handler: (html) => cambia(html).replace('<title>{{siteName}}</title>', '<title>{{siteName}} (prova)</title>\n    <meta name="robots" content="noindex" />') },
+    closeBundle: { order: 'post', handler() {
+      const sw = resolve(fuori, 'sw.js'), app = resolve(fuori, 'manifest.webmanifest')
+      writeFileSync(sw, readFileSync(sw, 'utf8').replace(/'bisca-negletti-v/, "'bisca-prova-v"))
+      const m = JSON.parse(readFileSync(app, 'utf8'))
+      writeFileSync(app, JSON.stringify({ ...m, name: `${m.name} (prova)`, short_name: 'Bisca prova' }, null, 2))
+    } },
+  }
+}
 
 // Seconda serratura della pagina: il browser carica solo roba nostra, di Firebase (che per entrare con Google apre un riquadro suo) e di Discord.
 // Solo nella pagina compilata: mentre si sviluppa Vite infila script suoi. Gli indirizzi scritti nelle variabili VITE_ (database, server di Discord) si aggiungono da soli.
@@ -67,6 +91,7 @@ export default defineConfig(({ mode }) => ({
   // motore 3D e online in file a parte: si scaricano insieme al gioco e, quando esce un aggiornamento, non si riscaricano
   build: { license: { fileName: 'licenze.md' }, chunkSizeWarningLimit: 1500, rolldownOptions: { output: { codeSplitting: { groups: [{ name: 'motore', test: /node_modules[\\/](three|@react-three|react-dom|react|scheduler)[\\/]/ }, { name: 'online', test: /node_modules[\\/]@?firebase[\\/]/ }] } } } },
   plugins: [
+    ...(process.env.VITE_PROVA === '1' ? [accanto()] : []),
     // runtime JSX nostro: disegna le emoji uguali su tutti i telefoni (src/emoji)
     react({ jsxImportSource: '#emoji' }),
     tailwindcss(),

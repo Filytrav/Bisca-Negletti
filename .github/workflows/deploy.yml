@@ -26,12 +26,12 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             v2/package-lock.json
-      # uscita.json dice quale versione va sul sito
+      # uscita.json dice quale versione va sul sito, e se la 2 sta anche in prova/
       - id: uscita
-        run: echo "sito=$(node -p "require('./uscita.json').sito")" >> "$GITHUB_OUTPUT"
+        run: echo "due=$(node -p "const u = require('./uscita.json'); u.sito === 2 || !!u.prova?.length")" >> "$GITHUB_OUTPUT"
       - run: npm ci
       - run: npm test
-      - if: steps.uscita.outputs.sito == '2'
+      - if: steps.uscita.outputs.due == 'true'
         run: npm ci && npm test
         working-directory: v2
       - run: node strumenti/sito.mjs

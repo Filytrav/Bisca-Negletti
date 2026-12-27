@@ -5,6 +5,7 @@ import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
 import { TEMPO_BASE } from './tempo'
 import { inCalma } from './calma'
+import { SOLO } from './config'
 import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
@@ -444,9 +445,9 @@ export function effectiveHost(room: Room): string | null {
   return next?.uid ?? null
 }
 
-/** Link da mandare agli amici. Dall'app Windows e da Discord l'indirizzo della pagina non si apre altrove: lì vale quello del sito. */
+/** Link da mandare agli amici. Dall'app Windows e da Discord l'indirizzo della pagina non si apre altrove: lì vale quello del sito, o della pagina di prova finché entrano solo gli invitati. */
 export const linkStanza = (code: string, dove: Pick<Location, 'protocol' | 'origin' | 'pathname'>, esterno: boolean) =>
-  `${esterno || !dove.protocol.startsWith('http') ? BRAND.sito : `${dove.origin}${dove.pathname}`}#/stanza/${code}`
+  `${esterno || !dove.protocol.startsWith('http') ? `${BRAND.sito}${SOLO ? 'prova/' : ''}` : `${dove.origin}${dove.pathname}`}#/stanza/${code}`
 export const shareLink = (code: string) => linkStanza(code, location, inDiscord)
 
 /* ---------------- stanze aperte ---------------- */
