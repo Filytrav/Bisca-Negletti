@@ -1,0 +1,155 @@
+import { BRAND } from './tema'
+import { AnimatePresence, MotionConfig } from 'motion/react'
+import { Suspense, useEffect, useState } from 'react'
+import { lazyWithReload as lazy } from './core/lazy'
+import { ErrorBoundary } from './ui/ErrorBoundary'
+import { useSegnaPagine } from './core/indietro'
+import { avviaComandi } from './core/comandi'
+import { useSettings } from './core/settings'
+import { firebaseEnabled } from './online/config'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import Home from './screens/Home'
+import { isXmas, giftWaiting } from './core/natale'
+import { totalsOf, useStats } from './core/stats'
+
+import { Screen } from './ui/Screen'
+import { Vuoto } from './ui/Vuoto'
+import { Scena } from './tre/scena'
+import { Apertura, useApertura } from './tre/apertura'
+import { useSala } from './tre/bisca'
+
+const Natale = lazy(() => import('./screens/Natale'))
+const MedalToast = lazy(() => import('./screens/MedalToast'))
+const WeeklyToast = lazy(() => import('./screens/WeeklyToast'))
+const NataleGate = lazy(() => import('./screens/NataleGate'))
+const GameSetup = lazy(() => import('./screens/GameSetup'))
+const Play = lazy(() => import('./screens/Play'))
+const Room = lazy(() => import('./screens/Room'))
+const Segnala = lazy(() => import('./ui/Segnala'))
+const InviteToasts = lazy(() => import('./screens/InviteToasts'))
+const Leaderboard = lazy(() => import('./screens/Leaderboard'))
+const Profile = lazy(() => import('./screens/Profile'))
+const Armadio = lazy(() => import('./screens/Armadio'))
+const SettingsScreen = lazy(() => import('./screens/Settings'))
+const Privacy = lazy(() => import('./screens/Privacy'))
+const Crediti = lazy(() => import('./screens/Crediti'))
+const DeckGallery = lazy(() => import('./screens/DeckGallery'))
+const Rules = lazy(() => import('./screens/Rules'))
+const TournamentSetup = lazy(() => import('./screens/Tournament'))
+const EventsScreen = lazy(() => import('./screens/Events'))
+const EventCreate = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventCreate })))
+const EventPage = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventPage })))
+const ReplayList = lazy(() => import('./screens/Replay'))
+const Challenges = lazy(() => import('./screens/Challenges'))
+const CoachScreen = lazy(() => import('./screens/Coach'))
+const ReplayPlayer = lazy(() => import('./screens/Replay').then((m) => ({ default: m.ReplayPlayer })))
+const PlaylistSetup = lazy(() => import('./screens/Playlist'))
+const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ default: m.TournamentPlay })))
+
+export default function App() {
+  const location = useLocation()
+  useSegnaPagine()
+  const modo = useSala((s) => s.modo)
+  const lite = useSettings((s) => s.lite)
+  const table = useSettings((s) => s.table)
+  // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
+  const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
+  const apre = useApertura((s) => s.in)
+  useEffect(() => avviaComandi(), [])
+  useEffect(() => {
+    if (table) document.documentElement.dataset.table = table
+    else delete document.documentElement.dataset.table
+  }, [table])
+  useEffect(() => {
+    document.documentElement.classList.toggle('lite', lite)
+  }, [lite])
+  // salvataggio online dei progressi: parte dopo l'avvio, senza rallentare la Home
+  useEffect(() => {
+    if (!firebaseEnabled) return
+    const t = setTimeout(() => import('./online/sync').then((m) => m.startSync()).catch(() => {}), 2500)
+    return () => clearTimeout(t)
+  }, [])
+  return (
+    // "user": rispetta prefers-reduced-motion del sistema
+    <MotionConfig reducedMotion="user">
+      <Scena />
+      <Velo />
+      <Apertura />
+      <div className="sala" style={modo === 'pagina' ? undefined : { pointerEvents: 'none' }}>
+        <ErrorBoundary key={location.pathname}>
+        <Suspense fallback={<Loading />}>
+          <AnimatePresence mode="wait">
+            <Routes location={location} key={location.pathname}>
+              <Route path="/" element={<Home />} />
+              <Route path="/gioco/:gameId" element={<GameSetup />} />
+              <Route path="/poteri/:gameId" element={<GameSetup powers />} />
+              <Route path="/partita" element={<Play />} />
+              <Route path="/stanza/:code" element={<Room />} />
+              <Route path="/classifiche" element={<Leaderboard />} />
+              <Route path="/profilo" element={<Profile />} />
+              <Route path="/armadio" element={<Armadio />} />
+              <Route path="/numeri" element={<Navigate to="/classifiche?scheda=numeri" replace />} />
+              <Route path="/impostazioni" element={<SettingsScreen />} />
+              <Route path="/privacy" element={<Privacy />} />
+              <Route path="/crediti" element={<Crediti />} />
+              <Route path="/mazzo" element={<DeckGallery />} />
+              <Route path="/mazzo/:deckId" element={<DeckGallery />} />
+              <Route path="/torneo" element={<TournamentSetup />} />
+              <Route path="/torneo/gioco" element={<TournamentPlay />} />
+              <Route path="/eventi" element={<EventsScreen />} />
+              <Route path="/evento/nuovo" element={<EventCreate />} />
+              <Route path="/evento/:id" element={<EventPage />} />
+              <Route path="/replay" element={<ReplayList />} />
+              <Route path="/replay/:id" element={<ReplayPlayer />} />
+              <Route path="/allenatore/:id" element={<CoachScreen />} />
+              <Route path="/serata" element={<PlaylistSetup />} />
+              <Route path="/sfide" element={<Challenges />} />
+              <Route path="/natale" element={<Natale />} />
+              <Route path="/regole" element={<Rules />} />
+              <Route path="/regole/:gameId" element={<Rules />} />
+              <Route path="*" element={<NotFound />} />
+            </Routes>
+          </AnimatePresence>
+        </Suspense>
+        <Suspense fallback={null}>
+          <MedalToast />
+          <WeeklyToast />
+        </Suspense>
+        {xmas && !apre && (
+          <Suspense fallback={null}>
+            <NataleGate />
+          </Suspense>
+        )}
+        {firebaseEnabled && (
+          <Suspense fallback={null}>
+            <InviteToasts />
+            <Segnala />
+          </Suspense>
+        )}
+        </ErrorBoundary>
+      </div>
+    </MotionConfig>
+  )
+}
+
+/** quando si apre una pagina di testo la bisca dietro si fa scura */
+function Velo() {
+  const modo = useSala((s) => s.modo)
+  return <div className={`velo${modo === 'pagina' ? ' on' : ''}`} />
+}
+
+function Loading() {
+  return (
+    <div className="relative z-10 flex min-h-dvh items-center justify-center">
+      <div className="fiche-gira" role="status" aria-label="Caricamento" />
+    </div>
+  )
+}
+
+function NotFound() {
+  return (
+    <Screen title="Tavolo sbagliato" back="/">
+      <Vuoto chi="nonna" tasto={`Torna ${BRAND.alLocale}`} a="/">Qui non c’è nessun tavolo, solo una sedia vuota.</Vuoto>
+    </Screen>
+  )
+}

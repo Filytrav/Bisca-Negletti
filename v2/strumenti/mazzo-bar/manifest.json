@@ -1,0 +1,7 @@
+{
+  "id": "bar",
+  "name": "Da bar",
+  "credits": "Le figure dei Negletti su carta crema, coi colori delle carte italiane di sempre",
+  "back": "dorso.webp",
+  "faces": "builtin-bar"
+}

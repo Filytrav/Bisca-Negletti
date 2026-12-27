@@ -1,0 +1,46 @@
+/** Pagina di servizio: disegna tutte le carte in griglia. strumenti/atlanti.mjs la fotografa e ne fa gli atlanti usati dal motore 3D. */
+import '@fontsource/russo-one'
+import '@fontsource/lilita-one'
+import '../src/index.css'
+import { createRoot } from 'react-dom/client'
+import { fullDeck } from '../src/core/cards'
+import { artUrl, loadDecks, type DeckManifest } from '../src/core/decks'
+import { NegFace } from '../src/ui/NegFace'
+import { FrenchCard, FrenchPipCard, FRENCH_SUITS, type FrenchFigure, type FrenchRank } from '../src/ui/FrenchCard'
+
+const W = 320
+const H = 512
+const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const
+const base = import.meta.env.BASE_URL
+const RETRI = ['negletti', 'logo', '', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
+
+function Griglia({ id, cols, children }: { id: string; cols: number; children: React.ReactNode[] }) {
+  return (
+    <div id={id} style={{ display: 'grid', gridTemplateColumns: `repeat(${cols}, ${W}px)`, width: cols * W }}>
+      {children.map((c, i) => (
+        <div key={i} className="cella" style={{ width: W, height: H, overflow: 'hidden', background: '#0a0a1f' }}>{c}</div>
+      ))}
+    </div>
+  )
+}
+
+loadDecks().then((decks: DeckManifest[]) => {
+  const d = decks[0]
+  const carte = fullDeck()
+  createRoot(document.getElementById('root')!).render(
+    <>
+      <Griglia id="italiane" cols={8}>{carte.map((c) => <NegFace key={c} card={c} variant="pop" art={artUrl(d, c)} full />)}</Griglia>
+      <Griglia id="francese" cols={8}>
+        {[
+          ...FRENCH_SUITS.flatMap((s) => FR.map((r) => (/[JQK]/.test(r) ? <FrenchCard key={r + s} figure={r as FrenchFigure} suit={s} width={W} /> : <FrenchPipCard key={r + s} rank={r as FrenchRank} suit={s} width={W} />))),
+          <img key="j" src={`${base}decks/negletti/jolly.webp`} style={{ width: '100%', height: '100%', objectFit: 'cover' }} />,
+        ]}
+      </Griglia>
+      <Griglia id="retri" cols={5}>
+        {RETRI.map((r) => r === '' ? <span key="vuoto" /> :
+          <img key={r} style={{ width: '100%', height: '100%', objectFit: 'cover' }} src={r === 'negletti' ? `${base}decks/negletti/back-illustrato.webp` : r === 'logo' ? `${base}decks/negletti/back.png` : `${base}art/backs/${r}.webp`} />,
+        )}
+      </Griglia>
+    </>,
+  )
+})

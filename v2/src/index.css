@@ -1,0 +1,286 @@
+@import "tailwindcss";
+
+@import "./tema/bar/colori.css";
+/* fine partita su due colonne: tablet, PC e telefoni sdraiati */
+@custom-variant duecol {
+  @media (min-width: 768px), (min-width: 600px) and (max-height: 480px) {
+    @slot;
+  }
+}
+/* menu su due colonne: computer, e telefono girato di lato */
+@custom-variant largo {
+  @media (min-width: 1024px) { @slot; }
+  @media (min-width: 640px) and (max-width: 1023.9px) and (max-height: 520px) { @slot; }
+}
+
+html, body, #root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+  font-family: var(--font-sans);
+  color: var(--color-text);
+  -webkit-font-smoothing: antialiased;
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+
+.sala {
+  position: relative;
+  overflow-x: hidden;
+}
+
+.tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-mio);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}
+
+/* il panno senza illustrazione */
+html .panno {
+  background: radial-gradient(ellipse at 50% 35%, var(--panno-1), var(--panno-2) 60%, var(--panno-3));
+  border: 10px solid #4a3020;
+  box-shadow: 0 14px 40px rgb(0 0 0 / 0.6), inset 0 0 60px rgb(0 0 0 / 0.45);
+}
+/* ---------- Stili alternativi del mazzo Negletti ---------- */
+/* Fumetto: contorni neri spessi e colori pieni */
+.v-pop :is(path, circle, ellipse, rect):not(.frame *):not([fill="none"]) {
+  stroke: #1a110b !important;
+  stroke-width: 1.3px !important;
+  stroke-linejoin: round;
+}
+/* Retrò: colori più caldi e spenti, come una stampa vecchia */
+.v-retro > :not(.frame):not(defs) {
+  filter: sepia(0.4) saturate(0.7) contrast(1.05);
+}
+
+/* Case della damiera (anche nelle anteprime e nel regolamento) */
+html .board-dark {
+  background: var(--casa-scura);
+}
+html .board-light {
+  background: var(--casa-chiara);
+}
+
+/* Tappeto illustrato sotto le carte (uno per tema) */
+html .panno.felt {
+  background: url('/art/tables/bar.webp') center / cover no-repeat;
+  border-width: 0;
+}
+/* schermo in orizzontale (tablet, PC): tavoli larghi, con la cornice intera e il logo non deformato */
+@media (min-aspect-ratio: 1/1) {
+  html .panno.felt { background: url('/art/tables/bar-wide.webp') center / 100% 100% no-repeat; }
+}
+
+/* Effetti leggeri: niente sfocature e bagliori pesanti */
+html.lite *, html.lite *::before, html.lite *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html.lite .insegna {
+  text-shadow: none !important;
+  filter: none !important;
+}
+
+/* ---- Forza 4: griglia ---- */
+html .f4-back { background: #1a2a1c; }
+html .f4-g1 { stop-color: #8a5a34; }
+html .f4-g2 { stop-color: #5a3820; }
+html .f4-ring { stroke: rgb(0 0 0 / 0.45); }
+html .f4-frame { border: 2px solid var(--color-filo); box-shadow: 0 8px 24px rgb(0 0 0 / 0.6); }
+
+/* ---- PC: menu e schermate un po' più grandi sugli schermi grandi ---- */
+@media (min-width: 1280px) and (min-height: 760px) {
+  html {
+    font-size: clamp(16px, min(100vh / 58, 100vw / 100), 22px);
+  }
+}
+
+/* ---- PC: in partita tutto cresce con lo schermo (il telefono resta com'è) ---- */
+@media (min-width: 1024px) and (min-height: 700px) {
+  html.in-game {
+    font-size: clamp(16px, min(100vh / 52, 100vw / 84), 28px);
+  }
+  html.in-game .panno {
+    width: min(100% - 2rem, 165vh);
+    margin-left: auto;
+    margin-right: auto;
+  }
+}
+
+/* ---- avatar "vivi": respirano piano e ogni tanto gli occhi si accendono ---- */
+.avatar-alive {
+  animation: avatarBreath var(--alive-dur, 5s) ease-in-out var(--alive-delay, 0s) infinite;
+  will-change: transform;
+}
+@keyframes avatarBreath { 50% { transform: scale(1.035) translateY(-1px); } }
+html.lite .avatar-alive { animation: none; }
+@media (prefers-reduced-motion: reduce) { .avatar-alive { animation: none; } }
+
+/* ---- Battaglia navale: mare a onde e griglia ---- */
+.navale-sea { background: linear-gradient(rgb(8 12 12 / 0.55), rgb(8 12 12 / 0.55)), url('/art/tables/mare.webp') center / cover, radial-gradient(ellipse at 50% 30%, #1d3f42, #0c1a1b 70%); border: 2px solid var(--color-filo); box-shadow: 0 10px 24px rgb(0 0 0 / 0.45), inset 0 0 40px rgb(0 0 0 / 0.5); overflow: hidden; }
+.navale-sea::before { content: ''; position: absolute; inset: 0 0 0 -88px; will-change: transform; background: repeating-linear-gradient(115deg, rgb(255 240 210 / 0.03) 0 8px, transparent 8px 22px); animation: navaleWaves 6s linear infinite; }
+.navale-grid { background-image: linear-gradient(rgb(255 232 190 / 0.18) 1px, transparent 1px), linear-gradient(90deg, rgb(255 232 190 / 0.18) 1px, transparent 1px); background-size: 10% 10%; border: 1px solid rgb(255 232 190 / 0.3); }
+@keyframes navaleWaves { to { transform: translateX(88px); } }
+html.lite .navale-sea::before { animation: none; }
+/* fiamma sulle navi colpite: ondeggia dalla base, due strati con tempi diversi */
+.nav-flame { transform-box: fill-box; transform-origin: 50% 100%; animation: navFlame 0.9s ease-in-out infinite; }
+.nav-flame-in { animation-name: navFlameIn; animation-duration: 0.7s; }
+@keyframes navFlame { 0%, 100% { transform: scale(1, 0.92) skewX(0deg); } 30% { transform: scale(0.95, 1.05) skewX(5deg); } 65% { transform: scale(1.03, 0.96) skewX(-5deg); } }
+@keyframes navFlameIn { 0%, 100% { transform: scale(1, 1.06) skewX(0deg); } 45% { transform: scale(0.92, 0.86) skewX(-6deg); } }
+/* fascio del radar */
+.nav-sweep { translate: -50% -50%; background: conic-gradient(from 0deg, transparent 0deg 270deg, rgb(255 214 140 / 0.55) 360deg); border-radius: 50%; animation: navSweep 1.8s linear infinite; }
+@keyframes navSweep { to { rotate: 360deg; } }
+html.lite .nav-flame, html.lite .nav-sweep { animation: none; }
+/* carta che si inclina sotto il dito (useTilt) */
+.card-tilt { transition: filter 0.2s, box-shadow 0.2s, transform 0.16s ease-out; }
+.live-slot { transition: transform 0.22s cubic-bezier(.2,1.3,.4,1); }
+.live-sway { animation: liveSway 3.6s ease-in-out infinite; }
+@keyframes liveSway { 0%, 100% { transform: translateY(0) rotate(-0.7deg); } 50% { transform: translateY(-4px) rotate(0.9deg); } }
+@media (prefers-reduced-motion: reduce) { .live-sway { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .card-tilt { transform: none !important; } }
+
+/* luccichio del platino */
+.medal-shine::after { content: ''; position: absolute; inset: -20%; background: linear-gradient(115deg, transparent 35%, rgb(255 255 255 / 0.55) 50%, transparent 65%); animation: medalShine 2.8s ease-in-out infinite; }
+@keyframes medalShine { 0% { transform: translateX(-80%); } 60%, 100% { transform: translateX(80%); } }
+html.lite .medal-shine::after { animation: none; }
+
+/* tavoli sbloccabili (vincono su quello del tema) */
+html[data-table] .panno, html[data-table] .panno.felt { border-width: 2px; }
+html[data-table="velluto"] .panno:not(.table-swatch), html[data-table="velluto"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="velluto"] {
+  background: radial-gradient(ellipse at 50% 40%, #8a1430, #4a0818 60%, #24040c), repeating-linear-gradient(45deg, rgb(255 255 255 / 0.03) 0 2px, transparent 2px 6px);
+  background-blend-mode: overlay; border-color: #d4a73a; box-shadow: inset 0 0 50px rgb(0 0 0 / 0.6), 0 0 18px rgb(212 167 58 / 0.35);
+}
+html[data-table="salaoro"] .panno:not(.table-swatch), html[data-table="salaoro"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="salaoro"] {
+  background: radial-gradient(ellipse at 50% 35%, #3a2a08, #17110a 70%), repeating-radial-gradient(circle at 50% 50%, rgb(255 209 102 / 0.05) 0 2px, transparent 2px 14px);
+  border-color: var(--oro); box-shadow: inset 0 0 50px rgb(0 0 0 / 0.55), 0 0 22px rgb(255 209 102 / 0.45);
+}
+
+/* ——— fine partita ——— */
+.end-rays {
+  background: repeating-conic-gradient(from 0deg, rgb(255 209 102 / 0.22) 0deg 10deg, transparent 10deg 30deg);
+  mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+  -webkit-mask-image: radial-gradient(circle, #000 25%, transparent 68%);
+}
+.end-glitch { animation: end-glitch 2.4s steps(1) 0.9s infinite; }
+@keyframes end-glitch {
+  0%, 86%, 100% { filter: none; transform: none; }
+  88% { filter: brightness(.55); transform: translateX(-4px) skewX(6deg); }
+  90% { filter: brightness(1.35); transform: translateX(5px); clip-path: inset(30% 0 40% 0); }
+  92% { filter: none; transform: translateX(-2px); clip-path: none; }
+}
+.end-glitch-text { position: relative; display: inline-block; }
+.end-glitch-text::before, .end-glitch-text::after {
+  content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0.8;
+}
+.end-glitch-text::before { animation: end-split 1.8s steps(2) infinite; clip-path: inset(0 0 55% 0); }
+.end-glitch-text::after { animation: end-split 1.8s steps(2) 0.25s infinite reverse; clip-path: inset(50% 0 0 0); }
+@keyframes end-split {
+  0%, 70%, 100% { transform: translate(0); }
+  75% { transform: translate(-3px, 1px); }
+  85% { transform: translate(3px, -1px); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .end-glitch, .end-glitch-text::before, .end-glitch-text::after { animation: none; }
+}
+
+/* momento clou: il tavolo zooma piano (vedi Clutch.tsx) */
+
+/* Home: copertine che respirano e riflesso di luce */
+.cover-drift { animation: cover-drift 22s ease-in-out infinite alternate; }
+.cover-drift-alt { animation-name: cover-drift-alt; }
+@keyframes cover-drift { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.1) translate(-2.5%, -1.5%); } }
+@keyframes cover-drift-alt { from { transform: scale(1.1) translate(2%, -1%); } to { transform: scale(1.02) translate(0, 1%); } }
+.cover-sheen { position: absolute; inset: 0; pointer-events: none; background: linear-gradient(110deg, transparent 35%, rgb(255 255 255 / 0.22) 50%, transparent 65%); transform: translateX(-120%); animation: cover-sheen 9s ease-in-out infinite; }
+@keyframes cover-sheen { 0%, 80% { transform: translateX(-120%); } 95%, 100% { transform: translateX(120%); } }
+html.lite .cover-drift, html.lite .cover-sheen { animation: none; }
+@media (prefers-reduced-motion: reduce) { .cover-drift, .cover-sheen { animation: none; } }
+
+/* animazioni ferme quando l'elemento è fuori dallo schermo (vedi useInView in Home) */
+.offscreen .cover-drift, .offscreen .cover-sheen { animation-play-state: paused; }
+.cover-drift { will-change: transform; }
+
+/* tavoli illustrati (immagine sopra il colore di riserva) */
+html[data-table="velluto"] .panno:not(.table-swatch), html[data-table="velluto"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="velluto"] { background: url('/art/tables/velluto.webp') center / 100% 100%, #4a0818; }
+html[data-table="salaoro"] .panno:not(.table-swatch), html[data-table="salaoro"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="salaoro"] { background: url('/art/tables/salaoro.webp') center / 100% 100%, #0b0806; }
+html[data-table="pixel"] .panno:not(.table-swatch), html[data-table="pixel"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="pixel"] { background: url('/art/tables/pixel.webp') center / 100% 100%, #14251a; border-color: #b8862f; }
+html[data-table="spazio"] .panno:not(.table-swatch), html[data-table="spazio"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="spazio"] { background: url('/art/tables/spazio.webp') center / 100% 100%, #14181f; border-color: #b8862f; }
+
+html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="baita"] { background: url('/art/tables/baita-wide.webp') center / 100% 100%, #123a28; border-color: #7a3f22; }
+@media (max-aspect-ratio: 1/1) {
+  html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .panno.felt:not(.table-swatch) { background: url('/art/tables/baita.webp') center / 100% 100%, #123a28; }
+}
+
+/* neve sul tavolo (regalo di Natale): pochi fiocchi, solo transform */
+.snow-flake { position: absolute; top: -12px; border-radius: 999px; background: #fff; will-change: transform; animation: snow-fall linear infinite; }
+@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--sway), calc(var(--fall) / 2), 0); } to { transform: translate3d(0, var(--fall), 0); } }
+@media (prefers-reduced-motion: reduce) { .snow-flake { display: none; } }
+
+/* Albero dei Negletti */
+.xmas-ball { box-shadow: 0 0 10px var(--c), inset -2px -3px 5px rgb(0 0 0 / 0.35); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%); }
+.xmas-star-on { animation: xmas-star 2.4s ease-in-out infinite; }
+@keyframes xmas-star { 50% { filter: drop-shadow(0 0 16px var(--oro)) brightness(1.5); } }
+html.lite .xmas-star-on { animation: none; }
+
+/* Sala dei poteri: bordo d'ottone lucido che gira */
+.power-panel {
+  position: relative;
+  border: 1.5px solid transparent;
+  background-clip: padding-box;
+}
+.power-cover {
+  position: relative;
+  isolation: isolate;
+}
+.power-cover::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from var(--pc-angle, 0deg), #ffd98a, #a8641c, #ffc765, #7a3d10, #ffd98a);
+  animation: power-spin 3.5s linear infinite;
+}
+@property --pc-angle {
+  syntax: '<angle>';
+  inherits: false;
+  initial-value: 0deg;
+}
+@keyframes power-spin {
+  to { --pc-angle: 360deg; }
+}
+html.lite .power-cover::before { animation: none; }
+
+/* riflesso di lampada delle carte speciali */
+.card-holo::before { content: ''; position: absolute; inset: -40%; background: linear-gradient(115deg, transparent 38%, rgb(255 214 140 / .16) 45%, rgb(255 246 222 / .34) 50%, rgb(255 214 140 / .16) 55%, transparent 62%); mix-blend-mode: screen; animation: cardHolo 3.6s ease-in-out infinite; }
+@keyframes cardHolo { 0%, 55% { transform: translateX(-60%); } 85%, 100% { transform: translateX(60%); } }
+@media (prefers-reduced-motion: reduce) { .card-holo::before { animation: none; opacity: .5; } }
+
+/* emoji disegnate (src/emoji): un po' più grandi del testo intorno.
+   Tre fogli: rimpicciolire troppo un disegno lo sgrana, quindi ogni schermo prende quello della sua misura.
+   Lato in pixel interi, se no i bordi si sfocano. */
+.emoji {
+  display: inline-block;
+  width: 1.65em;
+  height: 1.65em;
+  width: round(up, 1.65em, 1px);
+  height: round(up, 1.65em, 1px);
+  margin-block: -0.2em;
+  vertical-align: middle;
+  flex-shrink: 0;
+  background: url('/art/emoji-2x.webp') 0 0 / 900% 900% no-repeat;
+  background-image: image-set(url('/art/emoji-1x.webp') 1x, url('/art/emoji-15x.webp') 1.5x, url('/art/emoji-2x.webp') 2x);
+}

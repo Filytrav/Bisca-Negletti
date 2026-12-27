@@ -1,0 +1,126 @@
+name: App per Windows
+
+# Costruisce e prova l'app su un Windows vero. Una uscita per tutti la fa solo da main, se in uscita.json "windows" è true
+# e la versione in v2/desktop/package.json non è ancora uscita.
+on:
+  push:
+    branches: [main]
+    paths: ['v2/versioni.ts', 'v2/desktop/**', 'uscita.json', '.github/workflows/windows.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    permissions:
+      contents: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: v2/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/**/package-lock.json
+      - run: npm ci
+        working-directory: v2
+      - run: npm ci
+      - id: cosa
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          v=$(node -p "require('./package.json').version")
+          fuori=no
+          if [ "$GITHUB_REF" = refs/heads/main ] && [ "$(node -p "require('../../uscita.json').windows")" = true ] && ! gh release view "v$v" -R "$GITHUB_REPOSITORY" >/dev/null 2>&1; then fuori=si; fi
+          echo "versione=$v" >> "$GITHUB_OUTPUT"
+          echo "fuori=$fuori" >> "$GITHUB_OUTPUT"
+
+      # prima la prova, sempre con l'online spento
+      - name: Versione di adesso e versione dopo
+        run: |
+          npm run gioco
+          npx electron-builder --win nsis --x64 --publish never
+          npx electron-builder --win nsis --x64 --publish never -c.extraMetadata.version=99.0.0 -c.directories.output=dopo
+      - name: Si installa, si aggiorna da sola e si riapre
+        run: node prova-aggiornamento.mjs dopo 99.0.0
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: prova-windows
+          retention-days: 7
+          path: |
+            v2/desktop/uscita/*.exe
+            v2/desktop/prova-aggiornamento.png
+
+      - name: Uscita per tutti
+        if: steps.cosa.outputs.fuori == 'si'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          rm -rf uscita
+          node gioco.mjs --vero
+          npx electron-builder --win nsis --x64 --publish never
+          gh release create "v${{ steps.cosa.outputs.versione }}" uscita/La-Bisca-dei-Negletti-Installa.exe uscita/La-Bisca-dei-Negletti-Installa.exe.blockmap uscita/latest.yml -R "$GITHUB_REPOSITORY" --title "La Bisca ${{ steps.cosa.outputs.versione }}" --notes "Scarica La-Bisca-dei-Negletti-Installa.exe. Chi ha già l'app si aggiorna da solo."
+
+  negozio:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        shell: bash
+        working-directory: v2/desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: v2/**/package-lock.json
+      - run: npm ci
+        working-directory: v2
+      - run: npm ci
+      - name: Pacchetto per il Microsoft Store
+        run: npm run negozio
+      # lo Store lo firma da sé: qui, per installarlo davvero, basta una firma di prova che vale solo su questa macchina
+      - name: Si installa e si apre
+        shell: pwsh
+        run: |
+          $pacco = (Get-Item uscita\*.appx).FullName
+          Copy-Item $pacco prova.appx
+          $chi = node -p "require('./tutti.cjs').appx.publisher"
+          $c = New-SelfSignedCertificate -Type Custom -Subject $chi -KeyUsage DigitalSignature -CertStoreLocation Cert:\CurrentUser\My -TextExtension @("2.5.29.37={text}1.3.6.1.5.5.7.3.3", "2.5.29.19={text}")
+          Export-Certificate -Cert $c -FilePath prova.cer | Out-Null
+          Import-Certificate -FilePath prova.cer -CertStoreLocation Cert:\LocalMachine\TrustedPeople | Out-Null
+          $firma = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin\*\x64\signtool.exe" | Select-Object -Last 1
+          & $firma.FullName sign /fd SHA256 /sha1 $c.Thumbprint prova.appx
+          Add-AppxPackage prova.appx
+          $p = Get-AppxPackage (node -p "require('./tutti.cjs').appx.identityName")
+          $p | Format-List Name, Version, PackageFullName, Status, InstallLocation
+          explorer.exe "shell:AppsFolder\$($p.PackageFamilyName)!Bar"
+          Start-Sleep 20
+          $vive = Get-Process | Where-Object { $_.ProcessName -like "Il Bar*" }
+          $vive | Format-Table Id, ProcessName, MainWindowTitle, Path
+          if (-not $vive) {
+            Get-Content "$($p.InstallLocation)\AppxManifest.xml"
+            $diario = "$pwd\diario.log"
+            Invoke-CommandInDesktopPackage -PackageFamilyName $p.PackageFamilyName -AppId Bar -Command "$($p.InstallLocation)\app\Il Bar Senza Nome.exe" -Args "--enable-logging=file --log-file=$diario --v=0"
+            Start-Sleep 20
+            Get-Process | Where-Object { $_.ProcessName -like "Il Bar*" } | Format-Table Id, MainWindowTitle, Path
+            Get-Content $diario -Tail 40 -ErrorAction SilentlyContinue
+            Get-WinEvent -FilterHashtable @{ LogName = "Application"; Level = 1, 2 } -MaxEvents 8 -ErrorAction SilentlyContinue | Format-List TimeCreated, ProviderName, Message
+            throw "l'app dello Store non resta aperta"
+          }
+          $vive | Stop-Process -Force
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: pacchetto-store
+          retention-days: 7
+          path: |
+            v2/desktop/uscita/*.appx
