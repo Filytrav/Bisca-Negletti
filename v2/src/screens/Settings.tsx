@@ -1,97 +1,96 @@
-import { useMisura } from '../tre/scena'
-import { sfx } from '../core/fx'
-import { useEffect, useState } from 'react'
-import { Link, useLocation } from 'react-router-dom'
-import { myAvatarId, useSettings, type AnimSpeed } from '../core/settings'
-import { CardView } from '../ui/CardView'
+import clsx from 'clsx'
+import { ChevronRight, Download, Flag, Lock, Scroll, Shirt, Sparkles, type LucideIcon } from 'lucide-react'
+import { lazy, Suspense, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { useSettings } from '../core/settings'
 import { giftOpened } from '../core/natale'
-import { Avatar } from '../ui/Avatar'
 import { totalsOf, useStats } from '../core/stats'
-import { Flag, Shirt } from 'lucide-react'
+import { CHANGELOG } from '../core/changelog'
+import { siInstalla, suTelefono, dispositivo } from '../core/installa'
+import { segnala } from '../core/segnala'
+import { sfx } from '../core/fx'
 import { BarraSalva, useSalva } from '../ui/Salva'
 import { Panel, Screen } from '../ui/Screen'
-import { segnala } from '../core/segnala'
-import { Button } from '../ui/Button'
-import { Seg, Toggle, Volume } from '../ui/Controlli'
+import { Schede } from '../ui/Schede'
+import { Toggle } from '../ui/Controlli'
+import { Audio, Conferma, Grafica, Velocita } from '../ui/Opzioni'
+import { GuidaInstalla } from '../ui/Installa'
 import { statoPossibile } from '../discord/stato'
 import { firebaseEnabled } from '../online/config'
-import { CHANGELOG } from '../core/changelog'
+
+// si porta dietro l'online: solo per chi apre la scheda
+const Account = lazy(() => import('./Account').then((m) => ({ default: m.Account })))
 
 /** quello che si cambia qui: Annulla lo rimette com'era */
-const CAMBIA = ['animSpeed', 'qualita', 'soundOn', 'sfxVolume', 'brusioOn', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord', 'lite'] as const
+const CAMBIA = ['animSpeed', 'conferma', 'qualita', 'muto', 'soundOn', 'sfxVolume', 'brusioOn', 'brusioVolume', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord'] as const
+
+const SCHEDE = [
+  ['gioco', 'Gioco'],
+  ['audio', 'Audio'],
+  ['grafica', 'Grafica'],
+  ...(firebaseEnabled ? ([['account', 'Account']] as const) : []),
+] as const
+type Scheda = (typeof SCHEDE)[number][0]
 
 export default function SettingsScreen() {
   const s = useSettings()
   const totals = totalsOf(useStats())
-  const [allNews, setAllNews] = useState(false)
-  const { hash } = useLocation()
-  useEffect(() => {
-    if (hash === '#novita') setTimeout(() => document.getElementById('novita')?.scrollIntoView({ behavior: 'smooth' }), 300)
-  }, [hash])
-  const misura = useMisura((x) => x.q)
+  const [params, setParams] = useSearchParams()
+  const scheda: Scheda = SCHEDE.find(([id]) => id === params.get('scheda'))?.[0] ?? 'gioco'
   const salva = useSalva(CAMBIA)
+  const [guida, setGuida] = useState(false)
   return (
     <Screen title="Impostazioni" back="/">
-      <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-        <Panel>
-          <h2 className="mb-4 font-display text-xl">Gioco</h2>
-          <p className="mb-2 text-sm text-muted">Velocità animazioni</p>
-          <Seg<AnimSpeed> value={s.animSpeed} options={[['lenta', 'Lenta'], ['normale', 'Normale'], ['veloce', 'Veloce']]} onChange={(animSpeed) => s.set({ animSpeed })} />
-          <p className="mb-2 mt-5 text-sm text-muted">Grafica 3D</p>
-          <Seg value={s.qualita} options={[['auto', 'Automatica'], ['alta', 'Alta'], ['bassa', 'Bassa']]} onChange={(qualita) => s.set({ qualita })} />
-          <p className="mt-1.5 text-xs text-muted">{s.qualita === 'auto' ? `Sceglie da sola: su questo dispositivo ora è ${misura}.` : s.qualita === 'alta' ? 'Ombre, bagliori e immagine più nitida.' : 'Più fluida sui telefoni lenti.'}</p>
-          <div className="mt-5 space-y-3">
-            <Toggle label="Effetti sonori" checked={s.soundOn} onChange={(soundOn) => s.set({ soundOn })} />
-            {s.soundOn && <Volume label="Volume effetti" value={s.sfxVolume} onChange={(sfxVolume) => s.set({ sfxVolume })} onEnd={() => sfx('chips')} />}
-            {s.soundOn && <Toggle label="Brusio del bar in sottofondo" checked={s.brusioOn} onChange={(brusioOn) => s.set({ brusioOn })} />}
-            <Toggle label="Musica di sottofondo" checked={s.musicOn} onChange={(musicOn) => s.set({ musicOn })} />
-            {s.musicOn && <Volume label="Volume musica" value={s.musicVolume} onChange={(musicVolume) => s.set({ musicVolume })} />}
-            <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
-            {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
-            <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
-            {statoPossibile && <Toggle label="Su Discord si vede a cosa gioco" checked={s.statoDiscord} onChange={(statoDiscord) => s.set({ statoDiscord })} />}
-            <Toggle label="Effetti leggeri (telefoni lenti)" checked={s.lite} onChange={(lite) => s.set({ lite })} />
-            {firebaseEnabled && (
-              <Button variant="ghost" size="sm" icon={<Flag size={15} />} onClick={() => segnala()}>Segnala un problema</Button>
-            )}
-          </div>
-        </Panel>
+      <div className="mx-auto w-full max-w-2xl">
+        <Schede voci={SCHEDE} scelta={scheda} onScelta={(id) => { sfx('tap'); setParams(id === 'gioco' ? {} : { scheda: id }, { replace: true }) }} nome="Sezioni delle impostazioni" className="mb-4 max-[389px]:gap-1.5 max-[389px]:[&>button]:px-3" />
 
-        <div className="flex flex-col gap-5">
-        <Panel>
-          <h2 className="mb-1 font-display text-xl">Armadio</h2>
-          <p className="mb-4 text-sm text-muted">Personaggio, accessori, cornici, carte e tavolo si cambiano lì.</p>
-          <div className="mb-4 flex justify-center gap-3" aria-hidden>
-            <Avatar name={s.nickname || 'Ospite'} avatar={myAvatarId(s)} size={64} />
-            <CardView faceUp={false} width={46} />
-            <CardView card="D1" width={46} />
-          </div>
-          <Link to="/armadio" state={{ da: '/impostazioni' }} className="tasto inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-semibold"><Shirt size={16} /> Apri l’armadio</Link>
-        </Panel>
-        <Panel id="novita">
-          <h2 className="mb-1 font-display text-xl">Novità</h2>
-          <p className="mb-3 text-sm text-muted">Stai usando la versione {CHANGELOG[0].v}.</p>
-          <ul className="space-y-3">
-            {CHANGELOG.slice(0, allNews ? undefined : 1).map((c) => (
-              <li key={c.v}>
-                <p className="font-cifre text-xs uppercase tracking-widest text-mio">Versione {c.v} · {c.date}</p>
-                <ul className="mt-1 list-disc space-y-0.5 pl-5 text-sm">
-                  {c.items.map((x) => <li key={x}>{x}</li>)}
-                </ul>
-              </li>
-            ))}
-          </ul>
-          {!allNews && CHANGELOG.length > 1 && (
-            <button onClick={() => setAllNews(true)} className="mt-3 text-sm text-mio underline">Mostra anche quelle di prima</button>
-          )}
-        </Panel>
-        </div>
+        {scheda === 'account' ? (
+          <Suspense fallback={<div className="h-40" />}><Account /></Suspense>
+        ) : (
+          <Panel className="space-y-5">
+            {scheda === 'gioco' && (
+              <>
+                <Velocita />
+                <Conferma />
+                <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
+                <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
+                {statoPossibile && <Toggle label="Su Discord si vede a cosa gioco" checked={s.statoDiscord} onChange={(statoDiscord) => s.set({ statoDiscord })} />}
+              </>
+            )}
+            {scheda === 'audio' && <Audio />}
+            {scheda === 'grafica' && (
+              <>
+                <Grafica />
+                {giftOpened(totals) && <Toggle label="Neve sul tavolo" checked={s.snow} onChange={(snow) => s.set({ snow })} />}
+              </>
+            )}
+          </Panel>
+        )}
+
+        <nav aria-label="Altre pagine" className="mt-5 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+          <Riga icona={Shirt} a="/armadio" stato={{ da: '/impostazioni' }} nota="Personaggio, cornici, carte">Armadio</Riga>
+          <Riga icona={Sparkles} a="/novita" nota={`Versione ${CHANGELOG[0].v}`}>Novità</Riga>
+          {siInstalla() && <Riga icona={Download} onClick={() => setGuida(true)} nota="Si apre come un’app">{suTelefono(dispositivo()) ? 'Metti sulla Home' : 'Metti sul computer'}</Riga>}
+          {firebaseEnabled && <Riga icona={Flag} onClick={() => segnala()} nota="Lo leggiamo noi">Segnala un problema</Riga>}
+          <Riga icona={Lock} a="/privacy">Privacy</Riga>
+          <Riga icona={Scroll} a="/crediti">Crediti</Riga>
+        </nav>
       </div>
-      <nav className="mt-4 flex justify-center gap-6 text-sm">
-        <Link to="/privacy" className="inline-flex min-h-11 items-center text-mio underline">Privacy</Link>
-        <Link to="/crediti" className="inline-flex min-h-11 items-center text-mio underline">Crediti</Link>
-      </nav>
+      <GuidaInstalla open={guida} onClose={() => setGuida(false)} />
       <BarraSalva {...salva} />
     </Screen>
   )
+}
+
+/** una pagina che si apre da qui */
+function Riga({ icona: Icona, a, stato, onClick, nota, children }: { icona: LucideIcon; a?: string; stato?: unknown; onClick?: () => void; nota?: string; children: string }) {
+  const classe = 'voce-pausa flex min-h-13 w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left'
+  const dentro = (
+    <>
+      <Icona size={18} className="shrink-0 text-mio" aria-hidden />
+      <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">{children}</span>{nota && <span className="block text-xs text-muted">{nota}</span>}</span>
+      <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+    </>
+  )
+  return a ? <Link to={a} state={stato} onClick={() => sfx('tap')} className={clsx(classe)}>{dentro}</Link> : <button onClick={() => { sfx('tap'); onClick?.() }} className={classe}>{dentro}</button>
 }

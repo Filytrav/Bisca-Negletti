@@ -23,6 +23,7 @@ import { usePausa } from './pausa'
 import { AvvisoSchermo, useAvvisoSchermo } from './AvvisoSchermo'
 import { setTimed } from './playTime'
 import { SCENE_OF, setMusicScene } from '../core/music'
+import { useSchermoAcceso } from '../core/schermoAcceso'
 import { useStatoDiscord } from '../discord/stato'
 import { brusioInPartita } from '../core/brusio'
 
@@ -68,6 +69,7 @@ export function GameView(props: GameViewProps) {
   // online lo scrive la stanza, che sa in quanti siamo
   const { cfg } = props
   useStatoDiscord(cfg.mode === 'bot' || cfg.mode === 'local' ? { come: cfg.mode, game: cfg.game, poteri: !!cfg.opts?.poteri } : null)
+  useSchermoAcceso(cfg.mode !== 'replay')
   const { avviso, chiudi } = useAvvisoSchermo(props.cfg.game, props.cfg.seats.length)
   // online il tavolo si apre subito sotto all'avviso: gli altri stanno aspettando, e chi ospita muove anche i bot
   const [seduti, setSeduti] = useState(!avviso || props.cfg.mode === 'online')

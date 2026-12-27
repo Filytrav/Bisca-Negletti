@@ -75,7 +75,7 @@ export default function Privacy() {
         </Pezzo>
 
         <Pezzo titolo="Cancellare tutto">
-          <p>Vai nel <Link to="/profilo" className="text-mio underline">Profilo</Link> e tocca “Cancella tutto”: spariscono account, profilo, progressi e segnalazioni. Google toglie i dati dell’account anche dalle sue copie entro 180 giorni.</p>
+          <p>Vai in <Link to="/impostazioni?scheda=account" className="text-mio underline">Impostazioni, Account</Link> e tocca “Cancella tutto”: spariscono account, profilo, progressi e segnalazioni. Google toglie i dati dell’account anche dalle sue copie entro 180 giorni.</p>
           <p>Restano il tuo posto senza nome nei tornei già giocati e il tuo nick nei risultati di chi ha giocato contro di te. Per toglierlo anche da lì, o dalle nostre copie di sicurezza, scrivi a {contatto}.</p>
         </Pezzo>
 

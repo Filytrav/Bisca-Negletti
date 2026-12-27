@@ -1,4 +1,4 @@
-/** "Novità" nelle Impostazioni: cosa è cambiato, versione per versione (la più nuova in cima). */
+/** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
     v: '2.11',

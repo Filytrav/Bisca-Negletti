@@ -1,10 +1,11 @@
 import { ORO } from '../core/tinta'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
 import { cella, COLONNE, FOGLI, righe } from '../core/fogli'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
+import { sfx } from '../core/fx'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
 import { onda } from './effetti'
@@ -32,6 +33,8 @@ export interface CartaSpec {
   luce?: string | null
   spenta?: boolean
   onTap?: () => void
+  /** il tocco sceglie soltanto, non gioca la carta: niente conferma */
+  subito?: boolean
   /** ms prima di partire */
   attesa?: number
   dorso?: CardBack
@@ -58,6 +61,18 @@ const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' 
 /** carta scelta con le frecce o col controller: si alza come sotto il dito */
 const useFuoco = create<{ id: string | null }>(() => ({ id: null }))
 const FERMO = { x: 0, y: 0 }
+/** carta alzata col primo tocco, che aspetta il secondo (Impostazioni, "Conferma prima di giocare"); o quella che consiglia chi aiuta */
+export const useAlzata = create<{ id: string | null; consiglio: string | null }>(() => ({ id: null, consiglio: null }))
+/** col primo tocco la carta si alza e basta: true = non si gioca ancora */
+export function soloAlzata(c: Pick<CartaSpec, 'id' | 'mano' | 'subito'>) {
+  if (!c.mano || c.subito || !useSettings.getState().conferma || useAlzata.getState().id === c.id) {
+    if (useAlzata.getState().id) useAlzata.setState({ id: null })
+    return false
+  }
+  useAlzata.setState({ id: c.id })
+  sfx('tick')
+  return true
+}
 
 /* ---- forma: foglio con angoli tondi, abbastanza fitto da potersi piegare ---- */
 const NX = 8
@@ -188,6 +203,11 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const spec = useRef(c)
   spec.current = c
   const lampo = useRef(9)
+  // finito il turno la carta alzata torna giù
+  const siTocca = !!c.onTap
+  useEffect(() => {
+    if (siTocca) return () => { if (useAlzata.getState().id === c.id) useAlzata.setState({ id: null }) }
+  }, [siTocca, c.id])
   const dito = useRef<{ x: number; y: number; dx: number; dy: number; mosso: boolean } | null>(null)
   const sopra = useRef<{ x: number; y: number } | null>(null)
   const u = useMemo<Uni>(() => ({ piega: { value: 0 }, lampo: { value: 0 } }), [])
@@ -349,8 +369,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     }
     // sotto il dito: si alza, si inclina, riflette
     const h = sopra.current ?? (useFuoco.getState().id === k.id ? FERMO : null)
+    const al = useAlzata.getState(), alzata = !!k.mano && (al.id === k.id || al.consiglio === k.id)
     const a = 1 - Math.exp(-dt * 14)
-    const su = k.mano ? (h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
+    // si alza di poco e le altre si abbassano: più su finirebbe sotto alla targhetta col nome
+    const su = k.mano ? (alzata ? 0.1 : al.id || al.consiglio ? -0.3 : h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
     const t = st.clock.elapsedTime
     const onde = k.mano && !lite ? Math.sin(t * 1.5 + v.seme) * 0.014 : 0
     // carta della mano trascinata: segue il dito
@@ -383,8 +405,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       appoggio.current.visible = m.opacity > 0.02
     }
     if (luce.current) {
-      luce.current.visible = !!k.luce
-      if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
+      luce.current.visible = !!k.luce || alzata
+      if (k.luce || alzata) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
     }
   })
   const muovi = (e: ThreeEvent<PointerEvent>) => {
@@ -443,7 +465,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
               e.stopPropagation()
               if (dito.current?.mosso) return
               via()
-              c.onTap()
+              if (!soloAlzata(c)) c.onTap()
             },
           })}
         >

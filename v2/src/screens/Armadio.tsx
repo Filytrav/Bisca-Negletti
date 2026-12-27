@@ -6,9 +6,10 @@ import { BRAND, GAME_NAMES } from '../core/brand'
 import { COSMETICS, isListed, isUnlocked, type CosmeticKind } from '../core/cosmetics'
 import { useDecks } from '../core/decks'
 import { GAME_IDS } from '../core/engine'
-import { HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
+import { giftOpened, HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
+import { PRONTE_MAX, sceglibili, useMieReazioni } from '../core/reazioni'
 import { myAvatarId, useSettings, type CardBack } from '../core/settings'
-import { PLATINUM, totalsOf, useStats } from '../core/stats'
+import { GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats } from '../core/stats'
 import { ownedAccessories, THEMED_EVENTS } from '../core/themed'
 import { CORNICE_VETERANI } from '../core/veterani'
 import { useVista } from '../tre/scena'
@@ -18,6 +19,7 @@ import { CardView } from '../ui/CardView'
 import { Schede } from '../ui/Schede'
 import { BarraSalva, useSalva } from '../ui/Salva'
 import { Screen } from '../ui/Screen'
+import { Pronte, ScegliReazioni } from './ScegliReazioni'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
 
 const Anteprima = lazy(() => import('../ui/Anteprima'))
@@ -28,6 +30,7 @@ const ANTE = [
   ['cornici', 'Cornici'],
   ['carte', 'Carte'],
   ['tavolo', 'Tavolo'],
+  ['reazioni', 'Reazioni'],
 ] as const
 type Anta = (typeof ANTE)[number][0]
 
@@ -37,13 +40,15 @@ interface Pezzo {
   nome: string
   ok: boolean
   come: string
+  /** a che punto sei: fatti, quanti ne servono */
+  quanto?: [number, number]
   /** porta dove si vince */
   vedi?: () => void
   /** la scheda con la sfida si apre anche se è già tuo */
   info?: boolean
 }
 /** quello che si cambia qui: Annulla lo rimette com'era */
-const CAMBIA = ['avatar', 'frame', 'hat', 'cardBack', 'table'] as const
+const CAMBIA = ['avatar', 'frame', 'hat', 'cardBack', 'table', 'reazioni'] as const
 const TOLTO = (nome: string): Pezzo => ({ id: null, nome, ok: true, come: '' })
 
 /**
@@ -66,7 +71,7 @@ export default function Armadio() {
   const mieNatale = xmasFrames(all)
   const cornici: Pezzo[] = [
     TOLTO('Nessuna'),
-    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince con la coppa d’oro di ${GAME_NAMES[g].classic}.`, vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
+    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince con la coppa d’oro di ${GAME_NAMES[g].classic}.`, quanto: [GAME_ACHIEVEMENTS[g].filter((m) => all.unlocked[m.id]).length, GAME_ACHIEVEMENTS[g].length] as [number, number], vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
     ...(all.unlocked[CORNICE_VETERANI] ? [{ id: CORNICE_VETERANI, nome: 'Dalla 1', ok: true, come: '' }] : []),
     // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
     ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale })),
@@ -81,7 +86,7 @@ export default function Armadio() {
     ...THEMED_EVENTS.map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}", dal ${giorno(e.from)}.`, vedi: () => navigate('/eventi') })),
   ]
   const premi = (kind: CosmeticKind): Pezzo[] =>
-    COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text} (${Math.min(c.need(all), c.target)} su ${c.target}).`, vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
+    COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text}.`, quanto: [Math.min(c.need(all), c.target), c.target] as [number, number], vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
   const dorsi: Pezzo[] = [...([['negletti', BRAND.gruppo], ['logo', 'Insegna']] as const).map(([id, n]) => ({ id, nome: n, ok: true, come: '' })), ...premi('back')]
   const tavoli: Pezzo[] = [TOLTO('Panno verde'), ...premi('table')]
 
@@ -102,14 +107,18 @@ export default function Armadio() {
     setProvo(null)
     setParams({ scheda: id }, { replace: true, state: { da } })
   }
+  const aMazzo = <T,>(x: T[]) => x.map((v) => [Math.random(), v] as const).sort((a, b) => a[0] - b[0]).map(([, v]) => v)
   const aCaso = <T,>(x: T[]) => x[Math.floor(Math.random() * x.length)]
   const mio = (l: Pezzo[]) => aCaso(l.filter((x) => x.ok)).id
   const sorpresa = () => {
     setProvo(null)
-    if (vesti) set({ avatar: Math.floor(Math.random() * 12), frame: mio(cornici), hat: mio(accessori) })
+    if (anta === 'reazioni') set({ reazioni: aMazzo(sceglibili(natalizie)).slice(0, PRONTE_MAX) })
+    else if (vesti) set({ avatar: Math.floor(Math.random() * 12), frame: mio(cornici), hat: mio(accessori) })
     else set({ cardBack: mio(dorsi) as CardBack, table: mio(tavoli) })
   }
-  const vesti = anta !== 'carte' && anta !== 'tavolo'
+  const vesti = anta !== 'carte' && anta !== 'tavolo' && anta !== 'reazioni'
+  const natalizie = giftOpened(all)
+  const mie = useMieReazioni(natalizie)
   // nella colonna stretta (telefono di lato) le carte stanno una sotto l'altra, più piccole
   const largo = useVista((v) => v.w < 640 || v.w >= 1024)
   const [deck] = useDecks()
@@ -129,6 +138,8 @@ export default function Armadio() {
                 <Avatar name={nome} avatar={intero} size={anta === 'cornici' ? 64 : 46} />
               </div>
             </>
+          ) : anta === 'reazioni' ? (
+            <Pronte mie={mie} />
           ) : (
             <div data-table-preview={tavolo ?? undefined} className="table-swatch panno felt flex h-48 items-center justify-center gap-2 rounded-3xl sm:max-lg:flex-col lg:h-80 lg:flex-col lg:gap-5" role="img" aria-label="Come vengono le carte sul tavolo">
               <div className="flex gap-2">
@@ -146,7 +157,7 @@ export default function Armadio() {
           {provo && (
             <div className="mt-2 flex flex-wrap items-center gap-2 px-2 pb-1" role="status">
               <Lock size={16} className="shrink-0 text-oro" />
-              <p className="min-w-[80%] flex-1 text-xs leading-snug"><b className="text-sm">{provo.x.nome}</b><br /><span className="text-muted">{provo.x.come}</span></p>
+              <p className="min-w-[80%] flex-1 text-xs leading-snug"><b className="text-sm">{provo.x.nome}</b><br /><span className="text-muted">{provo.x.come}{provo.x.quanto && ` Sei a ${provo.x.quanto[0]} su ${provo.x.quanto[1]}.`}</span></p>
               <Button size="sm" variant="outline" onClick={() => setProvo(null)}>Togli</Button>
               {provo.x.vedi && <Button size="sm" onClick={provo.x.vedi}>Come si vince</Button>}
             </div>
@@ -204,6 +215,8 @@ export default function Armadio() {
               </Griglia>
             </>
           )}
+
+          {anta === 'reazioni' && <ScegliReazioni mie={mie} natale={natalizie} onScelta={(reazioni) => set({ reazioni })} />}
         </div>
       </div>
       <BarraSalva {...salva} />
@@ -225,6 +238,16 @@ function Titolo({ children, lista, nota }: { children: React.ReactNode; lista?: 
   )
 }
 
+/** si vede a colori anche quello che manca: il lucchetto dice che è da vincere */
+const Lucchetto = () => <span className="grid h-6 w-6 place-items-center rounded-full border border-[var(--bordo-su)] bg-fondo-950 text-oro shadow-[0_2px_5px_rgb(0_0_0/0.5)]"><Lock size={13} /></span>
+/** quanto manca per averlo */
+const Quanto = ({ fatti, su }: { fatti: number; su: number }) => (
+  <span className="mx-auto mt-1.5 block max-w-24">
+    <span className="block h-1.5 overflow-hidden rounded-full bg-fondo-950"><span className="block h-full rounded-full bg-oro" style={{ width: `${(fatti / su) * 100}%` }} /></span>
+    <span className="tabular mt-0.5 block text-[11px] text-muted">{fatti} su {su}</span>
+  </span>
+)
+
 function Griglia({ lista, ora, largo, onScelta, children }: { lista: Pezzo[]; ora: string | null; /** caselle larghe: i tavoli */ largo?: boolean; onScelta: (x: Pezzo) => void; children: (x: Pezzo) => React.ReactNode }) {
   return (
     <div className={clsx('grid gap-3', largo ? 'grid-cols-2 lg:grid-cols-3' : 'grid-cols-3 sm:grid-cols-4 lg:grid-cols-5')}>
@@ -233,12 +256,12 @@ function Griglia({ lista, ora, largo, onScelta, children }: { lista: Pezzo[]; or
         return (
           <div key={x.id ?? 'niente'} className="relative">
             <button onClick={() => onScelta(x)} aria-pressed={scelto} aria-label={x.ok ? x.nome : `${x.nome}, da vincere: provalo`} className={clsx('flex h-full w-full flex-col items-center justify-between gap-3 rounded-2xl p-2 pt-5 transition', scelto ? (x.ok ? 'bg-mio/15 ring-2 ring-mio' : 'bg-oro/10 ring-2 ring-oro') : 'bg-fondo-950/40 hover:bg-fondo-950/70')}>
-              <span className={clsx(largo && 'w-full', !x.ok && !scelto && (largo ? 'opacity-80' : 'opacity-45 grayscale'))}>{children(x)}</span>
-              <span className="w-full text-balance break-words text-center text-xs leading-tight">{x.nome}</span>
+              <span className={clsx(largo && 'w-full')}>{children(x)}</span>
+              <span className="w-full text-balance break-words text-center text-xs leading-tight">{x.nome}{!x.ok && x.quanto && <Quanto fatti={x.quanto[0]} su={x.quanto[1]} />}</span>
             </button>
             {x.info ? (
-              <button onClick={x.vedi} aria-label={`Come si sblocca: ${x.nome}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end p-2', x.ok ? 'text-mio' : 'text-muted')}>{x.ok ? <Info size={15} /> : <Lock size={14} />}</button>
-            ) : !x.ok && <Lock size={14} className="absolute right-2 top-2 text-muted" />}
+              <button onClick={x.vedi} aria-label={`Come si sblocca: ${x.nome}`} className={clsx('absolute -right-1 -top-1 flex h-10 w-10 items-start justify-end', x.ok ? 'p-2' : 'p-2 pt-1.5', x.ok && 'text-mio')}>{x.ok ? <Info size={15} /> : <Lucchetto />}</button>
+            ) : !x.ok && <span className="absolute right-1 top-1"><Lucchetto /></span>}
           </div>
         )
       })}

@@ -22,7 +22,7 @@ const TESTI: Record<Pagina, string> = {
 const TASTI = { new: ['Crea account', UserPlus], login: ['Entra', LogIn], recupera: ['Cambia password ed entra', KeyRound], guest: ['Gioca', Gamepad2] } as const
 
 /**
- * Crea l'account, entra, rientra col codice di recupero, o gioca da ospite. Lo usano la prima schermata e il Profilo.
+ * Crea l'account, entra, rientra col codice di recupero, o gioca da ospite. Lo usano la prima schermata e le Impostazioni.
  * Firebase si carica solo quando si preme il tasto, così chi gioca da ospite non scarica l'SDK.
  */
 export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è anche "Solo nick" */ ospite?: boolean; nickIniziale?: string; /** entrati. Se è uscito un codice di recupero va mostrato subito, con CodiceNuovo */ onFatto: (codice: string | null) => void }) {
@@ -110,7 +110,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
       await (pagina === 'login' ? fb.loginAccount : fb.registerAccount)(n, pw, stay)
       await legaDiscord()
       if (pagina === 'login') return null
-      // l'account c'è già: se il codice non parte (rete caduta) lo si fa dopo dal Profilo
+      // l'account c'è già: se il codice non parte (rete caduta) lo si fa dopo dalle Impostazioni
       return recupero.nuovoCodice(pw).catch(() => null)
     })
   }
@@ -129,7 +129,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
           {schede.map(([k, l]) => {
             const on = pagina === k || (k === 'login' && pagina === 'recupera')
             return (
-              <button key={k} type="button" aria-pressed={on} onClick={() => vai(k)} className={clsx('min-h-11 flex-1 rounded-xl text-xs font-semibold transition sm:text-sm', on ? 'bg-mio/20 text-mio' : 'text-muted')}>
+              <button key={k} type="button" aria-pressed={on} onClick={() => vai(k)} className={clsx('min-h-11 flex-1 rounded-xl text-xs font-semibold transition sm:text-sm', on ? 'tasto' : 'text-muted')}>
                 {l}
               </button>
             )
@@ -160,7 +160,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
         {firebaseEnabled && pagina !== 'recupera' && <p className="text-center text-[11px] text-muted">{pagina === 'new' && 'Per l’account servono almeno 14 anni. '}<Link to="/privacy" state={{ da }} className="inline-block py-1 text-mio underline">Cosa salviamo: la privacy</Link></p>}
         {pagina === 'login' && <button type="button" onClick={() => vai('recupera')} className="min-h-11 w-full text-sm text-mio underline">Ho perso la password</button>}
         {(pagina === 'new' || pagina === 'login') && discordQui && !inDiscord && !nuovoDiscord && (
-          <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => vaiADiscord(da === '/profilo' ? '#/profilo' : '#/')}>
+          <Button type="button" variant="ghost" className="w-full" disabled={busy} onClick={() => vaiADiscord(da === '/impostazioni' ? '#/impostazioni?scheda=account' : '#/')}>
             Oppure entra con Discord
           </Button>
         )}
@@ -176,7 +176,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
               Oppure entra con Google
             </Button>
           ) : (
-            pagina === 'login' && <p className="text-center text-[11px] leading-snug text-muted">Di solito entri con Google? Qui la sua finestra non si apre. Vai sul sito, apri il Profilo e aggiungi nick e password: poi entri anche da qui, con gli stessi progressi.</p>
+            pagina === 'login' && <p className="text-center text-[11px] leading-snug text-muted">Di solito entri con Google? Qui la sua finestra non si apre. Vai sul sito, apri Impostazioni, Account, e aggiungi nick e password: poi entri anche da qui, con gli stessi progressi.</p>
           ))}
       </form>
     </>

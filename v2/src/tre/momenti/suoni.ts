@@ -67,7 +67,7 @@ const F = {
 }
 export function suono(n: keyof typeof F, k?: number) {
   const b = audio()
-  if (b && useSettings.getState().soundOn) F[n](b, k)
+  if (b && useSettings.getState().soundOn && !useSettings.getState().muto) F[n](b, k)
 }
 /** un sottofondo che resta acceso: torna i comandi per alzarlo o spegnerlo */
 export function sottofondo(n: 'brusio' | 'pioggia') {

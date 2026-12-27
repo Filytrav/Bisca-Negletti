@@ -1,5 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { GameId } from './engine'
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
 /** negletti = retro illustrato, logo = l'insegna */
@@ -21,17 +22,26 @@ interface SettingsState {
   musicOn: boolean
   /** brusio del bar in sottofondo (solo su questo dispositivo) */
   brusioOn: boolean
+  brusioVolume: number
+  /** tutto zitto, senza perdere i volumi scelti (solo su questo dispositivo) */
+  muto: boolean
   /** volumi da 0 a 1 */
   musicVolume: number
   sfxVolume: number
   vibrationOn: boolean
-  /** effetti leggeri: meno coriandoli e bagliori (telefoni lenti) */
+  /** meno coriandoli e bagliori: non si sceglie a parte, segue la grafica (vedi leggeraPer) */
   lite: boolean
+  /** due tocchi per giocare una carta: il primo la alza, il secondo la gioca (solo su questo dispositivo) */
+  conferma: boolean
+  /** giochi con la stella, per primi in "I tuoi" */
+  preferiti: GameId[]
+  /** le reazioni tenute pronte in partita (vuoto = quelle di partenza, core/reazioni.ts) */
+  reazioni: string[]
   /** i bot ogni tanto dicono una frase (solo su questo dispositivo) */
   frasi: boolean
   /** su Discord si vede a cosa sto giocando */
   statoDiscord: boolean
-  /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
+  /** grafica: auto = scelta dal dispositivo, alta = Bella, bassa = Leggera (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
   /** cornice dell'avatar (gioco platinato) */
@@ -61,11 +71,14 @@ function slowDevice() {
   return (navigator.hardwareConcurrency ?? 8) < 4 || (mem !== undefined && mem <= 2)
 }
 
+/** gli effetti leggeri vanno insieme alla grafica: con Automatica solo sui telefoni davvero lenti */
+export const leggeraPer = (q: SettingsState['qualita']) => (q === 'auto' ? slowDevice() : q === 'bassa')
+
 /** dorsi che non ci sono più: chi li aveva si ritrova quello di partenza */
 const RETRI_TOLTI = ['neon', 'deck']
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'friends', 'calme'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'friends', 'calme', 'preferiti', 'reazioni'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -97,10 +110,15 @@ export const useSettings = create<SettingsState>()(
       soundOn: true,
       musicOn: true,
       brusioOn: true,
+      brusioVolume: 0.5,
+      muto: false,
       musicVolume: 0.25,
       sfxVolume: 0.8,
       vibrationOn: true,
       lite: slowDevice(),
+      conferma: false,
+      preferiti: [],
+      reazioni: [],
       frasi: true,
       statoDiscord: true,
       qualita: 'auto',
@@ -112,12 +130,12 @@ export const useSettings = create<SettingsState>()(
       set: (patch) =>
         set((s) => {
           const now = Date.now()
-          return { ...patch, updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
+          return { ...patch, ...(patch.qualita ? { lite: leggeraPer(patch.qualita) } : {}), updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
         }),
     }),
     {
       name: 'bisca-negletti:settings',
-      version: 9,
+      version: 10,
       migrate: (vecchio, v) => {
         // dalla 7 c'è un aspetto solo: chi aveva un altro tema o il retro Neon si ritrova quello di tutti
         // dalla 9 c'è anche un mazzo solo, a tutta carta
@@ -126,7 +144,12 @@ export const useSettings = create<SettingsState>()(
         // dalla 8 la musica parte accesa e bassa: si accende anche a chi non aveva mai toccato quell'interruttore
         const at = (s.at ?? {}) as Record<string, number>
         const musica = v < 8 && !at.musicOn ? { musicOn: true, ...(at.musicVolume ? {} : { musicVolume: 0.25 }) } : {}
-        return { ...base, ...musica, ...(v < 6 || RETRI_TOLTI.includes(s.cardBack as string) ? { cardBack: 'negletti' } : {}) } as unknown as SettingsState
+        // dalla 10 la grafica è una scelta sola: chi aveva acceso "Effetti leggeri" a mano passa a Leggera
+        const qualita = (s.qualita ?? 'auto') as SettingsState['qualita']
+        const grafica = v < 10 ? { qualita: s.lite && !slowDevice() ? ('bassa' as const) : qualita } : {}
+        // dalla 10 il brusio ha il suo volume: si parte da quello che si sentiva (seguiva gli effetti, ed era zitto con loro)
+        const brusio = v < 10 ? { brusioVolume: Math.round((base.sfxVolume as number) * 62.5) / 100, brusioOn: s.brusioOn !== false && s.soundOn !== false } : {}
+        return { ...base, ...musica, ...grafica, ...(v < 10 ? { lite: leggeraPer(grafica.qualita ?? qualita) } : {}), ...brusio, ...(v < 6 || RETRI_TOLTI.includes(s.cardBack as string) ? { cardBack: 'negletti' } : {}) } as unknown as SettingsState
       },
     },
   ),

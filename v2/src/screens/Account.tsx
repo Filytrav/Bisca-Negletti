@@ -13,9 +13,12 @@ import { CAMPO, CodiceNuovo, FormAccount } from '../ui/FormAccount'
 import { Modal } from '../ui/Modal'
 import { Panel } from '../ui/Screen'
 
+/** da Discord si torna a questa scheda */
+const QUI = '#/impostazioni?scheda=account'
+
 type Finestra = 'codice' | 'discord' | 'password' | 'cancella' | null
 
-/** Account e salvataggio dei progressi, nel Profilo: entra, esci, codice di recupero, cancella tutto. */
+/** Account e salvataggio dei progressi, nelle Impostazioni: entra, esci, codice di recupero, cancella tutto. */
 export function Account() {
   const status = useSyncStatus()
   const nickname = useSettings((s) => s.nickname)
@@ -43,7 +46,7 @@ export function Account() {
   const when = status.at ? new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null
   const logged = status.account ?? status.email
   return (
-    <Panel className="mt-6">
+    <Panel>
       <h2 className="flex items-center gap-2 font-display text-lg"><Cloud className="shrink-0 text-mio" size={22} /> Account e salvataggio</h2>
       {logged ? (
         <>
@@ -57,7 +60,7 @@ export function Account() {
               <Button size="sm" variant="ghost" icon={<KeyRound size={14} />} onClick={() => setApri('password')}>Aggiungi nick e password</Button>
             )}
             {discordQui && status.account && conDiscord !== null && (
-              <Button size="sm" variant="ghost" icon={conDiscord ? <Unlink size={14} /> : <Link2 size={14} />} onClick={() => (conDiscord ? scollegaDiscord(getFbAuth().currentUser!.uid).then(() => { dimenticaDiscord(); setConDiscord(false) }, console.error) : chiave ? setApri('discord') : inDiscord ? undefined : vaiADiscord())}>{conDiscord ? 'Scollega Discord' : 'Collega Discord'}</Button>
+              <Button size="sm" variant="ghost" icon={conDiscord ? <Unlink size={14} /> : <Link2 size={14} />} onClick={() => (conDiscord ? scollegaDiscord(getFbAuth().currentUser!.uid).then(() => { dimenticaDiscord(); setConDiscord(false) }, console.error) : chiave ? setApri('discord') : inDiscord ? undefined : vaiADiscord(QUI))}>{conDiscord ? 'Scollega Discord' : 'Collega Discord'}</Button>
             )}
             <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>Sincronizza ora</Button>
             <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => esci().catch(console.error)}>Esci</Button>

@@ -450,3 +450,19 @@ html.lite :is(.telefonino, .telefonino i) { animation: none; }
 .segno-guida { position: fixed; z-index: 35; pointer-events: none; border: 3px solid #ffd98a; box-shadow: 0 0 0 3px rgb(20 10 4 / .6), 0 0 22px 6px rgb(255 190 90 / .65); animation: segno-guida 1s ease-in-out infinite; }
 @keyframes segno-guida { 50% { scale: 1.08; opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .segno-guida { animation: none; } }
+
+/* Regole: i giochi con la copertina */
+.copertina-regole { border: 2px solid var(--bordo); border-bottom-width: 5px; background: linear-gradient(180deg, var(--legno), #35200f); transition: border-color .15s, translate .1s; }
+.copertina-regole:hover { border-color: var(--oro); } .copertina-regole:active { translate: 0 2px; }
+.mai-giocati > summary { list-style: none; } .mai-giocati > summary::-webkit-details-marker { display: none; } .mai-giocati[open] > summary > svg { rotate: 180deg; }
+
+/* Menu: le tre icone in alto. Il nome sotto c'è solo sul PC, dove c'è posto */
+.tondo-voce { display: flex; flex-direction: column; align-items: center; gap: .4rem; border-radius: 1rem; }
+.tondo-nome { display: none; font-size: .72rem; font-weight: 600; line-height: 1; color: var(--crema); text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+@media (min-width: 1024px) and (min-height: 560px) { .tondo-nome { display: block; } .tondo-voce { min-width: 4.6rem; } }
+/* quanti amici sono in linea, sul tasto "Con gli amici" */
+.in-linea { position: absolute; top: -.45rem; right: -.3rem; display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 999px; font: 700 .8rem/1 var(--font-cifre, inherit); color: #06210f; background: #4ade80; border: 2px solid var(--buio); box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
+/* la stella accanto al nome del gioco */
+.stella-gioco { display: grid; margin-block: -.4rem; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: rgb(255 255 255 / .75); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .8)); transition: scale .15s, color .15s; }
+.stella-gioco[aria-pressed=true] { color: var(--oro); } .stella-gioco[aria-pressed=true] svg { fill: currentColor; }
+.stella-gioco:active { scale: .85; }

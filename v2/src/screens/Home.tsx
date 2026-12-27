@@ -1,7 +1,7 @@
 import { create } from 'zustand'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Coffee, Globe, KeyRound, Settings, Target, Trophy, User, Users, Zap } from 'lucide-react'
+import { ArrowLeft, BookOpen, ChevronLeft, ChevronRight, Coffee, Globe, KeyRound, Settings, Star, Target, Trophy, User, Users, Zap } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { APP_VERSION, reloadFor, useLatestVersion } from '../core/appVersion'
@@ -15,6 +15,8 @@ import { useDuration, useSettings } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
 import { tombolaOpen } from '../core/themed'
 import { weekChallenges, weekDaysLeft, weeklyCount } from '../core/weekly'
+import { useAmiciInLinea } from '../core/amiciInLinea'
+import { cambiaStella, iTuoi } from '../core/preferiti'
 import { firebaseEnabled } from '../online/config'
 import { useApertura } from '../tre/apertura'
 import { useSala } from '../tre/bisca'
@@ -22,6 +24,7 @@ import { CarteCompagnia, Compagnia, Giostra, giostra } from '../tre/menu'
 import { Inquadra, InScena, useVista, type Vista } from '../tre/scena'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { PropostaInstalla } from '../ui/Installa'
 import { CalmeModal, useSegueCalme } from './Calme'
 import { useCalme } from '../online/calma'
 import { useDaily } from './Daily'
@@ -167,7 +170,7 @@ function useCiSta() {
 }
 
 /** una voce del menu: tasto grande e spesso, entra scivolando */
-function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i: number; /** qui non si può usare: il testo dice perché */ spenta?: boolean; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
+function Voce({ i, icona, titolo, testo, colore, grande, spenta, pallino, onClick }: { i: number; /** quanti amici sono in linea */ pallino?: number; /** qui non si può usare: il testo dice perché */ spenta?: boolean; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
   const d = useDuration()
   return (
     <motion.button
@@ -186,6 +189,9 @@ function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i:
       }}
     >
       <span className="voce-icona" aria-hidden>{icona}</span>
+      {!!pallino && (
+        <span role="img" aria-label={pallino === 1 ? '1 amico in linea' : `${pallino} amici in linea`} title={pallino === 1 ? '1 amico in linea' : `${pallino} amici in linea`} className="in-linea tabular">{pallino}</span>
+      )}
       <span className="min-w-0 flex-1 text-left">
         <span className={clsx('block font-display leading-none', grande ? 'text-3xl sm:text-4xl' : 'text-lg sm:text-xl')}>{titolo}</span>
         {testo && <span className="mt-1 block truncate text-[11px] leading-tight opacity-80 sm:text-xs">{testo}</span>}
@@ -197,6 +203,7 @@ function Voce({ i, icona, titolo, testo, colore, grande, spenta, onClick }: { i:
 function Titolo({ vai }: { vai: (s: Stanza) => void }) {
   const ciSta = useCiSta()
   const navigate = useNavigate()
+  const inLinea = useAmiciInLinea()
   const nickname = useSettings((s) => s.nickname)
   const avatar = useMyAvatar()
   const { ch, attempt, inProgress } = useDaily()
@@ -231,7 +238,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo="Stanze e tornei" colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo="Stanze e tornei" pallino={inLinea} colore="var(--v-blu)" onClick={() => vai('crew')} />
           <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${n < all && left === 1 ? 'ultimo giorno' : oggi} · ${n}/${all}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
           <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
@@ -239,8 +246,9 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <div className="hidden empty:hidden largo:block"><NearMini /></div>
       </div>
       <AppNuova />
+      <PropostaInstalla giocate={GAME_IDS.reduce((k, id) => k + (t.games[id]?.played ?? 0), 0)} />
       <p className="mt-2 text-center font-cifre text-[11px] tracking-widest text-white/50 largo:text-left">
-        <PrimaBisca /> · <Link to="/impostazioni#novita" className="underline">NOVITÀ</Link>
+        <PrimaBisca /> · <Link to="/novita" className="underline">NOVITÀ</Link>
       </p>
     </motion.div>
   )
@@ -260,19 +268,21 @@ function AppNuova() {
 
 function Tondo({ to, label, children }: { to: string; label: string; children: React.ReactNode }) {
   return (
-    <Link to={to} aria-label={label} title={label} className="tondo">
-      {children}
+    <Link to={to} aria-label={label} className="tondo-voce">
+      <span className="tondo">{children}</span>
+      <span className="tondo-nome" aria-hidden>{label}</span>
     </Link>
   )
 }
 
 /* ---------------- la giostra dei giochi ---------------- */
-type Filtro = 'inizio' | 'tutti' | Cat | 'poteri'
+type Filtro = 'tuoi' | 'inizio' | 'tutti' | Cat | 'poteri'
 /** scelti da Filippo per chi apre la bisca la prima volta: si imparano subito */
 const PER_COMINCIARE: GameId[] = ['briscola', 'scopa', 'forza4', 'dama', 'bugie']
 /** si smette di essere nuovi dopo qualche partita */
 const NUOVO_FINO_A = 5
 const FILTRI: { id: Filtro; label: string }[] = [
+  { id: 'tuoi', label: 'I tuoi' },
   { id: 'inizio', label: 'Per cominciare' },
   { id: 'tutti', label: 'Tutti' },
   { id: 'carte', label: 'Carte' },
@@ -295,12 +305,22 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   const t = totalsOf(useStats())
   const giocate = GAME_IDS.reduce((n, id) => n + (t.games[id]?.played ?? 0), 0)
   const [nuovo] = useState(giocate < NUOVO_FINO_A)
-  const [f, setF] = useState<Filtro>(poteri ? 'poteri' : nuovo && !leggi() ? 'inizio' : 'tutti')
+  const preferiti = useSettings((s) => s.preferiti)
+  const tuoi = iTuoi(preferiti, t.games).filter((id) => GAMES.some((g) => g.id === id) && (id !== 'tombola' || tombolaOpen()))
+  const [f, setF] = useState<Filtro>(() => {
+    const u = leggi()
+    if (poteri) return 'poteri'
+    if (nuovo && !u) return 'inizio'
+    return tuoi.length > 1 && (!u || tuoi.includes(u as GameId)) ? 'tuoi' : 'tutti'
+  })
+  // mettendo o togliendo una stella la fila non si sposta sotto al dito: si rifà quando si riapre la scheda
   const conPoteri = f === 'poteri'
   const lista = useMemo(() => {
     const aperti = GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen())
+    if (f === 'tuoi') return tuoi.map((id) => aperti.find((g) => g.id === id)!)
     if (f === 'inizio') return PER_COMINCIARE.map((id) => aperti.find((g) => g.id === id)!)
     return f === 'poteri' ? aperti.filter((g) => POWER_GAMES.includes(g.id)) : f === 'tutti' ? aperti : aperti.filter((g) => g.cat === f)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [f])
   const [i, setI] = useState(() => Math.max(0, lista.findIndex((g) => g.id === leggi())))
   const [apri, setApri] = useState(false)
@@ -400,7 +420,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
         <div ref={filtri} className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
-          {FILTRI.filter((x) => x.id !== 'inizio' || nuovo).map((x) => (
+          {FILTRI.filter((x) => (x.id === 'inizio' ? nuovo : x.id === 'tuoi' ? tuoi.length > 0 || f === 'tuoi' : true)).map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => { sfx('tap'); setF(x.id) }} className={clsx('filtro', f === x.id && (x.id === 'poteri' ? 'filtro-oro' : 'filtro-on'))}>
               {x.label}
             </button>
@@ -451,7 +471,10 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       <div className="z-10 flex flex-col items-center gap-3 px-3">
         <AnimatePresence mode="wait">
           <motion.div key={`${g.id}${conPoteri}`} className="nome-gioco text-center" initial={{ opacity: 0, y: 10, scale: 0.94 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -8 }} transition={{ duration: 0.16 }}>
-            <h2 className="font-display text-3xl leading-tight insegna sm:text-5xl">{GAME_NAMES[g.id].classic}</h2>
+            <div className="flex items-center justify-center gap-1">
+              <h2 className="font-display text-3xl leading-tight insegna sm:text-5xl">{GAME_NAMES[g.id].classic}</h2>
+              <button onClick={() => { sfx(preferiti.includes(g.id) ? 'tap' : 'chips'); cambiaStella(g.id) }} aria-pressed={preferiti.includes(g.id)} aria-label={preferiti.includes(g.id) ? 'Togli dai tuoi' : 'Metti tra i tuoi'} className="stella-gioco"><Star size={26} /></button>
+            </div>
             <p className={clsx('mt-1 text-sm sm:text-base', conPoteri ? 'text-oro' : 'text-white/85')}>{conPoteri ? POTERI[g.id] : GAME_NAMES[g.id].tagline}</p>
           </motion.div>
         </AnimatePresence>

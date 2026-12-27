@@ -113,7 +113,7 @@ export function setMusicScene(next: Scene | undefined) {
 export function initMusic() {
   let unlocked = false
   const apply = () => {
-    const want = unlocked && useSettings.getState().musicOn && !document.hidden
+    const want = unlocked && useSettings.getState().musicOn && !useSettings.getState().muto && !document.hidden
     // spenta e mai accesa: non si crea nemmeno l'audio
     if (want === on && (!on || now)) return
     on = want

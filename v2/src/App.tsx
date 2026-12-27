@@ -31,6 +31,7 @@ const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Profile = lazy(() => import('./screens/Profile'))
 const Armadio = lazy(() => import('./screens/Armadio'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
+const Novita = lazy(() => import('./screens/Novita'))
 const Privacy = lazy(() => import('./screens/Privacy'))
 const Crediti = lazy(() => import('./screens/Crediti'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
@@ -90,6 +91,7 @@ export default function App() {
               <Route path="/armadio" element={<Armadio />} />
               <Route path="/numeri" element={<Navigate to="/classifiche?scheda=numeri" replace />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
+              <Route path="/novita" element={<Novita />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/crediti" element={<Crediti />} />
               <Route path="/mazzo" element={<DeckGallery />} />

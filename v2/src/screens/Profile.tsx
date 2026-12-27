@@ -1,8 +1,11 @@
 import { BRAND } from '../tema'
-import { Shirt } from 'lucide-react'
+import { ChevronRight, Cloud, Shirt } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
-import { totalsOf, useStats } from '../core/stats'
+import { achievementOf, progressOf, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
+import { GAME_IDS } from '../core/engine'
+import { Medal } from '../play/common'
+import { MedalModal } from './MedalModal'
 import { myAvatarId } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
 import { saveMyProfile } from '../online/profiles'
@@ -10,7 +13,6 @@ import { useSyncStatus } from '../online/sync'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
-import { Account } from './Account'
 import { FriendsSection } from './Friends'
 import { NearMini } from './NearMini'
 import { TrophyCabinet } from './TrophyCabinet'
@@ -47,6 +49,7 @@ function Scheda() {
   const { nickname, set, avatar, frame, hat } = useSettings()
   const navigate = useNavigate()
   const account = useSyncStatus((x) => x.account)
+  const logged = useSyncStatus((x) => x.account ?? x.email)
   const all = totalsOf(useStats())
   const [myUid, setMyUid] = useState<string | null>(null)
   useEffect(() => {
@@ -89,9 +92,17 @@ function Scheda() {
             </div>
           </Panel>
 
+          <Numeri all={all} onStatistiche={() => setTab('statistiche')} />
+
           <MuroRicordi />
 
-          {firebaseEnabled && <Account />}
+          {firebaseEnabled && (
+            <Link to="/impostazioni?scheda=account" className="voce-pausa mt-6 flex min-h-13 items-center gap-3 rounded-xl px-3.5 py-2">
+              <Cloud size={20} className="shrink-0 text-mio" aria-hidden />
+              <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">Account e salvataggio</span><span className="block truncate text-xs text-muted">{logged ? `Collegato come ${logged}` : 'Entra e ritrovi tutto sugli altri dispositivi'}</span></span>
+              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+            </Link>
+          )}
 
           {firebaseEnabled && <FriendsSection me={myUid} />}
         </>
@@ -115,6 +126,36 @@ function Scheda() {
       )}
       <BarraSalva {...salva} salva={conferma} />
     </Screen>
+  )
+}
+
+/** i numeri di chi gioca, a colpo d'occhio: il resto è in Statistiche e Trofei */
+function Numeri({ all, onStatistiche }: { all: StatsSnapshot; onStatistiche: () => void }) {
+  const [medaglia, setMedaglia] = useState<string | null>(null)
+  const giochi = GAME_IDS.map((g) => all.games[g])
+  const ultima = Object.entries(all.unlocked).filter(([id, t]) => t > 1 && achievementOf(id)).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const numeri = [
+    ['Partite', giochi.reduce((t, x) => t + (x?.played ?? 0), 0)],
+    ['Vittorie', giochi.reduce((t, x) => t + (x?.won ?? 0), 0)],
+    ['Serie migliore', progressOf('streak-5', all)?.cur ?? 0],
+  ] as const
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_1fr_1fr_1.6fr]">
+      {numeri.map(([nome, n]) => (
+        <button key={nome} onClick={onStatistiche} aria-label={`${nome}: ${n}. Apri le statistiche`} className="pannello rounded-2xl px-1 py-2 text-center">
+          <span className="tabular block font-display text-2xl leading-tight">{n}</span>
+          <span className="block text-xs text-muted">{nome}</span>
+        </button>
+      ))}
+      <button onClick={() => setMedaglia(ultima ?? null)} disabled={!ultima} className="pannello col-span-3 flex items-center gap-3 rounded-2xl px-3 py-2 text-left sm:col-span-1">
+        {ultima ? <Medal id={ultima} size={44} /> : <span className="text-2xl" aria-hidden>🏅</span>}
+        <span className="min-w-0 leading-tight">
+          <span className="block text-xs text-muted">Ultima medaglia</span>
+          <span className="line-clamp-2 font-semibold">{ultima ? achievementOf(ultima)!.title : 'Ancora nessuna: la prossima è tua'}</span>
+        </span>
+      </button>
+      <MedalModal id={medaglia} onClose={() => setMedaglia(null)} onPick={setMedaglia} />
+    </div>
   )
 }
 

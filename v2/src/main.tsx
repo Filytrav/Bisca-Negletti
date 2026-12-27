@@ -18,6 +18,7 @@ import { inDiscord } from './discord/dove'
 import { portePronte, useApertura } from './tre/apertura'
 import { salaPronta } from './tre/risorse'
 import { startUpdateWatch } from './core/appVersion'
+import { ascoltaInstalla } from './core/installa'
 
 // Dopo un aggiornamento del sito una pagina aperta da prima cerca pezzi di codice che non esistono più
 // (es. "Failed to fetch dynamically imported module" quando crei una stanza): si ricarica da sola una volta.
@@ -49,6 +50,8 @@ window.addEventListener('error', (e) => report(e.error ?? e.message))
 window.addEventListener('unhandledrejection', (e) => report(e.reason))
 ;(window as unknown as { __biscaReport?: typeof report }).__biscaReport = report
 
+
+ascoltaInstalla()
 
 // si torna dalla pagina di Discord: prima che il gioco legga l'indirizzo
 tornaDaDiscord()

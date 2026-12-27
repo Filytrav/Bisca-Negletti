@@ -4,10 +4,10 @@ import { useSettings } from './settings'
 
 /**
  * Il brusio del bar in sottofondo (si costruisce con strumenti/brusio.py): gente lontana, bicchieri, la macchina del caffè.
- * Basso apposta: sta sotto a tutto, segue il volume degli effetti e si spegne col suo interruttore.
+ * Basso apposta: sta sotto a tutto, e ha il suo volume.
  */
 const GIRO = 48
-const PIENO = 0.24
+const PIENO = 0.61
 /** durante una partita la gente si abbassa un po': si sentono meglio le carte */
 const IN_PARTITA = 0.6
 
@@ -17,7 +17,7 @@ let voluto = false
 let partita = false
 let punto = Math.random() * GIRO
 
-const volume = () => loudness(useSettings.getState().sfxVolume, PIENO) * (partita ? IN_PARTITA : 1)
+const volume = () => loudness(useSettings.getState().brusioVolume, PIENO) * (partita ? IN_PARTITA : 1)
 
 async function allinea() {
   const banco = voluto || ora ? audio() : null
@@ -61,7 +61,7 @@ export function initBrusio() {
   let toccato = false
   const applica = () => {
     const s = useSettings.getState()
-    voluto = toccato && s.soundOn && s.brusioOn && !document.hidden
+    voluto = toccato && !s.muto && s.brusioOn && !document.hidden
     void allinea()
   }
   const primo = () => {
@@ -73,7 +73,7 @@ export function initBrusio() {
   window.addEventListener('pointerdown', primo)
   window.addEventListener('keydown', primo)
   useSettings.subscribe((n, p) => {
-    if (n.soundOn !== p.soundOn || n.brusioOn !== p.brusioOn || n.sfxVolume !== p.sfxVolume) applica()
+    if (n.muto !== p.muto || n.brusioOn !== p.brusioOn || n.brusioVolume !== p.brusioVolume) applica()
   })
   document.addEventListener('visibilitychange', applica)
 }

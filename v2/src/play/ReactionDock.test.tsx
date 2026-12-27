@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { act, render } from '@testing-library/react'
+import { act, fireEvent, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { expect, it, vi } from 'vitest'
 import { useStats } from '../core/stats'
@@ -27,6 +27,7 @@ it('nella partita il pulsante della chat sta nella barra in alto, non sul tavolo
 it('gli sticker di Natale li vede solo chi ha aperto il regalo', () => {
   const count = () => {
     const r = render(<ReactionDock uid="me" open setOpen={() => {}} onSend={() => {}} />)
+    fireEvent.click(r.getByText('Sticker'))
     const n = r.baseElement.querySelectorAll('img[src*="stickers/natale-"]').length
     r.unmount()
     return n

@@ -216,7 +216,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       T.mia(hand.map((c) => `b${c}`), mano, (id, i) => {
         const c = hand[i]
         const on = sel.includes(c)
-        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
+        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, subito: true, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
       })
     }
   }
