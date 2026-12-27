@@ -12,6 +12,9 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Aggiungi un amico scrivendo il suo nick',
       'Le ultime partite seguono l’account, anche dopo “Esci”',
       'Uscendo dall’account spariscono anche le partite a metà',
+      'Niente più crew: ci sono i tuoi amici. In Classifiche scegli Tutti o Amici, e i Numeri stanno lì',
+      'Stanza: bot con le facce, “Invita amici” e “Manda il link” separati, il tasto per iniziare sempre in vista',
+      'Schede, interruttori e tasti uguali in tutti i menu, e la freccia torna da dove venivi',
     ],
   },
   {

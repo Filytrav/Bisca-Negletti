@@ -3,10 +3,10 @@ import { nellApp } from '../core/aggiornaApp'
 import { detailOf } from '../core/faceoff'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Bot, Copy, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, Shuffle, UserX, Globe, Users } from 'lucide-react'
+import { Bot, Coffee, Crown, Eye, EyeOff, Megaphone, Play as PlayIcon, Share2, Shuffle, UserX, Globe, Users } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { useLocation, useParams } from 'react-router-dom'
-import { BRAND, BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
+import { BRAND, GAME_NAMES, type BotLevel } from '../core/brand'
 import { siVede, SOLO_GAMES, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { sfx } from '../core/fx'
 import { roomScene, setMusicScene } from '../core/music'
@@ -35,7 +35,9 @@ import { DEFAULT_PRIZE } from './PrizeEditor'
 import { isXmas, SERATA_MIN } from '../core/natale'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
-import { ALL_MOODS, compagnia, GAME_MOODS, MOODS, type MoodChoice } from '../core/moods'
+import { SceltaBot } from '../ui/SceltaBot'
+import { MoodPicker } from '../play/MoodPicker'
+import { ALL_MOODS, compagnia, GAME_MOODS, type MoodChoice } from '../core/moods'
 import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
@@ -56,8 +58,8 @@ import { opzioniStanza } from '../play/opzioniStanza'
 import { tempoVale, useOreServer, useTempo } from '../online/tempo'
 import { attimoInCorso, trattiFermi, useAttimo } from '../online/attimo'
 import { serverNow } from '../online/clock'
-import { Seg } from '../ui/Controlli'
-import { Panel, Screen } from '../ui/Screen'
+import { Seg, Toggle } from '../ui/Controlli'
+import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { Vuoto } from '../ui/Vuoto'
 import { reloadFor, roomVersions, type RoomVersions } from '../core/appVersion'
 import { useRoomReady } from '../play/roundGate'
@@ -290,6 +292,7 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
   const [picked, setBotMood] = useState<MoodChoice | undefined>()
   const botMood = moods && (picked === 'sorpresa' || moods.some((x) => x === picked)) ? picked : undefined
   const full = room.seats.every(Boolean)
+  const seduti = room.seats.filter(Boolean).length
   /** tornati dopo una partita: con quanti posti si rifà il gioco di prima (0 = non si può) */
   const diNuovo = room.daScegliere && room.ultimo ? postiUltimo(room.ultimo, room.seats.filter((s) => s?.kind === 'human').length) : 0
   const ver = roomVersions(room.seats, room.presence, uid)
@@ -371,20 +374,8 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         </motion.p>
         </div>
         <div className="flex flex-wrap justify-center gap-2 sm:justify-end">
-          <Button variant="outline" size="sm" icon={<Share2 size={16} />} onClick={share}>Invita</Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            icon={<Copy size={16} />}
-            onClick={async () => {
-              await navigator.clipboard.writeText(link)
-              setCopied(true)
-              setTimeout(() => setCopied(false), 1500)
-            }}
-          >
-            {copied ? 'Copiato!' : 'Copia link'}
-          </Button>
           <InviteFriends code={room.code} game={room.daScegliere ? null : room.game} label={nomeStanza(room)} />
+          <Button variant="outline" size="sm" icon={<Share2 size={16} />} onClick={share}>{copied ? 'Link copiato!' : 'Manda il link'}</Button>
         </div>
       </Panel>
 
@@ -435,6 +426,19 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
         </div>
       )}
 
+      {isHost && !full && !room.daScegliere && (
+        <Panel className="mt-5">
+          <h2 className="mb-3 font-cifre text-[11px] uppercase tracking-widest text-muted">I bot da far sedere</h2>
+          <SceltaBot value={botLevel} onChange={setBotLevel} />
+          {moods && (
+            <div className="mt-4">
+              <p className="mb-2 font-cifre text-[11px] uppercase tracking-widest text-muted">Carattere</p>
+              <MoodPicker moods={moods} value={botMood} onChange={setBotMood} />
+            </div>
+          )}
+        </Panel>
+      )}
+
       {isHost ? (
         <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-filo/40 bg-fondo-900/60 px-4 py-3">
           <span className="flex min-w-0 items-center gap-2 text-sm">
@@ -451,31 +455,39 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
       )}
       {room.game !== 'intesa' && !room.daScegliere &&
         (isHost ? (
-          <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
-            <span className="flex items-center gap-2 text-sm">
+          <div className="mt-2 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
+            <Toggle
+              nome="Nessuno guarda"
+              label={<span className="flex items-center gap-2 text-sm">
               <EyeOff size={16} className="text-mio" />
               <span>
                 <b>Nessuno guarda</b>
                 <span className="block text-xs text-muted">Se è spento, {chiVede(room) === 'tutti' ? 'chiunque può' : 'i tuoi amici possono'} seguire la partita, a carte coperte</span>
               </span>
-            </span>
-            <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={!!room.noWatch} onChange={(e) => setNoWatch(room.code, e.target.checked).catch(console.error)} />
-          </label>
+            </span>}
+              checked={!!room.noWatch}
+              onChange={(v) => setNoWatch(room.code, v).catch(console.error)}
+            />
+          </div>
         ) : (
           <p className="mt-2 text-center text-xs text-muted">{room.noWatch ? 'Nessuno può guardare questa partita.' : 'Questa partita si può guardare, a carte coperte.'}</p>
         ))}
 
       {isHost && canale && room.game !== 'intesa' && (
-        <label className="mt-2 flex cursor-pointer items-center justify-between gap-3 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
-          <span className="flex items-center gap-2 text-sm">
+        <div className="mt-2 rounded-2xl border border-white/10 bg-fondo-900/60 px-4 py-3">
+            <Toggle
+              nome="Risultati su Discord"
+              label={<span className="flex items-center gap-2 text-sm">
             <Megaphone size={16} className="shrink-0 text-mio" />
             <span>
               <b>Risultati su Discord</b>
-              <span className="block text-xs text-muted">{room.tour ? 'A torneo finito' : room.playlist ? 'A serata finita' : 'A partita finita'} il canale della crew sa chi ha vinto</span>
+              <span className="block text-xs text-muted">{room.tour ? 'A torneo finito' : room.playlist ? 'A serata finita' : 'A partita finita'} il canale Discord sa chi ha vinto</span>
             </span>
-          </span>
-          <input type="checkbox" className="h-5 w-5 accent-[var(--mio)]" checked={room.canale ?? true} onChange={(e) => setCanale(room.code, e.target.checked).catch(console.error)} />
-        </label>
+          </span>}
+              checked={room.canale ?? true}
+              onChange={(v) => setCanale(room.code, v).catch(console.error)}
+            />
+          </div>
       )}
 
       {powerGames.length > 0 && lobbySeat >= 0 && (
@@ -483,39 +495,21 @@ function Lobby({ room, uid }: { room: RoomT; uid: string }) {
           {powerGames.map((g) => <PicksCard key={g} game={g} onSaved={(p) => savePicks(room, lobbySeat, g, p).catch(console.error)} />)}
         </div>
       )}
-
-      {isHost ? (
-        <div className="mt-6 flex flex-wrap items-center justify-between gap-4">
-          <label className="flex items-center gap-2 text-sm text-muted">
-            Livello bot
-            <select value={botLevel} onChange={(e) => setBotLevel(e.target.value as BotLevel)} className="rounded-lg border border-filo/50 bg-fondo-900 px-2 py-1 text-text">
-              {(Object.keys(BOTS) as BotLevel[]).map((l) => (
-                <option key={l} value={l}>{BOTS[l].name} ({l})</option>
-              ))}
-            </select>
-          </label>
-          {moods && (
-            <label className="flex items-center gap-2 text-sm text-muted">
-              Carattere
-              <select value={botMood ?? ''} onChange={(e) => setBotMood((e.target.value || undefined) as MoodChoice | undefined)} className="rounded-lg border border-filo/50 bg-fondo-900 px-2 py-1 text-text">
-                <option value="">Normale</option>
-                {moods.map((x) => (
-                  <option key={x} value={x}>{MOODS[x].emoji} {MOODS[x].label}</option>
-                ))}
-                <option value="sorpresa">🎲 A sorpresa</option>
-              </select>
-            </label>
-          )}
-          <Button size="lg" icon={<PlayIcon size={18} />} disabled={room.daScegliere ? !diNuovo || !sameVersion : !full || !sameVersion} onClick={() => (room.daScegliere ? rifaiUltimo(room, diNuovo) : startRoom(room)).catch(console.error)}>
-            {diNuovo && sameVersion ? `Di nuovo ${GAME_NAMES[room.ultimo!.game].classic}` : room.daScegliere ? 'Scegli il gioco' : !full ? 'Aspetto la crew' : sameVersion ? 'Si gioca!' : 'Versioni diverse'}
-          </Button>
-        </div>
-      ) : (
-        <p className="mt-6 text-center text-muted">{room.daScegliere ? 'Aspetta che chi ospita scelga il gioco.' : 'Aspetta che l’host avvii la partita.'}</p>
-      )}
+      {!isHost && <p className="mt-6 text-center text-muted">{room.daScegliere ? 'Aspetta che chi ospita scelga il gioco.' : 'Aspetta che chi ospita faccia partire la partita.'}</p>}
       {inCalma(room) && <p className="mt-3 text-center text-sm text-oro">{full ? 'Ci siete tutti: si può partire anche se qualcuno adesso non c’è.' : 'Puoi uscire: il posto resta tuo, e la stanza la ritrovi nel menu.'}</p>}
       <p className="mt-3 text-center text-[11px] text-muted">Tocca l’avatar di un giocatore per vedere il profilo e aggiungerlo agli amici.</p>
       <PlayerProfileModal uid={peek} me={uid} onClose={() => setPeek(null)} />
+      {/* sotto resta lo spazio per la barra, o per il tasto della chat */}
+      <StickySpacer />
+      {isHost && (
+        <>
+          <StickyBar summary={<><span className="font-semibold text-text">{diNuovo ? `Di nuovo ${GAME_NAMES[room.ultimo!.game].classic}` : room.daScegliere ? 'Gioco da scegliere' : nomeStanza(room)}</span><br />{room.daScegliere ? (seduti === 1 ? 'Ci sei solo tu' : `Siete in ${seduti}`) : `${seduti} su ${room.n} al tavolo`}</>}>
+            <Button size="lg" icon={<PlayIcon size={18} />} disabled={room.daScegliere ? !diNuovo || !sameVersion : !full || !sameVersion} onClick={() => (room.daScegliere ? rifaiUltimo(room, diNuovo) : startRoom(room)).catch(console.error)}>
+              {!sameVersion ? 'Versioni diverse' : room.daScegliere ? (diNuovo ? 'Inizia' : 'Scegli il gioco') : full ? 'Inizia' : 'Aspetto gli altri'}
+            </Button>
+          </StickyBar>
+        </>
+      )}
     </Screen>
   )
 }
@@ -582,7 +576,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   const playlist = room.playlist
   const lista = tour ?? playlist
   useStatoDiscord({ come: guest ? 'guarda' : 'online', game: room.game, poteri: !!room.opts?.poteri, stanza: room.code, gente: [room.seats.filter((s) => s?.kind === 'human').length, room.n], ...(lista ? { passo: `gioco ${Math.min(lista.idx + 1, lista.seq.length)} di ${lista.seq.length}` } : {}), ...(room.startedAt ? { da: room.startedAt } : {}) })
-  /** il canale della crew: scrive chi ospita, se è entrato con Discord e non l'ha spento */
+  /** il canale Discord: scrive chi ospita, se è entrato con Discord e non l'ha spento */
   const canaleAcceso = !guest && room.canale !== false && room.seats.filter((s) => s?.kind === 'human').length > 1
   const nelCanale = isHost && canaleAcceso
   const listResults: (ListResult | null)[] = playlist ? playlist.seq.map((_, i) => {
@@ -867,7 +861,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     if (listDone && mySeat >= 0 && isXmas()) useStats.getState().markXmas(['n12'])
   }, [listDone, mySeat])
 
-  // a cose finite il canale della crew sa com'è andata (una volta: chi riapre la stanza non lo riscrive)
+  // a cose finite il canale Discord sa com'è andata (una volta: chi riapre la stanza non lo riscrive)
   const annunciato = useRef(tourDone || (!!playlist && listResults.filter(Boolean).length >= playlist.seq.length))
   const tuttoFinito = tourDone || (!!playlist && listResults.filter(Boolean).length >= playlist.seq.length)
   useEffect(() => {

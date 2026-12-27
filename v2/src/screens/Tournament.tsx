@@ -23,8 +23,9 @@ import { ALL_MOODS, compagnia, moodName, type MoodChoice } from '../core/moods'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
-import { Avatar, avatarId, useMyAvatar } from '../ui/Avatar'
+import { avatarId, useMyAvatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { SceltaBot } from '../ui/SceltaBot'
 import { PrizeBox } from '../ui/PrizeBox'
 import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
 import { Modal } from '../ui/Modal'
@@ -154,19 +155,7 @@ export default function TournamentSetup() {
           ))}
         </div>
         {mode === 'bot' && (
-          <div className="mt-4 flex flex-wrap gap-2">
-            {(Object.keys(BOTS) as BotLevel[]).map((l) => (
-              <button
-                key={l}
-                onClick={() => setLevel(l)}
-                aria-pressed={level === l}
-                className={clsx('flex items-center gap-2 rounded-2xl border px-3 py-2 text-left transition', level === l ? 'border-oro bg-oro/10' : 'border-white/15 bg-fondo-950/40')}
-              >
-                <Avatar name={BOTS[l].name} avatar={`bot-${l}`} size={30} bot />
-                <span className="text-sm font-semibold">{BOTS[l].name}</span>
-              </button>
-            ))}
-          </div>
+          <div className="mt-4"><SceltaBot value={level} onChange={setLevel} /></div>
         )}
         {mode === 'bot' && (
           <div className="mt-4">
@@ -190,7 +179,7 @@ export default function TournamentSetup() {
         }
       >
         <Button size="lg" onClick={start} disabled={busy || total < 2}>
-          {total < 2 ? 'Almeno 2 partite' : mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea stanza') : 'Inizia il torneo'}
+          {total < 2 ? 'Almeno 2 partite' : mode === 'online' ? (busy ? 'Creo la stanza…' : 'Crea una stanza') : 'Inizia il torneo'}
         </Button>
       </StickyBar>
     </Screen>

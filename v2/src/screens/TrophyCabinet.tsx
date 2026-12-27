@@ -126,7 +126,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                   <span className="w-full truncate text-center text-[11px] text-muted">{it.type === 'coppa' ? it.t.name : GAME_NAMES[it.game].classic}</span>
                 </motion.button>
               ))}
-              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo, un evento o la coppa d’oro di un gioco per riempire la bacheca.'}</p>}
+              {!items.length && <p className="col-span-4 self-center text-center text-sm text-muted">{totals ? 'Ancora nessun trofeo.' : 'Vinci un torneo o la coppa d’oro di un gioco per riempire la bacheca.'}</p>}
             </div>
             {/* mensola */}
             <div className="mensola h-2.5 rounded-full shadow-[0_4px_12px_color-mix(in_srgb,var(--terzo)_35%,transparent),0_-1px_0_rgb(255_209_102/0.4)_inset]" />
@@ -143,7 +143,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
             </Showcase>
             <p className={clsx('mt-2 font-display text-xl', sel.t.place === 1 ? 'text-oro' : 'text-text')}>{sel.t.tema ? 'Evento completato' : placeText(sel.t.place, sel.t.of)}</p>
             <p className="text-sm text-muted">
-              {sel.t.tema ? 'Evento a tema' : sel.t.kind === 'evento' ? 'Evento' : 'Torneo'} · {day(sel.t.date)}
+              {sel.t.tema ? 'Evento a tema' : sel.t.kind === 'evento' ? 'Torneo in programma' : 'Torneo'} · {day(sel.t.date)}
               {sel.t.vs ? ` · contro ${sel.t.vs}` : ''}
             </p>
             <div className="mt-3 flex flex-wrap justify-center gap-1.5">
@@ -154,7 +154,7 @@ export function TrophyCabinet({ totals, title = 'Bacheca trofei', compact }: { t
                 </span>
               ))}
             </div>
-            {sel.t.frame && <p className="mt-3 text-xs text-mio">Hai vinto anche la cornice {sel.t.natale ? 'Re del Natale' : 'dell’evento'}: la trovi in Cornice.</p>}
+            {sel.t.frame && <p className="mt-3 text-xs text-mio">Hai vinto anche la cornice {sel.t.natale ? 'Re del Natale' : 'del torneo'}: la trovi in Cornice.</p>}
           </div>
         )}
       </Modal>

@@ -231,6 +231,11 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
         const r = table?.getBoundingClientRect()
         if (r && r.width > 0) p = { x: r.left + 34, y: r.bottom - 34 }
       }
+      if (!p) {
+        // in stanza c'è la barra col tasto per partire: la chat le sta sopra
+        const barra = document.querySelector('.barra-sotto')?.getBoundingClientRect()
+        if (barra) p = { x: window.innerWidth - 34, y: barra.top - 34 }
+      }
       const k = p ? `${Math.round(p.x)},${Math.round(p.y)}` : ''
       if (k !== last) {
         last = k

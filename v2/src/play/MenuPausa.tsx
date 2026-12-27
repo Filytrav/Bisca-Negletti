@@ -39,7 +39,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
         <div className="flex flex-col gap-3">
           {nota && <p className="text-sm text-muted">{nota}</p>}
           <Voce primo icona={<Play size={20} />} onClick={chiudi}>Riprendi</Voce>
-          <Voce icona={<BookOpen size={20} />} onClick={vai('regole')}>Regole del gioco</Voce>
+          <Voce icona={<BookOpen size={20} />} onClick={vai('regole')}>Regole</Voce>
           <Voce icona={<SlidersHorizontal size={20} />} onClick={vai('impostazioni')}>Impostazioni</Voce>
           {chiedi && (
             <Voce icona={<Hourglass size={20} />} onClick={() => { sfx('tap'); chiedi(); chiudi() }}>
@@ -61,7 +61,7 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
         </button>
       )}
       {pagina === 'regole' && (
-        <Suspense fallback={<p className="py-6 text-center text-sm text-muted">Apro il regolamento…</p>}>
+        <Suspense fallback={<p className="py-6 text-center text-sm text-muted">Apro le regole…</p>}>
           <Regole game={game} />
         </Suspense>
       )}
@@ -70,8 +70,8 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
         <>
           <p className="mb-5">{scelto.sicuro}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Voce onClick={() => setPagina('menu')}>Continuo</Voce>
-            <Voce primo onClick={() => { chiudi(); scelto.run() }}>{scelto.testo}</Voce>
+            <Voce rosso onClick={() => { chiudi(); scelto.run() }}>{scelto.testo}</Voce>
+            <Voce primo onClick={() => setPagina('menu')}>Continuo</Voce>
           </div>
         </>
       )}
@@ -79,8 +79,8 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
         <>
           <p className="mb-5">{uscita}</p>
           <div className="grid grid-cols-2 gap-3">
-            <Voce onClick={() => setPagina('menu')}>Resta</Voce>
-            <Voce primo onClick={onEsci}>Esci</Voce>
+            <Voce rosso onClick={onEsci}>Esci</Voce>
+            <Voce primo onClick={() => setPagina('menu')}>Resta</Voce>
           </div>
         </>
       )}
@@ -88,9 +88,9 @@ export function MenuPausa({ open, onClose, game, nota, uscita, onEsci }: { open:
   )
 }
 
-function Voce({ icona, primo, onClick, children }: { icona?: React.ReactNode; primo?: boolean; onClick: () => void; children: React.ReactNode }) {
+function Voce({ icona, primo, rosso, onClick, children }: { icona?: React.ReactNode; primo?: boolean; /** si lascia qualcosa: rosso, come le cancellazioni */ rosso?: boolean; onClick: () => void; children: React.ReactNode }) {
   return (
-    <button onClick={onClick} className={`${primo ? 'tasto' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 py-1.5 font-display text-base`}>
+    <button onClick={onClick} className={`${primo ? 'tasto' : rosso ? 'tasto-rosso' : 'voce-pausa'} flex min-h-12 items-center justify-center gap-2.5 rounded-xl px-4 py-1.5 font-display text-base`}>
       {icona}
       {children}
     </button>

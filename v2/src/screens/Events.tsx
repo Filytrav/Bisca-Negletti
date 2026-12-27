@@ -21,7 +21,8 @@ import { eventCup, TrophyCup } from '../ui/TrophyCup'
 import { PrizeBox } from '../ui/PrizeBox'
 import { setMusicScene } from '../core/music'
 import { isXmas } from '../core/natale'
-import { Seg } from '../ui/Controlli'
+import { Seg, Toggle } from '../ui/Controlli'
+import { Modal } from '../ui/Modal'
 import { ScalettaEditor } from './Tournament'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { PlayerProfileModal } from './ProfileStats'
@@ -137,7 +138,7 @@ export function XmasCupLine() {
   const list = useEvents()
   const cup = xmasCup(list)
   if (!list) return <p className="mt-1 text-sm text-muted">Cerco la data…</p>
-  if (!cup) return <p className="mt-1 text-sm text-muted">Data in arrivo: quando è fissata la trovi qui e tra gli Eventi.</p>
+  if (!cup) return <p className="mt-1 text-sm text-muted">Data in arrivo: quando è fissata la trovi qui e tra i Tornei in programma.</p>
   return (
     <button onClick={() => navigate(`/evento/${cup.id}`)} className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-oro/50 bg-oro/10 px-3 py-2 text-left">
       <div className="min-w-0 flex-1">
@@ -160,15 +161,15 @@ export default function EventsScreen() {
   usePrizes(list, uid)
   const now = useNow(30000)
   return (
-    <Screen title="Eventi" back="/">
+    <Screen title="Tornei in programma" back="/">
       <p className="-mt-4 mb-5 text-muted">Tornei fissati a un giorno e un’ora: ti iscrivi, parte il countdown e all’ora giusta si gioca a eliminazione diretta. In palio coppe e cornici.</p>
       <Link to="/evento/nuovo" className="mb-6 block">
         <Button className="w-full" icon={<Plus size={18} />}>
-          Crea un evento
+          Programma un torneo
         </Button>
       </Link>
-      {list === null && <p className="text-muted">Carico gli eventi…</p>}
-      {list?.length === 0 && <Vuoto chi="don" tasto="Fai un torneo adesso" a="/torneo">{firebaseEnabled ? 'Nessun evento in programma. Creane uno e invita la crew, che il mazzo lo porto io.' : 'Gli eventi si giocano online, e in questa versione l’online è spento. Un torneo coi bot però si fa subito.'}</Vuoto>}
+      {list === null && <p className="text-muted">Carico i tornei…</p>}
+      {list?.length === 0 && <Vuoto chi="don" tasto="Fai un torneo adesso" a="/torneo">{firebaseEnabled ? 'Nessun torneo in programma. Fissane uno e invita gli amici, che il mazzo lo porto io.' : 'I tornei in programma si giocano online, e in questa versione l’online è spento. Un torneo coi bot però si fa subito.'}</Vuoto>}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {list?.map((e, i) => (
           <EventCard key={e.id} e={e} uid={uid} now={now} index={i} />
@@ -260,7 +261,7 @@ export function EventCreate() {
 
   const create = async () => {
     setError(null)
-    if (!name.trim()) return setError('Dai un nome all’evento')
+    if (!name.trim()) return setError('Dai un nome al torneo')
     if (!(startAt > Date.now() + 60000)) return setError('Scegli un orario nel futuro')
     if (total < 1) return setError('Metti almeno una partita in scaletta')
     setBusy(true)
@@ -280,7 +281,7 @@ export function EventCreate() {
   }
 
   return (
-    <Screen title="Nuovo evento" back="/eventi">
+    <Screen title="Nuovo torneo" back="/eventi">
       <Panel>
         <label className="block">
           <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Nome</span>
@@ -319,11 +320,12 @@ export function EventCreate() {
         )}
         {!natale && (
           <PrizeEditor value={prize} onChange={setPrize} kind="evento">
-            <label className="flex items-center gap-2 text-sm">
-              <input type="checkbox" checked={frame} onChange={(e) => setFrame(e.target.checked)} className="h-4 w-4 accent-[var(--mio)]" />
-              Il vincitore riceve anche la cornice dell’evento
-              <Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} />
-            </label>
+            <Toggle
+              nome="Il vincitore riceve anche la cornice del torneo"
+              label={<span className="flex items-center gap-3 text-sm"><Avatar name={nickname} avatar={`${avatar.split('~')[0]}~ev-${prize.color}`} size={28} /> Il vincitore riceve anche la cornice del torneo</span>}
+              checked={frame}
+              onChange={setFrame}
+            />
           </PrizeEditor>
         )}
         <PrizeBox className={natale ? '' : 'mt-5'} prize={natale ? { color: 'oro', emblem: 'logo', natale: true } : { ...prize, frame }} avatar={avatar} />
@@ -339,7 +341,7 @@ export function EventCreate() {
         }
       >
         <Button size="lg" onClick={create} disabled={busy}>
-          {busy ? 'Creo…' : 'Crea evento'}
+          {busy ? 'Creo…' : 'Programma il torneo'}
         </Button>
       </StickyBar>
     </Screen>
@@ -356,6 +358,7 @@ export function EventPage() {
   const nickname = useSettings((s) => s.nickname) || BRAND.uno
   const avatar = useMyAvatar()
   const [e, setE] = useState<NegEvent | null | undefined>(undefined)
+  const [elimino, setElimino] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [profile, setProfile] = useState<string | null>(null)
@@ -392,8 +395,8 @@ export function EventPage() {
   const [premi, setPremi] = useState(false)
   const mine = useMemo(() => (e?.bracket && e.size && uid ? myMatch(e.bracket, e.size, uid) : null), [e, uid])
 
-  if (e === undefined) return <Screen title="Evento" back="/eventi"><p className="text-muted">Carico…</p></Screen>
-  if (e === null) return <Screen title="Evento" back="/eventi"><p className="text-muted">Evento non trovato.</p></Screen>
+  if (e === undefined) return <Screen title="Torneo in programma" back="/eventi"><p className="text-muted">Carico…</p></Screen>
+  if (e === null) return <Screen title="Torneo in programma" back="/eventi"><p className="text-muted">Torneo non trovato.</p></Screen>
 
   const players = Object.entries(e.participants ?? {}).sort((a, b) => a[1].at - b[1].at)
   const joined = !!uid && !!e.participants?.[uid]
@@ -437,12 +440,12 @@ export function EventPage() {
         nome={e.name}
         gara={podio.map(({ u, posto }) => ({ seat: { name: nameOf(u), avatar: e.participants?.[u]?.avatar, kind: 'human' }, posto, io: u === uid }))}
         coppa={{ color: e.prize.color, emblem: e.prize.emblem, emblemBg: e.prize.emblemBg, kind: eventCup(e.prize) }}
-        titolo={champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ ?? '')}`}
+        titolo={champ === uid ? 'Hai vinto il torneo!' : `Vince ${nameOf(champ ?? '')}`}
         chiudi="Tabellone"
         onChiudi={() => setPremi(false)}
       />
     )}
-    <Screen title="Evento" back="/eventi">
+    <Screen title="Torneo in programma" back="/eventi">
       <div className="mb-6 flex flex-col items-center text-center">
         <motion.div initial={{ scale: 0.6, rotate: -10, opacity: 0 }} animate={{ scale: 1, rotate: 0, opacity: 1 }} transition={{ type: 'spring', stiffness: 220, damping: 13 }}>
           <TrophyCup color={e.prize.color} emblem={e.prize.emblem} emblemBg={e.prize.emblemBg} size={130} kind={eventCup(e.prize)} />
@@ -462,7 +465,7 @@ export function EventPage() {
       {e.status === 'done' && champ && (
         <Panel className="mb-6 text-center">
           <Crown size={28} className="mx-auto text-oro" />
-          <p className="font-display text-2xl">{champ === uid ? 'Hai vinto l’evento!' : `Vince ${nameOf(champ)}`}</p>
+          <p className="font-display text-2xl">{champ === uid ? 'Hai vinto il torneo!' : `Vince ${nameOf(champ)}`}</p>
           {joined && <p className="mt-1 text-sm text-muted">{e.prize.natale ? (champ === uid ? 'Sei il Re del Natale: la coppa è nel Profilo, cornice e dorso nell’Armadio.' : 'La targa di Natale è nella tua bacheca trofei (Profilo).') : 'Il premio è nella tua bacheca trofei (Profilo).'}</p>}
           {podio.length > 1 && conPremi() && <Button className="mx-auto mt-3" icon={<TrophyIcon size={18} />} onClick={() => setPremi(true)}>Guarda la premiazione</Button>}
         </Panel>
@@ -516,12 +519,20 @@ export function EventPage() {
               </Button>
             )}
             {isOwner && (
-              <Button variant="ghost" icon={<Trash2 size={16} />} disabled={busy} onClick={() => confirm('Eliminare l’evento?') && act(() => import('../online/events').then((m) => m.deleteEvent(e.id)).then(() => navigate('/eventi')))}>
+              <Button variant="danger" icon={<Trash2 size={16} />} disabled={busy} onClick={() => setElimino(true)}>
                 Elimina
               </Button>
             )}
           </div>
         )}
+        <Modal
+          open={elimino}
+          onClose={() => setElimino(false)}
+          title="Elimini il torneo?"
+          footer={<><Button variant="danger" disabled={busy} onClick={() => { setElimino(false); act(() => import('../online/events').then((m) => m.deleteEvent(e.id)).then(() => navigate('/eventi', { replace: true }))) }}>Elimina</Button><Button onClick={() => setElimino(false)}>Tienilo</Button></>}
+        >
+          <p>{players.length > 1 ? 'Sparisce anche per chi si è iscritto.' : 'Sparisce dall’elenco.'} Non si può tornare indietro.</p>
+        </Modal>
         {due && players.length < 2 && <p className="mt-3 text-sm text-muted">Serve almeno un altro iscritto per partire.</p>}
         {error && <p className="mt-3 text-sm text-suo">{error}</p>}
       </Panel>

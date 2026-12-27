@@ -22,7 +22,7 @@ export interface Stato {
   da?: number
 }
 
-const COME: Record<Stato['come'], string> = { bot: 'Contro i bot', online: 'Online con la crew', local: 'Sullo stesso telefono', attesa: 'Aspetta la crew', guarda: 'Guarda la partita' }
+const COME: Record<Stato['come'], string> = { bot: 'Contro i bot', online: 'Online con gli amici', local: 'Sullo stesso telefono', attesa: 'Aspetta gli amici', guarda: 'Guarda la partita' }
 
 /** quello che si vede su Discord */
 export interface Scheda {

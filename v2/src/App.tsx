@@ -3,10 +3,11 @@ import { AnimatePresence, MotionConfig } from 'motion/react'
 import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
+import { useSegnaPagine } from './core/indietro'
 import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
-import { Route, Routes, useLocation } from 'react-router-dom'
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import Home from './screens/Home'
 import { isXmas, giftWaiting } from './core/natale'
 import { totalsOf, useStats } from './core/stats'
@@ -27,7 +28,6 @@ const Room = lazy(() => import('./screens/Room'))
 const Segnala = lazy(() => import('./ui/Segnala'))
 const InviteToasts = lazy(() => import('./screens/InviteToasts'))
 const Leaderboard = lazy(() => import('./screens/Leaderboard'))
-const Numbers = lazy(() => import('./screens/Numbers'))
 const Profile = lazy(() => import('./screens/Profile'))
 const Armadio = lazy(() => import('./screens/Armadio'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
@@ -48,6 +48,7 @@ const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ 
 
 export default function App() {
   const location = useLocation()
+  useSegnaPagine()
   const modo = useSala((s) => s.modo)
   const lite = useSettings((s) => s.lite)
   const table = useSettings((s) => s.table)
@@ -87,7 +88,7 @@ export default function App() {
               <Route path="/classifiche" element={<Leaderboard />} />
               <Route path="/profilo" element={<Profile />} />
               <Route path="/armadio" element={<Armadio />} />
-              <Route path="/numeri" element={<Numbers />} />
+              <Route path="/numeri" element={<Navigate to="/classifiche?scheda=numeri" replace />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/crediti" element={<Crediti />} />

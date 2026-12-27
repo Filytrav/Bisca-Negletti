@@ -142,6 +142,8 @@ body:has(.moneta-in-aria) .hud { opacity: 0; }
 /* ---- partita: barra in alto, pausa, tasti da tastiera e controller ---- */
 .barra-alta::before { content: ''; position: absolute; inset: 0 0 -1.4rem; z-index: -1; pointer-events: none; }
 .tondo-partita { width: 2.75rem; height: 2.75rem; }
+.tasto-rosso { color: #fff; background: #c43d2c; box-shadow: 0 4px 0 #7a1c12, 0 8px 14px rgb(0 0 0 / .4); transition: translate .08s, box-shadow .08s; }
+.tasto-rosso:active { translate: 0 3px; box-shadow: 0 1px 0 #7a1c12; }
 .voce-pausa { color: var(--crema); background: var(--legno-notte); border: 2px solid var(--bordo-su); box-shadow: 0 4px 0 var(--buio); transition: translate .08s, box-shadow .08s; }
 .voce-pausa:active { translate: 0 3px; box-shadow: 0 1px 0 var(--buio); }
 /* i tasti agganciati agli oggetti 3D: invisibili, compaiono solo con le frecce o il controller */

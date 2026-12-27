@@ -32,7 +32,7 @@ export const GENERAL_ACHIEVEMENTS: Achievement[] = [
   { id: 'streak-5', title: 'In serie', text: 'Vinci 5 partite di fila' },
   { id: 'streak-10', title: 'Inarrestabile', text: 'Vinci 10 partite di fila' },
   { id: 'prof', title: 'Bocciato il Professore', text: 'Batti il bot difficile' },
-  { id: 'online', title: 'La crew è servita', text: 'Vinci una partita online' },
+  { id: 'online', title: 'Amici serviti', text: 'Vinci una partita online' },
   { id: 'torneo', title: `Re ${BRAND.delLocale}`, text: 'Vinci un torneo' },
   { id: 'sfida-1', title: 'Sfidante', text: 'Vinci una sfida del giorno' },
   { id: 'sfida-7', title: 'Una settimana da re', text: 'Vinci 7 sfide del giorno' },

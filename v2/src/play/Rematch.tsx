@@ -41,7 +41,7 @@ export function RematchBar({ online }: { online: OnlineEnd }) {
           </p>
         ))}
       <div className="flex items-stretch justify-center gap-2">
-        <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Home" icon={<Home size={18} />} onClick={() => navigate('/')} />
+        <Button variant="ghost" className="shrink-0 !px-3.5" aria-label="Menu" icon={<Home size={18} />} onClick={() => navigate('/')} />
         {online.swap && (
           <Button variant="outline" className="flex-auto !px-2.5 !font-sans !text-[13px] !font-semibold !tracking-normal" icon={<Shuffle size={15} className="shrink-0 max-[359px]:hidden" />} onClick={() => setSwap(true)}>
             Cambia gioco
@@ -52,7 +52,7 @@ export function RematchBar({ online }: { online: OnlineEnd }) {
         </Button>
       </div>
       {online.stanza && (
-        <button onClick={online.stanza} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl voce-pausa px-3 text-sm font-semibold">
+        <button onClick={online.stanza} className="flex min-h-10 w-full items-center justify-center gap-2 rounded-xl voce-pausa px-3 font-display text-sm tracking-wide">
           <Users size={16} className="shrink-0" /> Torniamo in stanza
         </button>
       )}

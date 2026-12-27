@@ -23,7 +23,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { error: E
         <pre className="max-w-full overflow-x-auto whitespace-pre-wrap rounded-xl bg-fondo-900/80 p-3 text-left text-xs text-suo">{String(this.state.error?.message ?? this.state.error)}</pre>
         <div className="flex gap-3">
           <button className="tasto rounded-xl px-5 py-2.5 font-display" onClick={() => location.reload()}>Ricarica</button>
-          <button className="rounded-xl border border-white/20 px-5 py-2.5" onClick={() => (location.hash = '#/', location.reload())}>Home</button>
+          <button className="rounded-xl border border-white/20 px-5 py-2.5" onClick={() => (location.hash = '#/', location.reload())}>Menu</button>
         </div>
         </div>
       </div>

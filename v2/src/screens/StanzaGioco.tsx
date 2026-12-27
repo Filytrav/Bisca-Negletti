@@ -54,12 +54,12 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
         <div className="min-w-0 flex-1">
           <h2 className="font-display text-lg leading-tight">{room.daScegliere ? (room.ultimo ? `Di nuovo ${GAME_NAMES[room.ultimo.game].classic}?` : 'A cosa giocate?') : `${room.opts?.poteri ? '⚡ ' : ''}${GAME_NAMES[room.game].classic}`}</h2>
           <p className="text-xs text-muted">
-            {room.daScegliere ? (isHost ? (room.ultimo ? 'Il gioco di prima è già pronto: parti col tasto in fondo, o toccane un altro.' : 'Scegli tu, gli altri possono proporre.') : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? `Con calma: ${TEMPI_CALMA.find(([s]) => s === room.tempo)?.[1] ?? 'più giorni'} per ogni mossa. Puoi uscire, il posto resta tuo.` : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
+            {room.daScegliere ? (isHost ? (room.ultimo ? 'Il gioco di prima è già pronto: parti col tasto in basso, o toccane un altro.' : 'Scegli tu, gli altri possono proporre.') : 'Sceglie chi ospita. Tocca un gioco per proporlo.') : !isHost && inCalma(room) ? `Con calma: ${TEMPI_CALMA.find(([s]) => s === room.tempo)?.[1] ?? 'più giorni'} per ogni mossa. Puoi uscire, il posto resta tuo.` : !isHost && conTempo && room.tempo ? `Tempo per mossa: ${TEMPI.find(([s]) => s === room.tempo)?.[1] ?? `${room.tempo} s`}` : GAME_NAMES[room.game].tagline}
           </p>
         </div>
         {!room.daScegliere && (
-          <button onClick={() => setAperta(!aperta)} aria-expanded={aperta} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-xl voce-pausa px-3 text-sm font-semibold">
-            <Shuffle size={15} /> {isHost ? 'Cambia' : 'Proponi'}
+          <button onClick={() => setAperta(!aperta)} aria-expanded={aperta} className="flex min-h-11 shrink-0 items-center gap-1.5 rounded-lg voce-pausa px-3 font-display text-sm tracking-wide">
+            <Shuffle size={15} /> {isHost ? 'Cambia gioco' : 'Proponi'}
           </button>
         )}
       </div>

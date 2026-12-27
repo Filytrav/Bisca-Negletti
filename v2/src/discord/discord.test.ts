@@ -73,7 +73,7 @@ describe('Discord, nel gioco', () => {
     expect(cheFare({ status: 'finished', presence: {} })).toBe('avanti')
   })
   it('lo stato dice gioco, compagnia e posti', () => {
-    expect(scheda({ come: 'online', game: 'scopa', poteri: true, gente: [2, 4], stanza: 'ABC' })).toMatchObject({ details: 'Scopa coi poteri', state: 'Online con la crew', party: { id: 'ABC', size: [2, 4] } })
+    expect(scheda({ come: 'online', game: 'scopa', poteri: true, gente: [2, 4], stanza: 'ABC' })).toMatchObject({ details: 'Scopa coi poteri', state: 'Online con gli amici', party: { id: 'ABC', size: [2, 4] } })
     expect(scheda(null).details).toBe('Al bancone')
   })
 })

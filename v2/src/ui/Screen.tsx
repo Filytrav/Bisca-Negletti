@@ -4,11 +4,13 @@ import { ArrowLeft } from 'lucide-react'
 import { useEffect } from 'react'
 import { Link } from 'react-router-dom'
 import { sfx } from '../core/fx'
+import { useIndietro } from '../core/indietro'
 import { useSala } from '../tre/bisca'
 import { Inquadra } from '../tre/scena'
 
 interface ScreenProps {
   title?: string
+  /** dove va la freccia se non c'è una pagina da cui si è arrivati */
   back?: string
   children: React.ReactNode
   actions?: React.ReactNode
@@ -21,6 +23,7 @@ const PAGINA = { pos: [-3, 5, 8] as [number, number, number], look: [2.5, 4.6, -
 
 /** Contenitore comune delle schermate: transizione d'ingresso + intestazione. */
 export function Screen({ title, back, children, actions, wide, maxWidth }: ScreenProps) {
+  const indietro = useIndietro()
   useEffect(() => {
     useSala.setState({ modo: 'pagina' })
     return () => useSala.setState({ modo: 'menu' })
@@ -41,7 +44,7 @@ export function Screen({ title, back, children, actions, wide, maxWidth }: Scree
       {(title || back) && (
         <header className="mb-3 flex items-center gap-3">
           {back && (
-            <Link to={back} data-indietro aria-label="Indietro" className="tondo" onClick={() => sfx('tap')}>
+            <Link to={back} data-indietro aria-label="Indietro" className="tondo" onClick={(e) => { sfx('tap'); if (indietro()) e.preventDefault() }}>
               <ArrowLeft size={20} />
             </Link>
           )}

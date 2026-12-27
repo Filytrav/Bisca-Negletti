@@ -9,7 +9,7 @@ import { inDiscord } from '../discord/dove'
 import { Button } from './Button'
 import { Modal } from './Modal'
 
-/** La foto della mano migliore: si vede prima, poi si manda alla crew o si salva. */
+/** La foto della mano migliore: si vede prima, poi si manda agli amici o si salva. */
 export function Condividi({ r, onClose }: { r: Replay | null; onClose: () => void }) {
   const [foto, setFoto] = useState<{ blob: Blob; url: string } | null>(null)
   const [esito, setEsito] = useState<string | null>(null)
@@ -54,7 +54,7 @@ export function Condividi({ r, onClose }: { r: Replay | null; onClose: () => voi
   const discord = async () => {
     if (inDiscord) return (await (await import('../discord/attivita')).fotoInDiscord(foto!.blob)) ? null : 'Discord non ha preso la foto, riprova'
     await (await import('../discord/canale')).mandaFoto(foto!.blob, '')
-    return 'Mandata nel canale della crew.'
+    return 'Mandata nel canale Discord.'
   }
   return (
     <Modal open={!!r} onClose={onClose} title="Condividi il momento">

@@ -68,7 +68,7 @@ export async function joinEvent(id: string, me: EventPlayer) {
   await runTransaction(getFs(), async (t) => {
     const s = await t.get(ref(id))
     const e = s.data() as NegEvent | undefined
-    if (!e) throw new Error('Evento non trovato')
+    if (!e) throw new Error('Torneo non trovato')
     if (e.status !== 'open') throw new Error('Le iscrizioni sono chiuse')
     if (Object.keys(e.participants ?? {}).length >= e.maxPlayers && !e.participants?.[u.uid]) throw new Error('Posti esauriti')
     t.update(ref(id), { [`participants.${u.uid}`]: me })

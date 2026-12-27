@@ -11,10 +11,12 @@ import { firebaseEnabled } from '../online/config'
 import { ensureUser } from '../online/firebase'
 import { allProfiles, profileTotals } from '../online/profiles'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
-import { Panel, Screen } from '../ui/Screen'
+import { Seg } from '../ui/Controlli'
+import { Panel } from '../ui/Screen'
 
-/** Numeri della Bisca: tutti i Negletti insieme, dai progressi salvati sui profili. */
-export default function Numbers() {
+/** Numeri della Bisca, una scheda delle Classifiche: tutti insieme o solo gli amici, dai progressi salvati sui profili. */
+export function Numeri({ soloAmici }: { soloAmici: boolean }) {
+  const friends = useSettings((x) => x.friends)
   const mine = totalsOf(useStats())
   const nickname = useSettings((x) => x.nickname) || 'Tu'
   const avatar = useMyAvatar()
@@ -45,14 +47,15 @@ export default function Numbers() {
   }, [])
 
   // i miei numeri sono quelli di questo telefono: sempre i più freschi
-  const n = others && bisca([{ uid: 'io', name: nickname, avatar, stats: mine }, ...others], online)
+  const altri = soloAmici ? others?.filter((p) => friends.some((f) => f.uid === p.uid)) : others
+  const n = altri && bisca([{ uid: 'io', name: nickname, avatar, stats: mine }, ...altri], online)
   const most = n ? n.games.filter((g) => g.played > 0).sort((a, b) => b.played - a.played) : []
   const timed = n ? n.games.filter((g) => g.avg !== null).sort((a, b) => a.avg! - b.avg!) : []
   const top = most[0]?.played ?? 1
   const slowest = timed[timed.length - 1]?.avg ?? 1
 
   return (
-    <Screen title={`Numeri ${BRAND.delLocale}`} back="/profilo?scheda=statistiche">
+    <>
       {!n ? (
         <p className="py-10 text-center text-sm text-muted">Conto le partite…</p>
       ) : (
@@ -61,7 +64,7 @@ export default function Numbers() {
           <Panel pink className="!p-4">
             <div className="grid grid-cols-3 gap-2 text-center">
               {[
-                [BRAND.gruppo, n.players, 'text-mio'],
+                [soloAmici ? 'Tu e gli amici' : BRAND.gruppo, n.players, 'text-mio'],
                 ['Partite', n.played, 'text-suo'],
                 ['Tempo in tutto', n.seconds ? durationText(n.seconds) : '—', 'text-oro'],
               ].map(([k, v, c]) => (
@@ -72,12 +75,8 @@ export default function Numbers() {
               ))}
             </div>
           </Panel>
-          <div role="group" aria-label="Partite da contare" className="mt-4 grid grid-cols-2 gap-2">
-            {([[false, 'Tutte le partite'], [true, 'Solo online']] as const).map(([v, label]) => (
-              <button key={label} aria-pressed={online === v} onClick={() => setOnline(v)} className={clsx('min-h-11 rounded-xl border text-sm font-semibold', online === v ? 'border-oro bg-oro/15' : 'border-white/15 text-muted')}>
-                {label}
-              </button>
-            ))}
+          <div className="mt-4">
+            <Seg<string> options={[['tutte', 'Tutte le partite'], ['online', 'Solo online']]} value={online ? 'online' : 'tutte'} onChange={(v) => setOnline(v === 'online')} />
           </div>
 
           <h2 className="mb-2 mt-6 font-display text-lg">Chi vince di più</h2>
@@ -124,7 +123,7 @@ export default function Numbers() {
           )}
         </>
       )}
-    </Screen>
+    </>
   )
 }
 

@@ -17,7 +17,6 @@ export interface Profile {
   progress?: { devices?: Record<string, StatsSnapshot> }
   uid: string
   name: string
-  crew?: string
   avatar?: string
   elo: Record<GameId, number>
   played: Record<GameId, number>
@@ -54,7 +53,7 @@ function normalize(uid: string, d: DocumentData): Profile {
   return { ...d, uid, name: d.name ?? BRAND.uno, elo: { briscola: START_ELO, scopa: START_ELO, tressette: START_ELO, settemezzo: START_ELO, dama: START_ELO, forza4: START_ELO, dadi: START_ELO, bugie: START_ELO, rubamazzo: START_ELO, chiamata: START_ELO, navale: START_ELO, memory: START_ELO, ...d.elo }, played: { ...zero(), ...d.played }, won: { ...zero(), ...d.won } } as Profile
 }
 
-export async function saveMyProfile(patch: { name?: string; crew?: string | null; avatar?: string }) {
+export async function saveMyProfile(patch: { name?: string; avatar?: string }) {
   const u = await ensureUser()
   await setDoc(doc(getFs(), 'users', u.uid), { ...patch, updatedAt: Date.now() }, { merge: true })
 }
@@ -109,12 +108,12 @@ export async function topThisWeek(n = 50, key = `w_${weekKey()}`) {
   return (await getDocs(q)).docs.map((d) => ({ ...normalize(d.id, d.data()), wins: (d.data()[key] as number) ?? 0 }))
 }
 
-export async function crewMembers(crew: string) {
-  const q = query(collection(getFs(), 'users'), where('crew', '==', crew))
-  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+/** i profili di chi si vuole, uno per uno: chi non c'è più si salta */
+export async function profilesOf(uids: string[]) {
+  return (await Promise.all([...new Set(uids)].map((u) => getProfile(u)))).filter((p) => p !== null)
 }
 
-/** Tutti i profili (per la classifica generale, calcolata sul telefono: per una crew bastano e avanzano) */
+/** Tutti i profili (per la classifica generale, calcolata sul telefono: per un gruppo di amici bastano e avanzano) */
 export async function allProfiles(n = 300) {
   const q = query(collection(getFs(), 'users'), limit(n))
   return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))

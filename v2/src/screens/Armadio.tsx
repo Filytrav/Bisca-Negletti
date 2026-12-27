@@ -15,6 +15,7 @@ import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { CardView } from '../ui/CardView'
+import { Schede } from '../ui/Schede'
 import { BarraSalva, useSalva } from '../ui/Salva'
 import { Screen } from '../ui/Screen'
 import { UnlockInfo, type UnlockTarget } from './UnlockInfo'
@@ -116,13 +117,7 @@ export default function Armadio() {
 
   return (
     <Screen title="Armadio" back={da}>
-      <div role="tablist" aria-label="Ante dell’armadio" className="sticky top-0 z-30 -mx-4 mb-4 flex gap-1 overflow-x-auto bg-fondo-950/85 px-1 py-2 max-[389px]:gap-0.5 max-sm:[justify-content:safe_center] sm:justify-start sm:px-4 backdrop-blur-md">
-        {ANTE.map(([id, label]) => (
-          <button key={id} role="tab" aria-selected={anta === id} onClick={() => apri(id)} className={clsx('min-h-11 shrink-0 rounded-full border px-2 text-[13px] max-[389px]:px-1.5 max-[389px]:text-xs font-semibold transition sm:px-4 sm:text-sm', anta === id ? 'border-oro bg-oro/15 text-text shadow-[var(--shadow-filo)]' : 'border-white/15 text-muted')}>
-            {label}
-          </button>
-        ))}
-      </div>
+      <Schede voci={ANTE} scelta={anta} onScelta={apri} nome="Ante dell’armadio" className="sticky top-0 z-30 mb-4 bg-fondo-950/85 backdrop-blur-md max-sm:gap-1 max-sm:!px-1 max-sm:[&>button]:px-2 max-sm:[&>button]:text-[13px] max-[389px]:gap-0.5 max-[389px]:[&>button]:px-1.5 max-[389px]:[&>button]:text-xs" />
       <div className="sm:grid sm:grid-cols-[230px_1fr] sm:gap-5 lg:grid-cols-[320px_1fr] lg:gap-8">
         <div className="sticky top-[3.75rem] z-20 -mx-1 mb-6 self-start rounded-3xl bg-fondo-950/85 p-1 backdrop-blur-md lg:mx-0">
           {vesti ? (

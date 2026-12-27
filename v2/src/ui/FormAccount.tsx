@@ -7,6 +7,7 @@ import { discordQui, useDiscord, vaiADiscord } from '../discord/accesso'
 import { inDiscord } from '../discord/dove'
 import { firebaseEnabled, googleQui } from '../online/config'
 import { Button } from './Button'
+import { Toggle } from './Controlli'
 
 type Pagina = 'new' | 'login' | 'recupera' | 'guest'
 
@@ -148,10 +149,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
           <>
             <input value={pw} onChange={(e) => setPw(e.target.value)} type="password" autoComplete={doppia ? 'new-password' : 'current-password'} placeholder={pagina === 'recupera' ? 'Password nuova (almeno 6 caratteri)' : 'Password (almeno 6 caratteri)'} aria-label="Password" className={CAMPO} />
             {doppia && <input value={pw2} onChange={(e) => setPw2(e.target.value)} type="password" autoComplete="new-password" placeholder="Ripeti la password" aria-label="Ripeti la password" className={CAMPO} />}
-            <label className="flex min-h-11 items-center gap-2 text-sm text-muted">
-              <input type="checkbox" checked={stay} onChange={(e) => setStay(e.target.checked)} className="h-5 w-5 accent-[var(--mio)]" />
-              Resta collegato su questo dispositivo
-            </label>
+            <div className="text-sm text-muted"><Toggle label="Resta collegato su questo dispositivo" checked={stay} onChange={setStay} /></div>
           </>
         )}
         <Button className="w-full" icon={<Icona size={16} />} disabled={!ok || busy}>
