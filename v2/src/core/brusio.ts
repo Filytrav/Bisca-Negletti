@@ -3,7 +3,7 @@ import { audio, loadAudio, loudness } from './audio'
 import { useSettings } from './settings'
 
 /**
- * Il brusio del bar in sottofondo (si costruisce con strumenti/brusio.py): gente lontana, bicchieri, la macchina del caffè.
+ * Il brusio del bar in sottofondo (si costruisce con strumenti/brusio.py): la gente vera di una pizzeria, registrata dal vivo.
  * Basso apposta: sta sotto a tutto, e ha il suo volume.
  */
 const GIRO = 48

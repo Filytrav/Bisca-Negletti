@@ -9,7 +9,6 @@ import type { CardId } from './cards'
  *   "id": "napoletane",
  *   "name": "Napoletane",
  *   "credits": "Scansioni in pubblico dominio da Wikimedia Commons (link)",
- *   "back": "back.png",                 // opzionale
  *   "faces": "{suit}{rank}.png"         // schema dei file: C1.png ... B10.png
  * }
  *
@@ -21,14 +20,13 @@ export interface DeckManifest {
   id: string
   name: string
   credits?: string
-  back?: string
   faces: string
   /** illustrazioni che sostituiscono figure e assi disegnati dal codice, es. { "C8": "art/C8.webp" } */
   art?: Record<string, string>
 }
 
 const BASE = `${import.meta.env.BASE_URL}decks/`
-const BUILTIN: DeckManifest = { id: 'negletti', name: BRAND.gruppo, faces: 'builtin', back: 'back-illustrato.webp', credits: `Disegnato per ${BRAND.siteName}` }
+const BUILTIN: DeckManifest = { id: 'negletti', name: BRAND.gruppo, faces: 'builtin', credits: `Disegnato per ${BRAND.siteName}` }
 
 let cache: Promise<DeckManifest[]> | null = null
 
@@ -75,10 +73,6 @@ export function faceUrl(deck: DeckManifest, card: CardId): string | null {
 export function artUrl(deck: DeckManifest, card: CardId): string | undefined {
   const a = deck.art?.[card]
   return a ? `${BASE}${deck.id}/${a}` : undefined
-}
-
-export function backUrl(deck: DeckManifest): string | null {
-  return deck.back ? `${BASE}${deck.id}/${deck.back}` : null
 }
 
 export const builtinDeck = BUILTIN

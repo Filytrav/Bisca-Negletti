@@ -106,11 +106,11 @@ if __name__ == '__main__':
     with Pool(4) as p:
         for r in p.map(fai, lav):
             print(*r)
-    # i due dorsi hanno lo stesso ricamo d'ottone: su rosso vinaccia il mazzo da bar, su verde bottiglia quello dei Negletti
+    # il dorso: ricamo d'ottone su rosso vinaccia
     d = Image.open(DA + 'negletti/back-illustrato.webp')
     filo = np.asarray(ricolora(d, [(150, 40, .7, 1.2), (200, 42, .75, 1.5), (250, 40, .78, 1.75), (330, 36, .8, 1.5), (360, 30, 1, 1)]).convert('RGB'), np.float32)
     k = np.clip((np.asarray(d.convert('RGB'), np.float32).max(-1) / 255 - .24) / .2, 0, 1)[..., None]
-    for esce, t, luce in ((A + 'dorso.webp', (30, 4, 0, 4), (1, 2.2, 2.4)), (A + '../negletti/back-illustrato.webp', (150, 152, 154, 152), (1.2, 2.5, 3))):
+    for esce, t, luce in ((A + 'dorso.webp', (30, 4, 0, 4), (1, 2.2, 2.4)),):
         panno = np.asarray(ricolora(d, [(150, t[0], .6, luce[0]), (200, t[1], .8, luce[1]), (250, t[2], .85, luce[2]), (330, t[3], .8, luce[1]), (360, t[2], 1, 1)]).convert('RGB'), np.float32)
         Image.fromarray(np.clip(panno * (1 - k) + filo * k, 0, 255).astype(np.uint8)).save(esce, quality=90, method=6)
     j = Image.open(DA + 'negletti/jolly.webp')

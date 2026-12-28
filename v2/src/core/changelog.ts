@@ -17,7 +17,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Amici: “Giocati di recente”, per aggiungere o invitare chi hai appena incontrato',
       'Avatar col cerchio d’ottone, senza più neon',
       'Il pareggio ha la sua scena, e Carnevale, Pasqua, estate e Halloween il loro striscione',
-      'Il brusio del bar parte molto più basso. Il volume è nelle Impostazioni, scheda Audio',
+      'Il brusio del bar è nuovo, registrato in un locale vero, e parte molto più basso. Il volume è nelle Impostazioni, scheda Audio',
     ],
   },
   {
