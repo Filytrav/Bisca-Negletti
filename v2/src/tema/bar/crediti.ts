@@ -11,5 +11,5 @@ export const GRAZIE: { nome: string; per?: string }[] = [
 /** nome e cognome di chi fa il gioco, come li vuole scritti */
 export const AUTORE = 'Filippo Emanuele Travaglia'
 
-/** casella di posta del gioco. Questa è d'esempio e non arriva a nessuno: finché resta, l'uscita si ferma (strumenti/sito.mjs) */
-export const CONTATTO = 'bisca@example.com'
+/** casella di posta del gioco, decisa da Filippo: esce in Privacy e Crediti */
+export const CONTATTO = 'filippotravaglia.games@gmail.com'

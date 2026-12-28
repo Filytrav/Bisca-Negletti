@@ -1,13 +1,15 @@
-import { get, ref, remove, set, update } from 'firebase/database'
-import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction } from 'firebase/firestore'
-import type { DateEvento, StatoBar } from '../core/bar'
+import { set, update } from 'firebase/database'
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore'
+import type { DateEvento, EventoNuovo, Scelta, StatoBar } from '../core/bar'
 import { todayKey } from '../core/daily'
 import { TUTTI_I_GIOCHI, type GameId } from '../core/engine'
 import type { StatsSnapshot } from '../core/stats'
+import { chiaveVia, type Scaffale } from '../core/vetrina'
 import { STATS_EPOCH } from '../resetEpoch'
 import type { ErrorEntry } from './errorLog'
-import { chiaveInvito, getFs, getRtdb } from './firebase'
-import { allProfiles, profileTotals, type Profile } from './profiles'
+import { chiaveInvito, getFs } from './firebase'
+import { profileTotals, tuttiProfili, type Profile } from './profiles'
+import { leggi, r, riga, scrivi, segna } from './registro'
 import type { ReportEntry } from './reports'
 import type { Room } from './rooms'
 import { BANCO } from './sync'
@@ -16,17 +18,33 @@ import { BANCO } from './sync'
  * Le mosse di chi sta dietro al bancone (screens/Bancone.tsx). Chi può farle lo decidono le regole di Firebase
  * (firebase/genera.mjs e firestore.rules): da un altro account ogni chiamata qui dentro viene rifiutata.
  */
-const r = (dove: string) => ref(getRtdb(), dove)
-const leggi = async <T,>(dove: string) => (await get(r(dove))).val() as T | null
-
+export { annulla, modifiche, pulisciModifiche, type Modifica } from './registro'
 /** le regole nuove non sono ancora in Firebase, o non sono io */
 export const senzaPermesso = (e: unknown) => /permission/i.test(`${(e as { code?: string })?.code} ${(e as Error)?.message}`)
 
 /* ---------------- avviso, bar chiuso, eventi ---------------- */
-export const mandaAvviso = (testo: string, fino: number, aperto: boolean) => set(r('bar/stato/avviso'), { id: Date.now().toString(36), testo: testo.trim(), fino, aperto } satisfies StatoBar['avviso'])
-export const togliAvviso = () => remove(r('bar/stato/avviso'))
-export const chiudiBar = (si: boolean) => set(r('bar/stato/chiuso'), si ? Date.now() : null)
-export const cambiaEvento = (id: string, d: DateEvento | null) => set(r(`bar/stato/eventi/${id}`), d)
+export const mandaAvviso = (testo: string, fino: number, aperto: boolean) => scrivi('bar/stato/avviso', { id: Date.now().toString(36), testo: testo.trim(), fino, aperto } satisfies StatoBar['avviso'], `Avviso: «${testo.trim()}»`)
+export const togliAvviso = () => scrivi('bar/stato/avviso', null, 'Avviso tolto')
+export const chiudiBar = (si: boolean) => scrivi('bar/stato/chiuso', si ? Date.now() : null, si ? 'Bar chiuso' : 'Bar riaperto')
+export const cambiaEvento = (id: string, d: DateEvento | null, nome: string) => scrivi(`bar/stato/eventi/${id}`, d, d?.spento ? `Evento spento: ${nome}` : d ? `Date di ${nome}: dal ${d.da} al ${d.a}` : `Date di partenza per ${nome}`)
+/** un evento nuovo, o uno fatto da qui e non ancora cominciato. null = si butta */
+export const salvaEvento = (id: string, e: EventoNuovo | null, nome: string) => scrivi(`bar/stato/nuovi/${id}`, e && { ...e, sfide: e.sfide.join(',') }, e ? `Evento «${nome}» salvato` : `Evento «${nome}» buttato`)
+
+/* ---------------- la vetrina (core/vetrina.ts) ---------------- */
+const SCAFFALI: Record<Scaffale, string> = { giochi: 'gioco', dorsi: 'dorso', tavoli: 'tavolo', set: 'set', accessori: 'accessorio', personaggi: 'personaggio', reazioni: 'reazione', funzioni: 'funzione' }
+/** true = tolto, "da|a" = tolto in quei giorni, null = si vede */
+export const togli = (dove: Scaffale, id: string, regola: true | string | null, nome: string) => scrivi(`bar/stato/via/${dove}/${chiaveVia(id)}`, regola, `${SCAFFALI[dove]} «${nome}» ${!regola ? 'rimesso' : regola === true ? 'tolto' : 'messo a tempo'}`.replace(/^./, (c) => c.toUpperCase()))
+/** 'mano' = si dà a chi si vuole, da Persone */
+export const mazzoA = (id: string, chi: 'tutti' | 'nessuno' | 'mano') => scrivi(`bar/stato/mazzi/${id}`, chi === 'mano' ? null : chi, `Mazzo ${id}: ${chi === 'mano' ? 'si dà a mano' : chi === 'tutti' ? 'a tutti' : 'a nessuno'}`)
+export const perIniziare = (giochi: GameId[] | null) => scrivi('bar/stato/inizio', giochi?.length ? giochi.join(',') : null, 'Giochi per cominciare')
+export const nickOgniGiorni = (n: number) => scrivi('bar/stato/nickOgni', n, n ? `Cambio nick ogni ${n} giorni` : 'Cambio nick sempre')
+/** come si apre la scheda di un gioco (core/partenze.ts); null = come prima */
+export const cambiaPartenza = (g: GameId, chiave: string, v: Scelta | null, cosa: string) => scrivi(`bar/stato/partenze/${g}/${chiave}`, v, cosa)
+/** benvenuto, Novità, crediti e privacy (core/testi.ts); null = i testi del gioco */
+export const salvaTesto = (quale: string, v: unknown, cosa: string) => scrivi(`bar/testi/${quale}`, v === null ? null : JSON.stringify(v), cosa)
+/** quando ha cambiato nick l'ultima volta; null = mai, o può già ricambiarlo */
+export const ultimoNick = async (uid: string) => (await leggi<number>(`nick/${uid}/at`)) || null
+export const nickLibero = (uid: string, nome: string) => set(r(`nick/${uid}/at`), 0).then(() => segna(`${nome} può cambiare nick subito`))
 
 /* ---------------- chi entra nella prova ---------------- */
 export interface Invitato {
@@ -38,8 +56,33 @@ export async function invitati(): Promise<Invitato[]> {
   const v = await leggi<Record<string, { nome: string; at: number }>>('bar/invitati')
   return Object.entries(v ?? {}).map(([chiave, x]) => ({ chiave, ...x })).sort((a, b) => b.at - a.at)
 }
-export const invita = (nick: string) => set(r(`bar/invitati/${chiaveInvito(nick)}`), { nome: nick.trim(), at: Date.now() })
-export const togliInvito = (chiave: string) => remove(r(`bar/invitati/${chiave}`))
+export const invita = (nick: string) => scrivi(`bar/invitati/${chiaveInvito(nick)}`, { nome: nick.trim(), at: Date.now() }, `${nick.trim()} può entrare nella prova`)
+export const togliInvito = (chiave: string, nome: string) => scrivi(`bar/invitati/${chiave}`, null, `${nome} non entra più nella prova`)
+
+/* ---------------- bloccare, e cambiare un nick brutto ---------------- */
+/** Bloccato: non gioca più online, coi bot sì. Sta nei due database, perché non si leggono tra loro. */
+export async function blocca(uid: string, nome: string, si: boolean) {
+  const qui = doc(getFs(), 'bloccati', uid)
+  await (si ? setDoc(qui, { at: Date.now() }) : deleteDoc(qui))
+  await update(r('/'), { [`bar/bloccati/${uid}`]: si ? { nome, at: Date.now() } : null, ...riga(si ? `${nome} bloccato online` : `${nome} sbloccato`) })
+}
+export const bloccato = async (uid: string) => !!(await leggi(`bar/bloccati/${uid}`))
+/** Il nick nuovo si vede subito in classifica; il suo gioco lo prende la prossima volta che si apre (online/nick.ts). null = ci ripenso */
+export async function imponiNick(uid: string, vecchio: string, nuovo: string | null) {
+  const ha = await leggi(`nick/${uid}`)
+  await update(r('/'), { [`bar/imposti/${uid}`]: nuovo && { nome: nuovo, at: Date.now() }, ...(nuovo && ha ? { [`nick/${uid}/at`]: 0 } : {}), ...riga(nuovo ? `Nick cambiato: ${vecchio} diventa ${nuovo}` : `Cambio di nick ritirato per ${vecchio}`) })
+  if (nuovo) await updateDoc(doc(getFs(), 'users', uid), { name: nuovo })
+}
+export const nickImposto = async (uid: string) => (await leggi<{ nome: string }>(`bar/imposti/${uid}`))?.nome ?? null
+
+/* ---------------- copia dei dati ---------------- */
+/** Tutto quello che il bancone può leggere, per un file da tenere al sicuro. Le password non ci sono: le ha solo Google. */
+export async function copia() {
+  const raccolta = async (nome: string) => Object.fromEntries((await getDocs(collection(getFs(), nome))).docs.map((d) => [d.id, d.data()]))
+  const [users, events, medaglie, ...rami] = await Promise.all([raccolta('users'), raccolta('events'), raccolta('registro'), ...['bar/stato', 'bar/testi', 'bar/invitati', 'bar/bloccati', 'bar/imposti', 'nomi', 'nick', 'capi', 'conti', 'banco'].map((x) => leggi(x))])
+  const [stato, testi, invitati, bloccati, imposti, nomi, nick, capi, conti, banco] = rami
+  return { fatta: new Date().toISOString(), firestore: { users, events, registro: medaglie }, database: { bar: { stato, testi, invitati, bloccati, imposti }, nomi, nick, capi, conti, banco } }
+}
 
 /* ---------------- segnalazioni ed errori ---------------- */
 export type Voce = { id: string; uid: string; nome: string; at: number; risolta: boolean } & ({ tipo: 'segnalazione'; x: ReportEntry } | { tipo: 'errore'; x: ErrorEntry })
@@ -107,7 +150,7 @@ export async function chiudiStanze(codici: string[], soloFerme: boolean) {
   const via = soloFerme ? (await Promise.all(codici.map(async (c) => ((x) => !!x && guardaStanza(c, x, Date.now()).ferma)(await leggi<Cruda>(`rooms/${c}`))))).flatMap((si, i) => (si ? [codici[i]] : [])) : codici
   if (!via.length) return 0
   const caselle = (await leggi<Record<string, Record<string, unknown>>>('stanzeAmici')) ?? {}
-  await update(ref(getRtdb()), Object.fromEntries([
+  await update(r('/'), Object.fromEntries([
     ...via.flatMap((c) => [[`rooms/${c}`, null], [`publicRooms/${c}`, null]]),
     ...Object.entries(caselle).flatMap(([uid, l]) => via.filter((c) => c in l).map((c) => [`stanzeAmici/${uid}/${c}`, null])),
   ]))
@@ -144,7 +187,7 @@ export async function numeri(): Promise<Numeri> {
 }
 
 /* ---------------- giocatori ---------------- */
-export const giocatori = () => allProfiles()
+export const giocatori = () => tuttiProfili()
 /** ultima volta che ha salvato qualcosa, senza contare le medaglie date da qui */
 export const vistoIl = (p: Profile) => Math.max(0, ...Object.entries(p.progress?.devices ?? {}).flatMap(([id, d]) => (id === BANCO ? [] : [(d as { updatedAt?: number }).updatedAt ?? 0])))
 

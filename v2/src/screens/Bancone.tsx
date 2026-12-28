@@ -1,15 +1,16 @@
 import clsx from 'clsx'
-import { AlertTriangle, ChevronRight, DoorOpen, ExternalLink, Flag, RefreshCw } from 'lucide-react'
+import { AlertTriangle, ChevronRight, DoorOpen, ExternalLink, Flag, Gamepad2, LogOut, RefreshCw } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { useNavigate, useSearchParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
-import { AVVISO_MAX, useBar } from '../core/bar'
+import { AVVISO_MAX, useBar, useGuarda } from '../core/bar'
 import { GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
 import { chiudiBar, chiudiStanze, giocatori, mandaAvviso, numeri, segnalazioni, senzaPermesso, stanze, togliAvviso, type Numeri, type StanzaVista, type Voce } from '../online/bancone'
 import { firebaseConfig } from '../online/config'
-import { ensureUser } from '../online/firebase'
+import { spegniBancone } from '../online/chiavi'
 import type { Profile } from '../online/profiles'
+import { esci, startSync } from '../online/sync'
 import { Button } from '../ui/Button'
 import { Seg, Toggle } from '../ui/Controlli'
 import { CAMPO } from '../ui/FormAccount'
@@ -20,8 +21,11 @@ import { Vuoto } from '../ui/Vuoto'
 import { Eventi } from './BanconeEventi'
 import { Persone } from './BanconePersone'
 import { Segnalazioni } from './BanconeSegnalazioni'
+import { Registro } from './BanconeRegistro'
+import { Testi } from './BanconeTesti'
+import { Vetrina } from './BanconeVetrina'
 
-const SCHEDE = [['oggi', 'Oggi'], ['segnalazioni', 'Segnalazioni'], ['stanze', 'Stanze'], ['persone', 'Persone'], ['eventi', 'Eventi'], ['avvisi', 'Avvisi']] as const
+const SCHEDE = [['oggi', 'Oggi'], ['segnalazioni', 'Segnalazioni'], ['stanze', 'Stanze'], ['persone', 'Persone'], ['vetrina', 'Vetrina'], ['eventi', 'Eventi'], ['avvisi', 'Avvisi'], ['testi', 'Testi'], ['registro', 'Registro']] as const
 type Scheda = (typeof SCHEDE)[number][0]
 /** quanti possono stare collegati insieme col Firebase gratuito */
 const LIMITE = 100
@@ -64,20 +68,39 @@ export const Guaio = ({ children }: { children: string }) => (children ? <p role
 /** Dietro al bancone: la pagina di chi tiene il gioco. Agli altri si mostra come se non ci fosse (e i dati li rifiuta Firebase). */
 export default function Bancone({ altrimenti }: { altrimenti: React.ReactNode }) {
   const capo = useBar((s) => s.capo)
+  const primo = useBar((s) => s.primo)
+  const solo = useBar((s) => s.solo)
   const [saputo, setSaputo] = useState(false)
   // `capo` lo mette online/sync appena si sa chi è entrato: finché non si sa, non si dice né sì né no
   useEffect(() => {
     let via = false
-    ensureUser().catch(() => {}).then(() => setTimeout(() => !via && setSaputo(true), 1500))
+    startSync().catch(() => {}).then(() => setTimeout(() => !via && setSaputo(true), 1500))
     return () => {
       via = true
     }
   }, [])
-  if (!capo) return saputo ? altrimenti : <Screen title="Un attimo…" back="/impostazioni"><div className="h-40" /></Screen>
+  // il primo che l'ha spento sul suo account lo riaccende da qui o dalle Impostazioni
+  if (!capo && primo) return <Screen title="Dietro al bancone" back="/impostazioni"><div className="mx-auto max-w-2xl"><Riaccendi /></div></Screen>
+  if (!capo) return saputo && !solo ? altrimenti : <Screen title="Un attimo…" back={solo ? undefined : '/impostazioni'}><div className="h-40" /></Screen>
   return <Dentro />
 }
 
+/** il bancone è spento sull'account del primo: solo lui vede questo riquadro */
+export function Riaccendi() {
+  const { occupato, guaio, fai } = useMossa()
+  return (
+    <Panel>
+      <h2 className="font-display text-xl">Il bancone qui è spento</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">Con questo account giochi come gli altri. Lo gestisce chi ha le chiavi, e tu lo riaccendi quando vuoi.</p>
+      <Button size="sm" disabled={occupato} onClick={() => void fai(() => spegniBancone(false))}>Riaccendi il bancone</Button>
+      <Guaio>{guaio}</Guaio>
+    </Panel>
+  )
+}
+
 function Dentro() {
+  const solo = useBar((s) => s.solo)
+  const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const scheda: Scheda = SCHEDE.find(([id]) => id === params.get('scheda'))?.[0] ?? 'oggi'
   const vai = (id: Scheda) => { sfx('tap'); setParams(id === 'oggi' ? {} : { scheda: id }, { replace: true }) }
@@ -104,18 +127,25 @@ function Dentro() {
   return (
     <Screen
       title="Dietro al bancone"
-      back="/impostazioni"
-      actions={<button className="tondo" aria-label="Aggiorna" disabled={occupato} onClick={() => { sfx('tap'); void carica() }}><RefreshCw size={18} className={occupato ? 'animate-spin' : ''} /></button>}
+      back={solo ? undefined : '/impostazioni'}
+      actions={<div className="flex gap-2">
+        {solo && <button className="tondo" aria-label="Guarda il gioco" title="Guarda il gioco" onClick={() => { sfx('tap'); useGuarda.setState({ si: true }); navigate('/') }}><Gamepad2 size={18} /></button>}
+        {solo && <button className="tondo" aria-label="Esci dall’account" title="Esci" disabled={occupato} onClick={() => { sfx('tap'); void fai(async () => { if (!(await esci())) throw new Error('non salvato'); navigate('/impostazioni?scheda=account') }) }}><LogOut size={18} /></button>}
+        <button className="tondo" aria-label="Aggiorna" disabled={occupato} onClick={() => { sfx('tap'); void carica() }}><RefreshCw size={18} className={occupato ? 'animate-spin' : ''} /></button>
+      </div>}
     >
       <div className={clsx('mx-auto w-full', scheda === 'eventi' ? 'max-w-5xl' : 'max-w-2xl')}>
-        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" file className="mx-auto mb-4 max-w-2xl" />
+        <Schede voci={SCHEDE} scelta={scheda} onScelta={vai} nome="Sezioni del bancone" file className="mx-auto mb-4 max-w-3xl sm:flex-wrap sm:justify-center" />
         {guaio && <Panel className="mb-4 flex items-start gap-3"><AlertTriangle size={20} className="mt-0.5 shrink-0 text-suo" /><p className="text-sm">{guaio}</p></Panel>}
         {scheda === 'oggi' && <Oggi conti={conti} aperte={aperte} voci={voci} vai={vai} />}
         {scheda === 'segnalazioni' && <Segnalazioni voci={voci} onVoci={setVoci} />}
         {scheda === 'stanze' && <Stanze lista={aperte} onLista={setAperte} />}
         {scheda === 'persone' && <Persone profili={profili} onProfilo={(p) => setProfili((l) => l?.map((x) => (x.uid === p.uid ? p : x)) ?? null)} />}
+        {scheda === 'vetrina' && <Vetrina />}
         {scheda === 'eventi' && <Eventi />}
         {scheda === 'avvisi' && <Avvisi />}
+        {scheda === 'testi' && <Testi />}
+        {scheda === 'registro' && <Registro profili={profili} />}
       </div>
     </Screen>
   )

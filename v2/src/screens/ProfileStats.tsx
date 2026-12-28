@@ -14,6 +14,7 @@ import { currentRun, KEEP, topCard, topShots } from '../core/faceoff'
 import { MOMENTS } from '../core/moments'
 import { CardView } from '../ui/CardView'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { siGioca } from '../core/vetrina'
 import { IMPOSSIBILI } from '../core/impossibili'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, VETERANO, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
@@ -26,7 +27,7 @@ import { FriendButton } from './Friends'
 import { Panel } from '../ui/Screen'
 import { POWER_GAMES } from '../core/powers'
 import { weeksFull } from '../core/weekly'
-import { THEMED_EVENTS, themedCount } from '../core/themed'
+import { themedCount, tuttiEventi } from '../core/themed'
 import { Vuoto } from '../ui/Vuoto'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
@@ -584,7 +585,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
               {[
                 [t?.dailyWins ?? 0, 'Sfide del giorno vinte'],
                 [t ? weeksFull(t) : 0, 'Settimane piene'],
-                [t ? THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
+                [t ? tuttiEventi().filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
                 [t?.tournamentsWon ?? 0, 'Tornei vinti'],
               ].map(([v, l]) => (
                 <div key={l} className="rounded-xl bg-fondo-950/50 px-2 py-3">
@@ -625,7 +626,9 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
       })}
     </div>
   )
-  const order = [...GAME_IDS].sort((a, b) => progress(b, unlocked) - progress(a, unlocked))
+  // di un gioco tolto dal bancone restano solo le medaglie già vinte
+  const giochi = GAME_IDS.filter((g) => siGioca(g) || progress(g, unlocked) > 0)
+  const order = [...giochi].sort((a, b) => progress(b, unlocked) - progress(a, unlocked))
   return (
     <>
       <div className="mb-3 mt-8 flex items-end justify-between gap-3">
@@ -637,7 +640,7 @@ export function AchievementsSection({ unlocked, totals }: { unlocked: Record<str
 
       {/* trofei di platino, in fila */}
       <div className="-mx-4 mb-4 flex gap-3 overflow-x-auto px-4 pb-2 lg:mx-0 lg:flex-wrap lg:px-0">
-        {GAME_IDS.map((g) => (
+        {giochi.map((g) => (
           <button key={g} onClick={() => setMedal(PLATINUM[g].id)} className="flex w-16 shrink-0 flex-col items-center gap-1">
             <Medal id={PLATINUM[g].id} size={52} locked={!unlocked[PLATINUM[g].id]} />
             <span className={clsx('w-full text-balance break-words text-center text-[11px] leading-tight', unlocked[PLATINUM[g].id] ? 'text-mio' : 'text-muted')}>{short(g)}</span>

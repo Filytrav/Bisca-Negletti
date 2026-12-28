@@ -17,6 +17,7 @@ vi.mock('firebase/firestore', () => ({
   setDoc: async (uid: string, dati: never) => void scritti.push({ uid, dati: JSON.parse(JSON.stringify(dati)) }),
 }))
 vi.mock('./pulizia', () => ({ pulisciStanze: async () => {} }))
+vi.mock('./chiavi', () => ({ guardaChiavi: () => {} }))
 vi.mock('./firebase', () => ({
   ammesso: async () => true,
   accountMail: (u: typeof utente) => u?.email ?? null,
@@ -42,12 +43,12 @@ it('esce solo se ha salvato, e l’ospite dopo non eredita niente', async () => 
   const prima = deviceId()
 
   rete = false
-  await esci()
+  expect(await esci()).toBe(false)
   expect(utente?.uid).toBe('mario')
   expect(useStats.getState().dailyWins).toBe(7)
 
   rete = true
-  await esci()
+  expect(await esci()).toBe(true)
   expect(utente?.uid).toBe('ospite')
   expect(scritti.filter((s) => s.uid === 'mario').at(-1)!.dati.progress.devices[prima].dailyWins).toBe(7)
   expect(deviceId()).not.toBe(prima)

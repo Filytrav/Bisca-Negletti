@@ -1,6 +1,7 @@
 import { todayKey } from './daily'
 import { siVede, type GameId } from './engine'
 import { hashString } from './rng'
+import { acceso, siGioca } from './vetrina'
 import type { MatchSummary, StatsSnapshot } from './stats'
 
 /**
@@ -58,12 +59,14 @@ export function weekKey(d = new Date()) {
 /** le 3 sfide della settimana: tre giochi diversi, uguali per tutti */
 export function weekChallenges(week = weekKey()): WeeklyChallenge[] {
   let h = hashString(`settimana-${week}`)
+  // quelle dei giochi tolti dal bancone si saltano mentre si pesca: le altre della settimana restano le stesse
+  const buona = (c: WeeklyChallenge) => siGioca(c.game) && (acceso('poteri') || !c.to.startsWith('/poteri'))
   const left = WEEKLY_POOL.filter((c) => siVede(c.game))
   const out: WeeklyChallenge[] = []
   while (out.length < 3 && left.length) {
     h = (Math.imul(h ^ (h >>> 15), 2246822507) + 0x9e3779b9) >>> 0
     const c = left.splice(h % left.length, 1)[0]
-    if (!out.some((x) => x.game === c.game)) out.push(c)
+    if (buona(c) && !out.some((x) => x.game === c.game)) out.push(c)
   }
   return out
 }
@@ -77,8 +80,10 @@ export const weeklyDone = (t: Snap, id: string, week = weekKey()) => !!t?.weekly
 export const weeklyCount = (t: Snap, week = weekKey()) => weekChallenges(week).filter((c) => weeklyDone(t, c.id, week)).length
 /** settimane con tutte e 3 le sfide vinte */
 export function weeksFull(t: Snap) {
-  const weeks = new Set(Object.keys(t?.weekly ?? {}).map((k) => k.split(':')[0]))
-  return [...weeks].filter((w) => weeklyCount(t, w) === 3).length
+  // si contano quelle segnate, non quelle in elenco: togliendo un gioco dal bancone l'elenco delle settimane passate cambia
+  const fatte = new Map<string, number>()
+  for (const k of Object.keys(t?.weekly ?? {})) fatte.set(k.split(':')[0], (fatte.get(k.split(':')[0]) ?? 0) + 1)
+  return [...fatte.values()].filter((n) => n >= 3).length
 }
 /** le sfide di questa settimana che la partita completa (id da salvare) */
 export const weeklyHits = (m: MatchSummary, week = weekKey()) => weekChallenges(week).filter((c) => c.test(m)).map((c) => weeklyId(week, c.id))

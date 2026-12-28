@@ -3,6 +3,7 @@ import { collection, deleteDoc, deleteField, doc, getDocs, query, updateDoc, whe
 import { SOLO } from './config'
 import { authError, confermaIdentita, ensureUser, getFs, getRtdb } from './firebase'
 import type { NegEvent } from './events'
+import { togliNick } from './nick'
 import { togliCodici } from './recupero'
 import { buttaTutte } from './pulizia'
 import { LAST_ROOM } from './rooms'
@@ -49,6 +50,8 @@ export async function cancellaTutto(password: string) {
       ...Object.keys(inviti).map((id) => remove(ref(db, `invites/${u.uid}/${id}`))),
       // la mia ultima stanza: se nel frattempo la ospita un altro, resta a lui
       buttaTutte(),
+      togliNick(u.uid),
+      remove(ref(db, `bar/imposti/${u.uid}`)).catch(() => {}),
       ...(stanza ? [remove(ref(db, `rooms/${stanza}`)).catch(() => {})] : []),
     ])
     await u.delete()

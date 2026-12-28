@@ -2,13 +2,12 @@ import { onAuthStateChanged, type User } from 'firebase/auth'
 import { doc, FieldPath, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { BRAND } from '../core/brand'
-import { useBar } from '../core/bar'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { buttaSospese } from '../core/savedGame'
 import { BANCONE, snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
-import { CAPO } from './capo'
+import { guardaChiavi } from './chiavi'
 import { salvaCronologia } from './cronologia'
 import { accountMail, ammesso, ensureUser, getFbAuth, getFs, logout } from './firebase'
 
@@ -124,7 +123,7 @@ export async function startSync() {
       uid = null
       fuori = true
     }
-    useBar.setState({ capo: !!CAPO && u?.uid === CAPO })
+    guardaChiavi(u)
     if (!u || u.uid === uid || !(await ammesso(u))) return
     // mentre si guardava l'elenco è uscito, o è entrato un altro
     if (getFbAuth().currentUser?.uid !== u.uid || (uid as string | null) === u.uid) return
@@ -167,7 +166,7 @@ export async function refreshAccount() {
  */
 export async function esci() {
   // senza rete non si esce: le ultime partite andrebbero perse (l'errore si legge già sotto i tasti)
-  if (!(await syncNow())) return
+  if (!(await syncNow())) return false
   fermaSync()
   try {
     // l'ospite nuovo parte da zero, appena il vecchio account è chiuso
@@ -182,4 +181,5 @@ export async function esci() {
     fermaSync(false)
   }
   await refreshAccount()
+  return true
 }

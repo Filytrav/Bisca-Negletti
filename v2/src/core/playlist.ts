@@ -1,5 +1,6 @@
 import type { ListBets } from './bets'
-import { GAME_IDS, type GameId } from './engine'
+import type { GameId } from './engine'
+import { giochiAperti, siGioca } from './vetrina'
 import type { Moment } from './moments'
 
 /**
@@ -51,7 +52,7 @@ export const PLAYERS: Record<GameId, number[]> = {
   intesa: [4, 5, 6],
 }
 
-export const gamesFor = (n: number) => GAME_IDS.filter((g) => PLAYERS[g].includes(n))
+export const gamesFor = (n: number) => giochiAperti().filter((g) => PLAYERS[g].includes(n))
 
 /** vittorie di ogni posto nella serata e chi è in testa (null = parità) */
 export function listStandings(results: (ListResult | null | undefined)[], n: number) {
@@ -85,6 +86,7 @@ export function lineupFor(game: GameId, n: number, idx: number): number[] {
 export function whyNotInList(game: GameId, n: number, tombola: boolean): string | null {
   // Intesa si gioca parlando: i bot non possono suggerire al posto degli amici
   if (game === 'intesa' && n < 4) return 'serve essere almeno in 4'
+  if (!siGioca(game)) return 'adesso non c’è'
   if (game === 'tombola' && !tombola) return 'c’è solo durante la Tombolata'
   return null
 }

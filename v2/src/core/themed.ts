@@ -1,8 +1,9 @@
 import { BRAND } from './brand'
-import { dateDi } from './bar'
+import { dateDi, useBar } from './bar'
 import { todayKey } from './daily'
 import { siVede } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
+import { acceso, siGioca } from './vetrina'
 import { WEEKLY_POOL, type WeeklyChallenge } from './weekly'
 
 /**
@@ -86,8 +87,23 @@ export const THEMED_EVENTS: ThemedEvent[] = [
 
 export const accessoryUrl = (id: string) => `${import.meta.env.BASE_URL}art/accessori/${id}.webp`
 
+/** gli striscioni disegnati, da riusare negli eventi fatti dal bancone */
+export const STRISCE = ['carnevale', 'pasqua', 'estate', 'halloween']
+/** gli eventi fatti da dietro al bancone: sfide della settimana e un accessorio che il gioco ha già */
+export const eventiNuovi = (nuovi = useBar.getState().nuovi) =>
+  Object.entries(nuovi).flatMap(([id, e]): ThemedEvent[] => {
+    const accessory = THEMED_EVENTS.find((x) => x.accessory.id === e.premio)?.accessory
+    const challenges = e.sfide.flatMap((s) => WEEKLY_POOL.find((c) => c.id === s) ?? []).filter((c) => siVede(c.game!))
+    if (!accessory || !challenges.length) return []
+    return [{ id, name: e.nome, icon: e.icona, from: e.da, to: e.a, need: Math.min(e.need, challenges.length), accessory, challenges, ...(e.striscia && STRISCE.includes(e.striscia) ? { striscia: e.striscia } : {}) }]
+  })
+/** tutti gli eventi, anche passati e spenti: qui si contano i premi vinti */
+export const tuttiEventi = () => [...THEMED_EVENTS, ...eventiNuovi()]
+/** quelle che si possono fare adesso, coi giochi che ci sono: per scegliere le sfide di un evento nuovo */
+export const sfidePossibili = () => WEEKLY_POOL.filter((c) => siGioca(c.game!) && (acceso('poteri') || !c.to.startsWith('/poteri')))
+
 /** gli eventi con le date di adesso: quelle scritte qui sopra, o quelle cambiate da dietro al bancone */
-export const eventi = () => THEMED_EVENTS.map((e): ThemedEvent => ({ ...e, ...dateDi(e.id, e.from, e.to) }))
+export const eventi = () => tuttiEventi().map((e): ThemedEvent => ({ ...e, ...dateDi(e.id, e.from, e.to) }))
 /** l'evento in corso, se c'è */
 export const liveEvent = (d = new Date()) => {
   const k = todayKey(d)
@@ -104,7 +120,7 @@ const wrongRich = (t: Snap, id: string) => id === 'tombola-vinci' && !t?.games?.
 export const themedDone = (t: Snap, e: ThemedEvent, id: string) => !!t?.themed?.[`${e.id}:${id}`] && !wrongRich(t, id)
 export const themedCount = (t: Snap, e: ThemedEvent) => e.challenges.filter((c) => themedDone(t, e, c.id)).length
 /** accessori vinti (restano anche a evento finito) */
-export const ownedAccessories = (t: Snap) => THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).map((e) => e.accessory)
+export const ownedAccessories = (t: Snap) => [...new Map(tuttiEventi().filter((e) => themedCount(t, e) >= e.need).map((e) => [e.accessory.id, e.accessory])).values()]
 /** le sfide dell'evento in corso che la partita completa (id da salvare) */
 export const themedHits = (m: MatchSummary, d = new Date()) => {
   const e = liveEvent(d)

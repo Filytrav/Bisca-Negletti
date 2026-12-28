@@ -27,6 +27,7 @@ import { connectDatabaseEmulator, get, getDatabase, ref, type Database } from 'f
 import { connectFirestoreEmulator, getFirestore, type Firestore } from 'firebase/firestore'
 
 import { BRAND } from '../core/brand'
+import { acceso } from '../core/vetrina'
 import { firebaseConfig as config, firebaseEnabled, SOLO } from './config'
 
 export { firebaseEnabled }
@@ -81,10 +82,12 @@ export function ammesso(u: User): Promise<boolean> {
 }
 async function chiedi(u: User) {
   const mail = accountMail(u)
-  const nomi = [u.uid, ...(mail ? [mail.split('@')[0].replaceAll('.', ',')] : [])]
   let si: boolean
   try {
-    const cerca = Promise.all(nomi.map((n) => get(ref(getRtdb(), `bar/invitati/${n}`)))).then((l) => l.some((s) => s.exists()))
+    // chi ha cambiato nick può essere stato invitato col nome nuovo: quello scritto nel suo posto, che le regole controllano
+    const nuovo = get(ref(getRtdb(), `nick/${u.uid}/chiave`)).then((s) => s.val() as string | null, () => null)
+    const nomi = [u.uid, ...(mail ? [mail.split('@')[0].replaceAll('.', ',')] : [])]
+    const cerca = nuovo.then((n) => Promise.all([...new Set([...nomi, ...(n ? [n] : [])])].map((n) => get(ref(getRtdb(), `bar/invitati/${n}`))))).then((l) => l.some((s) => s.exists()))
     si = await Promise.race([cerca, new Promise<never>((_, no) => setTimeout(() => no(new Error('senza rete')), 6000))])
     if (si) localStorage.setItem(INVITATO, u.uid)
     else if (localStorage.getItem(INVITATO) === u.uid) localStorage.removeItem(INVITATO)
@@ -200,6 +203,23 @@ export const accountEmail = (nick: string) => `${nickKey(nick)}@${ACCOUNT_DOMAIN
 export const accountMail = (u: User | null) => [u?.email, ...(u?.providerData ?? []).map((p) => (p.providerId === 'password' ? p.email : null))].find((m) => m?.endsWith(`@${ACCOUNT_DOMAIN}`)) ?? null
 export const isAccountUser = (u: User | null) => !!accountMail(u)
 
+/**
+ * Con che nomi provare a entrare. Chi cambia nick (online/nick.ts) tiene l'indirizzo interno di quando si è iscritto:
+ * `nomi/<nick nuovo>` dice qual è. Si prova quello, poi il nick così com'è scritto. Senza rete, o con le regole vecchie, solo il secondo.
+ */
+export async function chiaviPer(nick: string): Promise<string[]> {
+  const mia = nickKey(nick)
+  if (!mia) return []
+  const cerca = get(ref(getRtdb(), `nomi/${chiaveInvito(nick)}/entra`)).then((s) => (typeof s.val() === 'string' ? (s.val() as string) : null), () => null)
+  const altra = await Promise.race([cerca, new Promise<null>((ok) => setTimeout(() => ok(null), 4000))])
+  return [...new Set([...(altra ? [altra] : []), mia])]
+}
+/** il nick è di uno che ce l'ha preso cambiandolo? Chi si iscrive non lo può usare */
+async function nickOccupato(nick: string) {
+  const chiavi = await chiaviPer(nick)
+  if (chiavi.some((k) => k !== nickKey(nick))) throw new Error('Questo nick è già preso')
+}
+
 export function validNick(nick: string): string | null {
   const n = nick.trim()
   if (n.length < 3) return 'Il nick deve avere almeno 3 caratteri'
@@ -233,12 +253,14 @@ export function authError(e: unknown): Error {
 /** Crea l'account. Se stai già giocando (profilo anonimo), i tuoi progressi passano all'account. */
 export async function registerAccount(nick: string, password: string, stay: boolean) {
   if (SOLO) throw new Error(SOLO_TESTO)
+  if (!acceso('nuovi')) throw new Error('Per ora non si creano account nuovi')
   const bad = validNick(nick)
   if (bad) throw new Error(bad)
   const a = getFbAuth()
   try {
     await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
     await ensureUser()
+    await nickOccupato(nick)
     const cred = EmailAuthProvider.credential(accountEmail(nick), password)
     const u = a.currentUser?.isAnonymous ? (await linkWithCredential(a.currentUser, cred)).user : null
     if (!u) throw Object.assign(new Error(), { code: 'auth/already-logged' })
@@ -251,13 +273,25 @@ export async function registerAccount(nick: string, password: string, stay: bool
   }
 }
 
-/** Entra con nick e password (anche da un altro dispositivo). */
+const SBAGLIATI = new Set(['auth/invalid-credential', 'auth/wrong-password', 'auth/user-not-found', 'auth/invalid-login-credentials'])
+/** Entra con nick e password (anche da un altro dispositivo). Va bene il nick di adesso, e anche quello con cui ci si è iscritti. */
 export async function loginAccount(nick: string, password: string, stay: boolean) {
   const a = getFbAuth()
   const ospite = a.currentUser
   try {
     await setPersistence(a, stay ? browserLocalPersistence : browserSessionPersistence)
-    const u = await soloInvitati((await signInWithEmailAndPassword(a, accountEmail(nick), password)).user)
+    const chiavi = await chiaviPer(nick)
+    let dentro: User | null = null
+    for (const [i, k] of chiavi.entries()) {
+      try {
+        dentro = (await signInWithEmailAndPassword(a, accountEmail(k), password)).user
+        break
+      } catch (e) {
+        if (i === chiavi.length - 1 || !SBAGLIATI.has((e as { code?: string }).code ?? '')) throw e
+      }
+    }
+    if (!dentro) throw Object.assign(new Error(), { code: 'auth/user-not-found' })
+    const u = await soloInvitati(dentro)
     void togliOspite(ospite, u)
     userPromise = Promise.resolve(u)
     return u
@@ -273,6 +307,7 @@ export async function aggiungiPassword(nick: string, password: string) {
   const u = getFbAuth().currentUser
   if (!u || u.isAnonymous) throw new Error('Prima entra con Google')
   try {
+    await nickOccupato(nick)
     const { user } = await linkWithCredential(u, EmailAuthProvider.credential(accountEmail(nick), password))
     await updateProfile(user, { displayName: nick.trim() })
     return user

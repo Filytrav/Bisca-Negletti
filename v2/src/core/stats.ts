@@ -9,6 +9,7 @@ import { giroDelBar, IMPOSSIBILI, meglioImpossibili, PIU_BASSO, progressoImpossi
 import { themedHits } from './themed'
 import { eraDellaUno } from './veterani'
 import { unisciVisti, type Visto } from './visti'
+import { tolto } from './vetrina'
 import { weeklyHits, weeksFull } from './weekly'
 
 export type Tier = 'bronzo' | 'argento' | 'oro' | 'platino'
@@ -105,7 +106,7 @@ export const PLATINUM: Record<GameId, Achievement> = Object.fromEntries(
 export const ACHIEVEMENTS: Achievement[] = [...GENERAL_ACHIEVEMENTS, VETERANO, ...IMPOSSIBILI, ...XMAS_ACHIEVEMENTS, ...GAME_IDS.flatMap((g) => [...GAME_ACHIEVEMENTS[g], PLATINUM[g]])]
 export const achievementOf = (id: string) => ACHIEVEMENTS.find((a) => a.id === id)
 /** le medaglie a tempo si contano solo durante l'evento o se si hanno già */
-export const visibleMedal = (a: Achievement, unlocked: Record<string, number>) => !a.limited || !!unlocked[a.id] || (a.limited === 'natale' && isXmas())
+export const visibleMedal = (a: Achievement, unlocked: Record<string, number>) => !!unlocked[a.id] || (!a.limited && !(a.game && tolto('giochi', a.game))) || (a.limited === 'natale' && isXmas())
 
 export interface GameStats {
   played: number

@@ -1,3 +1,4 @@
+import { useBar } from './bar'
 import type { GameId } from './engine'
 
 /** Come hai giocato l'ultima volta a ogni gioco (livello, giocatori, regole): la scheda del gioco si apre già così. Solo su questo dispositivo. */
@@ -12,10 +13,13 @@ function tutte(): Record<string, Record<string, unknown>> {
   }
 }
 
-/** legge una scelta alla volta: se manca, o non è più tra quelle possibili, vale quella di partenza */
+/**
+ * Legge una scelta alla volta: se manca, o non è più tra quelle possibili, vale quella di partenza decisa dal bancone
+ * (core/partenze.ts) e, senza, quella del gioco.
+ */
 export function sceltePer(game: GameId | undefined) {
-  const s = (game && tutte()[game]) || {}
-  return <T>(chiave: string, base: T, possibili: readonly T[]): T => (possibili.includes(s[chiave] as T) ? (s[chiave] as T) : base)
+  const s = (game && tutte()[game]) || {}, p = (game && useBar.getState().partenze[game]) || {}
+  return <T>(chiave: string, base: T, possibili: readonly T[]): T => [s[chiave], p[chiave]].map((x) => x as T).find((x) => possibili.includes(x)) ?? base
 }
 
 export function segnaScelte(game: GameId, scelte: Record<string, unknown>) {

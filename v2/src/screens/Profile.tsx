@@ -88,8 +88,8 @@ function Scheda() {
                 <label className="block text-sm text-muted">
                   Nick
                   <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none disabled:opacity-60" />
-                  {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
+                {account && <Link to="/impostazioni?scheda=account&nick" className="-mt-2 inline-flex min-h-11 items-center text-sm text-mio underline">Cambia nick</Link>}
                 {firebaseEnabled && <ScegliTitolo uid={myUid} scelto={titolo} onScelta={(g) => set({ titolo: g })} />}
               </div>
             </div>
@@ -102,7 +102,7 @@ function Scheda() {
           {firebaseEnabled && (
             <Link to="/impostazioni?scheda=account" className="voce-pausa mt-6 flex min-h-13 items-center gap-3 rounded-xl px-3.5 py-2">
               <Cloud size={20} className="shrink-0 text-mio" aria-hidden />
-              <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">Account e salvataggio</span><span className="block truncate text-xs text-muted">{logged ? `Collegato come ${logged}` : 'Entra e ritrovi tutto sugli altri dispositivi'}</span></span>
+              <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">Account e salvataggio</span><span className="block truncate text-xs text-muted">{logged ? `Sei ${logged}. Qui esci o cambi account` : 'Entra e ritrovi tutto sugli altri dispositivi'}</span></span>
               <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
             </Link>
           )}

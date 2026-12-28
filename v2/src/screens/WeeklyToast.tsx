@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom'
 import { sfx } from '../core/fx'
 import { useWeeklyNews, useXmasNews } from '../core/nataleUi'
 import { totalsOf, useStats } from '../core/stats'
-import { THEMED_EVENTS, themedCount } from '../core/themed'
+import { themedCount, tuttiEventi } from '../core/themed'
 import { WEEKLY_POOL, weeklyCount } from '../core/weekly'
 import { useScenaLibera } from '../ui/useScenaLibera'
 
@@ -18,7 +18,7 @@ export default function WeeklyToast() {
   const navigate = useNavigate()
   const t = totalsOf(useStats())
   const [week, id] = (news[0] ?? '').split(':')
-  const ev = THEMED_EVENTS.find((e) => e.id === week)
+  const ev = tuttiEventi().find((e) => e.id === week)
   const c = xmasBusy ? undefined : (ev ? ev.challenges : WEEKLY_POOL).find((x) => x.id === id)
   useEffect(() => {
     if (!news.length || xmasBusy) return

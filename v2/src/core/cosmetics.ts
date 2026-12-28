@@ -3,6 +3,7 @@ import { GAME_IDS } from './engine'
 import { BANCO } from '../tema'
 import { isXmas, xmasCount, xmasCupPlace } from './natale'
 import { PLATINUM, type StatsSnapshot } from './stats'
+import { tolto } from './vetrina'
 
 /** Retri delle carte e tavoli che si sbloccano giocando (medaglie, coppe d'oro, vittorie, sfide, tornei). */
 export type CosmeticKind = 'back' | 'table'
@@ -65,9 +66,11 @@ export const SET: Abbinato[] = [
 export const pezziDi = (s: Abbinato) => [s.tavolo, s.dorso].flatMap((id) => (id ? [cosmetic(id)!] : []))
 
 export const isUnlocked = (c: Cosmetic, t: StatsSnapshot) => c.need(t) >= c.target
+/** non tolto dal bancone. Chi lo sta usando se lo tiene finché non lo cambia */
+const inVetrina = (c: Cosmetic) => !tolto(c.kind === 'back' ? 'dorsi' : 'tavoli', c.id)
 /** da mostrare nell'elenco: quelli a tempo solo durante l'evento o se vinti */
-export const isListed = (c: Cosmetic, t: StatsSnapshot) => !c.limited || isXmas() || isUnlocked(c, t)
-export const unlockedIds = (t: StatsSnapshot) => COSMETICS.filter((c) => isUnlocked(c, t)).map((c) => c.id)
+export const isListed = (c: Cosmetic, t: StatsSnapshot) => inVetrina(c) && (!c.limited || isXmas() || isUnlocked(c, t))
+export const unlockedIds = (t: StatsSnapshot) => COSMETICS.filter((c) => inVetrina(c) && isUnlocked(c, t)).map((c) => c.id)
 export const cosmetic = (id: string) => COSMETICS.find((c) => c.id === id)
 
 /** dorsi con l'illustrazione in public/art/backs */

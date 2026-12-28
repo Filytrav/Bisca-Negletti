@@ -1,12 +1,12 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 // Firebase finto: l'account salvato arriva solo dopo un po' (come nel browser vero)
-const fake = vi.hoisted(() => ({ current: null as null | { uid: string; isAnonymous: boolean }, saved: null as null | { uid: string; isAnonymous: boolean }, anon: 0, fuori: 0, google: '' as string, invitati: {} as Record<string, unknown>, rete: true, finestre: 0, redirect: 0 }))
+const fake = vi.hoisted(() => ({ current: null as null | { uid: string; isAnonymous: boolean }, saved: null as null | { uid: string; isAnonymous: boolean }, anon: 0, fuori: 0, google: '' as string, invitati: {} as Record<string, unknown>, nomi: {} as Record<string, unknown>, rete: true, finestre: 0, redirect: 0 }))
 vi.mock('firebase/app', () => ({ initializeApp: () => ({}), getApps: () => [], getApp: () => ({}) }))
 vi.mock('firebase/database', () => ({
   getDatabase: () => ({}),
   ref: (_: unknown, dove: string) => dove,
-  get: async (dove: string) => { if (!fake.rete) throw new Error('offline'); return { exists: () => dove.split('/').at(-1)! in fake.invitati } },
+  get: async (dove: string) => { if (!fake.rete) throw new Error('offline'); const v = dove.startsWith('bar/invitati/') ? fake.invitati[dove.slice(13)] : fake.nomi[dove]; return { exists: () => v !== undefined, val: () => v ?? null } },
 }))
 vi.mock('firebase/firestore', () => ({ getFirestore: () => ({}), initializeFirestore: () => ({}) }))
 vi.mock('firebase/auth', () => {
@@ -19,7 +19,7 @@ vi.mock('firebase/auth', () => {
     onAuthStateChanged: () => () => {},
     signOut: async () => { fake.fuori++; fake.current = null },
     setPersistence: async () => {},
-    signInWithEmailAndPassword: async (_: unknown, mail: string) => { fake.current = Object.assign({ uid: mail.split('@')[0], isAnonymous: false }, { email: mail }); return { user: fake.current } },
+    signInWithEmailAndPassword: async (_: unknown, mail: string, pass: string) => { if (pass === `non ${mail.split('@')[0]}`) throw { code: 'auth/invalid-credential' }; fake.current = Object.assign({ uid: mail.split('@')[0], isAnonymous: false }, { email: mail }); return { user: fake.current } },
     signInAnonymously: async () => { fake.anon++; fake.current = { uid: 'anon', isAnonymous: true }; return { user: fake.current } },
     // la finestra di Google: `google` è l'errore che dà, vuoto se va bene
     linkWithPopup: async () => { fake.finestre++; if (fake.google) throw { code: fake.google }; fake.current = { uid: 'anon', isAnonymous: false }; return { user: fake.current } },
@@ -32,7 +32,7 @@ vi.mock('firebase/auth', () => {
 })
 
 describe('ensureUser', () => {
-  beforeEach(() => { vi.resetModules(); fake.current = null; fake.anon = 0; fake.fuori = 0; fake.saved = null; fake.google = ''; fake.finestre = 0; fake.redirect = 0; fake.invitati = {}; fake.rete = true; vi.unstubAllEnvs() })
+  beforeEach(() => { vi.resetModules(); fake.current = null; fake.anon = 0; fake.fuori = 0; fake.saved = null; fake.google = ''; fake.finestre = 0; fake.redirect = 0; fake.invitati = {}; fake.nomi = {}; fake.rete = true; vi.unstubAllEnvs() })
 
   it('con un account salvato non crea un profilo anonimo (niente disconnessione al riavvio)', async () => {
     fake.saved = { uid: 'account', isAnonymous: false }
@@ -94,6 +94,18 @@ describe('ensureUser', () => {
     fake.rete = false
     await expect(riapre()).rejects.toThrow('solo chi è stato invitato')
     vi.unstubAllGlobals()
+  })
+
+  it('chi ha cambiato nick entra col nome nuovo, con quello di prima, e chi ha un nick uguale entra nel suo', async () => {
+    fake.nomi = { 'nomi/don_ciccio/entra': 'ciccio' }
+    const { chiaviPer, loginAccount, registerAccount } = await import('./firebase')
+    expect(await chiaviPer('Don Ciccio')).toEqual(['ciccio', 'don_ciccio'])
+    expect((await loginAccount('Don Ciccio', 'segreta', true)).uid).toBe('ciccio')
+    expect((await loginAccount('ciccio', 'segreta', true)).uid).toBe('ciccio')
+    expect((await loginAccount('Don Ciccio', 'non ciccio', true)).uid).toBe('don_ciccio')
+    await expect(registerAccount('Don Ciccio', 'segreta', true)).rejects.toThrow('già preso')
+    fake.rete = false
+    expect(await chiaviPer('Don Ciccio')).toEqual(['don_ciccio'])
   })
 
   it('Google: l’ospite tiene il suo profilo, e se l’account c’è già si entra in quello senza una seconda finestra', async () => {

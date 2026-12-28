@@ -12,7 +12,7 @@ import { bestMoments, MOMENTS } from '../core/moments'
 import { sfx, victoryConfetti } from '../core/fx'
 import { baseOpts, describeOpts, OPTION_FIELDS, type OptField } from '../core/gameOptions'
 import { lineupFor, lineupText, listStandings, whyNotInList, type ListMatch, type ListResult } from '../core/playlist'
-import { GAME_IDS } from '../core/engine'
+import { acceso, giochiAperti, siGioca } from '../core/vetrina'
 import { createRng, randomSeed, shuffle } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { tombolaOpen } from '../core/themed'
@@ -42,18 +42,14 @@ export default function PlaylistSetup() {
   const avatar = useMyAvatar()
   const [name, setName] = useState('')
   const [n, setN] = useState(2)
-  const [list, setList] = useState<ListMatch[]>([
-    { game: 'briscola', opts: baseOpts('briscola') },
-    { game: 'scopa', opts: baseOpts('scopa') },
-    { game: 'dadi', opts: baseOpts('dadi') },
-  ])
+  const [list, setList] = useState<ListMatch[]>(() => (['briscola', 'scopa', 'dadi'] as GameId[]).filter(siGioca).map((game) => ({ game, opts: baseOpts(game) })))
   const [open, setOpen] = useState<number | null>(null)
   const [random, setRandom] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
   // tutti i giochi: se il numero non torna si gioca a turno (gli altri guardano) o si aggiungono bot
   const why = (g: GameId) => whyNotInList(g, n, tombolaOpen())
-  const ok = GAME_IDS.filter((g) => !why(g))
+  const ok = giochiAperti().filter((g) => !why(g))
   const valid = list.filter((m) => !why(m.game))
 
   const move = (i: number, d: number) =>
@@ -94,7 +90,7 @@ export default function PlaylistSetup() {
         <div className="mt-4">
           <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
           <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setN(v as number)} />
-          <p className="mt-2 text-xs text-muted">Ci sono tutti i giochi: quelli a due (Dama, Forza 4, Battaglia navale…) si giocano a turno mentre gli altri guardano, la Briscola chiamata si completa con i bot. In 4 Briscola, Scopa e Tressette sono a coppie. I posti vuoti della stanza si riempiono con i bot.</p>
+          <p className="mt-2 text-xs text-muted">Ci sono tutti i giochi: quelli a due si giocano a turno mentre gli altri guardano, la Briscola chiamata si completa con i bot. In 4 Briscola, Scopa e Tressette sono a coppie. I posti vuoti della stanza si riempiono con i bot.</p>
         </div>
       </Panel>
 
@@ -161,7 +157,7 @@ export default function PlaylistSetup() {
               <Plus size={12} /> Aggiungi un gioco
             </p>
             <div className="flex flex-wrap gap-2">
-              {ok.flatMap((g): { g: GameId; p: number }[] => (hasPowers(g) ? [{ g, p: 0 }, { g, p: 1 }] : [{ g, p: 0 }])).map(({ g, p }) => (
+              {ok.flatMap((g): { g: GameId; p: number }[] => (hasPowers(g) && acceso('poteri') ? [{ g, p: 0 }, { g, p: 1 }] : [{ g, p: 0 }])).map(({ g, p }) => (
                 <button key={`${g}${p}`} onClick={() => setList((l) => [...l, { game: g, opts: p ? { ...baseOpts(g), poteri: 1 } : baseOpts(g) }])} aria-label={`Aggiungi ${GAME_NAMES[g].classic}${p ? ' coi poteri' : ''}`} className={p ? POWER_CHIP : "flex items-center gap-2 rounded-xl border border-filo/40 bg-fondo-950/50 py-1 pl-1 pr-3 text-xs font-semibold transition hover:border-mio"}>
                   <img src={coverUrl(g)} alt="" className="h-7 w-9 rounded-md object-cover" />
                   {p ? '⚡ ' : ''}{GAME_NAMES[g].classic}

@@ -1,5 +1,6 @@
 import { hashString } from './rng'
 import type { GameId } from './engine'
+import { siGioca } from './vetrina'
 
 /**
  * Sfida del giorno: stessa partita per tutti (stesso gioco, stesse carte, stesso avversario: il Professore),
@@ -38,7 +39,9 @@ const hash = hashString
 export function dailyChallenge(date = todayKey()): DailyChallenge {
   const day = Math.floor(Date.parse(`${date}T12:00:00Z`) / 86_400_000)
   const rot = date >= ROTATION_2_FROM ? ROTATION_2 : ROTATION
-  const r = rot[((day % rot.length) + rot.length) % rot.length]
+  const primo = ((day % rot.length) + rot.length) % rot.length
+  // se il gioco di turno è stato tolto dal bancone tocca al prossimo che c'è
+  const r = [...rot.slice(primo), ...rot.slice(0, primo)].find((x) => siGioca(x.game)) ?? rot[primo]
   return { date, game: r.game, seed: hash(`negletti-${date}`), opts: { ...r.opts, bestOf: 1, first: 0, daily: date }, scoreLabel: r.scoreLabel }
 }
 

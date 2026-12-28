@@ -30,7 +30,8 @@ import { CalmeModal, useSegueCalme } from './Calme'
 import { useCalme } from '../online/calma'
 import { useDaily } from './Daily'
 import { EventBand } from './EventBand'
-import { ContinueRow, JoinModal, LiveButton, OrganizzaModal, PublicRoomsModal } from './HomePezzi'
+import { useVetrina } from '../core/vetrina'
+import { ContinueRow, daOrganizzare, JoinModal, LiveButton, OrganizzaModal, PublicRoomsModal } from './HomePezzi'
 import { NearMini } from './NearMini'
 import { PrimaBisca } from './PrimaBisca'
 import { WelcomeModal } from './WelcomeModal'
@@ -208,10 +209,12 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
   const nickname = useSettings((s) => s.nickname)
   const avatar = useMyAvatar()
   const { ch, attempt, inProgress } = useDaily()
+  const { giochi, acceso } = useVetrina()
   const t = totalsOf(useStats())
   const n = weeklyCount(t)
   const all = weekChallenges().length
   const left = weekDaysLeft()
+  const conPoteri = acceso('poteri') ? giochi.filter((g) => POWER_GAMES.includes(g)).length : 0
   const oggi = attempt?.done ? (ch.game === 'intesa' ? 'oggi fatta' : attempt.won ? 'oggi vinta' : 'oggi persa') : inProgress ? 'oggi in corso' : GAME_NAMES[ch.game].classic
   return (
     <motion.div {...entra} className="menu-pagina absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] largo:px-10 largo:py-7">
@@ -237,11 +240,11 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
           <span className="titolo-sotto">{BRAND.dei}</span>
         </motion.h1>
         <ContinueRow />
-        <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
+        <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${giochi.filter((g) => g !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo="Stanze e tornei" pallino={inLinea} colore="var(--v-blu)" onClick={() => vai('crew')} />
-          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={`${n < all && left === 1 ? 'ultimo giorno' : oggi} · ${n}/${all}`} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
-          <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo="7 giochi speciali" colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo={acceso('torneo') || acceso('programma') ? 'Stanze e tornei' : 'Le stanze'} pallino={inLinea} colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={[acceso('settimana') && n < all && left === 1 ? 'ultimo giorno' : acceso('giorno') && oggi, acceso('settimana') && `${n}/${all}`].filter(Boolean).join(' · ') || 'Gli eventi'} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
+          {conPoteri > 0 && <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo={conPoteri === 1 ? '1 gioco speciale' : `${conPoteri} giochi speciali`} colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />}
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />
         </div>
         <div className="hidden empty:hidden largo:block"><NearMini /></div>
@@ -278,8 +281,6 @@ function Tondo({ to, label, children }: { to: string; label: string; children: R
 
 /* ---------------- la giostra dei giochi ---------------- */
 type Filtro = 'tuoi' | 'inizio' | 'tutti' | Cat | 'poteri'
-/** scelti da Filippo per chi apre la bisca la prima volta: si imparano subito */
-const PER_COMINCIARE: GameId[] = ['briscola', 'scopa', 'forza4', 'dama', 'bugie']
 /** si smette di essere nuovi dopo qualche partita */
 const NUOVO_FINO_A = 5
 const FILTRI: { id: Filtro; label: string }[] = [
@@ -307,25 +308,31 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
   const giocate = GAME_IDS.reduce((n, id) => n + (t.games[id]?.played ?? 0), 0)
   const [nuovo] = useState(giocate < NUOVO_FINO_A)
   const preferiti = useSettings((s) => s.preferiti)
-  const tuoi = iTuoi(preferiti, t.games).filter((id) => GAMES.some((g) => g.id === id) && (id !== 'tombola' || tombolaOpen()))
+  const { giochi, inizio, acceso } = useVetrina()
+  const tuoi = iTuoi(preferiti, t.games).filter((id) => giochi.includes(id) && (id !== 'tombola' || tombolaOpen()))
+  const aperti = GAMES.filter((g) => giochi.includes(g.id) && (g.id !== 'tombola' || tombolaOpen()))
+  /** una scheda senza giochi non si mostra: dal bancone se ne possono togliere */
+  const pieno = (x: Filtro) => (x === 'poteri' ? acceso('poteri') && aperti.some((g) => POWER_GAMES.includes(g.id)) : x === 'inizio' ? inizio.length > 0 : x === 'tuoi' || x === 'tutti' || aperti.some((g) => g.cat === x))
   const [f, setF] = useState<Filtro>(() => {
     const u = leggi()
-    if (poteri) return 'poteri'
-    if (nuovo && !u) return 'inizio'
+    if (poteri && pieno('poteri')) return 'poteri'
+    if (nuovo && !u && pieno('inizio')) return 'inizio'
     return tuoi.length > 1 && (!u || tuoi.includes(u as GameId)) ? 'tuoi' : 'tutti'
   })
   // mettendo o togliendo una stella la fila non si sposta sotto al dito: si rifà quando si riapre la scheda
   const conPoteri = f === 'poteri'
-  const lista = useMemo(() => {
-    const aperti = GAMES.filter((g) => g.id !== 'tombola' || tombolaOpen())
+  const scelta = useMemo(() => {
     if (f === 'tuoi') return tuoi.map((id) => aperti.find((g) => g.id === id)!)
-    if (f === 'inizio') return PER_COMINCIARE.map((id) => aperti.find((g) => g.id === id)!)
+    if (f === 'inizio') return inizio.flatMap((id) => aperti.find((g) => g.id === id) ?? [])
     return f === 'poteri' ? aperti.filter((g) => POWER_GAMES.includes(g.id)) : f === 'tutti' ? aperti : aperti.filter((g) => g.cat === f)
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [f])
+  }, [f, giochi])
+  const lista = scelta.length ? scelta : aperti
   const [i, setI] = useState(() => Math.max(0, lista.findIndex((g) => g.id === leggi())))
   const [apri, setApri] = useState(false)
   const g = lista[Math.min(i, lista.length - 1)]
+  // dal bancone hanno appena tolto l'ultimo gioco di questa scheda
+  useEffect(() => { if (!scelta.length) setF('tutti') }, [scelta])
   const primo = useRef(true)
   const vaiA = (k: number) => {
     const x = Math.max(0, Math.min(lista.length - 1, k))
@@ -421,7 +428,7 @@ function Giochi({ vai, poteri }: { vai: (s: Stanza) => void; poteri: boolean }) 
       <header className="z-10 flex items-center gap-2 px-3 lg:px-8">
         <button onClick={() => vai('titolo')} data-indietro aria-label="Indietro" className="tondo"><ArrowLeft size={20} /></button>
         <div ref={filtri} className="-my-1 flex flex-1 gap-1.5 overflow-x-auto py-1 lg:justify-center" role="tablist">
-          {FILTRI.filter((x) => (x.id === 'inizio' ? nuovo : x.id === 'tuoi' ? tuoi.length > 0 || f === 'tuoi' : true)).map((x) => (
+          {FILTRI.filter((x) => (x.id === 'inizio' ? nuovo : x.id === 'tuoi' ? tuoi.length > 0 || f === 'tuoi' : pieno(x.id))).map((x) => (
             <button key={x.id} role="tab" aria-selected={f === x.id} onClick={() => { sfx('tap'); setF(x.id) }} className={clsx('filtro', f === x.id && (x.id === 'poteri' ? 'filtro-oro' : 'filtro-on'))}>
               {x.label}
             </button>
@@ -512,6 +519,8 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
   const daFare = calme.filter((c) => c.tocca).length
   const [apro, setApro] = useState<'no' | 'si' | 'errore'>('no')
   const chiuso = useBar((s) => !!s.chiuso && !s.capo)
+  const { acceso } = useVetrina()
+  const organizzabili = daOrganizzare(acceso)
   // si entra subito: il gioco lo si sceglie dentro, insieme
   const stanza = async () => {
     if (apro === 'si') return
@@ -534,9 +543,9 @@ function Crew({ vai }: { vai: (s: Stanza) => void }) {
       <div ref={ciSta} className="menu-basso menu-crew relative mt-auto flex w-full flex-col gap-2.5 lg:mb-auto lg:ml-auto lg:w-[25rem] lg:gap-3">
         <Voce i={0} grande icona={<Users size={30} />} titolo="Crea una stanza" testo={!firebaseEnabled ? SPENTO : chiuso ? 'Torniamo tra poco' : apro === 'si' ? 'Apro la stanza…' : apro === 'errore' ? 'Non si è aperta: riprova' : 'Il gioco si sceglie dentro'} colore="var(--v-rosa)" spenta={!firebaseEnabled || chiuso} onClick={stanza} />
         <Voce i={1} icona={<KeyRound size={22} />} titolo="Entra col codice" testo={firebaseEnabled ? 'La stanza ti aspetta' : SPENTO} colore="var(--v-blu)" spenta={!firebaseEnabled} onClick={() => setJoin(true)} />
-        <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Degli amici e per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />
+        {acceso('aperte') && <Voce i={2} icona={<Globe size={22} />} titolo="Stanze aperte" testo={firebaseEnabled ? 'Degli amici e per tutti' : SPENTO} colore="var(--v-verde)" spenta={!firebaseEnabled} onClick={() => setPub(true)} />}
         {calme.length > 0 && <Voce i={3} icona={<Coffee size={22} />} titolo="Con calma" testo={daFare ? `${daFare === 1 ? 'Una partita ti aspetta' : `${daFare} partite ti aspettano`} · ${calme.length === 1 ? '1 aperta' : `${calme.length} aperte`}` : 'Adesso tocca agli altri'} colore="var(--v-viola)" onClick={() => setLente(true)} />}
-        <Voce i={3} icona={<Trophy size={22} />} titolo="Organizza" testo="Serata o torneo" colore="var(--v-oro)" onClick={() => setOrganizza(true)} />
+        {organizzabili.length > 0 && <Voce i={3} icona={<Trophy size={22} />} titolo="Organizza" testo={organizzabili.length === 1 ? organizzabili[0].titolo : 'Serata o torneo'} colore="var(--v-oro)" onClick={() => setOrganizza(true)} />}
         {firebaseEnabled && <button className="tasto-lato !flex-row justify-center !py-3" onClick={() => navigate('/profilo#amici')}><Users size={18} /> Amici</button>}
       </div>
       <JoinModal open={join} onClose={() => setJoin(false)} />

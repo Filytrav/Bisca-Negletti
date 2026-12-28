@@ -3,6 +3,7 @@ import { createRng, shuffle } from './rng'
 
 import { GAME_IDS, teamOfIn } from './engine'
 import { PLAYERS } from './playlist'
+import { acceso, siGioca } from './vetrina'
 
 /**
  * Giochi del torneo uno contro uno: tutti quelli che si giocano in due.
@@ -73,9 +74,14 @@ export const PRESETS: { id: string; name: string; text: string; counts: TourCoun
 
 /** Il torneo si fa da 2 a 4: in più di due entrano solo i giochi che si giocano tutti insieme in quel numero. */
 export const TOUR_SIZES = [2, 3, 4] as const
-export const tourGamesFor = (n: number) => TOUR_GAMES.filter((g) => PLAYERS[g].includes(n))
+export const tourGamesFor = (n: number) => TOUR_GAMES.filter((g) => siGioca(g) && PLAYERS[g].includes(n))
+/** le voci tra cui scegliere adesso: senza quelle tolte dal bancone */
+export const tourKeysFor = (n: number) => TOUR_KEYS.filter((k) => tourGamesFor(n).includes(gameOfKey(k)) && (acceso('poteri') || !isPowerKey(k)))
 /** il preset va bene per n giocatori? */
-export const presetFits = (p: { counts: TourCounts }, n: number) => TOUR_KEYS.every((k) => !p.counts[k] || PLAYERS[gameOfKey(k)].includes(n))
+export const presetFits = (p: { counts: TourCounts }, n: number) => TOUR_KEYS.every((k) => !p.counts[k] || tourGamesFor(n).includes(gameOfKey(k)))
+
+/** la scaletta con cui si parte: la prima pronta che va bene, o un gioco a caso tra quelli che ci sono */
+export const primaScaletta = (n: number) => PRESETS.find((p) => presetFits(p, n))?.counts ?? tourCounts(Object.fromEntries(tourKeysFor(n).slice(0, 1).map((k) => [k, 1])))
 
 export function buildSequence(counts: TourCounts, shuffled: boolean, seed: number, opts?: TourOpts): TourMatch[] {
   const list = TOUR_KEYS.flatMap((k) => Array.from({ length: counts[k] }, () => ({ game: gameOfKey(k), opts: optsOfKey(k, opts) })))

@@ -6,7 +6,7 @@ import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { PLATINUM, SHOWCASE_MAX, totalsOf, useStats, type StatsSnapshot, type Trophy } from '../core/stats'
-import { THEMED_EVENTS, themedCount } from '../core/themed'
+import { themedCount, tuttiEventi } from '../core/themed'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
 import { TrophyCup, trophyKind, TROPHY_COLORS } from '../ui/TrophyCup'
@@ -23,7 +23,7 @@ const itemDate = (it: Item) => (it.type === 'coppa' ? it.t.date : it.date)
 
 /** tutti i trofei: coppe e targhe (tornei, eventi, eventi a tema completati) e platini, i più nuovi prima */
 export function allItems(t: StatsSnapshot): Item[] {
-  const tema: Trophy[] = THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).map((e) => ({
+  const tema: Trophy[] = tuttiEventi().filter((e) => themedCount(t, e) >= e.need).map((e) => ({
     id: `tema-${e.id}`,
     name: e.name,
     kind: 'evento',

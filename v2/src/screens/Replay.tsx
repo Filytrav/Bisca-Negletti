@@ -5,7 +5,8 @@ import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
-import { canCoach } from '../core/coachGames'
+import { canCoach as siRivede } from '../core/coachGames'
+import { acceso } from '../core/vetrina'
 import { loadReplays, useReplayRun, type Replay } from '../core/replays'
 import { GameView } from '../play/GameView'
 import type { MatchConfig } from '../play/useMatch'
@@ -13,6 +14,7 @@ import { Avatar } from '../ui/Avatar'
 import { Screen } from '../ui/Screen'
 import { Vuoto } from '../ui/Vuoto'
 
+const canCoach = (r: Parameters<typeof siRivede>[0]) => acceso('allenatore') && siRivede(r)
 const when = (t: number) => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })
 
 /** Elenco delle ultime partite da rivedere. */

@@ -9,6 +9,7 @@ import { Link, useParams } from 'react-router-dom'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { acceso, giochiAperti } from '../core/vetrina'
 import { CardView } from '../ui/CardView'
 import { FrenchCard } from '../ui/FrenchCard'
 import { Cup, Die } from '../ui/Dice'
@@ -37,7 +38,7 @@ function Copertine() {
   return (
     <Screen title="Regole" back="/">
       <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
-        {GAMES.map((g) => (
+        {giochiAperti().map((g) => (
           <li key={g}>
             <Link to={`/regole/${g}`} onClick={() => sfx('tap')} className="copertina-regole flex h-full flex-col overflow-hidden rounded-2xl">
               <img src={coverUrl(g)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
@@ -69,7 +70,7 @@ export function RegoleDi({ game }: { game: GameId }) {
       {game === 'navale' && <NavaleRules />}
       {game === 'memory' && <MemoryRules />}
       {game === 'intesa' && <IntesaRules />}
-      {POWER_GAMES.includes(game) && <PowerRules game={game} />}
+      {acceso('poteri') && POWER_GAMES.includes(game) && <PowerRules game={game} />}
     </>
   )
 }

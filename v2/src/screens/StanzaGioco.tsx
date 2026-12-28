@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { useVetrina } from '../core/vetrina'
 import { baseOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { PLAYERS } from '../core/playlist'
 import { tombolaOpen } from '../core/themed'
@@ -36,7 +37,8 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
   const idee = proposte(room)
   const mia = idee.find((x) => x.uid === uid)?.game
   const scelta = room.daScegliere || aperta
-  const giochi = GAME_IDS.filter((g) => g !== 'tombola' || tombolaOpen())
+  const { giochi: aperti, acceso } = useVetrina()
+  const giochi = aperti.filter((g) => g !== 'tombola' || tombolaOpen())
   const tocca = (g: GameId) => {
     if (!isHost) return void setReady(room.code, VOGLIO + g).catch(console.error)
     setAperta(false)
@@ -44,7 +46,7 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
     const di = room.daScegliere && room.ultimo?.game === g ? room.ultimo : null
     scegliGioco(room, g, di ? postiUltimo(di, gente) : (postiIniziali(g, gente) ?? 2), di?.opts ?? baseOpts(g)).catch(console.error)
   }
-  const campi = OPTION_FIELDS[room.game].filter((f) => (f.key !== 'poteri' || room.n === 2) && (f.key !== 'segnali' || room.n === 4))
+  const campi = OPTION_FIELDS[room.game].filter((f) => (f.key !== 'poteri' || (room.n === 2 && (acceso('poteri') || !!room.opts?.poteri))) && (f.key !== 'segnali' || room.n === 4))
   const numeri = postiPossibili(room.game).filter((n) => n >= gente)
   const conTempo = tempoVale(room.game, room.opts)
   return (

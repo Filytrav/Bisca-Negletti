@@ -13,6 +13,7 @@ import { useCalme } from '../online/calma'
 import { CalmeRow, useSegueCalme } from './Calme'
 import { clearLastRoom, loadLastRoom } from '../online/lastRoom'
 import { useMyAvatar } from '../ui/Avatar'
+import { useVetrina, type Funzione } from '../core/vetrina'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 import { RigaSospese, useSospese } from './Sospese'
@@ -159,18 +160,20 @@ export function LiveButton() {
 }
 
 const DA_ORGANIZZARE = [
-  { a: '/serata', icona: ListMusic, titolo: 'Serata', testo: 'Più giochi di fila tra di voi, in una stanza. Si comincia adesso e vince chi ne porta a casa di più.' },
-  { a: '/torneo', icona: Trophy, titolo: 'Torneo', testo: 'Uno contro uno su una scaletta di giochi, con tabellone, punti e coppa. Anche contro i bot.' },
-  { a: '/eventi', icona: CalendarDays, titolo: 'Torneo in programma', testo: 'Fissi giorno e ora, gli altri si iscrivono e chi vince passa il turno.', online: true },
-]
+  { id: 'serata', a: '/serata', icona: ListMusic, titolo: 'Serata', testo: 'Più giochi di fila tra di voi, in una stanza. Si comincia adesso e vince chi ne porta a casa di più.' },
+  { id: 'torneo', a: '/torneo', icona: Trophy, titolo: 'Torneo', testo: 'Uno contro uno su una scaletta di giochi, con tabellone, punti e coppa. Anche contro i bot.' },
+  { id: 'programma', a: '/eventi', icona: CalendarDays, titolo: 'Torneo in programma', testo: 'Fissi giorno e ora, gli altri si iscrivono e chi vince passa il turno.', online: true },
+] satisfies { id: Funzione; [k: string]: unknown }[]
+export const daOrganizzare = (acceso: (f: Funzione) => boolean) => DA_ORGANIZZARE.filter((x) => (!x.online || firebaseEnabled) && acceso(x.id))
 
 /** "Organizza": serata, torneo e tornei in programma in un posto solo, con la differenza spiegata. */
 export function OrganizzaModal({ open, onClose }: { open: boolean; onClose: () => void }) {
+  const { acceso } = useVetrina()
   const navigate = useNavigate()
   return (
     <Modal open={open} onClose={onClose} title="Organizza">
       <div className="space-y-2.5">
-        {DA_ORGANIZZARE.filter((x) => !x.online || firebaseEnabled).map(({ a, icona: Icona, titolo, testo }) => (
+        {daOrganizzare(acceso).map(({ a, icona: Icona, titolo, testo }) => (
           <button key={a} onClick={() => { sfx('tap'); navigate(a) }} className="voce-pausa flex w-full items-center gap-3 rounded-2xl px-4 py-3 text-left">
             <Icona size={24} className="shrink-0 text-oro" aria-hidden />
             <span className="min-w-0">

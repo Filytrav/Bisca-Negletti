@@ -1,6 +1,6 @@
 import { collection, deleteDoc, doc, getDoc, getDocs, query, setDoc, where } from 'firebase/firestore'
 import { DISCORD } from './conDiscord'
-import { accountMail, cambiaPassword, ensureUser, getFbAuth, getFs, loginAccount, nickKey } from './firebase'
+import { accountMail, cambiaPassword, chiaviPer, ensureUser, getFbAuth, getFs, loginAccount, nickKey } from './firebase'
 
 /**
  * Codice di recupero: chi perde la password rientra con nick e codice, senza email e senza un server nostro.
@@ -77,12 +77,18 @@ export async function nuovoCodice(password: string): Promise<string> {
 export async function rientra(nick: string, codice: string, nuova: string, stay: boolean): Promise<string> {
   if (nuova.length < 6) throw new Error('La password deve avere almeno 6 caratteri')
   await ensureUser()
-  const vecchia = await apri(nickKey(nick), leggiCodice(codice), async (id) => {
-    const s = await getDoc(doc(pacchetti(), id))
-    return s.exists() ? (s.data() as { iv: string; dati: string }) : null
-  })
+  // il codice è legato al nick dell'iscrizione: chi l'ha cambiato può scrivere quello nuovo
+  let vecchia: string | null = null, chi = nick
+  for (const k of await chiaviPer(nick)) {
+    vecchia = await apri(k, leggiCodice(codice), async (id) => {
+      const s = await getDoc(doc(pacchetti(), id))
+      return s.exists() ? (s.data() as { iv: string; dati: string }) : null
+    })
+    chi = k
+    if (vecchia !== null) break
+  }
   if (vecchia === null) throw new Error('Nick o codice sbagliati')
-  await loginAccount(nick, vecchia, stay)
+  await loginAccount(chi, vecchia, stay)
   // prima si mette al sicuro la password nuova: se qualcosa si ferma a metà, il codice che hai in mano vale ancora
   const { uid, id, codice: fresco } = await deposita(nuova)
   await cambiaPassword(nuova)

@@ -1,6 +1,18 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.15',
+    date: '28/12/2026',
+    items: [
+      'Quando apri il gioco, entrando nella bisca vedi dare le carte sul tavolo, una alla volta',
+      'Animazioni più fluide: il gioco non si blocca più un attimo quando si danno le carte',
+      'Puoi cambiare nick, una volta al mese: Impostazioni, Account. Medaglie, amici e password restano gli stessi',
+      '“Entra con un altro account”: salva i progressi, esce e ti fa entrare con l’altro',
+      'Se uscendo dall’account non si riesce a salvare, adesso te lo dice',
+      'Privacy aggiornata: chi tiene il gioco può cambiare un nick offensivo e bloccare online chi rovina le partite agli altri',
+    ],
+  },
+  {
     v: '2.14',
     date: '28/12/2026',
     items: [

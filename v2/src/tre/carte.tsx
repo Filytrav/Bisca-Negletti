@@ -1,5 +1,5 @@
 import { ORO } from '../core/tinta'
-import { useFrame, type ThreeEvent } from '@react-three/fiber'
+import { useFrame, useThree, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
@@ -165,8 +165,33 @@ const useFogli = () => {
   return { it: useTex(fogli.it), fr: useTex(fogli.fr), retri: useTex(FOGLIO_RETRI), costa }
 }
 
+/**
+ * Ogni carta usa un ritaglio del foglio, e quando l'ultima lascia il tavolo la scheda grafica butta via il foglio intero:
+ * alla mano dopo andrebbe rimandato, con un blocco a ogni distribuzione. Finché il tavolo è aperto lo si tiene, poi si lascia andare.
+ */
+const tenuti = new Map<THREE.Texture, number>()
+function useTieni(t: THREE.Texture | null) {
+  const gl = useThree((s) => s.gl)
+  const ce = useRef<THREE.Texture | null>(null)
+  // tra una mano e l'altra il tavolo è vuoto: resta tenuto l'ultimo foglio
+  if (t) ce.current = t
+  const foglio = ce.current
+  useLayoutEffect(() => {
+    if (!foglio) return
+    tenuti.set(foglio, (tenuti.get(foglio) ?? 0) + 1)
+    gl.initTexture(foglio)
+    return () => {
+      tenuti.set(foglio, tenuti.get(foglio)! - 1)
+      setTimeout(() => tenuti.get(foglio) || foglio.dispose(), 20_000)
+    }
+  }, [foglio, gl])
+}
+
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
+  // clonare segna il foglio come cambiato, e la scheda grafica lo riceverebbe da capo (40 MB) a ogni carta nuova: il disegno è lo stesso
+  const fonte = t.source as { version: number }, versione = fonte.version
   const c = t.clone()
+  fonte.version = versione
   // un filo dentro la cella, così non si vede il bordo di quella accanto
   const mx = 0.004 / col, my = 0.003 / rig
   c.repeat.set(1 / col - 2 * mx, 1 / rig - 2 * my)
@@ -547,6 +572,12 @@ export const nomeCarta = (f?: string) => {
 /** solo i disegni, per chi è già dentro alla scena 3D */
 export function Tutte({ carte }: { carte: CartaSpec[] }) {
   const fogli = useFogli()
+  // italiane o francesi: solo il foglio che questo tavolo ha usato almeno una volta
+  const usate = useRef({ it: false, fr: false })
+  for (const c of carte) if (c.faccia) usate.current[cella(c.faccia).fr ? 'fr' : 'it'] = true
+  useTieni(usate.current.it ? fogli.it : null)
+  useTieni(usate.current.fr ? fogli.fr : null)
+  useTieni(carte.length ? fogli.retri : null)
   return carte.map((c) => <Carta key={c.id} c={c} fogli={fogli} />)
 }
 
