@@ -6,6 +6,7 @@ import * as THREE from 'three'
 import { coverUrl } from '../core/art'
 import type { GameId } from '../core/engine'
 import { useSettings } from '../core/settings'
+import { useApertura } from './apertura'
 import { Tavolo } from './bisca'
 import { Carte, type CartaSpec } from './carte'
 import { Dado } from './dadi3d'
@@ -68,15 +69,17 @@ export function Compagnia() {
 
 /** le carte sul tavolo della compagnia (fuori da InScena: ci pensa Carte) */
 export function CarteCompagnia() {
-  const carte = useMemo<CartaSpec[]>(
-    () => [
-      // il mazzo a sinistra, bello dritto; le quattro giocate in fila sotto allo stemma del panno, staccate; due coperte davanti a ognuno
-      ...Array.from({ length: 8 }, (_, i) => ({ id: `m-mazzo${i}`, su: false, p: [-3.3, 0.02 + i * 0.024, 1.6] as V3, rot: 0, s: 1.05 })),
-      ...FACCE.slice(0, 4).map((f, i) => ({ id: `m-${f}`, faccia: f, su: true, p: [-1.8 + i * 1.2, 0.02, 1.78] as V3, rot: [-2, 1.5, -1, 2][i], s: 1, da: [-3.3, 0.2, 1.6] as V3, attesa: 500 + i * 220 })),
-      ...POSTI.flatMap((q, k) => [0, 1].map((i) => ({ id: `m-mano${k}${i}`, su: false, p: [q.mano[0] + (i - 0.5) * 0.34, 0.02 + i * 0.012, q.mano[1]] as V3, rot: q.rot + (i ? -7 : 7), s: 0.8 }))),
-    ],
-    [],
-  )
+  /** durante l'apertura le carte stanno ancora nel mazzo e partono una alla volta */
+  const date = useApertura((s) => (s.in ? s.date : 99))
+  const [daMazzo] = useState(() => useApertura.getState().in)
+  const carte = useMemo<CartaSpec[]>(() => {
+    // il mazzo a sinistra, bello dritto; due coperte davanti a ognuno; le quattro giocate in fila sotto allo stemma del panno, staccate
+    const mazzo = Array.from({ length: 8 }, (_, i): CartaSpec => ({ id: `m-mazzo${i}`, su: false, p: [-3.3, 0.02 + i * 0.024, 1.6], rot: 0, s: 1.05 }))
+    const mani = [0, 1].flatMap((i) => POSTI.map((q, k): CartaSpec => ({ id: `m-mano${k}${i}`, su: false, p: [q.mano[0] + (i - 0.5) * 0.34, 0.02 + i * 0.012, q.mano[1]], rot: q.rot + (i ? -7 : 7), s: 0.8 })))
+    const giocate = FACCE.slice(0, 4).map((f, i): CartaSpec => ({ id: `m-${f}`, faccia: f, su: true, p: [-1.8 + i * 1.2, 0.02, 1.78], rot: [-2, 1.5, -1, 2][i], s: 1, ...(!daMazzo && { da: [-3.3, 0.2, 1.6], attesa: 500 + i * 220 }) }))
+    const ultime = [...mani, ...giocate]
+    return [...mazzo, ...ultime.map((c, i) => (i < date ? c : { ...c, su: false, p: [-3.3, 0.212 + (ultime.length - 1 - i) * 0.024, 1.6] as V3, rot: 0, s: 1.05 }))]
+  }, [date, daMazzo])
   return <Carte carte={carte} />
 }
 
