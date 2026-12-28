@@ -12,7 +12,8 @@ import { carrello, FOV, InScena, useVista, type V3 } from './scena'
 
 /**
  * Le porte: la prima volta che si apre il gioco si arriva davanti alla bisca. Il cartello si gira su APERTO,
- * le porte da saloon si spalancano, la sala si accende col logo sul muro e la camera entra fino al suo posto nel menu.
+ * le porte da saloon si spalancano, la sala si accende col logo sul muro, la camera entra e dal mazzo partono
+ * le carte, una alla volta: due coperte davanti a ognuno, poi le quattro scoperte in mezzo. Intanto la camera va al suo posto nel menu.
  */
 const GIA = 'bisca-v2:luci'
 const prima = () => {
@@ -23,7 +24,7 @@ const prima = () => {
     return false
   }
 }
-export const useApertura = create<{ in: boolean; /** la schermata di caricamento se ne sta andando: si può cominciare */ via: boolean }>(() => ({ in: prima(), via: false }))
+export const useApertura = create<{ in: boolean; /** la schermata di caricamento se ne sta andando: si può cominciare */ via: boolean; /** quante carte della compagnia sono già partite dal mazzo */ date: number }>(() => ({ in: prima(), via: false, date: 0 }))
 
 const chiudi = () => useApertura.setState({ in: false })
 let pronte = () => {}
@@ -35,7 +36,9 @@ export const portePronte = new Promise<void>((ok) => {
 })
 
 /** quando succede cosa, in secondi */
-const T = { gira: 0.95, apre: 1.95, luci: [2.2, 2.65, 3.1], entra: 3.1, campanello: 4.4, tasti: 5.6, fine: 6.2 }
+const T = { gira: 0.95, apre: 1.95, luci: [2.2, 2.65, 3.1], entra: 3.1, campanello: 6.3, tasti: 6.7, fine: 7.3 }
+/** quando parte ogni carta: prima le otto coperte, svelte, poi le quattro che si scoprono in mezzo */
+const CARTE = [...Array.from({ length: 8 }, (_, i) => 3.8 + i * 0.16), ...Array.from({ length: 4 }, (_, i) => 5.2 + i * 0.28)]
 
 export function Apertura() {
   const dentro = useApertura((s) => s.in)
@@ -259,10 +262,13 @@ function Facciata({ legno, via, vivo }: { legno: CanvasImageSource; via: boolean
   useFrame((_, dt) => {
     const o = s.current, fine = useVista.getState()
     if (++o.quadri === 3) pronte()
+    // da dove si guarda dare le carte: un passo più vicino del menu, ma col telefono dritto più indietro, se no il mazzo resta fuori
+    const tavolo = Math.max(fine.pos[2] * 0.79, 1.6 + 4.5 / (Math.tan((FOV * Math.PI) / 360) * fine.aspect))
+    const alto = fine.pos[1] * 0.97 * Math.max(1, tavolo / fine.pos[2])
     if (via) {
       vivo.current = true
       o.t += Math.min(dt, 0.1)
-    } else o.z = Math.max(26, fine.pos[2] + 2.5) // nelle finestre strette il menu si guarda da lontano: la porta sta sempre un passo più in là
+    } else o.z = Math.max(26, fine.pos[2] + 2.5, tavolo + 1.5) // nelle finestre strette il menu si guarda da lontano: la porta sta sempre un passo più in là
     const { t, z } = o
     // davanti alla porta deve starci tutta la cornice, anche col telefono dritto
     const D = Math.max(13.5, 7.6 / (2 * Math.tan((FOV * Math.PI) / 360) * fine.aspect))
@@ -270,7 +276,8 @@ function Facciata({ legno, via, vivo }: { legno: CanvasImageSource; via: boolean
       [0, [0, 4.9, z + D], [0, 5, z], 0],
       [1.7, [0, 4.8, z + D - 0.7], [0, 4.9, z], 0],
       [T.entra, [0, 4.5, z + 3.5], [0, 4, z - 16], 0],
-      [4.2, [0, 5.6, Math.min(z - 1.5, fine.pos[2] + 6)], [0, 3.4, 0], 0.25],
+      [4.6, [0, alto, tavolo + 0.4], [0, 1.2, 0], 0],
+      [5.4, [0, alto, tavolo], [0, 1.1, 0], 0.1],
       [T.tasti, fine.pos, fine.look, 1],
     ]
     const c = lungo(K, t)
@@ -294,6 +301,7 @@ function Facciata({ legno, via, vivo }: { legno: CanvasImageSource; via: boolean
       [T.gira + 0.35, () => sfx('stamp', 0.25)],
       [T.apre, () => (suono('porte'), thump(0.5))],
       ...T.luci.map((da): [number, () => void] => [da, () => suono('leva')]),
+      ...CARTE.map((da, i): [number, () => void] => [da, () => (sfx(i < 8 ? 'deal' : 'flip'), useApertura.setState({ date: i + 1 }))]),
       [T.campanello, () => suono('campanello')],
       [T.tasti, () => {
         useSala.setState({ logo: false })
