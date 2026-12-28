@@ -5,6 +5,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
     date: '28/12/2026',
     items: [
       'Quando apri il gioco, entrando nella bisca vedi dare le carte sul tavolo, una alla volta',
+      'Animazioni più fluide: il gioco non si blocca più un attimo quando si danno le carte',
       'Puoi cambiare nick, una volta al mese: Impostazioni, Account. Medaglie, amici e password restano gli stessi',
       '“Entra con un altro account”: salva i progressi, esce e ti fa entrare con l’altro',
       'Se uscendo dall’account non si riesce a salvare, adesso te lo dice',

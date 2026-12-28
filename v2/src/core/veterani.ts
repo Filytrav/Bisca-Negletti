@@ -4,9 +4,9 @@ import type { StatsSnapshot } from './stats'
  * Medaglia e cornice per chi c'era dalla versione 1. La 1 e la 2 usano gli stessi salvataggi:
  * chi ha giocato, vinto medaglie o coppe prima di questo giorno c'era.
  * Si scrive il giorno in cui la 2 prende il posto della 1 ('2027-01-31T21:00'), e poi non si tocca più.
- * Finché è null la medaglia non esiste per nessuno.
+ * Se è null la medaglia non esiste per nessuno.
  */
-export const USCITA_V2: string | null = null
+export const USCITA_V2: string | null = '2026-12-28T22:30'
 
 export const CORNICE_VETERANI = 'dalla-uno'
 

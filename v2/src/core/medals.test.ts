@@ -1,6 +1,9 @@
-import { beforeEach, describe, expect, it } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { GAME_IDS } from './engine'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, PLATINUM, progressOf, progressRatio, snapshotOf, totalsOf, useStats } from './stats'
+
+// la medaglia di chi c'era dalla 1 dipende dal giorno in cui girano le prove: ha le sue in impossibili.test.ts
+vi.mock('./veterani', async (vero) => ({ ...(await vero<typeof import('./veterani')>()), eraDellaUno: () => false }))
 
 const base = useStats.getState()
 beforeEach(() => useStats.setState({ ...base, unlocked: {}, history: [], streak: 0, games: Object.fromEntries(Object.entries(base.games).map(([k]) => [k, { played: 0, won: 0, streak: 0, bestStreak: 0 }])) as typeof base.games }))

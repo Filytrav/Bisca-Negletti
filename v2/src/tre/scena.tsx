@@ -38,7 +38,8 @@ export function useQualita(): Qualita {
 function Cronometro() {
   const t = useRef({ n: 0, da: 0, lenti: 0 })
   useFrame(() => {
-    if (document.hidden || useSala.getState().modo === 'pagina') return void (t.current.da = 0)
+    // durante l'apertura non si misura: passare alla qualità bassa rifà tutti i materiali, e il blocco cadrebbe proprio lì in mezzo
+    if (document.hidden || carrello.vista || useSala.getState().modo === 'pagina') return void (t.current.da = 0)
     const ora = performance.now()
     const c = t.current
     if (!c.da || ora - c.da > 4000) return void ((c.da = ora), (c.n = 0))
@@ -308,12 +309,30 @@ function Ritmo() {
   return null
 }
 
+/**
+ * Quando l'ultimo oggetto fatto in un certo modo lascia la scena, three butta anche il suo programma, e alla volta dopo lo ricompila
+ * nel mezzo dell'animazione. Sono poche decine e pesano niente: si tengono tutti.
+ */
+function Programmi() {
+  const gl = useThree((s) => s.gl)
+  const visti = useRef(new WeakSet<object>())
+  useFrame(() => {
+    for (const p of gl.info.programs ?? []) {
+      if (visti.current.has(p)) continue
+      visti.current.add(p)
+      p.usedTimes++
+    }
+  })
+  return null
+}
+
 const Contenuto = memo(function Contenuto({ q }: { q: Qualita }) {
   return (
     <>
       <Ritmo />
       <Regia />
       <Cronometro />
+      <Programmi />
       <Bisca q={q} />
       <Pezzi />
       <Scintille />
