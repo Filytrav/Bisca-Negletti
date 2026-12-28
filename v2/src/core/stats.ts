@@ -227,7 +227,11 @@ export interface StatsSnapshot {
   showcase?: { ids: string[]; at: number }
   /** medaglie tolte da dietro al bancone: restano tolte finché non vengono ridate (solo nella voce del bancone, vedi online/bancone.ts) */
   tolte?: Record<string, number>
+  /** mazzi di carte dati a mano, con la data (solo nella voce del bancone, vedi core/mazzi.ts) */
+  mazzi?: Record<string, number>
 }
+/** la voce del bancone tra i dispositivi di un giocatore: medaglie e mazzi dati a mano (online/bancone.ts). La z la mette in fondo */
+export const BANCONE = 'zbanco'
 
 export interface H2H extends FaceOffDetail {
   name: string

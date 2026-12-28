@@ -2,7 +2,7 @@ import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, PUGNO, SOSPETTOSO, ty
 
 /**
  * Chi c'è nel locale. I disegni stanno in public/v2/personaggi e public/avatars, coi nomi usati qui;
- * per farne uno nuovo: strumenti/personaggi.py, poi una voce in ognuno di questi elenchi.
+ * per farne uno nuovo: strumenti/personaggi.py (tre fogli) o strumenti/foglio16.py (uno solo da 16 pose), poi una voce in ognuno di questi elenchi.
  */
 export const VIVI: Record<string, Vivo> = {
   'bot-facile': {
@@ -82,10 +82,43 @@ export const VIVI: Record<string, Vivo> = {
     // occhiali a specchio: niente pupille da muovere
     occhi: [[0.44, 0.56, 0.625, 0.001], [0.505, 0.6, 0.655, 0.001]],
   },
+  // La signora coi capelli grigi
+  a13: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.44, 0.565, 0.6245, 0.024], [0.5115, 0.6165, 0.643, 0.022]],
+  },
+  // L’uomo coi baffi
+  a14: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.446, 0.561, 0.6285, 0.024], [0.5285, 0.624, 0.639, 0.022]],
+  },
+  // La donna coi ricci
+  a15: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.4415, 0.5635, 0.613, 0.025], [0.506, 0.6085, 0.64, 0.023]],
+  },
+  // L’uomo con la camicia a quadri
+  a16: {
+    viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
+    occhi: [[0.45, 0.5635, 0.643, 0.024], [0.5245, 0.618, 0.657, 0.022]],
+  },
   a3: {
     viso: [[0.5, 0.61, 0.17, 0.22], [0.54, 0.61, 0.17, 0.22]],
     occhi: [[0.4425, 0.559, 0.6, 0.024], [0.52, 0.621, 0.625, 0.022]],
   },
+}
+
+/**
+ * Dov'è la testa nel ritratto tondo (public/avatars), in frazioni del lato: metà e cima della testa, poi metà e altezza degli occhi.
+ * Ci si appoggiano cappelli e occhiali (ui/Avatar.tsx): ogni ritratto è girato a modo suo.
+ */
+export const TESTE: Record<string, [number, number, number, number]> = {
+  a1: [0.55, 0.14, 0.585, 0.485], a2: [0.5, 0.15, 0.5, 0.44], a3: [0.53, 0.15, 0.55, 0.46], a4: [0.5, 0.06, 0.5, 0.47],
+  a5: [0.52, 0.09, 0.56, 0.41], a6: [0.51, 0.07, 0.52, 0.41], a7: [0.48, 0.05, 0.47, 0.39], a8: [0.56, 0.15, 0.59, 0.48],
+  a9: [0.56, 0.1, 0.6, 0.41], a10: [0.51, 0.08, 0.505, 0.375], a11: [0.53, 0.12, 0.575, 0.48], a12: [0.55, 0.09, 0.59, 0.44],
+  a13: [0.5, 0.09, 0.5, 0.415], a14: [0.5, 0.11, 0.5, 0.38], a15: [0.5, 0.11, 0.495, 0.41], a16: [0.495, 0.09, 0.495, 0.375],
+  'bot-facile': [0.5, 0.21, 0.5, 0.45], 'bot-medio': [0.5, 0.18, 0.48, 0.42], 'bot-difficile': [0.5, 0.13, 0.5, 0.4],
+  'bot-prudente': [0.5, 0.11, 0.45, 0.37], 'bot-spericolato': [0.49, 0.05, 0.49, 0.36], 'bot-bugiardo': [0.5, 0.08, 0.49, 0.36],
 }
 
 /** testa dei busti senza fogli (persone e bot non ancora ridisegnati): centro e mezzi lati (u, v) */

@@ -57,8 +57,10 @@ export interface Tappeto {
 export const TAVOLO: Tappeto = { largo: 'bar-wide', alto: 'bar', bordo: '#5a3018', filo: '#ffb347' }
 export const TAVOLI: Record<string, Tappeto> = {
   velluto: { largo: 'velluto', bordo: '#4a1420', filo: '#e0b03c' },
-  pixel: { largo: 'pixel', bordo: '#3a2412', filo: '#d9a441' },
-  spazio: { largo: 'spazio', bordo: '#2c2a2a', filo: '#d9a441' },
+  banco: { largo: 'banco', bordo: '#4a2a18', filo: '#d9b25c' },
+  rodeo: { largo: 'rodeo', bordo: '#5a3216', filo: '#e0a03c' },
+  salone: { largo: 'salone', bordo: '#3a2418', filo: '#d9b98a' },
+  saloon: { largo: 'saloon', bordo: '#4e2a16', filo: '#e0a868' },
   salaoro: { largo: 'salaoro', bordo: '#3a2810', filo: '#ffd166' },
   baita: { largo: 'baita-wide', alto: 'baita', bordo: '#5c2c18', filo: '#ff5a4d' },
 }

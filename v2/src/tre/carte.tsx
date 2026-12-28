@@ -3,7 +3,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber'
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
-import { cella, COLONNE, righe } from '../core/fogli'
+import { cella, COLONNE, DORSI, righe } from '../core/fogli'
 import { useMazzo } from '../core/mazzi'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { sfx } from '../core/fx'
@@ -54,8 +54,6 @@ export interface CartaSpec {
   etichetta?: string
 }
 
-/** l'ordine è quello del foglio; il terzo posto era di un mazzo che non c'è più */
-const RETRI = ['negletti', 'logo', '', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
 const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
 
@@ -248,7 +246,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }, [faccia, fogli.fr, fogli.it, mats])
   useLayoutEffect(() => {
     if (!fogli.retri) return void mats.b.color.set('#3a2416')
-    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
+    const m = ritaglio(fogli.retri, Math.max(0, DORSI.indexOf(dorso)), 5, 3)
     mats.b.map = m
     mats.b.color.set('#fff')
     mats.b.needsUpdate = true

@@ -67,12 +67,12 @@ describe('Natale dei Negletti', () => {
     expect(xmasFrames(all())).toEqual(['natale-ghirlanda'])
     expect(unlockedIds(all())).toEqual([])
     markXmas(ids.slice(0, 4))
-    expect(unlockedIds(all())).toEqual(['natale'])
+    expect(unlockedIds(all())).toEqual(['pupazzo'])
     markXmas(ids.slice(0, 8))
-    expect(unlockedIds(all())).toEqual(['natale', 'baita'])
+    expect(unlockedIds(all())).toEqual(['pupazzo', 'baita'])
     expect(all().unlocked['natale-albero']).toBeUndefined()
     markXmas(ids)
-    expect(unlockedIds(all())).toEqual(['natale', 'baita', 'maglione'])
+    expect(unlockedIds(all())).toEqual(['pupazzo', 'maglione', 'baita'])
     expect(all().unlocked['natale-albero']).toBeTruthy()
     expect(useXmasNews.getState().news).toEqual(ids)
   })
@@ -91,15 +91,15 @@ describe('Natale dei Negletti', () => {
     expect(xmasCount(t)).toBe(3)
   })
 
-  it('Coppa di Natale: il vincitore ha cornice, medaglia e retro esclusivo; 2° e 3° il retro neon; gli altri la targa', () => {
+  it('Coppa di Natale: il vincitore ha cornice, medaglia e dorso del gatto; 2° e 3° quello del pupazzo; gli altri la targa', () => {
     const { addTrophy } = useStats.getState()
     addTrophy(cup(1))
     expect(xmasFrames(all())).toEqual(['natale-re'])
     expect(all().unlocked['natale-re']).toBeTruthy()
-    expect(unlockedIds(all())).toEqual(['re-natale'])
+    expect(unlockedIds(all())).toEqual(['gatto'])
     for (const p of [2, 3]) {
       useStats.setState({ trophies: [cup(p)], unlocked: {} })
-      expect(unlockedIds(all())).toEqual(['natale'])
+      expect(unlockedIds(all())).toEqual(['pupazzo'])
     }
     useStats.setState({ trophies: [] })
     addTrophy(cup(5))
@@ -121,7 +121,7 @@ describe('Natale dei Negletti', () => {
   it('finito l’evento i premi non vinti spariscono, quelli vinti restano', () => {
     useStats.getState().markXmas(['n1', 'n2', 'n3', 'n4'])
     vi.setSystemTime(new Date('2027-01-10T12:00:00+01:00'))
-    expect(COSMETICS.filter((c) => c.limited && isListed(c, all())).map((c) => c.id)).toEqual(['natale'])
+    expect(COSMETICS.filter((c) => c.limited && isListed(c, all())).map((c) => c.id)).toEqual(['pupazzo'])
     expect(ACHIEVEMENTS.filter((a) => a.limited && visibleMedal(a, all().unlocked))).toEqual([])
   })
 

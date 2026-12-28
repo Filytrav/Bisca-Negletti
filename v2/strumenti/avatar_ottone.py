@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""I dodici avatar sul fondo caldo del bar, senza il cerchio al neon della versione 1.
+"""I sedici avatar sul fondo caldo del bar, senza il cerchio al neon della versione 1.
 
-Parte dai busti già scontornati (public/v2/busti) e riscrive public/avatars/a1…a12. Il cerchio d'ottone non sta
+Parte dai busti già scontornati (public/v2/busti) e riscrive public/avatars/a1…a16. Il cerchio d'ottone non sta
 nell'immagine: lo disegna ui/Avatar.tsx, così resta nitido a ogni misura.
 
     python3 strumenti/avatar_ottone.py [cartella di uscita]
@@ -27,6 +27,10 @@ MISURE = {
 }
 
 
+# i quattro arrivati dopo sono figure intere, senza cerchio: larghezza nel ritratto (320 di lato); in basso escono di poco
+INTERI = {'a13': 268, 'a14': 312, 'a15': 256, 'a16': 296}
+
+
 def cerchio_di(alfa):
     """il cerchio che tagliava il busto in basso: centro e raggio, dai punti più bassi di ogni colonna"""
     m = alfa > 128
@@ -47,25 +51,30 @@ def fondo():
     return Image.fromarray((np.array([120, 78, 44]) * (1 - r) + np.array([38, 22, 15]) * r).astype('uint8')).convert('RGBA')
 
 
-for n in range(1, 13):
+for n in range(1, 17):
     nome = f'a{n}'
     b = Image.open(os.path.join(BUSTI, nome + '.webp')).convert('RGBA')
-    alfa = np.asarray(b.getchannel('A')).astype(np.float32)
-    cx, cy, r = cerchio_di(alfa)
-    yy, xx = np.mgrid[:b.height, :b.width]
-    # via il filo del neon rimasto lungo il taglio
-    dentro = r - 7
-    alfa *= np.where(yy > cy, np.clip(dentro - np.hypot(xx - cx, yy - cy) + .5, 0, 1), 1)
-    via = Image.new('L', b.size, 0)
-    for p in AVANZI.get(nome, []):
-        ImageDraw.Draw(via).polygon(p, fill=255)
-    alfa *= 1 - np.asarray(via) / 255
-    b.putalpha(Image.fromarray(alfa.astype('uint8')))
-    # un po' più piccolo del cerchio nuovo e più in basso: il taglio finisce fuori e la testa ci sta tutta
-    grande, giu, destra = MISURE.get(nome, (.97, .115, 0))
-    s = grande * (L / 2) / dentro
-    b = b.resize((round(b.width * s), round(b.height * s)), Image.LANCZOS)
-    dove = (round(L / 2 * (1 + destra) - cx * s), round(L / 2 * (1 + giu) - cy * s))
+    if nome in INTERI:
+        b = b.crop(b.getchannel('A').getbbox())
+        b = b.resize((INTERI[nome], round(b.height * INTERI[nome] / b.width)), Image.LANCZOS)
+        dove = ((L - b.width) // 2, L + 9 - b.height)
+    else:
+        alfa = np.asarray(b.getchannel('A')).astype(np.float32)
+        cx, cy, r = cerchio_di(alfa)
+        yy, xx = np.mgrid[:b.height, :b.width]
+        # via il filo del neon rimasto lungo il taglio
+        dentro = r - 7
+        alfa *= np.where(yy > cy, np.clip(dentro - np.hypot(xx - cx, yy - cy) + .5, 0, 1), 1)
+        via = Image.new('L', b.size, 0)
+        for p in AVANZI.get(nome, []):
+            ImageDraw.Draw(via).polygon(p, fill=255)
+        alfa *= 1 - np.asarray(via) / 255
+        b.putalpha(Image.fromarray(alfa.astype('uint8')))
+        # un po' più piccolo del cerchio nuovo e più in basso: il taglio finisce fuori e la testa ci sta tutta
+        grande, giu, destra = MISURE.get(nome, (.97, .115, 0))
+        s = grande * (L / 2) / dentro
+        b = b.resize((round(b.width * s), round(b.height * s)), Image.LANCZOS)
+        dove = (round(L / 2 * (1 + destra) - cx * s), round(L / 2 * (1 + giu) - cy * s))
     strato = Image.new('RGBA', (L, L))
     strato.paste(b, dove)
     ombra = Image.new('RGBA', (L, L), (12, 6, 3, 0))

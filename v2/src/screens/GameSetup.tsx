@@ -1,7 +1,7 @@
 import { Seg, Toggle } from '../ui/Controlli'
 import { sfx } from '../core/fx'
 import { loadDecks } from '../core/decks'
-import { daFoglio, mazzoDi } from '../core/mazzi'
+import { daFoglio, mazzoOra } from '../core/mazzi'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
 import { BookOpen, Bot, ChevronDown, Globe, GraduationCap, Keyboard, SlidersHorizontal, Smartphone, Zap } from 'lucide-react'
@@ -50,9 +50,9 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {
     const base = import.meta.env.BASE_URL
-    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
+    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`, `${base}art/end/pari.webp`]
     const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
-    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa' && !daFoglio(mazzoDi(useSettings.getState().mazzo)))
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa' && !daFoglio(mazzoOra()))
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])

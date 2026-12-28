@@ -708,9 +708,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
               >
-                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
+                {outcome === 'draw' && title !== 'Pareggio' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome ?? 'draw')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (
                   /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
                   <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-oro" style={{ filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
@@ -807,7 +807,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                       {!c ? <Avatar name="" avatar={`${avatarId(mioAvatar)}~~${id}`} size={40} /> : c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
                       <div className="min-w-0 flex-1">
                         <p className="font-cifre text-xs uppercase tracking-widest text-suo">Sbloccato!</p>
-                        <p className="text-sm font-semibold">{c ? `${c.kind === 'back' ? 'Retro' : 'Tavolo'} ${c.name}` : p!.accessory.name}</p>
+                        <p className="text-sm font-semibold">{c ? `${c.kind === 'back' ? 'Dorso' : 'Tavolo'} ${c.name}` : p!.accessory.name}</p>
                         <p className="text-xs text-muted">Sfida: {(c ?? p!).text}</p>
                       </div>
                       {c ? <UseCosmetic c={c} className="shrink-0" /> : <Button size="sm" variant={cappello === id ? 'ghost' : 'pieno'} className="shrink-0" disabled={cappello === id} onClick={() => useSettings.getState().set({ hat: id })}>{cappello === id ? 'Indossato' : 'Indossa'}</Button>}

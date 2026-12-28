@@ -6,7 +6,7 @@ import { useBar } from '../core/bar'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { buttaSospese } from '../core/savedGame'
-import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
+import { BANCONE, snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
 import { CAPO } from './capo'
 import { salvaCronologia } from './cronologia'
@@ -19,8 +19,7 @@ import { accountMail, ammesso, ensureUser, getFbAuth, getFs, logout } from './fi
  * Con lo stesso account Google su più dispositivi l'uid è lo stesso e i progressi si uniscono.
  */
 
-/** la voce del bancone tra i dispositivi di un giocatore: medaglie date e tolte a mano (online/bancone.ts). La z la mette in fondo */
-export const BANCO = 'zbanco'
+export const BANCO = BANCONE
 
 const DEVICE_KEY = 'bisca-negletti:device'
 export function deviceId() {
@@ -60,6 +59,7 @@ async function pull() {
   // medaglie date da dietro al bancone mentre non c'ero: si annunciano, ma non la prima volta su un dispositivo nuovo
   const prima = useStats.getState().remote
   const date = Object.keys(remote[BANCO]?.unlocked ?? {}).filter((id) => !prima[BANCO]?.unlocked?.[id])
+  date.push(...Object.keys(remote[BANCO]?.mazzi ?? {}).filter((id) => !prima[BANCO]?.mazzi?.[id]).map((id) => `mazzo:${id}`))
   useStats.setState({ remote })
   if (Object.keys(prima).length) announceMedals(date)
   // con i progressi degli altri dispositivi una medaglia può essere già raggiunta

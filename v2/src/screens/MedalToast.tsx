@@ -4,8 +4,10 @@ import { createPortal } from 'react-dom'
 import { useNavigate } from 'react-router-dom'
 import { sfx } from '../core/fx'
 import { announceMedals, useMedalNews } from '../core/nataleUi'
+import { MAZZI } from '../core/mazzi'
 import { achievementOf, useStats } from '../core/stats'
 import { Medal } from '../play/common'
+import { CartaDalFoglio } from '../ui/CartaDalFoglio'
 import { useScenaLibera } from '../ui/useScenaLibera'
 
 /** Avviso per le medaglie assegnate fuori da una partita, sommando i progressi dei dispositivi. */
@@ -13,7 +15,9 @@ export default function MedalToast() {
   const news = useMedalNews((s) => s.news)
   const navigate = useNavigate()
   const libera = useScenaLibera(news.length > 0)
-  const a = libera && news[0] ? achievementOf(news[0]) : undefined
+  // un mazzo di carte dato da dietro al bancone arriva come "mazzo:<id>"
+  const mazzo = MAZZI.find((m) => news[0] === `mazzo:${m.id}`)
+  const a = !libera || !news[0] ? undefined : mazzo ? { id: news[0], title: `Mazzo ${mazzo.nome}`, text: 'Te lo ha dato chi tiene il bar: è nell’Armadio' } : achievementOf(news[0])
   useEffect(() => {
     announceMedals(useStats.getState().claimOwed())
   }, [])
@@ -31,7 +35,7 @@ export default function MedalToast() {
             key={a.id}
             onClick={() => {
               useMedalNews.setState({ news: [] })
-              navigate('/profilo?scheda=trofei')
+              navigate(mazzo ? '/armadio?scheda=carte' : '/profilo?scheda=trofei')
             }}
             className="pointer-events-auto flex w-full max-w-sm items-center gap-3 rounded-2xl border border-oro/70 bg-fondo-900/95 px-3 py-2.5 text-left shadow-[0_6px_16px_rgb(0_0_0/0.45)]"
             initial={{ y: -90, opacity: 0 }}
@@ -39,9 +43,9 @@ export default function MedalToast() {
             exit={{ y: -90, opacity: 0 }}
             transition={{ type: 'spring', stiffness: 260, damping: 20 }}
           >
-            <Medal id={a.id} size={48} />
+            {mazzo ? <span className="h-13 w-8 shrink-0"><CartaDalFoglio mazzo={mazzo} faccia="D10" /></span> : <Medal id={a.id} size={48} />}
             <span className="min-w-0 flex-1">
-              <span className="block font-cifre text-[11px] uppercase tracking-widest text-oro">Medaglia sbloccata{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
+              <span className="block font-cifre text-[11px] uppercase tracking-widest text-oro">{mazzo ? 'Carte nuove' : 'Medaglia sbloccata'}{news.length > 1 && (news.length === 2 ? ' · e un’altra' : ` · altre ${news.length - 1}`)}</span>
               <span className="block truncate font-display">{a.title}</span>
               <span className="block truncate text-xs text-muted">{a.text}</span>
             </span>

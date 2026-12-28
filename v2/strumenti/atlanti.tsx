@@ -5,6 +5,7 @@ import '../src/index.css'
 import { createRoot } from 'react-dom/client'
 import { fullDeck } from '../src/core/cards'
 import { artUrl, loadDecks, type DeckManifest } from '../src/core/decks'
+import { DORSI } from '../src/core/fogli'
 import { NegFace } from '../src/ui/NegFace'
 import { FrenchCard, FrenchPipCard, FRENCH_SUITS, type FrenchFigure, type FrenchRank } from '../src/ui/FrenchCard'
 
@@ -12,7 +13,6 @@ const W = 320
 const H = 512
 const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'] as const
 const base = import.meta.env.BASE_URL
-const RETRI = ['negletti', 'logo', '', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
 function Griglia({ id, cols, children }: { id: string; cols: number; children: React.ReactNode[] }) {
   return (
@@ -37,8 +37,8 @@ loadDecks().then((decks: DeckManifest[]) => {
         ]}
       </Griglia>
       <Griglia id="retri" cols={5}>
-        {RETRI.map((r) => r === '' ? <span key="vuoto" /> :
-          <img key={r} style={{ width: '100%', height: '100%', objectFit: 'cover' }} src={r === 'negletti' ? `${base}decks/negletti/back-illustrato.webp` : r === 'logo' ? `${base}decks/negletti/back.png` : `${base}art/backs/${r}.webp`} />,
+        {DORSI.map((r) => 
+          <img key={r} style={{ width: '100%', height: '100%', objectFit: 'cover' }} src={r === 'logo' ? `${base}decks/negletti/back.png` : `${base}art/backs/${r}.webp`} />,
         )}
       </Griglia>
     </>,

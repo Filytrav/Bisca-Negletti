@@ -3,7 +3,7 @@ const base = `${import.meta.env.BASE_URL}art/`
 
 export const coverUrl = (game: string) => `${base}covers/${game}.webp`
 export const medalUrl = (id: string) => `${base}medals/${id}.webp`
-export const endUrl = (win: boolean) => `${base}end/${win ? 'win' : 'lose'}.webp`
+export const endUrl = (come: 'win' | 'lose' | 'draw') => `${base}end/${come === 'draw' ? 'pari' : come}.webp`
 
 /** medaglie disegnate (gli obiettivi senza immagine mostrano l'icona) */
 export const MEDALS = new Set(['first-win', 'cappotto', 'centoventi', 'scopa-1', 'scopa-3', 'settebello', 'presa-3', 'dama-5', 'streak-5', 'streak-10', 'prof', 'online', 'reale', 'napoli', 'torneo', 'forza4-lampo', 'occhio-falco', 'faccia-bronzo', 'dadi-ultimo', 'forza4-diagonale', 'tressette-lezione', 'settemezzo-raddoppio', 'navale-cecchino', 'bugie-intatto', 'rubamazzo-ladro', 'rubamazzo-gigante', 'chiamata-chiamante', 'chiamata-socio', 'navale-intatta', 'memory-filotto', 'memory-elefante', 'sfida-1', 'sfida-7', 'settimana-1', 'settimana-4', 'poteri-10', 'poteri-finale', 'natale-albero', 'natale-re', 'natale-2026', 'intesa-dieci', 'intesa-telepatia', 'blackjack-21', 'blackjack-banco', 'tombola-tombola', 'tombola-cinquina', 'dalla-uno', 'imp-cappotto', 'imp-scopa', 'imp-reali', 'imp-blackjack', 'imp-rubamazzo', 'imp-dadi', 'imp-memory', 'imp-navale', 'imp-dama', 'imp-bugie', 'imp-giro', 'imp-platini'])
@@ -18,6 +18,10 @@ export const STICKERS: Record<string, string> = {
   shock: 'Shock',
   occhiolino: 'Occhiolino',
   scopa: 'Scopa!',
+  applauso: 'Applauso',
+  bugiardo: 'Bugiardo!',
+  orologio: 'Sbrigati',
+  brindisi: 'Salute!',
 }
 export const stickerUrl = (id: string) => `${base}stickers/${id}.webp`
 
@@ -32,4 +36,4 @@ export const platinumUrl = (g: string) => `${base}platinum/${g}.webp`
 export const frameUrl = (g: string) => `${base}frames/frame-${g}.webp`
 
 /** i tappeti in largo: quelli che nel nome non hanno già la versione giusta */
-export const TABLES_LARGHE: Record<string, string> = { velluto: 'velluto', salaoro: 'salaoro', pixel: 'pixel', spazio: 'spazio', baita: 'baita-wide' }
+export const TABLES_LARGHE: Record<string, string> = { velluto: 'velluto', banco: 'banco', rodeo: 'rodeo', salone: 'salone', salaoro: 'salaoro', saloon: 'saloon', baita: 'baita-wide' }

@@ -148,12 +148,29 @@ export const giocatori = () => allProfiles()
 /** ultima volta che ha salvato qualcosa, senza contare le medaglie date da qui */
 export const vistoIl = (p: Profile) => Math.max(0, ...Object.entries(p.progress?.devices ?? {}).flatMap(([id, d]) => (id === BANCO ? [] : [(d as { updatedAt?: number }).updatedAt ?? 0])))
 
+const vuota = (ora: number, buona: Partial<StatsSnapshot>, cambia: Partial<StatsSnapshot>) =>
+  // la 1 legge anche questa voce: i conti ci sono tutti, a zero
+  ({ games: {} as StatsSnapshot['games'], streak: 0, totalScope: 0, totalSettebelli: 0, bestCapture: 0, unlocked: buona.unlocked ?? {}, tolte: buona.tolte ?? {}, ...(buona.mazzi ? { mazzi: buona.mazzi } : {}), ...cambia, epoch: STATS_EPOCH, updatedAt: ora })
+/** quello che ho già scritto io nel suo profilo */
+const miaVoce = (p: Profile): Partial<StatsSnapshot> => {
+  const v = (p.progress?.devices?.[BANCO] ?? {}) as Partial<StatsSnapshot> & { epoch?: string }
+  return v.epoch === STATS_EPOCH ? v : {}
+}
+/** i mazzi che gli ho dato (core/mazzi.ts) */
+export const mazziDi = (p: Profile) => miaVoce(p).mazzi ?? {}
+/** la voce del bancone dopo aver dato o tolto un mazzo; null se non cambia niente */
+export function vocePerMazzo(p: Profile, id: string, dai: boolean, ora: number) {
+  const mia = miaVoce(p), mazzi = { ...mia.mazzi }
+  if (!!mazzi[id] === dai) return null
+  if (dai) mazzi[id] = ora
+  else delete mazzi[id]
+  return vuota(ora, mia, { mazzi })
+}
 /** la voce del bancone dopo aver dato o tolto una medaglia; null se non cambia niente */
-export function vocePer(p: Profile, id: string, dai: boolean, ora: number): (StatsSnapshot & { epoch: string; updatedAt: number }) | null {
+export function vocePer(p: Profile, id: string, dai: boolean, ora: number) {
   const devices = p.progress?.devices ?? {}
-  const mia = (devices[BANCO] ?? {}) as Partial<StatsSnapshot> & { epoch?: string }
-  const buona = mia.epoch === STATS_EPOCH
-  const unlocked = { ...(buona ? mia.unlocked : {}) }, tolte = { ...(buona ? mia.tolte : {}) }
+  const mia = miaVoce(p)
+  const unlocked = { ...mia.unlocked }, tolte = { ...mia.tolte }
   const ha = !!profileTotals(p)?.unlocked[id]
   if (ha === dai) return null
   // vinta giocando, su uno dei suoi dispositivi
@@ -165,17 +182,18 @@ export function vocePer(p: Profile, id: string, dai: boolean, ora: number): (Sta
     delete unlocked[id]
     if (sua) tolte[id] = ora
   }
-  // la 1 legge anche questa voce: i conti ci sono tutti, a zero
-  return { games: {} as StatsSnapshot['games'], streak: 0, totalScope: 0, totalSettebelli: 0, bestCapture: 0, unlocked, tolte, epoch: STATS_EPOCH, updatedAt: ora }
+  return vuota(ora, mia, { unlocked, tolte })
 }
-/** Dà o toglie una medaglia e lo scrive nel registro, insieme: o tutte e due le cose o nessuna. */
+/** nel registro un mazzo si scrive "mazzo:<id>", al posto della medaglia */
+export const MAZZO = 'mazzo:'
+/** Dà o toglie una medaglia (o un mazzo, "mazzo:<id>") e lo scrive nel registro, insieme: o tutte e due le cose o nessuna. */
 export async function medaglia(uid: string, id: string, dai: boolean): Promise<Profile> {
   const chi = doc(getFs(), 'users', uid)
   return runTransaction(getFs(), async (tx) => {
     const p = (await tx.get(chi)).data() as Profile | undefined
     if (!p) throw new Error('Questo giocatore non c’è più')
     const ora = Date.now()
-    const voce = vocePer(p, id, dai, ora)
+    const voce = id.startsWith(MAZZO) ? vocePerMazzo(p, id.slice(MAZZO.length), dai, ora) : vocePer(p, id, dai, ora)
     if (!voce) return p
     tx.update(chi, { [`progress.devices.${BANCO}`]: voce })
     tx.set(doc(collection(getFs(), 'registro')), { at: ora, uid, medaglia: id, che: dai ? 'data' : 'tolta' })

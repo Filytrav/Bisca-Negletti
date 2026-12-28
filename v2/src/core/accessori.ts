@@ -4,7 +4,7 @@ import { THEMED_EVENTS, type Accessory } from './themed'
 
 /**
  * Accessori che si vincono tutto l'anno, giocando (quelli degli eventi stanno in core/themed.ts).
- * Per montare il disegno: public/art/accessori/<id>.webp, `art: true` qui e la misura in CALZA (tre/giocatori.tsx).
+ * I disegni stanno in public/art/accessori/<id>.webp; la misura sui personaggi del tavolo in CALZA (tre/giocatori.tsx).
  */
 export interface PremioAnno {
   accessory: Accessory
@@ -16,15 +16,15 @@ export interface PremioAnno {
 
 export const PREMI_ANNO: PremioAnno[] = [
   {
-    accessory: { id: 'visiera', name: 'Visiera da mazziere', emoji: '🎩', place: { top: -0.12, left: 0.2, size: 0.6 } },
+    accessory: { id: 'visiera', name: 'Visiera da mazziere', emoji: '🎩', art: true, place: { top: -0.02, left: 0.22, size: 0.56 } },
     text: 'Vinci 50 partite', need: (t) => GAME_IDS.reduce((s, g) => s + (t.games?.[g]?.won ?? 0), 0), target: 50,
   },
   {
-    accessory: { id: 'occhiali', name: 'Occhiali da baro', emoji: '🕶️', place: { top: 0.28, left: 0.22, size: 0.56 } },
+    accessory: { id: 'occhiali', name: 'Occhiali da baro', emoji: '🕶️', art: true, suOcchi: true, place: { top: 0.34, left: 0.29, size: 0.42 } },
     text: 'Vinci 10 partite a Dadi o Carte bugiarde con almeno un bluff passato liscio', need: (t) => t.bluffWins ?? 0, target: 10,
   },
   {
-    accessory: { id: 'corona', name: 'Corona di latta', emoji: '👑', place: { top: -0.32, left: 0.2, size: 0.6 } },
+    accessory: { id: 'corona', name: 'Corona di latta', emoji: '👑', art: true, place: { top: -0.15, left: 0.25, size: 0.5 } },
     // stesso conto della medaglia "In serie"
     text: 'Vinci 7 partite di fila', need: (t) => progressOf('streak-5', t)?.cur ?? 0, target: 7,
   },

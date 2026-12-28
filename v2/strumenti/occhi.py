@@ -2,7 +2,7 @@
 
   python3 strumenti/occhi.py [id ...]      (da v2/, dopo personaggi.py)
 
-Parte dai centri degli occhi scritti in src/tre/recita.ts (VIVI) e scrive:
+Parte dai centri degli occhi scritti in src/tema/bar/personaggi.ts (VIVI) e scrive:
   - il canale rosso di public/v2/personaggi/<id>-mani.webp: l'apertura delle palpebre (il verde resta alle mani)
   - src/tre/occhi.json: per ogni figura e occhio centro, mezza larghezza e raggio dell'iride; più i colori
 """
@@ -33,7 +33,7 @@ SPOSTATI = {
 
 
 def centri():
-    src = open('src/tre/recita.ts').read()
+    src = open('src/tema/bar/personaggi.ts').read()
     fuori = {}
     for m in re.finditer(r"^  '?([\w-]+)'?: \{(.*?)^  \},", src, re.S | re.M):
         o = re.search(r'occhi: \[\[(.*?)\], \[(.*?)\]\]', m[2])

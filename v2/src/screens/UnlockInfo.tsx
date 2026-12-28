@@ -1,7 +1,7 @@
 import clsx from 'clsx'
 import { Check, Lock } from 'lucide-react'
 import { GAME_NAMES } from '../core/brand'
-import { cosmetic, isUnlocked } from '../core/cosmetics'
+import { cosmetic, isUnlocked, type Cosmetic } from '../core/cosmetics'
 import type { GameId } from '../core/engine'
 import { type CardBack } from '../core/settings'
 import { UseCosmetic } from '../ui/UseCosmetic'
@@ -25,14 +25,11 @@ function nthDate(dates: number[], n: number) {
   return s.length >= n ? s[n - 1] : undefined
 }
 
-/** cosa ha contribuito allo sblocco: medaglie o platini, con la data */
-function contributions(id: string, t: StatsSnapshot) {
+/** cosa ha contribuito allo sblocco: medaglie o coppe d'oro, con la data */
+function contributions(conta: Cosmetic['conta'], t: StatsSnapshot) {
   const u = t.unlocked ?? {}
-  if (['oro', 'velluto'].includes(id)) return Object.entries(u).map(([a, d]) => ({ id: a, date: d }))
-  if (['galassia', 'leggenda', 'spazio'].includes(id))
-    return Object.values(PLATINUM)
-      .filter((p) => u[p.id])
-      .map((p) => ({ id: p.id, date: u[p.id] }))
+  if (conta === 'medaglie') return Object.entries(u).map(([a, d]) => ({ id: a, date: d }))
+  if (conta === 'coppe') return Object.values(PLATINUM).filter((p) => u[p.id]).map((p) => ({ id: p.id, date: u[p.id] }))
   return []
 }
 
@@ -78,10 +75,10 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
   if (!c) return null
   const ok = isUnlocked(c, t)
   const cur = Math.min(c.need(t), c.target)
-  const contrib = contributions(c.id, t)
+  const contrib = contributions(c.conta, t)
   const when = ok ? nthDate(contrib.map((x) => x.date), c.target) : undefined
   return (
-    <Modal open onClose={onClose} title={`${c.kind === 'back' ? 'Retro' : 'Tavolo'} ${c.name}`}>
+    <Modal open onClose={onClose} title={`${c.kind === 'back' ? 'Dorso' : 'Tavolo'} ${c.name}`}>
       <div className="flex flex-col gap-2">
         <Showcase color={c.kind === 'back' ? 'var(--suo)' : 'var(--mio)'} locked={!ok} size={130}>
           <div>
@@ -112,7 +109,7 @@ export function UnlockInfo({ target, onClose, nickname, avatar }: { target: Unlo
       </div>
       {contrib.length > 0 && (
         <>
-          <p className="mt-4 font-cifre text-[11px] uppercase tracking-widest text-muted">{c.id === 'oro' || c.id === 'velluto' ? 'Le tue medaglie' : 'Le tue coppe d’oro'}</p>
+          <p className="mt-4 font-cifre text-[11px] uppercase tracking-widest text-muted">{c.conta === 'medaglie' ? 'Le tue medaglie' : 'Le tue coppe d’oro'}</p>
           <MedalList ids={contrib.sort((a, b) => a.date - b.date).map((x) => x.id)} unlocked={u} />
         </>
       )}

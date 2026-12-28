@@ -1,6 +1,26 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.13',
+    date: '28/12/2026',
+    items: [
+      'Carte tutte nuove, italiane e francesi, con le figure da saloon. Ce le hanno tutti',
+      'Nove dorsi nuovi da vincere: la slot, l’espresso, il biliardo, Don Fiches, stecche e dadi, lo scheletro, il cowboy, il pupazzo di neve e il gatto',
+      'Quattro tavoli nuovi da vincere: il banco di Don Fiches, il rodeo, il salone e il saloon',
+      'I dorsi e i tavoli vecchi che non ci sono più: se li avevi vinti, hai già quelli nuovi al loro posto',
+      'I set: un tavolo e il suo dorso. Quando li hai tutti e due, nell’Armadio li metti con un tocco',
+      'Quattro personaggi nuovi da scegliere, che al tavolo si muovono come gli altri',
+      'Tre accessori da vincere tutto l’anno: visiera da mazziere, occhiali da baro e corona di latta',
+      'Cappelli, corone e occhiali stanno al posto giusto su ogni faccia',
+      'Quattro reazioni nuove: applauso, bugiardo, sbrigati e brindisi',
+      'Il titolo sotto al nome lo scegli tu, tra quelli che hai vinto: si cambia nel Profilo',
+      'Amici: “Giocati di recente”, per aggiungere o invitare chi hai appena incontrato',
+      'Avatar col cerchio d’ottone, senza più neon',
+      'Il pareggio ha la sua scena, e Carnevale, Pasqua, estate e Halloween il loro striscione',
+      'Il brusio del bar parte molto più basso. Il volume è nelle Impostazioni, scheda Audio',
+    ],
+  },
+  {
     v: '2.12',
     date: '27/12/2026',
     items: [

@@ -5,7 +5,7 @@ import { isXmas, xmasDaysLeft } from '../core/natale'
 import { mergeSnapshots, owedMedals, type StatsSnapshot } from '../core/stats'
 import { liveEvent } from '../core/themed'
 import { STATS_EPOCH } from '../resetEpoch'
-import { contiDi, guardaStanza, vocePer } from './bancone'
+import { contiDi, guardaStanza, mazziDi, vocePer, vocePerMazzo } from './bancone'
 import { profileTotals, type Profile } from './profiles'
 
 const roma = (g: string) => new Date(`${g}T12:00:00Z`)
@@ -52,6 +52,16 @@ describe('medaglie a mano', () => {
     const v = vocePer(p, id, dai, 500)
     return v ? chi({ ...p.progress!.devices, zbanco: v }) : p
   }
+  it('i mazzi dati non toccano le medaglie, e viceversa', () => {
+    const p = con(chi({ d1: dev({}) }), 'cappotto', true)
+    const v = vocePerMazzo(p, 'bar', true, 600)!
+    const conMazzo = chi({ ...p.progress!.devices, zbanco: v })
+    expect(mazziDi(conMazzo)).toEqual({ bar: 600 })
+    expect(vocePerMazzo(conMazzo, 'bar', true, 700)).toBeNull()
+    expect(profileTotals(conMazzo)!.unlocked).toEqual({ cappotto: 500 })
+    expect(mazziDi(con(conMazzo, 'cappotto', false))).toEqual({ bar: 600 })
+    expect(vocePerMazzo(conMazzo, 'bar', false, 800)).toMatchObject({ mazzi: {}, unlocked: { cappotto: 500 } })
+  })
   it('data e ritolta: non resta traccia, e la può ancora vincere', () => {
     const p = chi({ d1: dev({}) })
     const data = con(p, 'cappotto', true)

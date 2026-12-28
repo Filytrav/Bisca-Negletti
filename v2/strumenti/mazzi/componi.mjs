@@ -1,4 +1,4 @@
-// node strumenti/mazzi/componi.mjs velluto [cartella di pezzi diversa] [cartella d'arrivo] : compone le 40 carte italiane e le 53 francesi di un mazzo e scrive
+// node strumenti/mazzi/componi.mjs saloon [cartella di pezzi diversa] [cartella d'arrivo] : compone le 40 carte italiane e le 53 francesi di un mazzo e scrive
 // i due fogli in public/v2/carte (serve Playwright). Servono solo assi, figure, jolly: i numeri si fanno ripetendo il seme.
 // Un mazzo nuovo: una cartella coi suoi pezzi qui accanto, una voce in STILI, una in src/core/mazzi.ts.
 import { createRequire } from 'node:module'
@@ -8,17 +8,17 @@ import { fileURLToPath } from 'node:url'
 const QUI = fileURLToPath(new URL('.', import.meta.url))
 const { chromium } = createRequire(execFileSync('npm', ['root', '-g']).toString().trim() + '/')('playwright')
 
-const STILI = {
-  velluto: {
-    fondo: ['#7d1c30', '#4f0e1d', '#2a0610'],
-    oro: ['#fff0bd', '#e9b552', '#9a6320'],
-    targa: ['#4a0c1a', '#24050d'],
-    scritte: '#ffe2a0',
-    /** colore del segno sotto al numero */
-    semi: { C: '#ff7a66', D: '#ffcb52', S: '#a4d2f2', B: '#6fcf8e', h: '#ff5a4d', d: '#ffb53d', c: '#58c487', s: '#8fc4ee' },
-  },
+/** velluto e oro: il fondo e le cornici di tutti i mazzi che ci sono adesso, cambiano le figure */
+const VELLUTO = {
+  fondo: ['#7d1c30', '#4f0e1d', '#2a0610'],
+  oro: ['#fff0bd', '#e9b552', '#9a6320'],
+  targa: ['#4a0c1a', '#24050d'],
+  scritte: '#ffe2a0',
+  /** colore del segno sotto al numero */
+  semi: { C: '#ff7a66', D: '#ffcb52', S: '#a4d2f2', B: '#6fcf8e', h: '#ff5a4d', d: '#ffb53d', c: '#58c487', s: '#8fc4ee' },
 }
-const [nome = 'velluto', pezzi = QUI + nome, arrivo = QUI + '../../public/v2/carte'] = process.argv.slice(2)
+const STILI = { saloon: VELLUTO, bar: VELLUTO, voi: VELLUTO }
+const [nome = 'saloon', pezzi = QUI + nome, arrivo = QUI + '../../public/v2/carte'] = process.argv.slice(2)
 const st = STILI[nome]
 const W = 320, H = 512
 const file = (f) => `data:image/webp;base64,${readFileSync(f).toString('base64')}`
@@ -51,7 +51,7 @@ for (const n in P) P[n].n = n
 /** un seme al suo posto: italiano (l'immagine dell'asso rimpicciolita) o francese */
 const segno = (s, x, y, h, giu) => IT.includes(s)
   // il bastone rimpicciolito sarebbe un filo scuro: si ingrossa e si schiarisce
-  ? `<g transform="translate(${x} ${y}) ${s === 'B' ? 'rotate(8) scale(1.55 1)' : s === 'S' ? 'scale(1.12 1)' : ''}" ${s === 'B' ? 'filter="url(#chiaro)"' : ''}>${img(P[s + 1], 0, 0, h, h)}</g>`
+  ? `<g transform="translate(${x} ${y}) ${s === 'B' ? 'rotate(8) scale(1.08 1)' : s === 'S' ? 'scale(1.12 1)' : ''}" ${s === 'B' ? 'filter="url(#chiaro)"' : ''}>${img(P[s + 1], 0, 0, h, h)}</g>`
   : P[s] ? `<g transform="translate(${x} ${y}) rotate(${giu ? 180 : 0})">${img(P[s], 0, 0, h, h)}</g>`
   : `<g transform="translate(${x} ${y}) scale(${h / 112}) rotate(${giu ? 180 : 0})">${semeFr(s, h > 150)}</g>`
 
@@ -76,7 +76,7 @@ const POSTI = {
   10: [[SX, 100], [DX, 100], [CX, 152], [SX, 204], [DX, 204], [SX, 308], [DX, 308], [CX, 360], [SX, 412], [DX, 412]],
 }
 /** quanto è grande il seme: dipende da quanti ce ne stanno */
-const ALTO = { C: { 2: 158, 3: 126, 4: 132, 5: 116, 6: 116, 7: 112 }, D: { 2: 142, 3: 116, 4: 88, 5: 86, 6: 86, 7: 76 }, fr: { 2: 116, 3: 108, 4: 90, 5: 86, 6: 84, 7: 72, 8: 72, 9: 64, 10: 62 } }
+const ALTO = { C: { 2: 158, 3: 126, 4: 100, 5: 96, 6: 96, 7: 96 }, D: { 2: 142, 3: 116, 4: 88, 5: 86, 6: 86, 7: 76 }, fr: { 2: 116, 3: 108, 4: 90, 5: 86, 6: 84, 7: 72, 8: 72, 9: 64, 10: 62 } }
 /** spade e bastoni sono lunghi: si dispongono in file, senza mai toccare i numeri agli angoli */
 const SETTE = [[118, 122], [202, 122], [84, 256], [160, 256], [236, 256], [118, 390], [202, 390]]
 const LUNGHI = {

@@ -7,11 +7,17 @@ import { mergeSettings, SYNCED, useSettings } from './settings'
 const fogli = Object.keys(import.meta.glob('/public/v2/carte/*.webp'))
 
 describe('mazzi', () => {
-  it('si parte dal Negletti, e un mazzo sconosciuto torna quello', () => {
-    expect(useSettings.getState().mazzo).toBe('negletti')
-    expect(mazzoDi('boh')).toBe(MAZZI[0])
-    expect(mazzoDi(undefined)).toBe(MAZZI[0])
-    expect(daFoglio(mazzoDi('velluto'))).toBe(true)
+  it('si parte dal Saloon, e un mazzo sconosciuto torna quello', () => {
+    expect(useSettings.getState().mazzo).toBe('saloon')
+    for (const id of ['boh', undefined, 'velluto', 'negletti']) expect(mazzoDi(id, undefined, true).id).toBe('saloon')
+    expect(daFoglio(mazzoDi('bar', {}, true))).toBe(true)
+    expect(daFoglio(mazzoDi('classico', {}, true))).toBe(false)
+  })
+  it('gli altri li ha solo chi li riceve, e chi li dà', () => {
+    expect(mazzoDi('bar', undefined, false).id).toBe('saloon')
+    expect(mazzoDi('bar', { voi: 1 }, false).id).toBe('saloon')
+    expect(mazzoDi('bar', { bar: 1 }, false).id).toBe('bar')
+    expect(mazzoDi('voi', undefined, true).id).toBe('voi')
   })
   it('ogni mazzo ha i suoi due fogli, e nessuno due volte lo stesso nome', () => {
     for (const m of MAZZI) for (const f of Object.values(m.fogli)) expect(fogli).toContain(`/public/${f}`)
@@ -26,6 +32,6 @@ describe('mazzi', () => {
   })
   it('la scelta segue l’account', () => {
     expect(SYNCED).toContain('mazzo')
-    expect(mergeSettings({ updatedAt: 1 }, { mazzo: 'velluto', updatedAt: 2 })).toMatchObject({ mazzo: 'velluto' })
+    expect(mergeSettings({ updatedAt: 1 }, { mazzo: 'bar', updatedAt: 2 })).toMatchObject({ mazzo: 'bar' })
   })
 })

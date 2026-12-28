@@ -1,6 +1,6 @@
 // Service worker minimale: pagina sempre aggiornata dalla rete, asset in cache per l'uso offline.
 // La 2 parte da 200: starà allo stesso indirizzo della 1 (ferma intorno alla 130), e chi ha la 1 deve vederla come nuova.
-const CACHE = 'bisca-negletti-v201'
+const CACHE = 'bisca-negletti-v213'
 // allo stesso indirizzo possono stare altri siti: si puliscono solo le cache del gioco
 const FAMIGLIA = CACHE.replace(/v\d+$/, 'v')
 

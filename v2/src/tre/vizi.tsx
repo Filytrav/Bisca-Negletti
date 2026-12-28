@@ -11,7 +11,7 @@ import { texAlone, usePittura } from './risorse'
 export type Vizio = 'birra' | 'maglia' | 'cubo' | 'moneta' | 'camomilla' | 'gettoni' | 'mazzo' | 'bibita' | 'dado' | 'bicchiere'
 const VIZI: Record<string, Vizio> = {
   'bot-facile': 'birra', 'bot-medio': 'maglia', 'bot-difficile': 'cubo', 'bot-bugiardo': 'moneta', 'bot-prudente': 'camomilla', 'bot-spericolato': 'gettoni', 'don-fiches': 'mazzo',
-  a1: 'bibita', a2: 'dado', a3: 'moneta', a4: 'gettoni', a5: 'cubo', a6: 'birra', a7: 'mazzo', a8: 'gettoni', a9: 'bibita', a10: 'dado', a11: 'bibita', a12: 'moneta',
+  a1: 'bibita', a2: 'dado', a3: 'moneta', a4: 'gettoni', a5: 'cubo', a6: 'birra', a7: 'mazzo', a8: 'gettoni', a9: 'bibita', a10: 'dado', a11: 'bibita', a12: 'moneta', a13: 'camomilla', a14: 'birra', a15: 'mazzo', a16: 'gettoni',
 }
 export const vizioDi = (id: string): Vizio => VIZI[id] ?? 'bibita'
 /** si porta alla bocca */

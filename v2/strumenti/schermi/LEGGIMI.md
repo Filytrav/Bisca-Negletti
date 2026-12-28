@@ -8,7 +8,7 @@ Per ognuno salva una foto e scrive cosa non va.
     node strumenti/schermi/giro.mjs dadi 6 60 "Prossimo giro"      # si ferma quando compare quel tasto
     OPTS='{"poteri":true}' node strumenti/schermi/giro.mjs navale 2 6
     V='[["mio",393,723]]' node strumenti/schermi/giro.mjs dama 2 8   # uno schermo solo
-    SET='{"mazzo":"velluto"}' node strumenti/schermi/giro.mjs scopa 2 10   # con altre impostazioni (vale anche per pagine.mjs)
+    SET='{"table":"rodeo","cardBack":"lazo"}' node strumenti/schermi/giro.mjs scopa 2 10   # con altre impostazioni (vale anche per pagine.mjs)
 
 Foto ed `esito.txt` finiscono in `/tmp/schermi/foto`. Voci: FUORI e TASTO FUORI (esce dallo schermo), TAGLIATA, PICCOLA
 (sotto 10,5 px), SOPRA (due scritte una sull'altra), COPRE (scritta sopra a una carta o a un dado, con la percentuale coperta).

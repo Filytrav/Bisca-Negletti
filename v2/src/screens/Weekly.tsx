@@ -69,15 +69,24 @@ export function ThemedCard() {
   const left = eventDaysLeft(e)
   return (
     <motion.div className="pannello rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--suo) 55%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }}>
+      {e.striscia && (
+        <div className="relative -mx-3 -mt-3 mb-2 aspect-[40/13] overflow-hidden rounded-t-[1.35rem] sm:max-md:aspect-[5/1]">
+          <img src={`${import.meta.env.BASE_URL}art/eventi/${e.striscia}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_40%]" />
+          <div className="absolute inset-y-0 left-3 flex w-[38%] flex-col justify-center drop-shadow-[0_1px_3px_rgb(0_0_0/0.9)] sm:left-5">
+            <h3 className="font-display text-base leading-tight sm:text-xl">{e.name}</h3>
+            <p className="mt-1 text-xs font-semibold text-oro">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</p>
+          </div>
+        </div>
+      )}
       <div className="mb-2 flex items-center gap-3">
         <span className="pt-3">
           <Avatar name="Tu" avatar={`${avatar.split('~')[0]}~~${e.accessory.id}`} size={46} />
         </span>
         <div className="min-w-0 flex-1">
-          <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>
-          <p className="text-[11px] text-muted">{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
+          {!e.striscia && <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>}
+          <p className={clsx('text-muted', e.striscia ? 'text-sm' : 'text-[11px]')}>{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
         </div>
-        <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>
+        {!e.striscia && <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>}
       </div>
       <ul className="space-y-1.5">
         {e.challenges.map((c) => {

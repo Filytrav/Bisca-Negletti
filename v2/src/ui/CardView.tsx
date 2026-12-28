@@ -3,7 +3,7 @@ import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
 import { useId, useRef, useState } from 'react'
 import { cardName, rankOf, type CardId, type Suit } from '../core/cards'
-import { artUrl, backUrl, builtinDeck, useDecks } from '../core/decks'
+import { artUrl, useDecks } from '../core/decks'
 import { daFoglio, useMazzo } from '../core/mazzi'
 import { useSettings, type CardBack } from '../core/settings'
 import { CartaDalFoglio } from './CartaDalFoglio'
@@ -112,10 +112,7 @@ function Back({ kind }: { kind?: CardBack }) {
   const setting = useSettings((s) => s.cardBack)
   const k = kind ?? setting
   if (BACK_ART.has(k)) return <ImgBack url={`${import.meta.env.BASE_URL}art/backs/${k}.webp`} />
-  if (k === 'logo') return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
-  const url = backUrl(builtinDeck)
-  if (!url) return <RetroSemplice />
-  return <ImgBack url={url} />
+  return <ImgBack url={`${import.meta.env.BASE_URL}decks/negletti/back.png`} />
 }
 
 /** url delle immagini che non si sono caricate: per quelle si usa il retro disegnato */
