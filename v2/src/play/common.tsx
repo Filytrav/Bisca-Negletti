@@ -2,7 +2,7 @@ import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { COMMON_MEDALS, coverUrl, endUrl, medalUrl, MEDALS, PLATINUM_ART, platinumUrl } from '../core/art'
@@ -135,7 +135,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
     <div data-player-tag data-seat={index} data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
       {/* le fiamme stanno fuori dal pezzo che saltella: quello riparte a ogni reazione */}
       <div className="relative shrink-0">
-      <HotFlames seat={index} />
+      <HotFlames seat={index} cornice={!!seat.avatar?.split('~')[1]} />
       <motion.div
         key={ch.n}
         className="relative"
@@ -168,7 +168,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
       </motion.div>
       <HotLabel seat={index} />
       </div>
-      <div className="rounded-lg bg-fondo-950/75 px-1.5 py-0.5 leading-tight">
+      <div className="relative rounded-lg bg-fondo-950/75 px-1.5 py-0.5 leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-mio' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-xs text-text/75">{info}</p>}
       </div>
@@ -333,6 +333,20 @@ export const useTourCtx = create<{ active: boolean; last: boolean; kind?: 'torne
 /** true mentre il riepilogo di fine partita è aperto: timbri e momenti clou si fanno da parte */
 export const useEndOpen = create<{ open: boolean }>(() => ({ open: false }))
 
+/** di quanto spostare di lato un timbro largo `w`, alto `h`, a `top` dall'alto, perché non copra la faccia di chi siede in fondo */
+function scansaFacce(w: number, h: number, top: number) {
+  const W = window.innerWidth
+  const facce = [...document.querySelectorAll<HTMLElement>('[data-testa]')].flatMap((e) => {
+    const t = e.getBoundingClientRect(), targa = document.querySelector(`[data-player-tag][data-seat="${e.dataset.testa}"]`)?.getBoundingClientRect()
+    if (!targa?.width) return []
+    const alta = targa.top - t.top, cx = t.left + t.width / 2
+    return top < targa.top && top + h > t.top ? [[cx - alta * 0.42, cx + alta * 0.42]] : []
+  })
+  const libero = (x: number) => x - w / 2 > 6 && x + w / 2 < W - 6 && facce.every(([a, b]) => x + w / 2 < a || x - w / 2 > b)
+  const posti = [W / 2, ...facce.flatMap(([a, b]) => [b + w / 2 + 10, a - w / 2 - 10])]
+  return (posti.find(libero) ?? W / 2) - W / 2
+}
+
 export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
   const endOpen = useEndOpen((x) => x.open)
   const show = wanted && !endOpen
@@ -345,6 +359,14 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
     }, 140)
     return () => clearTimeout(t)
   }, [show, text])
+  const scritta = useRef<HTMLSpanElement>(null)
+  const [lato, setLato] = useState(0)
+  useLayoutEffect(() => {
+    const e = scritta.current
+    if (!show || at !== 'top' || !e) return
+    const su = parseFloat(getComputedStyle(e.parentElement!).paddingTop) || 0
+    setLato(scansaFacce(e.offsetWidth, e.offsetHeight, su))
+  }, [show, text, at])
   const cls = color === 'pink' ? 'text-suo border-suo' : color === 'gold' ? 'text-oro border-oro' : 'text-mio border-mio'
   const node = (
     <AnimatePresence>
@@ -356,6 +378,8 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
         >
           <motion.span
+            ref={scritta}
+            style={lato ? { marginLeft: lato * 2 } : undefined}
             className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-fondo-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
             initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
             animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}
@@ -720,7 +744,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </motion.div>
             </div>
             {outcome === 'lose' ? (
-              <h2 className="end-glitch-text font-display text-4xl insegna" data-text={title}>{title}</h2>
+              <h2 className="is-persa font-display text-4xl insegna">{title}</h2>
             ) : (
               <h2 className="font-display text-4xl insegna" aria-label={title}>
                 {title.split('').map((ch, i) => (

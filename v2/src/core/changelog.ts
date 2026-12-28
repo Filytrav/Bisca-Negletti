@@ -1,6 +1,23 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.14',
+    date: '28/12/2026',
+    items: [
+      'Le carte si leggono meglio: numero e seme solo in alto, e il settebello con le monete al posto giusto',
+      'Le carte non affondano più nel tappeto dopo averle toccate col mouse',
+      'Le carte in mano agli altri si distinguono una dall’altra, e quando bevono le posano in ordine',
+      'Scopa su PC: le carte in tavola stanno più vicine a te, lontane dai rami di Natale',
+      'Sticker e frasi escono accanto alla bocca di chi li manda, non più sulla faccia',
+      '“In fiamme” è rifatto: un fuoco disegnato dietro al personaggio, e lo vedono tutti',
+      'Scritte come “ACQUA” e “SCOPA!” si spostano di lato se coprirebbero una faccia',
+      'Serata e tornei: il tabellone ha il suo sfondo scuro e si legge bene',
+      'Carte bugiarde: via gli aloni gialli dal tavolo',
+      'Nelle scene di fine partita i personaggi sono senza cornice',
+      'La neve sul tavolo adesso cade per davvero',
+    ],
+  },
+  {
     v: '2.13',
     date: '28/12/2026',
     items: [

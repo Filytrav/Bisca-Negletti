@@ -431,7 +431,7 @@ button.polaroid:hover, button.polaroid:focus-visible { rotate: 0deg; scale: 1.06
 .manifesto-ricercato { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: 1; margin-top: .6em; color: #8c2a1e; font-size: clamp(1rem, 4vmin, 2.2rem); }
 .manifesto-m .manifesto-ricercato, .manifesto-s .manifesto-ricercato { font-size: clamp(.8rem, 2.6vmin, 1.3rem); }
 .muro-mensola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 14px; margin: 24px -4px 0; padding: 0 8px; border-bottom: 9px solid var(--cornice); box-shadow: 0 7px 8px -4px rgb(0 0 0 / .45); }
-html .end-glitch-text::before { color: #ffd98a; } html .end-glitch-text::after { color: #d8552f; }
+html .insegna.is-persa { color: #ff7a5c; text-shadow: 0 2px 0 #7d2413, 0 4px 0 #2a0d06, 0 7px 12px rgb(0 0 0 / .45); }
 
 /* ---------- Mentre arriva una pagina: una fiche che gira di piatto ---------- */
 .fiche-gira { width: 3.4rem; height: 3.4rem; border-radius: 50%; border: .42rem dashed var(--crema); background: radial-gradient(circle, var(--v-rosa) 0 38%, var(--color-filo) 40% 46%, #8c2a1e 48%); background-clip: border-box; box-shadow: 0 0 0 .14rem #6e1f15, 0 8px 14px rgb(0 0 0 / .5); animation: fiche-gira 1.1s cubic-bezier(.45, .05, .55, .95) infinite; }

@@ -54,23 +54,23 @@ const liscia = (k: number) => k * k * (3 - 2 * k)
 /** posto di una carta del ventaglio: scrive posizione e giro, torna la misura */
 export function inMano(h: Presa, t: Tenuta, p: THREE.Vector3, q: THREE.Quaternion): number {
   const k = t.i - (t.n - 1) / 2
-  const passo = Math.min(0.2, 1.15 / Math.max(1, t.n - 1)) * h.apri
+  const passo = Math.min(0.3, 1.3 / Math.max(1, t.n - 1)) * h.apri
   const a = h.giro - k * passo
   const su = LARGA * 0.8 - SOTTO + (t.i === h.alzata ? h.alza * 0.3 : 0) - Math.abs(k) * 0.012
-  p.set(h.dita.x - Math.sin(a) * su + k * 0.035 * h.apri, h.dita.y + Math.cos(a) * su, h.dita.z + t.i * 0.011)
+  p.set(h.dita.x - Math.sin(a) * su + k * Math.min(0.07, 0.35 / t.n) * h.apri, h.dita.y + Math.cos(a) * su, h.dita.z + t.i * 0.011)
   p.applyMatrix4(h.m)
   h.m.decompose(vP, qM, vS)
   q.copy(qM).multiply(qA.setFromAxisAngle(Z, a)).multiply(qA.setFromAxisAngle(X, -0.05))
   if (!t.girata) q.multiply(qA.setFromAxisAngle(Y, Math.PI))
   const s = LARGA * vS.x
   if (h.posa > 0.001) {
-    // posate sul panno, un po' sparse
+    // posate sul panno in un mucchietto di traverso, stretto al bordo: davanti ci sono le carte in tavola
     const e = liscia(Math.min(1, h.posa))
-    vS.set(k * 0.12, 0, 1.45).applyMatrix4(h.m)
+    vS.set(k * 0.05, 0, 1.28).applyMatrix4(h.m)
     vS.y = 0.03 + t.i * 0.012
     p.lerp(vS, e)
     p.y += Math.sin(Math.PI * e) * 0.2
-    qB.copy(qM).multiply(qA.setFromAxisAngle(Y, -k * 0.09)).multiply(qA.setFromAxisAngle(X, -Math.PI / 2))
+    qB.copy(qM).multiply(qA.setFromAxisAngle(Y, Math.PI / 2 - k * 0.07)).multiply(qA.setFromAxisAngle(X, -Math.PI / 2))
     if (!t.girata) qB.multiply(qA.setFromAxisAngle(Y, Math.PI))
     q.slerp(qB, e)
   }

@@ -58,10 +58,9 @@ const segno = (s, x, y, h, giu) => IT.includes(s)
 const cornice = () => `<rect width="${W}" height="${H}" fill="url(#fondo)"/><rect width="${W}" height="${H}" fill="url(#rombi)"/>
 <rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="#1a0508" stroke-width="7" opacity=".5"/><rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="url(#oro)" stroke-width="5"/><rect x="18.5" y="18.5" width="283" height="475" rx="14" fill="none" stroke="url(#oro)" stroke-width="1.6" opacity=".75"/>`
 const scritta = (t, x, y, g, ex = '') => `<text x="${x}" y="${y}" font-size="${g}" text-anchor="middle" font-family="L" fill="${st.scritte}" stroke="#1a0508" stroke-width="${g / 7}" paint-order="stroke" stroke-linejoin="round" ${ex}>${t}</text>`
-/** numero e seme nell'angolo */
+/** numero e seme: solo in alto a sinistra. Sotto Filippo non li vuole, la carta si riconosce già dalla figura */
 const numero = (t) => scritta(t, 50, 72, t === '10' ? 50 : 56, t === '10' ? 'textLength="50" lengthAdjust="spacingAndGlyphs"' : '')
 const angolo = (t, s) => `${numero(t)}<g transform="translate(50 105) scale(${IT.includes(s) ? 0.86 : 0.36})"><path d="${PICCOLI[s] ?? FORMA[s]}" fill-rule="evenodd" fill="${st.semi[s]}" stroke="#1a0508" stroke-width="${IT.includes(s) ? 6 : 14}" paint-order="stroke" stroke-linejoin="round"/></g>`
-const girato = (x) => `<g transform="rotate(180 160 256)">${x}</g>`
 
 const SX = 112, DX = 208, CX = 160
 const POSTI = {
@@ -75,6 +74,8 @@ const POSTI = {
   9: [[SX, 100], [DX, 100], [SX, 204], [DX, 204], [CX, 256], [SX, 308], [DX, 308], [SX, 412], [DX, 412]],
   10: [[SX, 100], [DX, 100], [CX, 152], [SX, 204], [DX, 204], [SX, 308], [DX, 308], [CX, 360], [SX, 412], [DX, 412]],
 }
+/** il settebello come sulle carte vere: due, una, due e due sotto. Più raccolto degli altri sette, così sta centrato sopra alla targa */
+const SETTEBELLO = [[SX, 130], [DX, 130], [CX, 194], [SX, 258], [DX, 258], [SX, 350], [DX, 350]]
 /** quanto è grande il seme: dipende da quanti ce ne stanno */
 const ALTO = { C: { 2: 158, 3: 126, 4: 100, 5: 96, 6: 96, 7: 96 }, D: { 2: 142, 3: 116, 4: 88, 5: 86, 6: 86, 7: 76 }, fr: { 2: 116, 3: 108, 4: 90, 5: 86, 6: 84, 7: 72, 8: 72, 9: 64, 10: 62 } }
 /** spade e bastoni sono lunghi: si dispongono in file, senza mai toccare i numeri agli angoli */
@@ -98,21 +99,21 @@ const fascia = (t, larga = 0) => {
 function figura(p, t, s, n) {
   // la figura sta sotto agli indici in alto; in basso la taglia la fascia dorata, così non galleggia
   const k = Math.min(284 / p.w, 350 / p.h), h = p.h * k
-  return `${cornice()}<ellipse cx="160" cy="430" rx="128" ry="34" fill="#12030a" opacity=".45"/><g clip-path="url(#dentro)">${img(p, CX, 472 - h / 2, 284, 350)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${angolo(t, s)}${girato(numero(t))}${fascia(n, 132)}`
+  return `${cornice()}<ellipse cx="160" cy="430" rx="128" ry="34" fill="#12030a" opacity=".45"/><g clip-path="url(#dentro)">${img(p, CX, 472 - h / 2, 284, 350)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${angolo(t, s)}${fascia(n, 132)}`
 }
 const carta = (corpo) => `<svg class="k" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${corpo}</svg>`
 function italiana(s, n) {
   const t = n === 1 ? 'A' : String(n)
   if (n >= 8) return carta(figura(P[s + n], t, s, nomeFig[n]))
-  if (n === 1) return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${img(P[s + 1], CX, 256, s === 'C' ? 190 : 216, s === 'D' ? 216 : 372)}${angolo(t, s)}${girato(angolo(t, s))}`)
-  const [alto, dove] = LUNGHI[n] && 'SB'.includes(s) ? LUNGHI[n] : [ALTO[s][n], s === 'C' && n === 7 ? SETTE : POSTI[n]]
+  if (n === 1) return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${img(P[s + 1], CX, 256, s === 'C' ? 190 : 216, s === 'D' ? 216 : 372)}${angolo(t, s)}`)
+  const [alto, dove] = LUNGHI[n] && 'SB'.includes(s) ? LUNGHI[n] : [ALTO[s][n], s === 'C' && n === 7 ? SETTE : s === 'D' && n === 7 ? SETTEBELLO : POSTI[n]]
   const posti = dove.map(([x, y]) => segno(s, x, y, s === 'S' && n === 6 ? 156 : alto)).join('')
-  return carta(`${cornice()}${posti}${angolo(t, s)}${girato(angolo(t, s))}${s === 'D' && n === 7 ? fascia('SETTEBELLO', 158) : ''}`)
+  return carta(`${cornice()}${posti}${angolo(t, s)}${s === 'D' && n === 7 ? fascia('SETTEBELLO', 158) : ''}`)
 }
 function francese(s, r) {
   if (/[JQK]/.test(r)) return carta(figura(P[`${r}-${s}`], r, s, nomeFig[r]))
-  if (r === 'A') return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${segno(s, CX, 256, 210)}${angolo(r, s)}${girato(angolo(r, s))}`)
-  return carta(`${cornice()}${POSTI[r].map(([x, y]) => segno(s, x, y, ALTO.fr[r], y > 256)).join('')}${angolo(r, s)}${girato(angolo(r, s))}`)
+  if (r === 'A') return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${segno(s, CX, 256, 210)}${angolo(r, s)}`)
+  return carta(`${cornice()}${POSTI[r].map(([x, y]) => segno(s, x, y, ALTO.fr[r], y > 256)).join('')}${angolo(r, s)}`)
 }
 const jolly = () => carta(`${cornice()}<circle cx="160" cy="230" r="170" fill="url(#raggio)"/><g clip-path="url(#dentro)">${img(P.jolly, CX, 466 - 200, 276, 400)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${fascia('JOLLY', 148)}`)
 

@@ -49,22 +49,29 @@ export function useHotSeats(seats: number[], wait: number) {
 }
 
 /** fiamme dietro l'avatar, più la scritta quando si accendono */
-export function HotFlames({ seat }: { seat: number }) {
+export function HotFlames({ seat, cornice }: { seat: number; /** con la cornice l'avatar è più largo: il fuoco le deve uscire tutto intorno */ cornice?: boolean }) {
   const on = useHot((x) => x.seats.includes(seat))
+  const L = cornice ? (window.innerWidth < 700 ? 116 : 138) : 92
   return (
     <AnimatePresence>
       {on && (
         <motion.span key="f" className="pointer-events-none absolute left-1/2 top-1/2 block h-0 w-0" aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.25, 1], opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ duration: 0.45 }}>
-          <svg viewBox="0 0 200 210" className="absolute h-[84px] w-20" style={{ left: -40, top: -55, overflow: 'visible' }}>
-            <path className="nav-flame" fill="#ff5a2b" d={FIRE} />
-            <g transform="translate(26 50) scale(.74)"><path className="nav-flame nav-flame-in" fill="#ffc64d" d={FIRE} /></g>
+          <svg viewBox="0 0 200 210" className="absolute" style={{ width: L, height: L * 1.05, left: -L / 2, top: -L * 0.62, overflow: 'visible' }}>
+            {FUOCO.map(([c, k], i) => (
+              <g key={i} transform={`translate(${100 - 100 * k} ${200 - 200 * k - (i ? 6 : 0)}) scale(${k})`}>
+                <path className={i % 2 ? 'nav-flame nav-flame-in' : 'nav-flame'} fill={c} stroke={i ? undefined : '#1c0a04'} strokeWidth={9} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} d={LINGUE} />
+              </g>
+            ))}
           </svg>
         </motion.span>
       )}
     </AnimatePresence>
   )
 }
-const FIRE = 'M100 5C108 45 175 70 175 130C175 180 140 205 100 205C60 205 25 180 25 130C25 95 50 85 52 50C68 60 75 75 76 88C95 65 98 38 100 5Z'
+
+/** i tre strati del fuoco disegnato: colore e grandezza */
+export const FUOCO: [string, number][] = [['#d63a12', 1], ['#f5741a', 0.86], ['#ffb93d', 0.72]]
+export const LINGUE = 'M100 200C48 200 18 168 18 124C18 104 26 90 24 66C38 74 46 84 48 96C56 74 50 50 64 26C74 40 82 52 84 68C92 48 92 22 108 4C112 28 126 42 128 68C134 58 136 48 136 36C152 54 152 76 154 94C160 88 164 80 166 70C178 88 182 106 182 124C182 168 152 200 100 200Z'
 
 export function HotLabel({ seat }: { seat: number }) {
   // chi sta in basso ha la scritta sopra le fiamme, così non finisce sotto le carte in mano

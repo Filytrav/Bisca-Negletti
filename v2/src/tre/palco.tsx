@@ -8,6 +8,7 @@ import { placeOf, type Place } from '../play/Seats'
 import type { Seat } from '../play/useMatch'
 import { Tavolo, useSala } from './bisca'
 import { Ancora } from './ancore'
+import { Neve } from './neve'
 import { gesto, Personaggio, Targa, type PostoVero } from './giocatori'
 import { basso, basta, Inquadra, InScena, inquadra, scala, useVista, type V3 } from './scena'
 
@@ -163,6 +164,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
           return <Personaggio key={p} entra seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} guarda={cx ? Math.sign(cx - Math.sign(o.at[0])) : 0} assente={offline?.includes(p)} umore={over && vincitori ? (vincitori.includes(p) ? 'felice' : 'triste') : null} />
         })}
         {scena}
+        <Neve w={palco.w} d={palco.d} />
       </InScena>
       {!senzaPersone && altri.map((p) => {
         const o = palco.posto(p)

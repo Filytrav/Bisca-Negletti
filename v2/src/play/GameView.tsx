@@ -5,7 +5,6 @@ import type { GameId, GameResult } from '../core/engine'
 import { localPicks } from '../core/picks'
 import { powerEvery, POWER_CHARGE, POWER_INFO } from '../core/powers'
 import { useEndSeats, type SeriesInfo } from './common'
-import { TableSnow } from './TableSnow'
 import { useIntroHold, type MatchConfig } from './useMatch'
 import { useInGameScale } from '../ui/uiScale'
 import { AnimatePresence, motion } from 'motion/react'
@@ -198,7 +197,6 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
         {/* key: alla rivincita il tavolo riparte da zero. Senza, restava il conto delle mani già viste e i riepiloghi venivano saltati */}
         <View key={props.cfg.seed} {...props} cfg={viewCfg} onOver={onOver} series={bestOf > 1 && !props.cfg.guest ? { wins, target, game } : null} />
       </>
-      <TableSnow />
       <ClutchLayer />
       <BotTalk />
       <Momenti />

@@ -202,21 +202,21 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
   const carta: V3 = palco.alto ? [n > 3 ? -1.5 : -1.75, 0, n > 3 ? 0.5 : -0.6] : [-2.3, 0, corto ? -0.8 : 0.05]
   const G = palco.alto ? 1.5 : 1.75
   const faccia = (c: number) => (s.kinds[c] === 'J' ? 'jolly' : `${FIG[s.kinds[c] as Exclude<Kind, 'J'>]}-${FRENCH_SUITS[c % 4]}`)
-  T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, luce: ORO, da: [0, 0, 0] })
+  T.metti('tavolo', { faccia: `${FIG[table as Exclude<Kind, 'J'>]}-${TABLE_SUIT[table as Exclude<Kind, 'J'>]}`, su: !dealing, p: carta, rot: 7, s: G, da: [0, 0, 0] })
   if (dealing) T.mescola(s.kinds.map((_, i) => `b${i}`), () => undefined)
   else {
     sotto.forEach((c, i) => T.metti(`b${c}`, { faccia: faccia(c), su: false, p: [centro[0] + Math.sin(c * 5) * 0.12, 0.01 + i * 0.016, centro[2] + Math.cos(c * 3) * 0.12], rot: ((c * 53) % 50) - 25, s: G * 0.88 }))
     ultime.forEach((c, i) => {
       const k = i - (ultime.length - 1) / 2
       const vera = s.kinds[c] === table || s.kinds[c] === 'J'
-      T.metti(`b${c}`, { faccia: faccia(c), su: aperto, p: aperto ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? ORO : tinta('suo')) : tinta('suo') })
+      T.metti(`b${c}`, { faccia: faccia(c), su: aperto, p: aperto ? [centro[0] + k * G * (palco.alto ? 0.62 : 0.85), 0.3 + i * 0.03, centro[2]] : [centro[0] + k * 0.34, 0.03 + (sotto.length + i) * 0.016, centro[2] + 0.1], rot: -k * (shown ? 6 : 14), s: G * (shown ? 1 : 0.88), attesa: shown ? 500 + i * 230 : i * 70, luce: shown ? (vera ? ORO : tinta('suo')) : null })
     })
     if (!shown) {
       for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, s.hands[p].map((c) => `b${c}`), () => ({ faccia: undefined }))
       T.mia(hand.map((c) => `b${c}`), mano, (id, i) => {
         const c = hand[i]
         const on = sel.includes(c)
-        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, subito: true, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
+        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : null, subito: true, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
       })
     }
   }

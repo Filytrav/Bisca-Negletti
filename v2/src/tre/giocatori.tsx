@@ -18,6 +18,7 @@ import { Ancora } from './ancore'
 import OCCHI from './occhi.json'
 import MISURE from './busti.json'
 import { onda, scintille } from './effetti'
+import { Fiamme } from './fiamme'
 import { nuovaPresa, prese, IN_MANO } from './mani'
 import { suono } from './momenti/suoni'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
@@ -697,12 +698,14 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
             <meshBasicMaterial map={poltrona} color="#c9bdb4" transparent alphaTest={0.02} toneMapped={false} />
           </mesh>
         )}
-        {fr && cornice && (
+        {/* al bancone, sul podio e nelle scene la cornice non c'è: il personaggio si muove e lei resterebbe ferma dietro */}
+        {fr && cornice && !inPiedi && (
           <mesh position={[0, vivo ? 0.57 * L : py(0.5), -0.12]}>
             <planeGeometry args={[(vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr]), (vivo ? 0.72 : k) * L * Math.min(1.5, 1 / FRAMES[fr])]} />
             <meshBasicMaterial map={cornice} transparent alphaTest={0.05} toneMapped={false} />
           </mesh>
         )}
+        {posto !== undefined && !inPiedi && <Fiamme accese={inFiamme} />}
         {tex && (
           <mesh material={mat} position={[0, L / 2, 0]} castShadow={false}>
             <planeGeometry args={[L, L, 10, 14]} />

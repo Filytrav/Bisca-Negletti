@@ -371,6 +371,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       u.piega.value *= 1 - a
     }
     // sotto il dito: si alza, si inclina, riflette
+    // giocata mentre era sotto al mouse: l'uscita non arriva più, e sul tavolo resterebbe storta con un angolo dentro al panno
+    if (!k.mano && !k.onTap) sopra.current = null
     const h = sopra.current ?? (useFuoco.getState().id === k.id ? FERMO : null)
     const al = useAlzata.getState(), alzata = !!k.mano && (al.id === k.id || al.consiglio === k.id)
     const a = 1 - Math.exp(-dt * 14)

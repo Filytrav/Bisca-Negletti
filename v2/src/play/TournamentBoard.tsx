@@ -13,6 +13,7 @@ import type { GameId } from '../core/engine'
 import { BONUS_TEXT, isTourGame, matchPoints, standings, type TourMatch, type TourResult } from '../core/tournament'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
+import { SfondoPagina } from '../ui/Screen'
 import { coverUrl, endUrl } from '../core/art'
 import { CountUp, Medal } from './common'
 import { Cerimonia, conPremi, type InGara } from './Premiazione'
@@ -78,7 +79,9 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
   }
 
   return (
-    <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
+    <motion.main className="premi-dietro pagina relative z-10 mx-auto flex w-full max-w-xl flex-col px-4 pb-10 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24, scale: 0.97 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 0.35 }}>
+      {!(premi && premiabile) && <SfondoPagina />}
+      <div className="foglio">
       <div className="mb-5 flex items-center justify-between">
         <button onClick={() => navigate('/')} aria-label="Menu" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
           <Home size={18} />
@@ -191,6 +194,7 @@ export function TournamentBoard({ name, prize, seq, results, players, viewer, on
             {onRestart && <Button icon={<RotateCcw size={18} />} onClick={onRestart}>Nuovo torneo</Button>}
           </>
         )}
+      </div>
       </div>
     </motion.main>
   )

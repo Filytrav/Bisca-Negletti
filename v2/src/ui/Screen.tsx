@@ -21,6 +21,15 @@ interface ScreenProps {
 
 const PAGINA = { pos: [-3, 5, 8] as [number, number, number], look: [2.5, 4.6, -16] as [number, number, number], fov: 38 }
 
+/** Dietro ai tabelloni (serata, torneo) la bisca si scurisce e la lampada si tira su, come dietro alle altre pagine: se no le scritte si perdono */
+export function SfondoPagina() {
+  useEffect(() => {
+    useSala.setState({ modo: 'pagina' })
+    return () => useSala.setState({ modo: 'menu' })
+  }, [])
+  return <Inquadra vista={PAGINA} />
+}
+
 /** Contenitore comune delle schermate: transizione d'ingresso + intestazione. */
 export function Screen({ title, back, children, actions, wide, maxWidth }: ScreenProps) {
   const indietro = useIndietro()

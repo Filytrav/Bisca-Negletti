@@ -182,19 +182,8 @@ html[data-table="salaoro"] .panno:not(.table-swatch), html[data-table="salaoro"]
   90% { filter: brightness(1.35); transform: translateX(5px); clip-path: inset(30% 0 40% 0); }
   92% { filter: none; transform: translateX(-2px); clip-path: none; }
 }
-.end-glitch-text { position: relative; display: inline-block; }
-.end-glitch-text::before, .end-glitch-text::after {
-  content: attr(data-text); position: absolute; inset: 0; pointer-events: none; opacity: 0.8;
-}
-.end-glitch-text::before { animation: end-split 1.8s steps(2) infinite; clip-path: inset(0 0 55% 0); }
-.end-glitch-text::after { animation: end-split 1.8s steps(2) 0.25s infinite reverse; clip-path: inset(50% 0 0 0); }
-@keyframes end-split {
-  0%, 70%, 100% { transform: translate(0); }
-  75% { transform: translate(-3px, 1px); }
-  85% { transform: translate(3px, -1px); }
-}
 @media (prefers-reduced-motion: reduce) {
-  .end-glitch, .end-glitch-text::before, .end-glitch-text::after { animation: none; }
+  .end-glitch { animation: none; }
 }
 
 /* momento clou: il tavolo zooma piano (vedi Clutch.tsx) */
@@ -230,9 +219,6 @@ html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .pa
 html body .panno.felt.table-swatch[class] { box-shadow: inset 0 0 14px rgb(0 0 0 / 0.35); }
 
 /* neve sul tavolo (regalo di Natale): pochi fiocchi, solo transform */
-.snow-flake { position: absolute; top: -12px; border-radius: 999px; background: #fff; will-change: transform; animation: snow-fall linear infinite; }
-@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--sway), calc(var(--fall) / 2), 0); } to { transform: translate3d(0, var(--fall), 0); } }
-@media (prefers-reduced-motion: reduce) { .snow-flake { display: none; } }
 
 /* Albero dei Negletti */
 .xmas-ball { box-shadow: 0 0 10px var(--c), inset -2px -3px 5px rgb(0 0 0 / 0.35); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%); }
