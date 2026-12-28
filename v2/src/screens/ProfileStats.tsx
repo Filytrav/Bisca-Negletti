@@ -27,7 +27,7 @@ import { FriendButton } from './Friends'
 import { Panel } from '../ui/Screen'
 import { POWER_GAMES } from '../core/powers'
 import { weeksFull } from '../core/weekly'
-import { THEMED_EVENTS, themedCount } from '../core/themed'
+import { themedCount, tuttiEventi } from '../core/themed'
 import { Vuoto } from '../ui/Vuoto'
 
 const pctOf = (won: number, played: number) => (played ? Math.round((won / played) * 100) : 0)
@@ -585,7 +585,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
               {[
                 [t?.dailyWins ?? 0, 'Sfide del giorno vinte'],
                 [t ? weeksFull(t) : 0, 'Settimane piene'],
-                [t ? THEMED_EVENTS.filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
+                [t ? tuttiEventi().filter((e) => themedCount(t, e) >= e.need).length : 0, 'Eventi a tema completati'],
                 [t?.tournamentsWon ?? 0, 'Tornei vinti'],
               ].map(([v, l]) => (
                 <div key={l} className="rounded-xl bg-fondo-950/50 px-2 py-3">

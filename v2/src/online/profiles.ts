@@ -26,6 +26,8 @@ export interface Profile {
   played: Record<GameId, number>
   won: Record<GameId, number>
   h2h?: Record<string, { name: string; w: number; l: number }>
+  /** account che serve solo per il bancone: non sta in classifica e non si trova */
+  nascosto?: boolean
   [weekKey: `w_${string}`]: number
   [monthKey: `m_${string}`]: number
 }
@@ -104,12 +106,12 @@ export async function recordOnlineResult(game: GameId, opponents: { uid: string;
 
 export async function topByElo(game: GameId, n = 50) {
   const q = query(collection(getFs(), 'users'), orderBy(`elo.${game}`, 'desc'), limit(n))
-  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
+  return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data())).filter((p) => !p.nascosto)
 }
 
 export async function topThisWeek(n = 50, key = `w_${weekKey()}`) {
   const q = query(collection(getFs(), 'users'), orderBy(key, 'desc'), limit(n))
-  return (await getDocs(q)).docs.map((d) => ({ ...normalize(d.id, d.data()), wins: (d.data()[key] as number) ?? 0 }))
+  return (await getDocs(q)).docs.map((d) => ({ ...normalize(d.id, d.data()), wins: (d.data()[key] as number) ?? 0 })).filter((p) => !p.nascosto)
 }
 
 /** i profili di chi si vuole, uno per uno: chi non c'è più si salta */
@@ -117,11 +119,13 @@ export async function profilesOf(uids: string[]) {
   return (await Promise.all([...new Set(uids)].map((u) => getProfile(u)))).filter((p) => p !== null)
 }
 
-/** Tutti i profili (per la classifica generale, calcolata sul telefono: per un gruppo di amici bastano e avanzano) */
-export async function allProfiles(n = 300) {
+/** Tutti i profili, anche quelli nascosti: per il bancone */
+export async function tuttiProfili(n = 300) {
   const q = query(collection(getFs(), 'users'), limit(n))
   return (await getDocs(q)).docs.map((d) => normalize(d.id, d.data()))
 }
+/** I profili che si vedono (per la classifica generale, calcolata sul telefono: per un gruppo di amici bastano e avanzano) */
+export const allProfiles = async (n = 300) => (await tuttiProfili(n)).filter((p) => !p.nascosto)
 
 /** Chi ha questo nick, per aggiungerlo agli amici. Maiuscole e accenti non contano; prima chi ha giocato di più. */
 export async function cercaNick(nick: string): Promise<Profile[]> {
@@ -133,7 +137,7 @@ export async function cercaNick(nick: string): Promise<Profile[]> {
   let tutti = (await getDocs(query(collection(getFs(), 'users'), where('name', 'in', forme), limit(20)))).docs.map((d) => normalize(d.id, d.data()))
   // scritto in un altro modo: si guarda l'elenco della classifica
   if (!tutti.some((p) => p.uid !== me)) tutti = (await allProfiles()).filter((p) => nickKey(p.name) === chiave)
-  return tutti.filter((p) => p.uid !== me).sort((a, b) => overall(b).played - overall(a).played).slice(0, 5)
+  return tutti.filter((p) => p.uid !== me && !p.nascosto).sort((a, b) => overall(b).played - overall(a).played).slice(0, 5)
 }
 
 /** Somme su tutti i giochi */

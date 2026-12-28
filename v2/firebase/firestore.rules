@@ -4,8 +4,17 @@ service cloud.firestore {
     function io() { return request.auth.uid; }
     function dentro() { return request.auth != null; }
     // chi sta dietro al bancone (src/online/capo.ts; l'uid lo scrive firebase/genera.mjs) e chi ha avuto le chiavi da lui
-    function primo() { return dentro() && io() == 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3'; }
+    function ilPrimo() { return 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3'; }
+    function primo() { return dentro() && io() == ilPrimo(); }
     function capo() { return primo() || (dentro() && exists(/databases/$(database)/documents/capi/$(io()))); }
+
+    // chi è stato bloccato dal bancone: niente tornei. Le stanze le chiudono le regole dell'altro database
+    function libero() { return !exists(/databases/$(database)/documents/bloccati/$(io())); }
+    match /bloccati/{uid} {
+      allow get: if dentro() && io() == uid;
+      allow read, delete: if capo();
+      allow create, update: if capo() && uid != ilPrimo() && !exists(/databases/$(database)/documents/capi/$(uid)) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
+    }
 
     // le chiavi del bancone le dà e le toglie solo il primo; ognuno può vedere se le ha
     match /capi/{uid} {
@@ -18,7 +27,12 @@ service cloud.firestore {
       allow read: if dentro();
       allow write: if dentro() && io() == uid;
       // il capo dà e toglie medaglie: tocca solo la sua voce tra i dispositivi, mai quelle del giocatore
-      allow update: if capo() && soloBanco();
+      allow update: if capo() && (soloBanco() || soloNome());
+      // un nick brutto: cambia il nome e nient'altro
+      function soloNome() {
+        return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+          && request.resource.data.name is string && request.resource.data.name.size() >= 3 && request.resource.data.name.size() <= 16;
+      }
       function voci(d) { return d.get('progress', {}).get('devices', {}); }
       function soloBanco() {
         return request.resource.data.diff(resource.data).affectedKeys().hasOnly(['progress'])
@@ -56,7 +70,7 @@ service cloud.firestore {
     // Eventi: li vedono e li creano tutti; ognuno tocca solo la sua iscrizione, il tabellone lo muove chi è iscritto.
     match /events/{id} {
       allow read: if dentro();
-      allow create: if dentro() && request.resource.data.createdBy == io();
+      allow create: if dentro() && libero() && request.resource.data.createdBy == io();
       allow delete: if dentro() && resource.data.createdBy == io();
       allow update: if dentro() && (miaIscrizione() || tabellone() || (resource.data.createdBy == io() && soloCampi(['createdByName'])));
 
@@ -66,6 +80,7 @@ service cloud.firestore {
       function miaIscrizione() {
         return soloCampi(['participants'])
           && request.resource.data.participants.diff(resource.data.participants).affectedKeys().hasOnly([io()])
+          && (!(io() in request.resource.data.participants) || io() in resource.data.participants || libero())
           && (resource.data.status == 'open' || (io() in resource.data.participants && io() in request.resource.data.participants));
       }
       // tabellone, stanza e risultati: solo chi è iscritto, dall'ora d'inizio (5 minuti di margine: l'orologio del

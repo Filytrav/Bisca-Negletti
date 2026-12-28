@@ -1,16 +1,20 @@
 import clsx from 'clsx'
 import { ChevronDown } from 'lucide-react'
-import { useState } from 'react'
-import { CHANGELOG } from '../core/changelog'
+import { useMemo, useState } from 'react'
 import { sfx } from '../core/fx'
+import { novitaDi, useTesti } from '../core/testi'
 import { Panel, Screen } from '../ui/Screen'
+import { usePrendiTesti } from '../ui/Testo'
 
 /** quante se ne vedono subito, prima di "Mostra le più vecchie" */
 const RECENTI = 12
 
 /** Cosa è cambiato, versione per versione: l'ultima è aperta, le altre si aprono toccandole. */
 export default function Novita() {
-  const [aperte, setAperte] = useState<ReadonlySet<string>>(() => new Set([String(CHANGELOG[0].v)]))
+  usePrendiTesti('novita')
+  const mie = useTesti((t) => t.novita)
+  const voci = useMemo(() => novitaDi(mie), [mie])
+  const [aperte, setAperte] = useState<ReadonlySet<string>>(() => new Set([voci[0].v]))
   const [tutte, setTutte] = useState(false)
   const tocca = (v: string) => {
     sfx('tap')
@@ -23,8 +27,8 @@ export default function Novita() {
   return (
     <Screen title="Novità" back="/impostazioni">
       <div className="mx-auto w-full max-w-2xl space-y-2.5">
-        {CHANGELOG.slice(0, tutte ? undefined : RECENTI).map((c, i) => {
-          const v = String(c.v), si = aperte.has(v)
+        {voci.slice(0, tutte ? undefined : RECENTI).map((c, i) => {
+          const { v } = c, si = aperte.has(v)
           return (
             <Panel key={v} pink={i === 0} className="!p-0">
               <h2>
@@ -43,7 +47,7 @@ export default function Novita() {
             </Panel>
           )
         })}
-        {!tutte && CHANGELOG.length > RECENTI && <button onClick={() => setTutte(true)} className="min-h-11 w-full text-sm text-mio underline">Mostra le più vecchie</button>}
+        {!tutte && voci.length > RECENTI && <button onClick={() => setTutte(true)} className="min-h-11 w-full text-sm text-mio underline">Mostra le più vecchie</button>}
       </div>
     </Screen>
   )

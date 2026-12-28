@@ -4,11 +4,11 @@ import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useSegnaPagine } from './core/indietro'
-import { useBar } from './core/bar'
+import { useBar, useGuarda } from './core/bar'
 import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
-import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { useVetrina, type Funzione } from './core/vetrina'
 import Home from './screens/Home'
 import { isXmas, giftWaiting } from './core/natale'
@@ -54,6 +54,11 @@ const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ 
 /** una pagina spenta dal bancone (core/vetrina.ts) riporta al menu, anche da un link vecchio */
 const Se = ({ c, children }: { c: Funzione; children: React.ReactNode }) => (useVetrina().acceso(c) ? children : <Navigate to="/" replace />)
 
+/** le pagine che apre anche chi ha un account solo per il bancone */
+const DEL_BANCONE = ['/bancone', '/privacy', '/crediti', '/novita']
+/** qui in basso ci sono le carte */
+const SUL_TAVOLO = /^\/(partita|stanza|torneo\/gioco)/
+
 export default function App() {
   const location = useLocation()
   useSegnaPagine()
@@ -65,6 +70,9 @@ export default function App() {
   // le date degli eventi possono cambiare da dietro al bancone: qui si ridisegna tutto
   useBar((s) => s.eventi)
   const xmas = pacco || isXmas()
+  // un account solo per il bancone: il gioco non si vede, a meno che non lo voglia guardare
+  const solo = useBar((s) => s.solo), guarda = useGuarda((s) => s.si)
+  const chiusoQui = firebaseEnabled && solo && !guarda
   const apre = useApertura((s) => s.in)
   useEffect(() => avviaComandi(), [])
   useEffect(() => {
@@ -98,7 +106,7 @@ export default function App() {
         <ErrorBoundary key={location.pathname}>
         <Suspense fallback={<Loading />}>
           <AnimatePresence mode="wait">
-            <Routes location={location} key={location.pathname}>
+            {chiusoQui && !DEL_BANCONE.includes(location.pathname) ? <Navigate key="via" to="/bancone" replace /> : <Routes location={location} key={location.pathname}>
               <Route path="/" element={<Home />} />
               <Route path="/gioco/:gameId" element={<GameSetup />} />
               <Route path="/poteri/:gameId" element={<GameSetup powers />} />
@@ -129,22 +137,25 @@ export default function App() {
               <Route path="/regole/:gameId" element={<Rules />} />
               {firebaseEnabled && <Route path="/bancone" element={<Bancone altrimenti={<NotFound />} />} />}
               <Route path="*" element={<NotFound />} />
-            </Routes>
+            </Routes>}
           </AnimatePresence>
         </Suspense>
-        <Suspense fallback={null}>
-          <MedalToast />
-          <WeeklyToast />
-        </Suspense>
-        {xmas && !apre && (
+        {!solo && (
+          <Suspense fallback={null}>
+            <MedalToast />
+            <WeeklyToast />
+          </Suspense>
+        )}
+        {solo && guarda && !SUL_TAVOLO.test(location.pathname) && location.pathname !== '/bancone' && <Link to="/bancone" onClick={() => useGuarda.setState({ si: false })} className="tasto fixed bottom-[max(0.25rem,env(safe-area-inset-bottom))] left-1/2 z-[60] flex min-h-9 -translate-x-1/2 items-center rounded-full px-4 text-xs font-semibold">Torna al bancone</Link>}
+        {xmas && !apre && !solo && (
           <Suspense fallback={null}>
             <NataleGate />
           </Suspense>
         )}
         {firebaseEnabled && (
           <Suspense fallback={null}>
-            <InviteToasts />
-            <AvvisoBar />
+            {!solo && <InviteToasts />}
+            {!chiusoQui && <AvvisoBar />}
             <Segnala />
           </Suspense>
         )}

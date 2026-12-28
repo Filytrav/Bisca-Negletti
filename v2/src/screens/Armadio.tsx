@@ -5,6 +5,7 @@ import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-do
 import { GAME_NAMES } from '../core/brand'
 import { COSMETICS, isListed, isUnlocked, pezziDi, SET, type Abbinato, type CosmeticKind } from '../core/cosmetics'
 import { useDecks } from '../core/decks'
+import { todayKey } from '../core/daily'
 import { GAME_IDS } from '../core/engine'
 import { MAZZI, useMazzo, useMieiMazzi } from '../core/mazzi'
 import { giftOpened, HAT, isXmas, XMAS_FRAME_NAMES, xmasDone, xmasFrames } from '../core/natale'
@@ -85,13 +86,15 @@ export default function Armadio() {
     // vinte agli eventi
     ...[...new Map((all.trophies ?? []).filter((t) => t.frame && !t.frame.startsWith('natale')).map((t) => [t.frame!, t.name]))].map(([id, n]) => ({ id, nome: n, ok: true, come: '' })),
   ]
+  const oggi = todayKey()
   const miei = new Set(ownedAccessories(all).map((a) => a.id))
   const cappello = xmasDone(all, 'cappello')
   const accessori: Pezzo[] = [
     TOLTO('Nessuno'),
     ...(cappello || isXmas() ? [{ id: HAT, nome: 'Cappello Natale 2026', ok: cappello, come: 'Si vince con le sfide di Natale.', vedi: natale }] : []),
     ...PREMI_ANNO.map((p) => ({ id: p.accessory.id, nome: p.accessory.name, ok: p.need(all) >= p.target, come: `${p.text}.`, quanto: [Math.min(p.need(all), p.target), p.target] as [number, number] })),
-    ...eventi().map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}"${e.from > e.to ? '' : `, dal ${giorno(e.from)}`}.`, vedi: () => navigate('/eventi') })),
+    // lo stesso accessorio può tornare in un evento fatto dal bancone: si dice quello che arriva
+    ...[...new Map([...eventi()].sort((x, y) => Number(x.to >= oggi) - Number(y.to >= oggi)).map((e) => [e.accessory.id, e])).values()].map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}"${e.from > e.to ? '' : `, dal ${giorno(e.from)}`}.`, vedi: () => navigate('/eventi') })),
   ].filter((x) => !x.id || !tolto('accessori', x.id))
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text}.`, quanto: [Math.min(c.need(all), c.target), c.target] as [number, number], vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))

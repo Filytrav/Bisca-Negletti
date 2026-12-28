@@ -1,10 +1,10 @@
-import { deleteApp, initializeApp } from 'firebase/app'
-import { connectAuthEmulator, createUserWithEmailAndPassword, deleteUser, getAuth, updateProfile } from 'firebase/auth'
-import { get, ref, serverTimestamp, update } from 'firebase/database'
+import { createUserWithEmailAndPassword, deleteUser, updateProfile, type User } from 'firebase/auth'
+import { get, ref, remove, serverTimestamp, update } from 'firebase/database'
+import { useSettings } from '../core/settings'
 import { NICK_OGNI } from '../core/vetrina'
 import { useBar } from '../core/bar'
 import { serverNow } from './clock'
-import { firebaseConfig } from './config'
+import { inDisparte } from './disparte'
 import { accountEmail, accountMail, authError, chiaveInvito, getFbAuth, getRtdb, nickKey, validNick } from './firebase'
 import { refreshAccount } from './sync'
 
@@ -42,20 +42,21 @@ export async function prossimoCambio(): Promise<number | null> {
  * e se riesce si cancella subito.
  */
 async function giaIscritto(chiave: string) {
-  const app = initializeApp(firebaseConfig, `prova-nick-${Date.now()}`)
-  const auth = getAuth(app)
-  const emu = import.meta.env.VITE_EMULATORI as string | undefined
-  if (emu) connectAuthEmulator(auth, `http://${emu}:9099`, { disableWarnings: true })
-  try {
-    const { user } = await createUserWithEmailAndPassword(auth, accountEmail(chiave), crypto.randomUUID())
-    await deleteUser(user)
-    return false
-  } catch (e) {
-    if ((e as { code?: string }).code === 'auth/email-already-in-use') return true
-    throw authError(e)
-  } finally {
-    await deleteApp(app).catch(() => {})
-  }
+  return inDisparte(async (auth) => {
+    try {
+      const { user } = await createUserWithEmailAndPassword(auth, accountEmail(chiave), crypto.randomUUID())
+      await deleteUser(user)
+      return false
+    } catch (e) {
+      if ((e as { code?: string }).code === 'auth/email-already-in-use') return true
+      throw authError(e)
+    }
+  })
+}
+/** questo nick lo può prendere `uid`? Dice cosa non va, o niente */
+export async function nickPreso(nome: string, uid: string | null, mia = ''): Promise<string | null> {
+  const di = (await get(ref(getRtdb(), `nomi/${chiaveInvito(nome)}/uid`))).val() as string | null
+  return validNick(nome) ?? ((di && di !== uid) || (!di && nickKey(nome) !== mia && (await giaIscritto(nickKey(nome)))) ? 'Questo nick è già preso' : null)
 }
 
 export async function cambiaNick(nuovo: string) {
@@ -70,8 +71,8 @@ export async function cambiaNick(nuovo: string) {
     // la volta scorsa si è fermato a metà: il nome è già mio, manca solo di scriverlo sull'account
     if (prima?.nome !== nome) {
       if (daQuando(prima) > serverNow()) throw new Error('Non è ancora passato abbastanza tempo dall’ultimo cambio')
-      const di = (await get(ref(db, `nomi/${chiave}/uid`))).val() as string | null
-      if ((di && di !== u.uid) || (!di && nickKey(nome) !== mia && (await giaIscritto(nickKey(nome))))) throw new Error('Questo nick è già preso')
+      const preso = await nickPreso(nome, u.uid, mia)
+      if (preso) throw new Error(preso)
       await update(ref(db), {
         [`nomi/${chiave}`]: { uid: u.uid, entra: mia, nome },
         ...(prima && prima.chiave !== chiave ? { [`nomi/${prima.chiave}`]: null } : {}),
@@ -86,6 +87,20 @@ export async function cambiaNick(nuovo: string) {
   // il nome nuovo va subito nel profilo e agli amici in linea
   void refreshAccount().catch(console.error)
   void update(ref(db, `online/${u.uid}`), { name: nome }).catch(() => {})
+}
+
+/**
+ * Il bancone ha cambiato un nick brutto (`bar/imposti/<uid>`): lo si prende appena il gioco si apre, poi il biglietto si butta.
+ * Per l'account è un cambio come gli altri, quindi per ricambiarlo si aspetta. Ospiti e chi ha solo Google cambiano solo il nome scritto.
+ */
+export async function prendiImposto(u: User, nome: string) {
+  if (accountMail(u)) {
+    if (u.displayName !== nome) await cambiaNick(nome)
+  } else {
+    if (!u.isAnonymous) await updateProfile(u, { displayName: nome })
+    useSettings.getState().set({ nickname: nome })
+  }
+  await remove(ref(getRtdb(), `bar/imposti/${u.uid}`))
 }
 
 /** con "Cancella tutto" il nome torna libero */

@@ -1,4 +1,5 @@
 import { collection, deleteDoc, deleteField, doc, onSnapshot, orderBy, query, runTransaction, setDoc, updateDoc, where, limit } from 'firebase/firestore'
+import { controllaBlocco } from '../core/bar'
 import { makeBracket, report, sizeFor, championOf, type Bracket } from '../core/bracket'
 import { hashString } from '../core/rng'
 import type { TrophyColor } from '../core/stats'
@@ -47,6 +48,7 @@ const col = () => collection(getFs(), 'events')
 const ref = (id: string) => doc(getFs(), 'events', id)
 
 export async function createEvent(e: Omit<NegEvent, 'id' | 'createdBy' | 'createdAt' | 'participants' | 'status'>, me: EventPlayer) {
+  controllaBlocco()
   const u = await ensureUser()
   const r = doc(col())
   await setDoc(r, { ...e, createdBy: u.uid, createdAt: Date.now(), participants: { [u.uid]: me }, status: 'open' })
@@ -64,6 +66,7 @@ export function subscribeEvent(id: string, cb: (e: NegEvent | null) => void) {
 }
 
 export async function joinEvent(id: string, me: EventPlayer) {
+  controllaBlocco()
   const u = await ensureUser()
   await runTransaction(getFs(), async (t) => {
     const s = await t.get(ref(id))

@@ -1,6 +1,6 @@
 import { get, goOffline, goOnline, increment, limitToLast, onChildAdded, onDisconnect, onValue, push, query, ref, runTransaction, serverTimestamp, set, update, remove } from 'firebase/database'
 import { APP_VERSION } from '../core/appVersion'
-import { controllaAperto } from '../core/bar'
+import { controllaAperto, controllaBlocco } from '../core/bar'
 import { BRAND } from '../tema'
 import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
@@ -138,6 +138,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
 }
 
 export async function joinRoom(code: string, name: string, avatar?: string): Promise<number> {
+  controllaBlocco()
   const user = await ensureUser()
   const snap = await get(roomRef(code))
   if (!snap.exists()) throw new Error('Stanza non trovata')

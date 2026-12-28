@@ -51,6 +51,7 @@ export async function cancellaTutto(password: string) {
       // la mia ultima stanza: se nel frattempo la ospita un altro, resta a lui
       buttaTutte(),
       togliNick(u.uid),
+      remove(ref(db, `bar/imposti/${u.uid}`)).catch(() => {}),
       ...(stanza ? [remove(ref(db, `rooms/${stanza}`)).catch(() => {})] : []),
     ])
     await u.delete()

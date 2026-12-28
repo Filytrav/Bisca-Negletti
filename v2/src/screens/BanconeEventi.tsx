@@ -1,21 +1,23 @@
 import clsx from 'clsx'
-import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight } from 'lucide-react'
+import { AlertTriangle, ChevronDown, ChevronLeft, ChevronRight, Plus } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useBar, type DateEvento } from '../core/bar'
 import { altroMese, giorniTra, piuGiorni, settimane, striscia } from '../core/calendario'
 import { todayKey } from '../core/daily'
 import { sfx } from '../core/fx'
 import { XMAS, XMAS_ART, XMAS_ID } from '../core/natale'
-import { accessoryUrl, THEMED_EVENTS } from '../core/themed'
-import { cambiaEvento } from '../online/bancone'
+import { accessoryUrl, eventiNuovi, THEMED_EVENTS } from '../core/themed'
+import { cambiaEvento, salvaEvento } from '../online/bancone'
 import { Button } from '../ui/Button'
 import { CAMPO } from '../ui/FormAccount'
 import { Panel } from '../ui/Screen'
 import { Guaio, useMossa } from './Bancone'
+import { EventoForm } from './BanconeEventoNuovo'
 
-const EVENTI = [{ id: XMAS_ID, name: 'Natale', from: XMAS.from as string, to: XMAS.to as string, img: XMAS_ART.gift }, ...THEMED_EVENTS.map((e) => ({ id: e.id, name: e.name, from: e.from, to: e.to, img: accessoryUrl(e.accessory.id) }))]
+/** Natale, quelli del gioco e quelli fatti da qui */
+const tutti = () => [{ id: XMAS_ID, name: 'Natale', from: XMAS.from as string, to: XMAS.to as string, img: XMAS_ART.gift }, ...[...THEMED_EVENTS, ...eventiNuovi()].map((e) => ({ id: e.id, name: e.name, from: e.from, to: e.to, img: accessoryUrl(e.accessory.id) }))]
 const COLORI = ['#c0392b', '#2f8f5b', '#c98a1b', '#8a78c2', '#2f8c99', '#cf6a2c']
-type Voce = (typeof EVENTI)[number] & { colore: string; da: string; a: string; x?: DateEvento; stato: 'corso' | 'dopo' | 'finito' | 'spento' }
+type Voce = ReturnType<typeof tutti>[number] & { colore: string; da: string; a: string; x?: DateEvento; /** fatto da qui */ mio: boolean; stato: 'corso' | 'dopo' | 'finito' | 'spento' }
 interface Bozza { da: string; a: string }
 
 const breve = (g: string) => new Date(`${g}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -25,7 +27,10 @@ const tra = (n: number) => (n === 1 ? 'Domani' : `Tra ${n} giorni`)
 /** Gli eventi: sul PC calendario a sinistra ed elenco a destra, sul telefono solo l'elenco. */
 export function Eventi() {
   const cambiati = useBar((s) => s.eventi)
+  const nuovi = useBar((s) => s.nuovi)
   const oggi = todayKey()
+  /** 'nuovo', o l'evento fatto da qui che si sta cambiando */
+  const [scrivo, setScrivo] = useState<string | null>(null)
   const [aperto, setAperto] = useState<string | null>(null)
   /** date toccate e non ancora salvate dell'evento aperto */
   const [bozza, setBozza] = useState<Bozza | null>(null)
@@ -36,11 +41,12 @@ export function Eventi() {
 
   const voci = useMemo(
     () =>
-      EVENTI.map((e, i): Voce => {
+      tutti().map((e, i): Voce => {
         const x = cambiati[e.id], da = x?.da ?? e.from, a = x?.a ?? e.to
-        return { ...e, x, da, a, colore: COLORI[i % COLORI.length], stato: x?.spento ? 'spento' : oggi < da ? 'dopo' : oggi > a ? 'finito' : 'corso' }
+        return { ...e, x, mio: e.id in nuovi, da, a, colore: COLORI[i % COLORI.length], stato: x?.spento ? 'spento' : oggi < da ? 'dopo' : oggi > a ? 'finito' : 'corso' }
       }),
-    [cambiati, oggi],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- `nuovi` lo legge tutti()
+    [cambiati, nuovi, oggi],
   )
   // il Natale ha un posto suo; degli altri se ne vede uno alla volta
   const doppi = useMemo(() => {
@@ -60,7 +66,7 @@ export function Eventi() {
   }
   const salva = async (e: Voce, da: string, a: string, spento: boolean) => {
     const sue = da === e.from && a === e.to
-    const ok = await fai(() => cambiaEvento(e.id, sue && !spento ? null : { ...(sue ? {} : { da, a }), ...(spento ? { spento } : {}) }))
+    const ok = await fai(() => cambiaEvento(e.id, sue && !spento ? null : { ...(sue ? {} : { da, a }), ...(spento ? { spento } : {}) }, e.name))
     if (ok) {
       setBozza(null)
       setAMeta(false)
@@ -90,12 +96,13 @@ export function Eventi() {
       <div className="grid items-start gap-5 min-[900px]:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]">
         <Mese className="hidden min-[900px]:block" mese={mese} onMese={setMese} voci={voci} aperto={aperto} bozza={bozza} oggi={oggi} onGiorno={tocca} aiuto={!scelto || scelto.stato === 'spento' ? 'Tocca un evento per aprirlo' : aMeta ? `Adesso tocca l’ultimo giorno di ${scelto.name}` : `Per cambiare le date di ${scelto.name} tocca il primo giorno e poi l’ultimo`} />
         <div className="space-y-4">
+          <Button className="w-full" icon={<Plus size={18} />} onClick={() => { sfx('tap'); setScrivo('nuovo') }}>Evento nuovo</Button>
           {gruppi.map(([titolo, l]) => l.length > 0 && (
             <section key={titolo}>
               <h2 className="mb-2 font-display text-lg leading-none text-oro">{titolo}</h2>
               <div className="pannello divide-y divide-white/10 overflow-hidden rounded-2xl">
                 {l.map((v) => (
-                  <Riga key={v.id} v={v} oggi={oggi} aperto={v.id === aperto} date={v.id === aperto && date ? date : v} onApri={() => apri(v.id === aperto ? null : v.id)} onDate={(d) => { setBozza(d); setAMeta(false) }} onAnnulla={() => { setBozza(null); setAMeta(false) }} onSalva={(da, a, spento) => void salva(v, da, a, spento)} occupato={occupato} guaio={v.id === aperto ? guaio : ''} />
+                  <Riga key={v.id} v={v} oggi={oggi} aperto={v.id === aperto} date={v.id === aperto && date ? date : v} onApri={() => apri(v.id === aperto ? null : v.id)} onDate={(d) => { setBozza(d); setAMeta(false) }} onAnnulla={() => { setBozza(null); setAMeta(false) }} onSalva={(da, a, spento) => void salva(v, da, a, spento)} onCambia={v.mio && v.da > oggi && v.from > oggi ? () => setScrivo(v.id) : undefined} onButta={v.mio && v.da > oggi && v.from > oggi ? () => void fai(async () => { await cambiaEvento(v.id, null, v.name); await salvaEvento(v.id, null, v.name); setAperto(null) }) : undefined} occupato={occupato} guaio={v.id === aperto ? guaio : ''} />
                 ))}
               </div>
             </section>
@@ -103,11 +110,12 @@ export function Eventi() {
           <p className="text-sm text-muted">Le date valgono subito per tutti quelli che aprono il gioco, senza aggiornarlo.</p>
         </div>
       </div>
+      {scrivo && <EventoForm key={scrivo} id={scrivo === 'nuovo' ? undefined : scrivo} evento={nuovi[scrivo] && { ...nuovi[scrivo], da: voci.find((v) => v.id === scrivo)?.da ?? nuovi[scrivo].da, a: voci.find((v) => v.id === scrivo)?.a ?? nuovi[scrivo].a }} onClose={() => setScrivo(null)} />}
     </div>
   )
 }
 
-function Riga({ v, oggi, aperto, date, onApri, onDate, onAnnulla, onSalva, occupato, guaio }: { v: Voce; oggi: string; aperto: boolean; date: Bozza; onApri: () => void; onDate: (d: Bozza) => void; onAnnulla: () => void; onSalva: (da: string, a: string, spento: boolean) => void; occupato: boolean; guaio: string }) {
+function Riga({ v, oggi, aperto, date, onApri, onDate, onAnnulla, onSalva, onCambia, onButta, occupato, guaio }: { /** solo per quelli fatti da qui e mai cominciati: dopo, i premi vinti devono restare */ onCambia?: () => void; onButta?: () => void; v: Voce; oggi: string; aperto: boolean; date: Bozza; onApri: () => void; onDate: (d: Bozza) => void; onAnnulla: () => void; onSalva: (da: string, a: string, spento: boolean) => void; occupato: boolean; guaio: string }) {
   const { da, a } = date
   const cambiate = da !== v.da || a !== v.a
   const buone = !!da && !!a && da <= a
@@ -151,6 +159,12 @@ function Riga({ v, oggi, aperto, date, onApri, onDate, onAnnulla, onSalva, occup
                 </div>
               )}
             </>
+          )}
+          {(onCambia || onButta) && !cambiate && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {onCambia && <Button size="sm" variant="outline" disabled={occupato} onClick={onCambia}>Cambia sfide e premio</Button>}
+              {onButta && <Button size="sm" variant="danger" disabled={occupato} onClick={onButta}>Butta l’evento</Button>}
+            </div>
           )}
           <Guaio>{guaio}</Guaio>
         </div>

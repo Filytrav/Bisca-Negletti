@@ -278,6 +278,76 @@ await si('Ada cancella i tornei', Promise.all([deleteDoc(ada.d('events', E)), de
   await si('Chi cancella tutto libera il nome', update(ada.r(), { [`nomi/${K2}`]: null, [`nick/${ada.uid}`]: null }))
 }
 
+/* ---- registro, vetrina a tempo, eventi nuovi, testi, blocco e nick imposto ---- */
+{
+  const capo = await persona('Capo3', CAPO), T = Date.now().toString(36), M = `banco/modifiche/m${T}`
+  const riga = (p, altro = {}) => ({ chi: p.uid, nome: p.nome, at: serverTimestamp(), cosa: 'Prova', ...altro })
+  await si('Il capo cambia e lo segna insieme', update(capo.r(), { 'bar/stato/via/giochi/dama': '2027-01-10|', [M]: riga(capo, { dove: 'bar/stato/via/giochi/dama', prima: 'null', dopo: '"2027-01-10|"' }) }))
+  await no('Il capo corregge una riga', update(capo.r(M), { cosa: 'Niente' }))
+  await no('Il capo butta una riga nuova', remove(capo.r(M)))
+  await no('Il capo firma per un altro', set(capo.r(`${M}b`), riga(ada)))
+  await no('Il capo si inventa la data', set(capo.r(`${M}b`), riga(capo, { at: 5 })))
+  await no('Ada scrive nel registro delle modifiche', set(ada.r(`${M}c`), riga(ada)))
+  await no('Ada lo legge', get(ada.r('banco/modifiche')))
+  await si('Il capo lo legge', get(capo.r('banco/modifiche')))
+  await no('Una data scritta male nella vetrina', set(capo.r('bar/stato/via/giochi/dama'), 'domani|'))
+  await no('Date vuote nella vetrina', set(capo.r('bar/stato/via/giochi/dama'), '|'))
+  await si('Il capo rimette la Dama', remove(capo.r('bar/stato/via/giochi/dama')))
+
+  await si('Una partenza', set(capo.r('bar/stato/partenze/scopa/target'), 21))
+  await no('Una partenza lunghissima', set(capo.r('bar/stato/partenze/scopa/target'), 'x'.repeat(21)))
+  await no('Ada cambia una partenza', set(ada.r('bar/stato/partenze/scopa/target'), 11))
+  await si('Il capo la toglie', remove(capo.r('bar/stato/partenze')))
+  const evento = { nome: 'Festa', icona: '🎉', da: '2027-05-01', a: '2027-05-08', premio: 'cilindro26', need: 3, sfide: 'scopa-2,dama-2,dadi-2' }
+  await si('Un evento nuovo', set(capo.r(`bar/stato/nuovi/mio${T}`), evento))
+  await no('Un evento senza premio', set(capo.r(`bar/stato/nuovi/mio${T}b`), { ...evento, premio: null }))
+  await no('Ada fa un evento', set(ada.r(`bar/stato/nuovi/mio${T}b`), evento))
+  await si('Il capo lo butta', remove(capo.r(`bar/stato/nuovi/mio${T}`)))
+
+  await si('Il capo cambia i crediti', set(capo.r('bar/testi/crediti'), '{"autore":"Io"}'))
+  await si('Tutti li leggono', get(ciro.r('bar/testi/crediti')))
+  await no('Ada cambia la privacy', set(ada.r('bar/testi/privacy'), '{}'))
+  await no('Un testo che non c’è', set(capo.r('bar/testi/altro'), '{}'))
+  await no('Un testo troppo lungo', set(capo.r('bar/testi/crediti'), 'x'.repeat(30001)))
+  await si('Il capo rimette i crediti', remove(capo.r('bar/testi/crediti')))
+
+  const R = `rooms/B${T.toUpperCase()}`
+  await si('Ada apre una stanza', set(ada.r(R), { game: 'scopa', n: 2, host: ada.uid, status: 'lobby', seed: 1, seats: { 0: ada.posto } }))
+  await no('Ada blocca Bea', set(ada.r(`bar/bloccati/${bea.uid}`), { nome: 'Bea', at: 1 }))
+  await no('Ada la blocca nell’altro database', setDoc(ada.d('bloccati', bea.uid), { at: 1 }))
+  await si('Il capo blocca Bea', setDoc(capo.d('bloccati', bea.uid), { at: 1 }).then(() => set(capo.r(`bar/bloccati/${bea.uid}`), { nome: 'Bea', at: 1 })))
+  await si('Bea vede di essere bloccata', get(bea.r(`bar/bloccati/${bea.uid}`)))
+  await no('Bea si sblocca', remove(bea.r(`bar/bloccati/${bea.uid}`)))
+  await no('Bea si siede', set(bea.r(`${R}/seats/1`), bea.posto))
+  await no('Bea apre una stanza', set(bea.r(`${R}X`), { game: 'scopa', n: 2, host: bea.uid, status: 'lobby', seed: 1, seats: { 0: bea.posto } }))
+  await no('Bea manda una reazione', set(bea.r(`${R}/reactions/a`), { uid: bea.uid, emoji: 'r:ciao' }))
+  await no('Bea invita Ada', set(bea.r(`invites/${ada.uid}/b${T}`), { from: bea.uid }))
+  const torneo = (p, ch) => ({ name: 'T', createdBy: p.uid, createdByName: p.nome, createdAt: 1, startAt: Date.now() + 1e6, maxPlayers: 4, seq: [], prize: {}, participants: { [ch.uid]: { name: ch.nome, at: 1 } }, status: 'open' })
+  await no('Bea fa un torneo', setDoc(bea.d('events', `b${T}`), torneo(bea, bea)))
+  await si('Ada fa un torneo', setDoc(ada.d('events', `a${T}`), torneo(ada, ada)))
+  await no('Bea si iscrive', updateDoc(bea.d('events', `a${T}`), { [`participants.${bea.uid}`]: { name: 'Bea', at: 1 } }))
+  await si('Ciro si iscrive', updateDoc(ciro.d('events', `a${T}`), { [`participants.${ciro.uid}`]: { name: 'Ciro', at: 1 } }))
+  await si('Bea salva i suoi progressi lo stesso', setDoc(bea.d('users', bea.uid), { name: 'Bea' }, { merge: true }))
+  await si('Il capo sblocca Bea', deleteDoc(capo.d('bloccati', bea.uid)).then(() => remove(capo.r(`bar/bloccati/${bea.uid}`))))
+  await si('Bea si siede', set(bea.r(`${R}/seats/1`), bea.posto))
+  await no('Il capo blocca il primo', set(capo.r(`bar/bloccati/${CAPO}`), { nome: 'Capo', at: 1 }))
+  await no('Il capo blocca il primo nell’altro', setDoc(capo.d('bloccati', CAPO), { at: 1 }))
+  await si('Bea ha le chiavi, solo per il bancone', setDoc(capo.d('capi', bea.uid), { da: 1 }).then(() => set(capo.r(`capi/${bea.uid}`), { nome: 'Bea', da: 1, solo: true })))
+  await no('Chi ha le chiavi non si blocca', set(capo.r(`bar/bloccati/${bea.uid}`), { nome: 'Bea', at: 1 }))
+  await no('Nemmeno nell’altro', setDoc(capo.d('bloccati', bea.uid), { at: 1 }))
+  await si('Bea scrive nel registro a nome suo', set(bea.r(`${M}d`), riga(bea)))
+  await si('Bea legge tutto per la copia', Promise.all(['bar/stato', 'bar/testi', 'bar/invitati', 'bar/bloccati', 'bar/imposti', 'nomi', 'nick', 'capi', 'conti', 'banco'].map((x) => get(bea.r(x)))))
+  await si('Il primo toglie le chiavi a Bea', remove(capo.r(`capi/${bea.uid}`)).then(() => deleteDoc(capo.d('capi', bea.uid))))
+
+  const B = `bar/imposti/${ada.uid}`
+  await si('Il capo cambia un nick brutto', set(capo.r(B), { nome: 'Adina', at: 1 }).then(() => updateDoc(capo.d('users', ada.uid), { name: 'Adina' })))
+  await no('Un nome troppo lungo', updateDoc(capo.d('users', ada.uid), { name: 'x'.repeat(17) }))
+  await no('Il nome e altro insieme', updateDoc(capo.d('users', ada.uid), { name: 'Adina', avatar: 'a2' }))
+  await no('Bea cambia nome ad Ada', updateDoc(bea.d('users', ada.uid), { name: 'Brutta' }))
+  await no('Ada se lo impone da sola', set(ada.r(B), { nome: 'Regina', at: 1 }))
+  await si('Ada legge il biglietto e lo butta', get(ada.r(B)).then(() => remove(ada.r(B))))
+}
+
 console.log(rotti ? `\n${rotti} da sistemare` : '\nTutto a posto')
 await Promise.all(apps.map(deleteApp))
 process.exit(rotti ? 1 : 0)

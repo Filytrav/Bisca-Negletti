@@ -1,5 +1,6 @@
 import { useMemo } from 'react'
 import { useBar, type StatoBar } from './bar'
+import { todayKey } from './daily'
 import { GAME_IDS, siVede, type GameId } from './engine'
 
 /**
@@ -34,7 +35,15 @@ export const NICK_OGNI = 30
 /** nelle chiavi del database certi segni non si possono usare */
 export const chiaveVia = (id: string) => id.replace(/[.#$/[\]]/g, '_')
 type Via = StatoBar['via']
-const via = (v: Via, dove: Scaffale, id: string) => !!v[`${dove}/${chiaveVia(id)}`]
+/** tolto oggi? Con le date, solo nei giorni scritti (compresi) */
+export function toltoIl(regola: true | string | undefined, oggi = todayKey()) {
+  if (typeof regola !== 'string') return !!regola
+  const [da, a] = regola.split('|')
+  return (!da || da <= oggi) && (!a || oggi <= a)
+}
+const via = (v: Via, dove: Scaffale, id: string) => toltoIl(v[`${dove}/${chiaveVia(id)}`])
+/** la regola scritta dal bancone per una cosa, anche se oggi non vale */
+export const regolaDi = (v: Via, dove: Scaffale, id: string): true | string | undefined => v[`${dove}/${chiaveVia(id)}`]
 /** è stato tolto dal bancone? */
 export const tolto = (dove: Scaffale, id: string) => via(useBar.getState().via, dove, id)
 export const acceso = (f: Funzione) => !tolto('funzioni', f)

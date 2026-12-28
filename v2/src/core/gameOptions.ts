@@ -1,4 +1,5 @@
 import type { GameId } from './engine'
+import { partenzeInStanza } from './partenze'
 import { isTourGame, TOUR_OPTS } from './tournament'
 
 /** Un'opzione di gioco scegliibile (nel torneo e negli eventi), con le scelte possibili. */
@@ -38,10 +39,10 @@ export const OPTION_FIELDS: Record<GameId, OptField[]> = {
   intesa: [{ key: 'diff', label: 'Parole', choices: [['tutte', 'Tutte'], ['facile', 'Facili'], ['media', 'Medie'], ['difficile', 'Difficili']] }],
 }
 
-/** Regole di partenza di un gioco in una serata o quando si cambia gioco */
+/** Regole di partenza di un gioco in una serata o quando si cambia gioco: quelle del bancone, se le ha cambiate */
 export function baseOpts(game: GameId): Record<string, unknown> {
-  if (isTourGame(game)) return { ...TOUR_OPTS[game] }
-  return game === 'blackjack' ? { mani: 10 } : game === 'intesa' ? { diff: 'tutte' } : {}
+  const base = isTourGame(game) ? TOUR_OPTS[game] : game === 'blackjack' ? { mani: 10 } : game === 'intesa' ? { diff: 'tutte' } : {}
+  return { ...base, ...partenzeInStanza(game, OPTION_FIELDS[game]) }
 }
 
 /** Riassunto leggibile delle regole scelte, es. «D’assi · a 21». Vuoto se sono quelle base. */
