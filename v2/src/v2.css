@@ -428,6 +428,15 @@ button.polaroid:hover, button.polaroid:focus-visible { rotate: 0deg; scale: 1.06
 .ricercato > span { margin-top: 7px; padding: 5px 16px; border-radius: 99px; background: #8c2a1e; color: #fff3df; font-weight: 700; font-size: .85rem; }
 .muro[data-viva] .ricercato { animation: appendi .3s calc(var(--i, 0) * 170ms) cubic-bezier(.2, 1, .4, 1.25) both; }
 .muro-presi { padding: 5px 14px; border-radius: 6px; background: #f4ecd9; color: #3a2012; font-family: Gesso, cursive; font-size: 1.15rem; box-shadow: 0 4px 8px rgb(30 14 4 / .4); }
+/* i manifesti di chi ha dato una mano, nei Crediti */
+.ringraziato { width: min(230px, calc(50% - 7px)); padding-bottom: 16px; }
+.ringraziato:hover { rotate: var(--g); scale: none; }
+.ringraziato > b { font-size: clamp(.95rem, 4.5vw, 1.55rem); color: #8c2a1e; }
+.ringraziato > strong { font-size: clamp(1.02rem, 4.4vw, 1.25rem); text-wrap: balance; }
+.ringraziato > i { font-size: 1.15rem; margin-top: 5px; }
+.ringraziato > em { font-size: clamp(.8rem, 3.5vw, 1rem); margin-top: auto; padding-top: 8px; text-wrap: balance; }
+.ringraziato > u > img.ringraziato-logo { width: 100%; margin: 0; }
+.muro-lettera { width: fit-content; max-width: 38rem; margin-inline: auto; padding: 8px 18px; text-align: center; line-height: 1.25; text-wrap: pretty; }
 .manifesto-ricercato { font-family: var(--font-display); font-weight: 400; text-transform: uppercase; line-height: 1; margin-top: .6em; color: #8c2a1e; font-size: clamp(1rem, 4vmin, 2.2rem); }
 .manifesto-m .manifesto-ricercato, .manifesto-s .manifesto-ricercato { font-size: clamp(.8rem, 2.6vmin, 1.3rem); }
 .muro-mensola { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: center; gap: 4px 14px; margin: 24px -4px 0; padding: 0 8px; border-bottom: 9px solid var(--cornice); box-shadow: 0 7px 8px -4px rgb(0 0 0 / .45); }
