@@ -6,7 +6,7 @@ import type { StatsSnapshot } from './stats'
  * Si scrive il giorno in cui la 2 prende il posto della 1 ('2027-01-31T21:00'), e poi non si tocca più.
  * Se è null la medaglia non esiste per nessuno.
  */
-export const USCITA_V2: string | null = '2026-12-28T22:30'
+export const USCITA_V2: string | null = '2026-12-29T00:10'
 
 export const CORNICE_VETERANI = 'dalla-uno'
 
