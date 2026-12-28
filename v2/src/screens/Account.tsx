@@ -85,7 +85,7 @@ export function Account() {
         </>
       ) : (
         <div className="mt-2 max-w-md">
-          <FormAccount key={altro ? 'altro' : 'io'} entra={altro} nickIniziale={altro ? '' : nickname} onFatto={(c) => { setAltro(false); setNuovo(c) }} />
+          <FormAccount key={altro ? 'altro' : 'io'} entra={altro} nickIniziale={altro ? '' : nickname} onFatto={setNuovo} />
         </div>
       )}
       {!SOLO && <button onClick={() => setApri('cancella')} className="mt-3 flex min-h-11 items-center gap-1.5 text-sm text-suo underline"><Trash2 size={14} /> Cancella tutto</button>}
@@ -97,7 +97,7 @@ export function Account() {
         <CambiaNick ora={status.account ?? ''} onFatto={() => setApri(null)} />
       </Modal>
       <Modal open={apri === 'cambia'} onClose={() => setApri(null)} title="Entra con un altro account">
-        <CambiaAccount chi={logged ?? ''} senzaCodice={conCodice === false} onUscito={() => { setAltro(true); setApri(null) }} onAnnulla={() => setApri(null)} />
+        <CambiaAccount chi={logged ?? ''} senzaCodice={conCodice === false} onEsco={setAltro} onUscito={() => setApri(null)} onAnnulla={() => setApri(null)} />
       </Modal>
       <Modal open={apri === 'codice'} onClose={() => setApri(null)} title="Codice di recupero">
         <Codice onFatto={() => setApri(null)} />
@@ -116,7 +116,7 @@ export function Account() {
 }
 
 /** i progressi si salvano, poi questo dispositivo torna pulito e si entra con l'altro */
-function CambiaAccount({ chi, senzaCodice, onUscito, onAnnulla }: { chi: string; senzaCodice: boolean; onUscito: () => void; onAnnulla: () => void }) {
+function CambiaAccount({ chi, senzaCodice, onEsco, onUscito, onAnnulla }: { chi: string; senzaCodice: boolean; /** prima di uscire: il modulo dell'altro account dev'essere già quello giusto */ onEsco: (si: boolean) => void; onUscito: () => void; onAnnulla: () => void }) {
   const { busy, prova, errore } = useProva()
   return (
     <>
@@ -125,7 +125,7 @@ function CambiaAccount({ chi, senzaCodice, onUscito, onAnnulla }: { chi: string;
       {errore}
       <div className="mt-4 flex justify-end gap-2">
         <Button variant="outline" onClick={onAnnulla}>Annulla</Button>
-        <Button disabled={busy} onClick={() => void prova(async () => { if (!(await esci())) throw new Error('Non riesco a salvare: controlla la rete e riprova'); onUscito() })}>{busy ? 'Salvo…' : 'Salva ed esci'}</Button>
+        <Button disabled={busy} onClick={() => void prova(async () => { onEsco(true); if (await esci().catch(() => false)) return onUscito(); onEsco(false); throw new Error('Non riesco a salvare: controlla la rete e riprova') })}>{busy ? 'Salvo…' : 'Salva ed esci'}</Button>
       </div>
     </>
   )

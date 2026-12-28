@@ -90,7 +90,7 @@ export default function PlaylistSetup() {
         <div className="mt-4">
           <span className="mb-2 block font-cifre text-[11px] uppercase tracking-widest text-muted">Giocatori</span>
           <Seg options={[[2, '2'], [3, '3'], [4, '4'], [5, '5'], [6, '6']]} value={n} onChange={(v) => setN(v as number)} />
-          <p className="mt-2 text-xs text-muted">Ci sono tutti i giochi: quelli a due (Dama, Forza 4, Battaglia navale…) si giocano a turno mentre gli altri guardano, la Briscola chiamata si completa con i bot. In 4 Briscola, Scopa e Tressette sono a coppie. I posti vuoti della stanza si riempiono con i bot.</p>
+          <p className="mt-2 text-xs text-muted">Ci sono tutti i giochi: quelli a due si giocano a turno mentre gli altri guardano, la Briscola chiamata si completa con i bot. In 4 Briscola, Scopa e Tressette sono a coppie. I posti vuoti della stanza si riempiono con i bot.</p>
         </div>
       </Panel>
 

@@ -42,7 +42,7 @@ export function Vetrina() {
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted">Tocca una cosa per toglierla dal gioco, toccala di nuovo per rimetterla. Vale subito per tutti e non cancella niente: medaglie e premi vinti restano.</p>
-      <Schede piccole voci={PARTI} scelta={parte} onScelta={(p) => { sfx('tap'); setParte(p) }} nome="Parti della vetrina" />
+      <Schede piccole voci={PARTI} scelta={parte} onScelta={(p) => { sfx('tap'); setParte(p) }} nome="Parti della vetrina" file />
       {guaio && <Panel><Guaio>{guaio}</Guaio></Panel>}
       {parte === 'giochi' && <Giochi {...di} fai={fai} />}
       {parte === 'carte' && <><Mazzi fai={fai} /><Cose {...di} kind="back" /></>}
@@ -187,7 +187,7 @@ function Personaggi({ tolto, cambia }: Di) {
       <Panel>
         <Titolo si={accessori.filter((a) => !tolto('accessori', a.id)).length} su={accessori.length} nota="Quelli degli eventi si vincono lo stesso, ma nell’Armadio non compaiono finché non li rimetti.">Accessori</Titolo>
         <div className={GRIGLIA}>
-          {accessori.map((a) => <Casella key={a.id} nome={a.name} via={tolto('accessori', a.id)} onClick={() => cambia('accessori', a.id)}><Avatar name="" avatar={`a1~~${a.id}`} size={56} /></Casella>)}
+          {accessori.map((a) => <Casella key={a.id} nome={a.name} via={tolto('accessori', a.id)} onClick={() => cambia('accessori', a.id)}><span className="pt-3"><Avatar name="" avatar={`a1~~${a.id}`} size={52} /></span></Casella>)}
         </div>
       </Panel>
     </>
@@ -224,7 +224,7 @@ function Funzioni({ tolto, cambia, fai }: Di & { fai: Fai }) {
       <Panel>
         <h2 className="font-display text-xl">Cambio nick</h2>
         <p className="mb-3 mt-1 text-sm text-muted">Ogni quanto uno può cambiare il suo. Per fare un’eccezione: Persone, il giocatore, Nick.</p>
-        <Seg pieno options={[[7, '7 giorni'], [30, '30 giorni'], [90, '90 giorni'], [0, 'Sempre']]} value={giorni} onChange={(n) => { sfx('tap'); void fai(() => nickOgniGiorni(n)) }} />
+        <Seg pieno options={[[7, 'Settimana'], [30, 'Mese'], [90, '3 mesi'], [0, 'Sempre']]} value={giorni} onChange={(n) => { sfx('tap'); void fai(() => nickOgniGiorni(n)) }} />
       </Panel>
     </>
   )

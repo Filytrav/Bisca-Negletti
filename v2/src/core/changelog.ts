@@ -1,6 +1,15 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.15',
+    date: '28/12/2026',
+    items: [
+      'Puoi cambiare nick, una volta al mese: Impostazioni, Account. Medaglie, amici e password restano gli stessi',
+      '“Entra con un altro account”: salva i progressi, esce e ti fa entrare con l’altro',
+      'Se uscendo dall’account non si riesce a salvare, adesso te lo dice',
+    ],
+  },
+  {
     v: '2.14',
     date: '28/12/2026',
     items: [

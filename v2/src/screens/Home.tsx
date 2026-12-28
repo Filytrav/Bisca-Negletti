@@ -242,7 +242,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
         <ContinueRow />
         <Voce i={0} grande icona={<img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="h-full w-full rounded-xl object-cover" />} titolo="Gioca" testo={`${giochi.filter((g) => g !== 'tombola' || tombolaOpen()).length} giochi, coi bot o in compagnia`} colore="var(--v-rosa)" onClick={() => vai('giochi')} />
         <div className="grid grid-cols-2 gap-2.5 largo:gap-3">
-          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo="Stanze e tornei" pallino={inLinea} colore="var(--v-blu)" onClick={() => vai('crew')} />
+          <Voce i={1} icona={<Users size={22} />} titolo="Con gli amici" testo={acceso('torneo') || acceso('programma') ? 'Stanze e tornei' : 'Le stanze'} pallino={inLinea} colore="var(--v-blu)" onClick={() => vai('crew')} />
           <Voce i={2} icona={<Target size={22} />} titolo="Sfide" testo={[acceso('settimana') && n < all && left === 1 ? 'ultimo giorno' : acceso('giorno') && oggi, acceso('settimana') && `${n}/${all}`].filter(Boolean).join(' · ') || 'Gli eventi'} colore="var(--v-verde)" onClick={() => navigate('/sfide')} />
           {conPoteri > 0 && <Voce i={3} icona={<Zap size={22} />} titolo="Poteri" testo={conPoteri === 1 ? '1 gioco speciale' : `${conPoteri} giochi speciali`} colore="var(--v-oro)" onClick={() => navigate('/?giochi=poteri')} />}
           <Voce i={4} icona={<User size={22} />} titolo="Profilo" testo="Medaglie e trofei" colore="var(--v-viola)" onClick={() => navigate('/profilo')} />

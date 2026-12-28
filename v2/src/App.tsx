@@ -9,6 +9,7 @@ import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom'
+import { useVetrina, type Funzione } from './core/vetrina'
 import Home from './screens/Home'
 import { isXmas, giftWaiting } from './core/natale'
 import { totalsOf, useStats } from './core/stats'
@@ -49,6 +50,9 @@ const CoachScreen = lazy(() => import('./screens/Coach'))
 const ReplayPlayer = lazy(() => import('./screens/Replay').then((m) => ({ default: m.ReplayPlayer })))
 const PlaylistSetup = lazy(() => import('./screens/Playlist'))
 const TournamentPlay = lazy(() => import('./screens/Tournament').then((m) => ({ default: m.TournamentPlay })))
+
+/** una pagina spenta dal bancone (core/vetrina.ts) riporta al menu, anche da un link vecchio */
+const Se = ({ c, children }: { c: Funzione; children: React.ReactNode }) => (useVetrina().acceso(c) ? children : <Navigate to="/" replace />)
 
 export default function App() {
   const location = useLocation()
@@ -110,15 +114,15 @@ export default function App() {
               <Route path="/crediti" element={<Crediti />} />
               <Route path="/mazzo" element={<DeckGallery />} />
               <Route path="/mazzo/:deckId" element={<DeckGallery />} />
-              <Route path="/torneo" element={<TournamentSetup />} />
+              <Route path="/torneo" element={<Se c="torneo"><TournamentSetup /></Se>} />
               <Route path="/torneo/gioco" element={<TournamentPlay />} />
-              <Route path="/eventi" element={<EventsScreen />} />
-              <Route path="/evento/nuovo" element={<EventCreate />} />
+              <Route path="/eventi" element={<Se c="programma"><EventsScreen /></Se>} />
+              <Route path="/evento/nuovo" element={<Se c="programma"><EventCreate /></Se>} />
               <Route path="/evento/:id" element={<EventPage />} />
               <Route path="/replay" element={<ReplayList />} />
               <Route path="/replay/:id" element={<ReplayPlayer />} />
               <Route path="/allenatore/:id" element={<CoachScreen />} />
-              <Route path="/serata" element={<PlaylistSetup />} />
+              <Route path="/serata" element={<Se c="serata"><PlaylistSetup /></Se>} />
               <Route path="/sfide" element={<Challenges />} />
               <Route path="/natale" element={<Natale />} />
               <Route path="/regole" element={<Rules />} />

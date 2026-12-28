@@ -84,8 +84,8 @@ export async function cambiaNick(nuovo: string) {
     throw e
   }
   // il nome nuovo va subito nel profilo e agli amici in linea
-  await refreshAccount()
-  await update(ref(db, `online/${u.uid}`), { name: nome }).catch(() => {})
+  void refreshAccount().catch(console.error)
+  void update(ref(db, `online/${u.uid}`), { name: nome }).catch(() => {})
 }
 
 /** con "Cancella tutto" il nome torna libero */
