@@ -1,6 +1,15 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.16',
+    date: '29/12/2026',
+    items: [
+      'Le carte in mano agli altri si vedono intere, davanti al petto e ben aperte',
+      'Sulle carte resta solo il numero in alto: il seme lo dice già il disegno',
+      'L’email del gioco si legge tutta su una riga anche sui telefoni piccoli',
+    ],
+  },
+  {
     v: '2.15',
     date: '28/12/2026',
     items: [

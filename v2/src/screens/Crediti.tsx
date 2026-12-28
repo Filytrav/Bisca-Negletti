@@ -39,7 +39,7 @@ export default function Crediti() {
           <h2 className="mt-3 font-display text-2xl insegna">{BRAND.siteName}</h2>
           <p className="mt-2 text-sm text-muted">Un gioco di</p>
           <p className="font-display text-xl">{autore || <Manca cosa="nome e cognome" />}</p>
-          {contatto && <a href={`mailto:${contatto}`} className="mt-1 inline-block break-all text-sm text-mio underline">{contatto}</a>}
+          {contatto && <a href={`mailto:${contatto}`} className="mt-1 inline-block whitespace-nowrap text-[clamp(0.6rem,3.3vw,0.875rem)] text-mio underline">{contatto}</a>}
         </Panel>
 
         {(grazie.length > 0 || coda) && (
