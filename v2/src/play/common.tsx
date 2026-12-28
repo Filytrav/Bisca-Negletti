@@ -42,7 +42,6 @@ import { manifesto } from '../tre/momenti/ricercato'
 import { conMomenti, useMomento } from '../tre/momenti/regia'
 import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
-import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import type { Seat } from './useMatch'
@@ -133,9 +132,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
   const index = useEndSeats((e) => e.seats.indexOf(seat))
   return (
     <div data-player-tag data-seat={index} data-uid={seat.uid} data-active={active ? 'true' : undefined} className={clsx('flex items-center gap-2', align === 'right' && 'flex-row-reverse text-right', align === 'center' && 'flex-col text-center')}>
-      {/* le fiamme stanno fuori dal pezzo che saltella: quello riparte a ogni reazione */}
       <div className="relative shrink-0">
-      <HotFlames seat={index} cornice={!!seat.avatar?.split('~')[1]} />
       <motion.div
         key={ch.n}
         className="relative"
@@ -166,7 +163,6 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
           </motion.span>
         )}
       </motion.div>
-      <HotLabel seat={index} />
       </div>
       <div className="relative rounded-lg bg-fondo-950/75 px-1.5 py-0.5 leading-tight">
         <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-mio' : 'text-text')}>{seat.name}</p>

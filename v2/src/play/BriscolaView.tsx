@@ -17,7 +17,6 @@ import { Carte, GIRATA, useMano, manoDi, type CartaSpec } from '../tre/carte'
 import { scintille } from '../tre/effetti'
 import { Partita, pila, usePalco } from '../tre/palco'
 import { contaPunti } from '../tre/punti'
-import { HOT, useHotStreak } from './hot'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { LastTrick } from './LastTrick'
 import { Mazzetto } from './UltimaPresa'
@@ -134,7 +133,6 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   else if (s.tricksPlayed < 2) wasDecisive.current = false
   const score = (t: number) => cardPoints(s.taken[t]) + (s.bonus?.[t] ?? 0)
   const sideOf = (t: number) => ({ seats: cfg.seats.filter((_, i) => teamOf(i, n) === t), points: score(t) })
-  useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.briscola(cfg.seats.length), m.over)
 
   // segnali al compagno: si vedono i propri, quelli del compagno e quelli beccati agli avversari
   const signs = cfg.spectator ? liveSigns(s).filter((x) => x.caught) : signsFor(s, viewer)
