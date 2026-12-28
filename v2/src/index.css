@@ -230,9 +230,6 @@ html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .pa
 html body .panno.felt.table-swatch[class] { box-shadow: inset 0 0 14px rgb(0 0 0 / 0.35); }
 
 /* neve sul tavolo (regalo di Natale): pochi fiocchi, solo transform */
-.snow-flake { position: absolute; top: -12px; border-radius: 999px; background: #fff; will-change: transform; animation: snow-fall linear infinite; }
-@keyframes snow-fall { from { transform: translate3d(0, 0, 0); } 50% { transform: translate3d(var(--sway), calc(var(--fall) / 2), 0); } to { transform: translate3d(0, var(--fall), 0); } }
-@media (prefers-reduced-motion: reduce) { .snow-flake { display: none; } }
 
 /* Albero dei Negletti */
 .xmas-ball { box-shadow: 0 0 10px var(--c), inset -2px -3px 5px rgb(0 0 0 / 0.35); background: radial-gradient(circle at 35% 30%, #fff, var(--c) 45%); }

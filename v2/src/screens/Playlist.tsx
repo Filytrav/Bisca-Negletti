@@ -21,7 +21,7 @@ import { firebaseEnabled } from '../online/config'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Cerimonia, conPremi, type InGara } from '../play/Premiazione'
 import { Button } from '../ui/Button'
-import { Panel, Screen, StickyBar, StickySpacer } from '../ui/Screen'
+import { Panel, Screen, SfondoPagina, StickyBar, StickySpacer } from '../ui/Screen'
 import { EveningMoments } from './EveningMoments'
 import { Seg } from '../ui/Controlli'
 
@@ -229,7 +229,9 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
   return (
     <>
     {premi && premiabile && <Cerimonia nome={name} gara={gara} coppa={{ color: 'oro' }} titolo={st.leaders.length === 1 && st.leaders[0] === viewer ? 'La serata è tua!' : `${st.leaders.length > 1 ? 'Vincono' : 'Vince'} ${st.leaders.map((i) => names[i]).join(' e ')}`} onChiudi={() => setPremi(false)} chiudi="Momenti della serata" onHome={() => navigate('/')} />}
-    <motion.main className="premi-dietro relative z-10 mx-auto flex min-h-dvh w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
+    <motion.main className="premi-dietro pagina relative z-10 mx-auto flex w-full max-w-xl flex-col px-4 pb-24 pt-[max(1rem,env(safe-area-inset-top))]" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }}>
+      {!(premi && premiabile) && <SfondoPagina />}
+      <div className="foglio">
       <div className="mb-4 flex items-center justify-between">
         <button onClick={() => navigate('/')} aria-label="Menu" className="rounded-full border border-filo/40 bg-fondo-900/60 p-2.5 text-mio">
           <Home size={18} />
@@ -306,6 +308,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
             Rifacciamo la serata
           </Button>
         )}
+      </div>
       </div>
     </motion.main>
     </>

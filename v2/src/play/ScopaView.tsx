@@ -228,9 +228,9 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     }, mia.length)
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]
-    const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : palco.d - 2.2, palco.alto ? 1.6 : 1.55, 0.2, 4)
+    const gr = griglia(tav.length, palco.alto ? palco.w - 0.5 : palco.w - 5.2, palco.alto ? palco.d * 0.46 : corto ? palco.d - 2.2 : palco.d - 2.65, palco.alto ? 1.6 : 1.55, 0.2, 4)
     // in quattro sul telefono la prima fila parte sotto le targhette di chi sta ai lati
-    const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : -0.15
+    const zc = fitto ? Math.max(0.45, gr.at(tav.length - 1)[1] + gr.s * 0.8 - 1.05) : palco.alto ? -palco.d * 0.02 : corto || tav.length <= 4 ? -0.15 : 0.15 // su due file si sta più vicini a chi gioca: in fondo ci sono i rami e le carte dell'altro
     // da vicino si guarda la presa: la carta giocata e quelle che prende, non tutta la tavola
     if (pend && pend.take.length && pend.take.length === s.table.length) {
       const x = tav.map((_, i) => gr.at(i)[0]), z = tav.map((_, i) => gr.at(i)[1] + zc)

@@ -43,7 +43,28 @@ interface Msg extends Reaction {
   name: string
   /** scritto da chi guarda, senza un posto al tavolo */
   guest: boolean
-  at: { x: number; y: number } | null
+  at: Uscita | null
+}
+/** da dove esce una reazione: la bocca di chi la manda, e da che parte cresce */
+interface Uscita { x: number; y: number; versoSinistra: boolean }
+
+/**
+ * Accanto alla testa, in alto a destra, come se uscisse dalla bocca: mai sulla faccia, sulle mani o sul nome.
+ * A sinistra solo se a destra lo schermo finisce.
+ */
+export function uscita(uid: string): Uscita | null {
+  const el = document.querySelector(`[data-player-tag][data-uid="${uid}"]`) as HTMLElement | null
+  const targa = el?.getBoundingClientRect()
+  if (!el || !targa) return null
+  const testa = document.querySelector(`[data-testa="${el.dataset.seat}"]`)?.getBoundingClientRect()
+  if (testa) {
+    const alta = Math.max(40, targa.top - testa.top), cx = testa.left + testa.width / 2
+    const versoSinistra = cx > window.innerWidth * 0.66
+    return { x: cx + alta * 0.4 * (versoSinistra ? -1 : 1), y: testa.top + alta * 0.46, versoSinistra }
+  }
+  // la mia targhetta: l'avatar tondo, col nome accanto
+  const av = el.firstElementChild?.getBoundingClientRect()
+  return av && targa.width > 0 ? { x: av.right + 6, y: av.top + 4, versoSinistra: false } : null
 }
 
 /** Chat della stanza: sticker, frasi pronte e messaggi scritti. Escono dall'avatar di chi li manda. */
@@ -102,9 +123,7 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
         if (old || silent) return
         parla(r.uid)
         // esce dall'avatar di chi l'ha mandata, se è sul tavolo
-        const el = document.querySelector(`[data-player-tag][data-uid="${r.uid}"]`) as HTMLElement | null
-        const rect = el?.getBoundingClientRect()
-        msg.at = rect && rect.width > 0 ? { x: rect.left + Math.min(rect.width, 48) / 2, y: rect.top } : null
+        msg.at = uscita(r.uid)
         if (r.uid !== uid) sfx('chat')
         setBubbles((b) => [...b, msg])
         setTimeout(() => setBubbles((b) => b.filter((x) => x.key !== key)), isText(r.emoji) ? 3600 : 2200)
@@ -125,27 +144,30 @@ export function RoomChat({ code, room, uid, guestName }: { code: string; room: R
       <ThrowPicker uid={uid} onThrow={(e) => sendReaction(code, e, guestName)} />
       <AnimatePresence>
         {placed.map((b) => {
-          const right = b.at!.x > window.innerWidth / 2
+          const { x, y, versoSinistra: right } = b.at!
+          const W = window.innerWidth
+          /** il fondo della scritta sta all'altezza della bocca, ma in cima allo schermo ci deve stare tutta, e sul telefono sotto ai punteggi */
+          const fondo = window.innerHeight - Math.max(y, (isText(b.emoji) ? 36 : 74) + (W < 700 ? 56 : 12))
           return isText(b.emoji) ? (
             <motion.div
               key={b.key}
-              className="pointer-events-none fixed z-40 max-w-[min(70vw,260px)]"
-              style={{ top: b.at!.y - 8, ...(right ? { right: window.innerWidth - b.at!.x - 24 } : { left: b.at!.x - 24 }) }}
+              className="pointer-events-none fixed z-40"
+              style={{ bottom: fondo, maxWidth: `min(${(right ? x : W - x) - 8}px, calc(16rem * var(--hud, 1)))`, fontSize: 'calc(.875rem * var(--hud, 1))', transformOrigin: right ? '100% 100%' : '0% 100%', ...(right ? { right: W - x } : { left: x }) }}
               initial={{ y: 10, opacity: 0, scale: 0.6 }}
-              animate={{ y: -44, opacity: 1, scale: 1 }}
-              exit={{ y: -70, opacity: 0 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: -26, opacity: 0 }}
               transition={{ type: 'spring', stiffness: 320, damping: 22 }}
             >
-              <div className={clsx('relative rounded-2xl border border-mio/70 bg-fondo-950/95 px-3 py-1.5 text-sm font-semibold text-text shadow-[var(--shadow-filo)]', right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{b.emoji.slice(2)}</div>
+              <div className={clsx('relative rounded-2xl border border-mio/70 bg-fondo-950/95 px-3 py-1.5 font-semibold leading-snug text-text shadow-[var(--shadow-filo)]', right ? 'rounded-br-sm' : 'rounded-bl-sm')}>{b.emoji.slice(2)}</div>
             </motion.div>
           ) : (
             <motion.div
               key={b.key}
               className="pointer-events-none fixed z-40"
-              style={{ left: b.at!.x, top: b.at!.y, marginLeft: -36, marginTop: -60 }}
-              initial={{ y: 30, opacity: 0, scale: 0.3, rotate: -15 }}
-              animate={{ y: [30, -10, -20], opacity: [0, 1, 1], scale: [0.3, 1.25, 1], rotate: [-15, 8, 0] }}
-              exit={{ y: -70, opacity: 0, scale: 0.8 }}
+              style={{ bottom: fondo, transformOrigin: right ? '100% 100%' : '0% 100%', ...(right ? { right: W - x } : { left: Math.min(x, W - 80) }) }}
+              initial={{ y: 16, opacity: 0, scale: 0.3, rotate: -15 }}
+              animate={{ y: [16, -6, 0], opacity: [0, 1, 1], scale: [0.3, 1.25, 1], rotate: [-15, 8, 0] }}
+              exit={{ y: -40, opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.6 }}
             >
               <ReactionIcon r={b.emoji} size={72} />

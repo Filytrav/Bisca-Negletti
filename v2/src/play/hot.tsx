@@ -49,15 +49,16 @@ export function useHotSeats(seats: number[], wait: number) {
 }
 
 /** fiamme dietro l'avatar, più la scritta quando si accendono */
-export function HotFlames({ seat }: { seat: number }) {
+export function HotFlames({ seat, cornice }: { seat: number; /** con la cornice l'avatar è più largo: il fuoco le deve uscire tutto intorno */ cornice?: boolean }) {
   const on = useHot((x) => x.seats.includes(seat))
+  const L = cornice ? (window.innerWidth < 700 ? 116 : 138) : 92
   return (
     <AnimatePresence>
       {on && (
         <motion.span key="f" className="pointer-events-none absolute left-1/2 top-1/2 block h-0 w-0" aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.25, 1], opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ duration: 0.45 }}>
-          <svg viewBox="0 0 200 210" className="absolute h-[84px] w-20" style={{ left: -40, top: -55, overflow: 'visible' }}>
+          <svg viewBox="0 0 200 210" className="absolute" style={{ width: L, height: L * 1.05, left: -L / 2, top: -L * 0.65, overflow: 'visible' }}>
             <path className="nav-flame" fill="#ff5a2b" d={FIRE} />
-            <g transform="translate(26 50) scale(.74)"><path className="nav-flame nav-flame-in" fill="#ffc64d" d={FIRE} /></g>
+            <g transform="translate(14 29) scale(.86)"><path className="nav-flame nav-flame-in" fill="#ffc64d" d={FIRE} /></g>
           </svg>
         </motion.span>
       )}
