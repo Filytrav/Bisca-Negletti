@@ -6,6 +6,7 @@ import { useEffect, useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { giochiAperti } from '../core/vetrina'
 import { useSettings } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
@@ -118,7 +119,7 @@ export default function Leaderboard() {
               <Seg<Chi> options={[['tutti', 'Tutti'], ['amici', 'Amici']]} value={chi} onChange={setChi} />
             </div>
           )}
-          {tab === 'gioco' && <Schede piccole voci={GAMES.map((g) => [g, GAME_NAMES[g].classic] as const)} scelta={game} onScelta={setGame} nome="Gioco" className="mb-3 lg:flex-wrap" />}
+          {tab === 'gioco' && <Schede piccole voci={giochiAperti().map((g) => [g, GAME_NAMES[g].classic] as const)} scelta={game} onScelta={setGame} nome="Gioco" className="mb-3 lg:flex-wrap" />}
           {soli ? (
             <Vuoto chi="nonna" tasto="Aggiungi un amico" onClick={() => navigate('/profilo#amici')}>Non hai ancora amici qui dentro. Scrivi il loro nick nel Profilo e vi ritrovate in classifica.</Vuoto>
           ) : tab === 'numeri' ? (

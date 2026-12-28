@@ -5,6 +5,7 @@ import { Link, useLocation } from 'react-router-dom'
 import { useSettings } from '../core/settings'
 import { discordQui, useDiscord, vaiADiscord } from '../discord/accesso'
 import { inDiscord } from '../discord/dove'
+import { useVetrina } from '../core/vetrina'
 import { firebaseEnabled, googleQui } from '../online/config'
 import { Button } from './Button'
 import { Toggle } from './Controlli'
@@ -25,10 +26,12 @@ const TASTI = { new: ['Crea account', UserPlus], login: ['Entra', LogIn], recupe
  * Crea l'account, entra, rientra col codice di recupero, o gioca da ospite. Lo usano la prima schermata e le Impostazioni.
  * Firebase si carica solo quando si preme il tasto, così chi gioca da ospite non scarica l'SDK.
  */
-export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è anche "Solo nick" */ ospite?: boolean; nickIniziale?: string; /** entrati. Se è uscito un codice di recupero va mostrato subito, con CodiceNuovo */ onFatto: (codice: string | null) => void }) {
+export function FormAccount({ entra, ospite, nickIniziale = '', onFatto }: { /** parte da "Ho un account" */ entra?: boolean; /** c'è anche "Solo nick" */ ospite?: boolean; nickIniziale?: string; /** entrati. Se è uscito un codice di recupero va mostrato subito, con CodiceNuovo */ onFatto: (codice: string | null) => void }) {
   const set = useSettings((s) => s.set)
   const da = useLocation().pathname
-  const [pagina, setPagina] = useState<Pagina>(firebaseEnabled ? 'new' : 'guest')
+  // gli account nuovi si possono fermare dal bancone
+  const conNuovi = useVetrina().acceso('nuovi')
+  const [pagina, setPagina] = useState<Pagina>(!firebaseEnabled ? 'guest' : entra || !conNuovi ? 'login' : 'new')
   const [nick, setNick] = useState(nickIniziale)
   const [pw, setPw] = useState('')
   const [pw2, setPw2] = useState('')
@@ -72,6 +75,8 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
   const n = nick.trim()
   const doppia = pagina === 'new' || pagina === 'recupera'
   const ok = pagina === 'guest' ? n.length >= 2 : n.length >= 3 && pw.length >= 6 && (!doppia || pw2.length > 0) && (pagina !== 'recupera' || codice.trim().length > 0)
+  // la notizia può arrivare a modulo già aperto
+  useEffect(() => { if (!conNuovi) setPagina((p) => (p === 'new' ? 'login' : p)) }, [conNuovi])
   const vai = (p: Pagina) => {
     setPagina(p)
     setError(null)
@@ -115,7 +120,7 @@ export function FormAccount({ ospite, nickIniziale = '', onFatto }: { /** c'è a
     })
   }
 
-  const schede: [Pagina, string][] = [...(firebaseEnabled ? ([['new', 'Crea account'], ['login', 'Ho un account']] as [Pagina, string][]) : []), ...(ospite ? ([['guest', 'Solo nick']] as [Pagina, string][]) : [])]
+  const schede: [Pagina, string][] = [...(firebaseEnabled ? ([...(conNuovi ? [['new', 'Crea account']] : []), ['login', 'Ho un account']] as [Pagina, string][]) : []), ...(ospite ? ([['guest', 'Solo nick']] as [Pagina, string][]) : [])]
   const [tasto, Icona] = TASTI[pagina]
   return (
     <>

@@ -1,11 +1,15 @@
-import { Cloud, KeyRound, Link2, LogOut, RefreshCw, Trash2, Unlink } from 'lucide-react'
+import { Cloud, KeyRound, PenLine, Users, Link2, LogOut, RefreshCw, Trash2, Unlink } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { useSearchParams } from 'react-router-dom'
+import { useBar } from '../core/bar'
 import { useSettings } from '../core/settings'
+import { NICK_OGNI } from '../core/vetrina'
 import { SOLO } from '../online/config'
 import { aggiungiPassword, confermaIdentita, getFbAuth } from '../online/firebase'
 import { discordQui, dimenticaDiscord, useDiscord, vaiADiscord } from '../discord/accesso'
 import { inDiscord } from '../discord/dove'
 import { collegaDiscord } from '../online/conDiscord'
+import { cambiaNick, prossimoCambio } from '../online/nick'
 import { haCodice, haDiscord, nuovoCodice, scollegaDiscord } from '../online/recupero'
 import { esci, refreshAccount, startSync, syncNow, useSyncStatus } from '../online/sync'
 import { Button } from '../ui/Button'
@@ -16,7 +20,7 @@ import { Panel } from '../ui/Screen'
 /** da Discord si torna a questa scheda */
 const QUI = '#/impostazioni?scheda=account'
 
-type Finestra = 'codice' | 'discord' | 'password' | 'cancella' | null
+type Finestra = 'nick' | 'cambia' | 'codice' | 'discord' | 'password' | 'cancella' | null
 
 /** Account e salvataggio dei progressi, nelle Impostazioni: entra, esci, codice di recupero, cancella tutto. */
 export function Account() {
@@ -25,6 +29,8 @@ export function Account() {
   const [apri, setApri] = useState<Finestra>(null)
   /** codice uscito creando l'account o cambiando password */
   const [nuovo, setNuovo] = useState<string | null>(null)
+  /** appena usciti per entrare con un altro: il modulo parte vuoto, da "Ho un account" */
+  const [altro, setAltro] = useState(false)
   const [conCodice, setConCodice] = useState<boolean | null>(null)
   const [conDiscord, setConDiscord] = useState<boolean | null>(null)
   const chiave = useDiscord((d) => d.chiave)
@@ -43,6 +49,14 @@ export function Account() {
   useEffect(() => {
     if (chiave && status.account && conDiscord === false) setApri('discord')
   }, [chiave, status.account, conDiscord])
+  // il link "Cambia nick" del Profilo arriva qui
+  const [params, setParams] = useSearchParams()
+  const daNick = params.has('nick') && !!status.account
+  useEffect(() => {
+    if (!daNick) return
+    setApri('nick')
+    setParams({ scheda: 'account' }, { replace: true })
+  }, [daNick, setParams])
   const when = status.at ? new Date(status.at).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }) : null
   const logged = status.account ?? status.email
   return (
@@ -54,6 +68,8 @@ export function Account() {
             Sei collegato come <b className="break-all text-mio">{logged}</b>. Statistiche, medaglie e impostazioni si salvano da sole: entra con lo stesso account sugli altri dispositivi per ritrovarle.
           </p>
           <div className="mt-3 flex flex-wrap items-center gap-2">
+            {status.account && <Button size="sm" variant="ghost" icon={<PenLine size={14} />} onClick={() => setApri('nick')}>Cambia nick</Button>}
+            <Button size="sm" variant="ghost" icon={<Users size={14} />} onClick={() => setApri('cambia')}>Entra con un altro account</Button>
             {status.account ? (
               <Button size="sm" variant={conCodice === false ? undefined : 'ghost'} icon={<KeyRound size={14} />} onClick={() => setApri('codice')}>{conCodice ? 'Codice di recupero nuovo' : 'Crea il codice di recupero'}</Button>
             ) : (
@@ -63,19 +79,25 @@ export function Account() {
               <Button size="sm" variant="ghost" icon={conDiscord ? <Unlink size={14} /> : <Link2 size={14} />} onClick={() => (conDiscord ? scollegaDiscord(getFbAuth().currentUser!.uid).then(() => { dimenticaDiscord(); setConDiscord(false) }, console.error) : chiave ? setApri('discord') : inDiscord ? undefined : vaiADiscord(QUI))}>{conDiscord ? 'Scollega Discord' : 'Collega Discord'}</Button>
             )}
             <Button size="sm" variant="ghost" icon={<RefreshCw size={14} className={status.state === 'syncing' ? 'animate-spin' : ''} />} onClick={() => syncNow()}>Sincronizza ora</Button>
-            <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => esci().catch(console.error)}>Esci</Button>
+            <Button size="sm" variant="ghost" icon={<LogOut size={14} />} onClick={() => { setAltro(false); esci().catch(console.error) }}>Esci</Button>
           </div>
           <p className="mt-2 text-xs text-muted">{status.state === 'error' ? 'Errore di salvataggio, riprova' : status.state === 'syncing' ? 'Salvo…' : when ? `Salvato alle ${when}.` : ''}{conCodice === false && ' Non hai ancora un codice di recupero: se perdi la password non puoi rientrare.'}{erroreDiscord && ` ${erroreDiscord}.`}</p>
         </>
       ) : (
         <div className="mt-2 max-w-md">
-          <FormAccount nickIniziale={nickname} onFatto={setNuovo} />
+          <FormAccount key={altro ? 'altro' : 'io'} entra={altro} nickIniziale={altro ? '' : nickname} onFatto={(c) => { setAltro(false); setNuovo(c) }} />
         </div>
       )}
       {!SOLO && <button onClick={() => setApri('cancella')} className="mt-3 flex min-h-11 items-center gap-1.5 text-sm text-suo underline"><Trash2 size={14} /> Cancella tutto</button>}
 
       <Modal open={!!nuovo} onClose={() => setNuovo(null)} title="Salva il codice">
         {nuovo && <CodiceNuovo codice={nuovo} onSalvato={() => setNuovo(null)} />}
+      </Modal>
+      <Modal open={apri === 'nick'} onClose={() => setApri(null)} title="Cambia nick">
+        <CambiaNick ora={status.account ?? ''} onFatto={() => setApri(null)} />
+      </Modal>
+      <Modal open={apri === 'cambia'} onClose={() => setApri(null)} title="Entra con un altro account">
+        <CambiaAccount chi={logged ?? ''} senzaCodice={conCodice === false} onUscito={() => { setAltro(true); setApri(null) }} onAnnulla={() => setApri(null)} />
       </Modal>
       <Modal open={apri === 'codice'} onClose={() => setApri(null)} title="Codice di recupero">
         <Codice onFatto={() => setApri(null)} />
@@ -90,6 +112,51 @@ export function Account() {
         <Cancella />
       </Modal>
     </Panel>
+  )
+}
+
+/** i progressi si salvano, poi questo dispositivo torna pulito e si entra con l'altro */
+function CambiaAccount({ chi, senzaCodice, onUscito, onAnnulla }: { chi: string; senzaCodice: boolean; onUscito: () => void; onAnnulla: () => void }) {
+  const { busy, prova, errore } = useProva()
+  return (
+    <>
+      <p className="text-sm">Prima salvo i progressi di <b className="break-all">{chi}</b>, poi esci e scrivi nick e password dell’altro account. Per tornare rifai lo stesso giro: ritrovi tutto.</p>
+      {senzaCodice && <p className="mt-2 text-sm text-oro">Non hai un codice di recupero: controlla di ricordarti la password, se no non rientri.</p>}
+      {errore}
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="outline" onClick={onAnnulla}>Annulla</Button>
+        <Button disabled={busy} onClick={() => void prova(async () => { if (!(await esci())) throw new Error('Non riesco a salvare: controlla la rete e riprova'); onUscito() })}>{busy ? 'Salvo…' : 'Salva ed esci'}</Button>
+      </div>
+    </>
+  )
+}
+
+function CambiaNick({ ora, onFatto }: { ora: string; onFatto: () => void }) {
+  const [nick, setNick] = useState('')
+  /** undefined = non si sa ancora, null = subito */
+  const [quando, setQuando] = useState<number | null | undefined>()
+  const giorni = useBar((s) => s.nickOgni) ?? NICK_OGNI
+  const { busy, prova, errore } = useProva()
+  useEffect(() => {
+    prossimoCambio().then(setQuando, () => setQuando(null))
+  }, [])
+  if (quando) return <p className="text-sm">Hai cambiato nick da poco: puoi rifarlo dal <b>{new Date(quando).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })}</b>.</p>
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault()
+        void prova(async () => {
+          await cambiaNick(nick)
+          onFatto()
+        })
+      }}
+    >
+      <p className="mb-3 text-sm text-muted">Adesso sei <b className="break-all text-text">{ora}</b>. {giorni > 0 && `Si cambia una volta ${giorni === 30 ? 'al mese' : giorni === 7 ? 'a settimana' : `ogni ${giorni} giorni`}: scegli bene. `}Medaglie, amici e password restano gli stessi.</p>
+      <input value={nick} onChange={(e) => setNick(e.target.value)} maxLength={16} autoComplete="off" placeholder="Il nick nuovo" aria-label="Nick nuovo" className={CAMPO} />
+      {errore}
+      <Button className="mt-3 w-full" disabled={busy || quando === undefined || nick.trim().length < 3 || nick.trim() === ora}>{busy ? 'Controllo se è libero…' : 'Cambia nick'}</Button>
+      <p className="mt-2 text-xs text-muted">Per entrare vale il nick nuovo. Va bene anche quello con cui ti sei iscritto, che resta tuo.</p>
+    </form>
   )
 }
 

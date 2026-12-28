@@ -12,7 +12,7 @@ import { randomSeed } from '../core/rng'
 import { useSettings } from '../core/settings'
 import { coverUrl } from '../core/art'
 import { useTourCtx } from '../play/common'
-import { BONUS_TEXT, buildSequence, gameOfKey, isPowerKey, optsOfKey, presetFits, PRESETS, rematchSequence, toResult, TOUR_KEYS, TOUR_SIZES, totalMatches, tourGamesFor, type TourCounts, type TourKey, type TourMatch, type TourOpts, type TourResult } from '../core/tournament'
+import { BONUS_TEXT, buildSequence, gameOfKey, isPowerKey, optsOfKey, presetFits, PRESETS, primaScaletta, rematchSequence, toResult, TOUR_KEYS, TOUR_SIZES, totalMatches, tourKeysFor, type TourCounts, type TourKey, type TourMatch, type TourOpts, type TourResult } from '../core/tournament'
 import { describeOpts, OPTION_FIELDS } from '../core/gameOptions'
 import { Seg } from '../ui/Controlli'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
@@ -53,7 +53,7 @@ export default function TournamentSetup() {
   const navigate = useNavigate()
   const nickname = useSettings((s) => s.nickname) || 'Ospite'
   const myAvatar = useMyAvatar()
-  const [counts, setCounts] = useState<TourCounts>(PRESETS[0].counts)
+  const [counts, setCounts] = useState<TourCounts>(() => primaScaletta(2))
   const [shuffled, setShuffled] = useState(false)
   const [name, setName] = useState('')
   const [prize, setPrize] = useState<Prize>(DEFAULT_PRIZE)
@@ -67,9 +67,9 @@ export default function TournamentSetup() {
     setPlayers(n)
     // via i giochi che non si fanno in n; se non resta niente, la prima scaletta pronta che va bene
     setCounts((c) => {
-      const ok = tourGamesFor(n)
-      const next = Object.fromEntries(TOUR_KEYS.map((g) => [g, ok.includes(gameOfKey(g)) ? c[g] : 0])) as TourCounts
-      return TOUR_KEYS.some((g) => next[g]) ? next : (PRESETS.find((p) => presetFits(p, n))?.counts ?? next)
+      const ok = tourKeysFor(n)
+      const next = Object.fromEntries(TOUR_KEYS.map((g) => [g, ok.includes(g) ? c[g] : 0])) as TourCounts
+      return TOUR_KEYS.some((g) => next[g]) ? next : primaScaletta(n)
     })
   }
   const [level, setLevel] = useState<BotLevel>('medio')
@@ -293,7 +293,7 @@ export function ScalettaEditor({ players = 2, counts, setCounts, gameOpts, setGa
   const total = totalMatches(counts)
   const presets = PRESETS.filter((p) => presetFits(p, players))
   const preset = presets.find((p) => TOUR_KEYS.every((g) => p.counts[g] === counts[g]))?.id
-  const keys = TOUR_KEYS.filter((k) => tourGamesFor(players).includes(gameOfKey(k)))
+  const keys = tourKeysFor(players)
   const change = (g: keyof TourCounts, d: number) =>
     setCounts((c) => {
       const v = Math.max(0, Math.min(3, c[g] + d))

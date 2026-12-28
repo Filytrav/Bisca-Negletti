@@ -22,6 +22,8 @@ import { firebaseEnabled } from '../online/config'
 // si porta dietro l'online: solo per chi apre la scheda
 const Account = lazy(() => import('./Account').then((m) => ({ default: m.Account })))
 
+const Riaccendi = lazy(() => import('./Bancone').then((m) => ({ default: m.Riaccendi })))
+
 /** quello che si cambia qui: Annulla lo rimette com'era */
 const CAMBIA = ['animSpeed', 'conferma', 'qualita', 'muto', 'soundOn', 'sfxVolume', 'brusioOn', 'brusioVolume', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord'] as const
 
@@ -41,13 +43,14 @@ export default function SettingsScreen() {
   const salva = useSalva(CAMBIA)
   const [guida, setGuida] = useState(false)
   const capo = useBar((x) => x.capo)
+  const primo = useBar((x) => x.primo)
   return (
     <Screen title="Impostazioni" back="/">
       <div className="mx-auto w-full max-w-2xl">
         <Schede voci={SCHEDE} scelta={scheda} onScelta={(id) => { sfx('tap'); setParams(id === 'gioco' ? {} : { scheda: id }, { replace: true }) }} nome="Sezioni delle impostazioni" className="mb-4 max-[389px]:gap-1.5 max-[389px]:[&>button]:px-3" />
 
         {scheda === 'account' ? (
-          <Suspense fallback={<div className="h-40" />}><Account /></Suspense>
+          <Suspense fallback={<div className="h-40" />}><Account />{primo && !capo && <div className="mt-4"><Riaccendi /></div>}</Suspense>
         ) : (
           <Panel className="space-y-5">
             {scheda === 'gioco' && (

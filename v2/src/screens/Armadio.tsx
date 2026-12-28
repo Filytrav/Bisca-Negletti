@@ -14,6 +14,7 @@ import { GAME_ACHIEVEMENTS, PLATINUM, totalsOf, useStats } from '../core/stats'
 import { PREMI_ANNO } from '../core/accessori'
 import { eventi, ownedAccessories } from '../core/themed'
 import { CORNICE_VETERANI } from '../core/veterani'
+import { siGioca, useVetrina } from '../core/vetrina'
 import { useVista } from '../tre/scena'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
@@ -71,10 +72,13 @@ export default function Armadio() {
   const [provo, setProvo] = useState<{ anta: Anta; x: Pezzo; /** un set si prova tutto insieme */ set?: Abbinato } | null>(null)
   const natale = () => navigate('/natale')
 
+  const { tolto } = useVetrina()
+  // chi ha addosso un personaggio tolto dal bancone se lo tiene finché non lo cambia
+  const personaggi = Array.from({ length: AVATAR }, (_, i) => i).filter((i) => i === avatar || !tolto('personaggi', avatarId(i)))
   const mieNatale = xmasFrames(all)
   const cornici: Pezzo[] = [
     TOLTO('Nessuna'),
-    ...GAME_IDS.map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince con la coppa d’oro di ${GAME_NAMES[g].classic}.`, quanto: [GAME_ACHIEVEMENTS[g].filter((m) => all.unlocked[m.id]).length, GAME_ACHIEVEMENTS[g].length] as [number, number], vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
+    ...GAME_IDS.filter((g) => siGioca(g) || !!all.unlocked[PLATINUM[g].id]).map((g) => ({ id: g as string, nome: GAME_NAMES[g].classic, ok: !!all.unlocked[PLATINUM[g].id], come: `Si vince con la coppa d’oro di ${GAME_NAMES[g].classic}.`, quanto: [GAME_ACHIEVEMENTS[g].filter((m) => all.unlocked[m.id]).length, GAME_ACHIEVEMENTS[g].length] as [number, number], vedi: () => setInfo({ type: 'frame', game: g }), info: true })),
     ...(all.unlocked[CORNICE_VETERANI] ? [{ id: CORNICE_VETERANI, nome: 'Dalla 1', ok: true, come: '' }] : []),
     // la Ghirlanda si vince con la prima sfida dell'Albero, l'altra con la Coppa
     ...(isXmas() ? Object.keys(XMAS_FRAME_NAMES) : mieNatale).map((f) => ({ id: f, nome: XMAS_FRAME_NAMES[f], ok: mieNatale.includes(f), come: 'Si vince con le sfide di Natale.', vedi: natale })),
@@ -88,7 +92,7 @@ export default function Armadio() {
     ...(cappello || isXmas() ? [{ id: HAT, nome: 'Cappello Natale 2026', ok: cappello, come: 'Si vince con le sfide di Natale.', vedi: natale }] : []),
     ...PREMI_ANNO.map((p) => ({ id: p.accessory.id, nome: p.accessory.name, ok: p.need(all) >= p.target, come: `${p.text}.`, quanto: [Math.min(p.need(all), p.target), p.target] as [number, number] })),
     ...eventi().map((e) => ({ id: e.accessory.id, nome: e.accessory.name, ok: miei.has(e.accessory.id), come: `Premio di "${e.name}"${e.from > e.to ? '' : `, dal ${giorno(e.from)}`}.`, vedi: () => navigate('/eventi') })),
-  ]
+  ].filter((x) => !x.id || !tolto('accessori', x.id))
   const premi = (kind: CosmeticKind): Pezzo[] =>
     COSMETICS.filter((c) => c.kind === kind && isListed(c, all)).map((c) => ({ id: c.id, nome: c.name, ok: isUnlocked(c, all), come: `${c.text}.`, quanto: [Math.min(c.need(all), c.target), c.target] as [number, number], vedi: () => setInfo({ type: 'cosmetic', id: c.id }), info: true }))
   const dorsi: Pezzo[] = [{ id: 'logo', nome: 'Insegna', ok: true, come: '' }, ...premi('back')]
@@ -110,7 +114,7 @@ export default function Armadio() {
     metti()
   }
   /** tavolo e dorso insieme: se manca qualcosa si prova, con scritto cosa */
-  const abbinati = SET.filter((x) => pezziDi(x).every((c) => isListed(c, all))).map((x) => ({ x, mancano: pezziDi(x).filter((c) => !isUnlocked(c, all)) }))
+  const abbinati = SET.filter((x) => !tolto('set', x.id) && pezziDi(x).every((c) => isListed(c, all))).map((x) => ({ x, mancano: pezziDi(x).filter((c) => !isUnlocked(c, all)) }))
   const scegliSet = ({ x, mancano }: (typeof abbinati)[number]) => {
     if (!mancano.length) {
       setProvo(null)
@@ -128,7 +132,7 @@ export default function Armadio() {
   const sorpresa = () => {
     setProvo(null)
     if (anta === 'reazioni') set({ reazioni: aMazzo(sceglibili(natalizie)).slice(0, PRONTE_MAX) })
-    else if (vesti) set({ avatar: Math.floor(Math.random() * AVATAR), frame: mio(cornici), hat: mio(accessori) })
+    else if (vesti) set({ avatar: aCaso(personaggi), frame: mio(cornici), hat: mio(accessori) })
     else set({ mazzo: mio(mazzi)!, cardBack: mio(dorsi) as CardBack, table: mio(tavoli) })
   }
   const vesti = anta !== 'carte' && anta !== 'tavolo' && anta !== 'reazioni'
@@ -185,7 +189,7 @@ export default function Armadio() {
             <>
               <Titolo>Chi sei al tavolo</Titolo>
               <div className="grid grid-cols-4 gap-3 lg:grid-cols-6">
-                {Array.from({ length: AVATAR }, (_, i) => (
+                {personaggi.map((i) => (
                   <button key={i} onClick={() => set({ avatar: i })} aria-pressed={avatar === i} aria-label={`Avatar ${i + 1}`} className={clsx('justify-self-center rounded-full p-0.5 transition', avatar === i ? 'ring-2 ring-oro ring-offset-2 ring-offset-fondo-900' : 'opacity-70 hover:opacity-100')}>
                     <Avatar name={nome} avatar={avatarId(i)} size={64} />
                   </button>

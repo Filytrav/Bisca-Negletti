@@ -1,5 +1,6 @@
 import { GAME_IDS } from './engine'
 import { progressOf, type StatsSnapshot } from './stats'
+import { tolto } from './vetrina'
 import { THEMED_EVENTS, type Accessory } from './themed'
 
 /**
@@ -31,7 +32,7 @@ export const PREMI_ANNO: PremioAnno[] = [
 ]
 
 /** gli accessori dell'anno già vinti: restano anche se la serie si rompe, perché conta il record */
-export const premiVinti = (t: StatsSnapshot) => PREMI_ANNO.filter((p) => p.need(t) >= p.target).map((p) => p.accessory.id)
+export const premiVinti = (t: StatsSnapshot) => PREMI_ANNO.filter((p) => p.need(t) >= p.target && !tolto('accessori', p.accessory.id)).map((p) => p.accessory.id)
 export const premioAnno = (id: string) => PREMI_ANNO.find((p) => p.accessory.id === id)
 
 /** tutti gli accessori che si possono vedere addosso a qualcuno */

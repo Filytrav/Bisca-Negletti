@@ -4,6 +4,7 @@ import type { DateEvento, StatoBar } from '../core/bar'
 import { todayKey } from '../core/daily'
 import { TUTTI_I_GIOCHI, type GameId } from '../core/engine'
 import type { StatsSnapshot } from '../core/stats'
+import { chiaveVia, type Scaffale } from '../core/vetrina'
 import { STATS_EPOCH } from '../resetEpoch'
 import type { ErrorEntry } from './errorLog'
 import { chiaveInvito, getFs, getRtdb } from './firebase'
@@ -27,6 +28,16 @@ export const mandaAvviso = (testo: string, fino: number, aperto: boolean) => set
 export const togliAvviso = () => remove(r('bar/stato/avviso'))
 export const chiudiBar = (si: boolean) => set(r('bar/stato/chiuso'), si ? Date.now() : null)
 export const cambiaEvento = (id: string, d: DateEvento | null) => set(r(`bar/stato/eventi/${id}`), d)
+
+/* ---------------- la vetrina (core/vetrina.ts) ---------------- */
+export const togli = (dove: Scaffale, id: string, si: boolean) => set(r(`bar/stato/via/${dove}/${chiaveVia(id)}`), si || null)
+/** 'mano' = si dà a chi si vuole, da Persone */
+export const mazzoA = (id: string, chi: 'tutti' | 'nessuno' | 'mano') => set(r(`bar/stato/mazzi/${id}`), chi === 'mano' ? null : chi)
+export const perIniziare = (giochi: GameId[] | null) => set(r('bar/stato/inizio'), giochi?.length ? giochi.join(',') : null)
+export const nickOgniGiorni = (n: number) => set(r('bar/stato/nickOgni'), n)
+/** quando ha cambiato nick l'ultima volta; null = mai, o può già ricambiarlo */
+export const ultimoNick = async (uid: string) => (await leggi<number>(`nick/${uid}/at`)) || null
+export const nickLibero = (uid: string) => set(r(`nick/${uid}/at`), 0)
 
 /* ---------------- chi entra nella prova ---------------- */
 export interface Invitato {

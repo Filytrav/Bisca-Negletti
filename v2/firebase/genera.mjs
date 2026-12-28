@@ -4,8 +4,10 @@
 import { readFileSync, writeFileSync } from 'node:fs'
 
 const CAPO = /CAPO: string = '(\w{20,})'/.exec(readFileSync(new URL('../src/online/capo.ts', import.meta.url), 'utf8'))[1]
-/** chi sta dietro al bancone: può leggere le stanze e buttare quelle ferme, mai scriverci dentro */
-const capo = `(auth != null && auth.uid === '${CAPO}')`
+/** il primo: l'unico che dà e toglie le chiavi del bancone (src/online/chiavi.ts) */
+const primo = `(auth != null && auth.uid === '${CAPO}')`
+/** chi sta dietro al bancone, lui o chi ha le chiavi: può leggere le stanze e buttare quelle ferme, mai scriverci dentro */
+const capo = `(auth != null && (auth.uid === '${CAPO}' || root.child('capi').child(auth.uid).child('da').isNumber()))`
 const butta = `(${capo} && !newData.exists())`
 
 const SEDIE = [0, 1, 2, 3, 4, 5]
@@ -26,6 +28,9 @@ const voce = `auth != null && (!data.exists() || data.child('host').val() === ${
 const testo = (max) => `newData.isString() && newData.val().length > 0 && newData.val().length <= ${max}`
 const giorno = 'newData.isString() && newData.val().matches(/^20[0-9][0-9]-[0-9][0-9]-[0-9][0-9]$/)'
 const niente = { '.validate': false }
+const numero = { '.validate': 'newData.isNumber()' }
+/** ogni quanto si può cambiare nick: lo decide il bancone, se no 30 giorni. Un'ora di margine */
+const attesa = "((root.child('bar/stato/nickOgni').isNumber() ? root.child('bar/stato/nickOgni').val() : 30) * 86400000 - 3600000)"
 
 const rules = {
   rooms: {
@@ -70,10 +75,38 @@ const rules = {
       avviso: { '.validate': "newData.hasChildren(['id', 'testo', 'fino'])", id: { '.validate': testo(40) }, testo: { '.validate': testo(120) }, fino: { '.validate': 'newData.isNumber()' }, aperto: { '.validate': 'newData.isBoolean()' }, $altro: niente },
       chiuso: { '.validate': 'newData.isNumber()' },
       eventi: { $id: { da: { '.validate': giorno }, a: { '.validate': giorno }, spento: { '.validate': 'newData.isBoolean()' }, $altro: niente } },
+      // la vetrina (src/core/vetrina.ts): cose tolte, mazzi dati a tutti o a nessuno, giochi per cominciare, giorni tra un nick e l'altro
+      via: { $dove: { '.validate': '$dove.matches(/^[a-z]+$/)', $id: { '.validate': 'newData.val() === true && $id.length <= 80' } } },
+      mazzi: { $id: { '.validate': "newData.val() === 'tutti' || newData.val() === 'nessuno'" } },
+      inizio: { '.validate': testo(200) },
+      nickOgni: { '.validate': 'newData.isNumber() && newData.val() >= 0 && newData.val() <= 365' },
       $altro: niente,
     },
     // chi può entrare nella pagina di prova: ognuno può chiedere di un nome solo, l'elenco lo vede il capo
     invitati: { '.read': capo, $chi: { '.read': true, '.write': capo, nome: { '.validate': testo(40) }, at: { '.validate': 'newData.isNumber()' }, $altro: niente } },
+  },
+  // le chiavi del bancone: ognuno vede solo se le ha
+  capi: { '.read': capo, $uid: { '.read': `auth != null && ${io} === $uid`, '.write': primo, nome: { '.validate': testo(40) }, da: numero, spento: { '.validate': 'newData.isBoolean()' }, $altro: niente } },
+  // i nick cambiati (src/online/nick.ts). Un nome lo prende solo chi nello stesso momento lo scrive nel suo posto in nick,
+  // e lì si può scrivere una volta ogni tot giorni. Chiunque può chiedere di un nome solo: serve per entrare
+  nomi: { $nome: {
+    '.read': true,
+    '.write': `auth != null && (!data.exists() || data.child('uid').val() === ${io}) && (!newData.exists() || (newData.child('uid').val() === ${io} && newData.parent().parent().child('nick').child(${io}).child('chiave').val() === $nome))`,
+    '.validate': "newData.hasChildren(['uid', 'entra', 'nome'])",
+    uid: { '.validate': 'newData.isString()' }, entra: { '.validate': testo(200) }, nome: { '.validate': testo(16) }, $altro: niente,
+  } },
+  nick: {
+    '.read': capo,
+    $uid: {
+      '.read': `auth != null && ${io} === $uid`,
+      '.write': `auth != null && ${io} === $uid && (!newData.exists() || (newData.child('at').val() === now && newData.parent().parent().child('nomi').child(newData.child('chiave').val()).child('uid').val() === ${io} && (!data.exists() || data.child('at').val() + ${attesa} <= now)))`,
+      '.validate': "newData.hasChildren(['nome', 'at', 'chiave'])",
+      nome: { '.validate': testo(16) },
+      chiave: { '.validate': testo(200) },
+      // il bancone può solo togliere l'attesa
+      at: { '.write': `${capo} && data.exists() && newData.val() === 0`, '.validate': 'newData.isNumber()' },
+      $altro: niente,
+    },
   },
   // segnalazioni ed errori già risolti
   banco: { '.read': capo, '.write': capo },
@@ -88,4 +121,4 @@ const rules = {
 writeFileSync(new URL('./database.rules.json', import.meta.url), JSON.stringify({ rules }, null, 2) + '\n')
 
 const fs = new URL('./firestore.rules', import.meta.url)
-writeFileSync(fs, readFileSync(fs, 'utf8').replace(/(function capo\(\) \{ return dentro\(\) && io\(\) == ')\w+/, `$1${CAPO}`))
+writeFileSync(fs, readFileSync(fs, 'utf8').replace(/(function primo\(\) \{ return dentro\(\) && io\(\) == ')\w+/, `$1${CAPO}`))

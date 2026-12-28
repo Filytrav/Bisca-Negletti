@@ -1,8 +1,10 @@
 import { create } from 'zustand'
+import type { GameId } from './engine'
 import { persist } from 'zustand/middleware'
 
 /**
- * Quello che decide chi sta dietro al bancone, uguale per tutti: l'avviso, il bar chiuso e le date degli eventi.
+ * Quello che decide chi sta dietro al bancone, uguale per tutti: l'avviso, il bar chiuso, le date degli eventi
+ * e quello che si vede nel gioco (core/vetrina.ts).
  * Arriva da `bar/stato` nel database (online/bar.ts) e resta sul dispositivo, così le date valgono anche senza rete.
  * Niente import di Firebase qui.
  */
@@ -25,22 +27,32 @@ export interface StatoBar {
   /** da quando è chiuso (ms) */
   chiuso: number | null
   eventi: Record<string, DateEvento>
+  /** quello che è stato tolto dalla vetrina: "giochi/dama", "dorsi/lazo"… (core/vetrina.ts) */
+  via: Record<string, true>
+  /** mazzi dati a tutti o a nessuno; gli altri si danno a mano (core/mazzi.ts) */
+  mazzi: Record<string, 'tutti' | 'nessuno'>
+  /** giochi della scheda "Per cominciare"; null = quelli di partenza */
+  inizio: GameId[] | null
+  /** ogni quanti giorni si cambia nick; null = quelli di partenza */
+  nickOgni: number | null
 }
 export const AVVISO_MAX = 120
-export const VUOTO: StatoBar = { avviso: null, chiuso: null, eventi: {} }
+export const VUOTO: StatoBar = { avviso: null, chiuso: null, eventi: {}, via: {}, mazzi: {}, inizio: null, nickOgni: null }
 
 interface Bar extends StatoBar {
   /** avviso già letto e chiuso su questo dispositivo */
   visto: string | null
   /** avvisi già usciti a gioco aperto, fuori dal menu: non si ripetono cambiando pagina */
   usciti: string[]
-  /** sono io quello dietro al bancone (lo dice online/sync.ts) */
+  /** ho le chiavi del bancone (lo dice online/chiavi.ts) */
   capo: boolean
+  /** sono il primo, quello scritto nel codice: solo lui dà e toglie le chiavi */
+  primo: boolean
 }
 export const useBar = create<Bar>()(
-  persist((): Bar => ({ ...VUOTO, visto: null, usciti: [], capo: false }), {
+  persist((): Bar => ({ ...VUOTO, visto: null, usciti: [], capo: false, primo: false }), {
     name: 'bisca-negletti:bar',
-    partialize: ({ capo: _c, ...resto }) => resto,
+    partialize: ({ capo: _c, primo: _p, ...resto }) => resto,
   }),
 )
 
@@ -57,10 +69,17 @@ export function leggiStato(v: unknown): StatoBar {
     if (e.spento === true) d.spento = true
     if (Object.keys(d).length) eventi[id] = d
   }
+  const via: StatoBar['via'] = {}
+  for (const [dove, ids] of Object.entries((x.via ?? {}) as Record<string, any>)) for (const [id, si] of Object.entries((ids ?? {}) as Record<string, unknown>)) if (si === true) via[`${dove}/${id}`] = true
+  const inizio = typeof x.inizio === 'string' ? (x.inizio.split(',').filter(Boolean) as GameId[]) : []
   return {
     avviso: a && typeof a.testo === 'string' && a.testo && typeof a.fino === 'number' ? { id: String(a.id), testo: a.testo.slice(0, AVVISO_MAX), fino: a.fino, ...(a.aperto === true ? { aperto: true } : {}) } : null,
     chiuso: typeof x.chiuso === 'number' ? x.chiuso : null,
     eventi,
+    via,
+    mazzi: Object.fromEntries(Object.entries((x.mazzi ?? {}) as Record<string, unknown>).filter(([, chi]) => chi === 'tutti' || chi === 'nessuno')) as StatoBar['mazzi'],
+    inizio: inizio.length ? inizio : null,
+    nickOgni: typeof x.nickOgni === 'number' && x.nickOgni >= 0 ? x.nickOgni : null,
   }
 }
 

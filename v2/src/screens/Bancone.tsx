@@ -8,6 +8,7 @@ import { GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
 import { chiudiBar, chiudiStanze, giocatori, mandaAvviso, numeri, segnalazioni, senzaPermesso, stanze, togliAvviso, type Numeri, type StanzaVista, type Voce } from '../online/bancone'
 import { firebaseConfig } from '../online/config'
+import { spegniBancone } from '../online/chiavi'
 import { ensureUser } from '../online/firebase'
 import type { Profile } from '../online/profiles'
 import { Button } from '../ui/Button'
@@ -20,8 +21,9 @@ import { Vuoto } from '../ui/Vuoto'
 import { Eventi } from './BanconeEventi'
 import { Persone } from './BanconePersone'
 import { Segnalazioni } from './BanconeSegnalazioni'
+import { Vetrina } from './BanconeVetrina'
 
-const SCHEDE = [['oggi', 'Oggi'], ['segnalazioni', 'Segnalazioni'], ['stanze', 'Stanze'], ['persone', 'Persone'], ['eventi', 'Eventi'], ['avvisi', 'Avvisi']] as const
+const SCHEDE = [['oggi', 'Oggi'], ['segnalazioni', 'Segnalazioni'], ['stanze', 'Stanze'], ['persone', 'Persone'], ['vetrina', 'Vetrina'], ['eventi', 'Eventi'], ['avvisi', 'Avvisi']] as const
 type Scheda = (typeof SCHEDE)[number][0]
 /** quanti possono stare collegati insieme col Firebase gratuito */
 const LIMITE = 100
@@ -64,6 +66,7 @@ export const Guaio = ({ children }: { children: string }) => (children ? <p role
 /** Dietro al bancone: la pagina di chi tiene il gioco. Agli altri si mostra come se non ci fosse (e i dati li rifiuta Firebase). */
 export default function Bancone({ altrimenti }: { altrimenti: React.ReactNode }) {
   const capo = useBar((s) => s.capo)
+  const primo = useBar((s) => s.primo)
   const [saputo, setSaputo] = useState(false)
   // `capo` lo mette online/sync appena si sa chi è entrato: finché non si sa, non si dice né sì né no
   useEffect(() => {
@@ -73,8 +76,23 @@ export default function Bancone({ altrimenti }: { altrimenti: React.ReactNode })
       via = true
     }
   }, [])
+  // il primo che l'ha spento sul suo account lo riaccende da qui o dalle Impostazioni
+  if (!capo && primo) return <Screen title="Dietro al bancone" back="/impostazioni"><div className="mx-auto max-w-2xl"><Riaccendi /></div></Screen>
   if (!capo) return saputo ? altrimenti : <Screen title="Un attimo…" back="/impostazioni"><div className="h-40" /></Screen>
   return <Dentro />
+}
+
+/** il bancone è spento sull'account del primo: solo lui vede questo riquadro */
+export function Riaccendi() {
+  const { occupato, guaio, fai } = useMossa()
+  return (
+    <Panel>
+      <h2 className="font-display text-xl">Il bancone qui è spento</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">Con questo account giochi come gli altri. Lo gestisce chi ha le chiavi, e tu lo riaccendi quando vuoi.</p>
+      <Button size="sm" disabled={occupato} onClick={() => void fai(() => spegniBancone(false))}>Riaccendi il bancone</Button>
+      <Guaio>{guaio}</Guaio>
+    </Panel>
+  )
 }
 
 function Dentro() {
@@ -114,6 +132,7 @@ function Dentro() {
         {scheda === 'segnalazioni' && <Segnalazioni voci={voci} onVoci={setVoci} />}
         {scheda === 'stanze' && <Stanze lista={aperte} onLista={setAperte} />}
         {scheda === 'persone' && <Persone profili={profili} onProfilo={(p) => setProfili((l) => l?.map((x) => (x.uid === p.uid ? p : x)) ?? null)} />}
+        {scheda === 'vetrina' && <Vetrina />}
         {scheda === 'eventi' && <Eventi />}
         {scheda === 'avvisi' && <Avvisi />}
       </div>

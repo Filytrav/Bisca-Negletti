@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useState } from 'react'
 import { GAME_NAMES } from '../core/brand'
-import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats } from '../core/stats'
+import { ACHIEVEMENTS, progressOf, progressRatio, totalsOf, useStats, visibleMedal } from '../core/stats'
 import { Medal } from '../play/common'
 import { Modal } from '../ui/Modal'
 import { MedalModal } from './MedalModal'
@@ -12,7 +12,7 @@ export function NearMini() {
   const t = totalsOf(useStats())
   const [list, setList] = useState(false)
   const [medal, setMedal] = useState<string | null>(null)
-  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id] && a.kind !== 'impossibile')
+  const near = ACHIEVEMENTS.filter((a) => !t.unlocked[a.id] && a.kind !== 'impossibile' && visibleMedal(a, t.unlocked))
     .map((a) => {
       const p = progressOf(a.id, t)
       return { a, p, r: p ? progressRatio(p) : 0 }

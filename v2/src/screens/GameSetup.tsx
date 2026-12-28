@@ -11,6 +11,7 @@ import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-route
 import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
+import { acceso, siGioca } from '../core/vetrina'
 import { compagnia, GAME_MOODS, MOODS, moodName, type MoodChoice } from '../core/moods'
 import type { Chi } from '../core/dialoghi'
 import { guidedMatch } from '../play/guide'
@@ -83,7 +84,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
     setProponi(false)
   }
 
-  if (!GAME_IDS.includes(gameId as GameId) || (powers && !POWER_GAMES.includes(gameId as GameId))) return <Navigate to="/" replace />
+  if (!GAME_IDS.includes(gameId as GameId) || !siGioca(gameId as GameId) || (powers && (!acceso('poteri') || !POWER_GAMES.includes(gameId as GameId)))) return <Navigate to="/" replace />
   const game = gameId as GameId
   const cards = !['dama', 'forza4', 'dadi', 'bugie', 'navale', 'chiamata', 'rubamazzo', 'memory', 'intesa', 'tombola'].includes(game)
   const multi = game === 'dadi' || game === 'bugie' || game === 'intesa' || game === 'tombola'

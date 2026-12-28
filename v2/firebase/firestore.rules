@@ -3,8 +3,15 @@ service cloud.firestore {
   match /databases/{database}/documents {
     function io() { return request.auth.uid; }
     function dentro() { return request.auth != null; }
-    // chi sta dietro al bancone (src/online/capo.ts; l'uid lo scrive firebase/genera.mjs)
-    function capo() { return dentro() && io() == 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3'; }
+    // chi sta dietro al bancone (src/online/capo.ts; l'uid lo scrive firebase/genera.mjs) e chi ha avuto le chiavi da lui
+    function primo() { return dentro() && io() == 'vb0dCRYZJ1cAq7szvQ58GbXaAEB3'; }
+    function capo() { return primo() || (dentro() && exists(/databases/$(database)/documents/capi/$(io()))); }
+
+    // le chiavi del bancone le dà e le toglie solo il primo; ognuno può vedere se le ha
+    match /capi/{uid} {
+      allow get: if dentro() && io() == uid;
+      allow read, write: if primo();
+    }
 
     // Profili: tutti gli utenti autenticati leggono (classifiche), ognuno scrive solo il proprio.
     match /users/{uid} {

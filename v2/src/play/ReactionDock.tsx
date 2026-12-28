@@ -1,4 +1,5 @@
 import { BRAND } from '../tema'
+import { useVetrina } from '../core/vetrina'
 import { PHRASES, REACTIONS, REAZIONI_NATALE, useMieReazioni } from '../core/reazioni'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
@@ -199,7 +200,11 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   const [text, setText] = useState('')
   // gli sticker di Natale li ha chi ha aperto il regalo del 25 dicembre
   const xmas = giftOpened(totalsOf(useStats()))
-  const stickers = xmas ? [...REACTIONS, ...REAZIONI_NATALE] : REACTIONS
+  // senza quelle tolte dal bancone
+  const vetrina = useVetrina()
+  const sta = (r: string) => !vetrina.tolto('reazioni', r)
+  const aMano = vetrina.acceso('chat')
+  const stickers = (xmas ? [...REACTIONS, ...REAZIONI_NATALE] : REACTIONS).filter(sta)
   const mie = useMieReazioni(xmas)
   const logRef = useRef<HTMLDivElement>(null)
   /** al tavolo ci sono avatar da colpire */
@@ -327,7 +332,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
               )}
               {tab === 'frasi' && (
                 <div className="grid max-h-[46vh] grid-cols-2 gap-1.5 overflow-y-auto">
-                  {PHRASES.map((ph, i) => (
+                  {PHRASES.filter((ph) => sta(`t:${ph}`)).map((ph, i) => (
                     <motion.button key={ph} initial={{ opacity: 0, y: 6 }} animate={{ opacity: 1, y: 0, transition: { delay: i * 0.02 } }} whileTap={{ scale: 0.92 }} onClick={() => send(`t:${ph}`)} className="rounded-xl border border-filo/40 bg-fondo-950/60 px-2 py-2 text-left text-xs font-semibold leading-tight hover:border-mio">
                       {ph}
                     </motion.button>
@@ -349,7 +354,8 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       )
                     })}
                   </div>
-                  {estranei.length > 0 && (
+                  {!aMano && <p className="mb-1 rounded-xl bg-fondo-950/60 p-2 text-xs leading-snug text-muted">Per ora si parla con frasi pronte e reazioni.</p>}
+                  {aMano && estranei.length > 0 && (
                     <div className="mb-2 rounded-xl bg-fondo-950/60 p-2">
                       <p className="mb-1.5 text-xs leading-snug text-muted">{libera ? 'Quello che scrivi lo leggono solo gli amici. Con gli altri usa le frasi pronte.' : 'A mano si scrive solo tra amici. Con gli altri usa le frasi pronte, o aggiungili:'}</p>
                       <div className="flex flex-wrap gap-1.5">
@@ -361,7 +367,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
                       </div>
                     </div>
                   )}
-                  {libera && <form
+                  {aMano && libera && <form
                     className="flex gap-1.5"
                     onSubmit={(e) => {
                       e.preventDefault()

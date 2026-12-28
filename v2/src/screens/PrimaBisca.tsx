@@ -1,6 +1,7 @@
 import { useRef, useState } from 'react'
 import { sfx } from '../core/fx'
 import { PRIMA_BISCA } from '../core/primaBisca'
+import { useVetrina } from '../core/vetrina'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
 
@@ -10,7 +11,8 @@ const TOCCHI = 5
 export function PrimaBisca() {
   const [aperta, setAperta] = useState(false)
   const tocchi = useRef({ n: 0, t: 0 })
-  if (!PRIMA_BISCA) return <>v2</>
+  const { acceso } = useVetrina()
+  if (!PRIMA_BISCA || !acceso('prima')) return <>v2</>
   const tocca = () => {
     const ora = Date.now(), x = tocchi.current
     x.n = ora - x.t < 1200 ? x.n + 1 : 1

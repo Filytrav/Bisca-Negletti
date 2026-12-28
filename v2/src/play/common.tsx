@@ -10,6 +10,7 @@ import { GAME_NAMES, LOSE_LINES, WIN_LINES } from '../core/brand'
 import { shake, SHAKE } from './shake'
 import { teamOf, teamOfIn, type GameId, type GameResult } from '../core/engine'
 import { canCoach } from '../core/coachGames'
+import { acceso } from '../core/vetrina'
 import { loadReplays, useReplayRun, type Replay } from '../core/replays'
 import { scenaDi } from '../core/foto'
 import { COLPACCIO, colpoDi } from '../core/moviola'
@@ -886,7 +887,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     <Clapperboard size={13} /> Moviola
                   </button>
                 )}
-                {end.game && canCoach({ game: end.game, opts: info.summary.powers ? { poteri: true } : undefined }) && (
+                {end.game && acceso('allenatore') && canCoach({ game: end.game, opts: info.summary.powers ? { poteri: true } : undefined }) && (
                   <button
                     onClick={() => {
                       const r = loadReplays().find((x) => x.seed === end.seed && x.game === end.game)

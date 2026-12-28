@@ -8,6 +8,7 @@ import { loadLast } from '../core/lastMatch'
 import { randomSeed } from '../core/rng'
 import { myAvatarId, useSettings } from '../core/settings'
 import { totalsOf, useStats } from '../core/stats'
+import { acceso, siGioca } from '../core/vetrina'
 import { guidedMatch } from '../play/guide'
 import { Button } from '../ui/Button'
 
@@ -17,6 +18,7 @@ export function ReplayLastCard() {
   const [last] = useState(loadLast)
   const [busy, setBusy] = useState(false)
   if (!last) return null
+  if (!siGioca(last.online ? last.game : last.cfg.game) || (!acceso('poteri') && (last.online ? last.opts : last.cfg.opts)?.poteri)) return null
   const game = last.online ? last.game : last.cfg.game
   const powers = !!(last.online ? last.opts : last.cfg.opts)?.poteri
   const name = `${GAME_NAMES[game].classic}${powers ? ' coi poteri' : ''}`
@@ -52,7 +54,7 @@ export function GuidedCard() {
   const navigate = useNavigate()
   const stats = useStats(), t = totalsOf(stats)
   // la partita guidata non si conta tra le giocate, ma sta nelle ultime
-  if (loadLast() || stats.history?.length || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
+  if (!siGioca('briscola') || loadLast() || stats.history?.length || GAME_IDS.some((g) => (t.games[g]?.played ?? 0) > 0)) return null
   return (
     <motion.div className="guidata pannello flex items-center gap-3 rounded-3xl p-3" style={{ borderColor: 'color-mix(in srgb,var(--mio) 60%,transparent)' }} initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.15 }}>
       <span className="text-3xl" aria-hidden>🎓</span>
