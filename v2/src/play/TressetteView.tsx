@@ -167,7 +167,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   const palco = usePalco(n, viewer, { mano: mano.alta })
   // per largo la mano è un ventaglio di dieci carte: sotto al mazzetto la scritta ne copriva l'ultima
   const [px, , pz] = palco.prese(true)
-  const sopraPrese: V3 = [px, 0.1, pz - 0.95]
+  // in quattro sta più in dentro, se no tocca la targhetta di chi siede a destra
+  const sopraPrese: V3 = [n === 4 ? px - 0.8 : px, 0.1, pz - 0.95]
   const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   // le prese volano via con i punti contati uno alla volta
   useEffect(() => {
@@ -240,7 +241,7 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
         <>
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 1' : cfg.seats[0].name) : n === 2 ? 'Tu' : 'Noi'} value={shownTotals[myTeam]} />
           <ScoreChip label={cfg.spectator ? (n === 4 ? 'Coppia 2' : cfg.seats[1].name) : n === 2 ? cfg.seats[1 - viewer].name : 'Loro'} value={shownTotals[1 - myTeam]} color="pink" />
-          <span className="hidden font-cifre text-xs text-muted sm:inline">A {s.target}</span>
+          <span className="hidden font-cifre text-xs text-muted sm:inline">a {s.target}</span>
         </>
       }
     >

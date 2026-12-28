@@ -58,8 +58,11 @@ export function loadSounds() {
 const lastTake: Partial<Record<Sfx, number>> = {}
 const lastAt: Partial<Record<Sfx, number>> = {}
 
+/** effetti accesi, e niente "Silenzia tutto" */
+export const conSuoni = (s = useSettings.getState()) => s.soundOn && !s.muto
+
 function play(name: Sfx, rate = 1, vol = 1) {
-  if (!useSettings.getState().soundOn || !touched()) return
+  if (!conSuoni() || !touched()) return
   const [file, takes] = MAP[name]
   const tape = tapes[file]
   if (!tape) return loadSounds()
@@ -108,10 +111,10 @@ export const thump = (w: number) => play('thump', 1.2 - 0.35 * w, 0.35 + 0.65 * 
 
 /** prepara i suoni appena la pagina ha finito di caricarsi (se sono accesi) */
 export function initSounds() {
-  const go = () => useSettings.getState().soundOn && loadSounds()
+  const go = () => conSuoni() && loadSounds()
   if (document.readyState === 'complete') setTimeout(go, 500)
   else window.addEventListener('load', () => setTimeout(go, 500), { once: true })
-  useSettings.subscribe((n, p) => n.soundOn && !p.soundOn && loadSounds())
+  useSettings.subscribe((n, p) => conSuoni(n) && !conSuoni(p) && loadSounds())
 }
 
 export function vibrate(pattern: number | number[]) {

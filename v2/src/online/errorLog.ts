@@ -4,7 +4,7 @@ import { firebaseEnabled } from './firebase'
 
 /**
  * Registro errori: quando il gioco si rompe sul telefono di qualcuno, l'errore finisce nel suo diario privato
- * (vedi diario.ts, gli ultimi 10). Si leggono dalla console di Firebase.
+ * (vedi diario.ts, gli ultimi 10). Si leggono da dietro al bancone.
  * Al massimo 5 per sessione e mai due volte lo stesso messaggio.
  */
 export interface ErrorEntry {

@@ -1,6 +1,6 @@
 import type { GameId } from './engine'
 
-/** Titolo che si mostra accanto al nome: viene dal gioco in cui hai vinto di più (almeno 10 vittorie). */
+/** Titolo che si mostra accanto al nome: uno per gioco, con almeno 10 vittorie online. Lo sceglie chi gioca; se no è quello del gioco in cui ha vinto di più. */
 export const TITLES: Record<GameId, string> = {
   briscola: 'Re della Briscola',
   scopa: 'Re della Scopa',
@@ -20,11 +20,15 @@ export const TITLES: Record<GameId, string> = {
 }
 export const TITLE_MIN_WINS = 10
 
-export function titleOf(won: Partial<Record<GameId, number>> | undefined): string | null {
-  if (!won) return null
-  let best: GameId | null = null
-  for (const g of Object.keys(TITLES) as GameId[]) if ((won[g] ?? 0) >= TITLE_MIN_WINS && (!best || (won[g] ?? 0) > (won[best] ?? 0))) best = g
-  return best ? TITLES[best] : null
+/** i titoli che uno ha, dal gioco in cui ha vinto di più */
+export const titoliDi = (won: Partial<Record<GameId, number>> | undefined) =>
+  (Object.keys(TITLES) as GameId[]).filter((g) => (won?.[g] ?? 0) >= TITLE_MIN_WINS).sort((a, b) => (won?.[b] ?? 0) - (won?.[a] ?? 0))
+
+/** `scelto`: il gioco del titolo che uno ha deciso di mostrare. Vale solo se quel titolo ce l'ha davvero */
+export function titleOf(won: Partial<Record<GameId, number>> | undefined, scelto?: GameId | null): string | null {
+  const miei = titoliDi(won)
+  const g = scelto && miei.includes(scelto) ? scelto : miei[0]
+  return g ? TITLES[g] : null
 }
 
 /** Dal bilancio testa a testa: chi batti di più (vittima preferita) e chi ti batte di più (bestia nera). */

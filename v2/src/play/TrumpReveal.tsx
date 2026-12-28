@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'motion/react'
 import { SUIT_NAMES, type Suit } from '../core/cards'
+import { daFoglio, useMazzo } from '../core/mazzi'
+import { CartaDalFoglio } from '../ui/CartaDalFoglio'
 import { SUIT_COLOR } from '../ui/CardView'
 
 const MAZZI = `${import.meta.env.BASE_URL}decks/`
@@ -10,6 +12,8 @@ const MAZZI = `${import.meta.env.BASE_URL}decks/`
  */
 export function TrumpReveal({ show, suit }: { show: boolean; suit: Suit }) {
   const c = SUIT_COLOR[suit]
+  const mazzo = useMazzo()
+  const entra = { initial: { scale: 0.7, rotate: -14 }, animate: { scale: 1.12, rotate: 0 }, transition: { type: 'spring', stiffness: 160, damping: 11, delay: 0.1 } } as const
   const corner = { left: '14%', top: '88%', scale: 0.2, opacity: 0 }
   return (
     <AnimatePresence>
@@ -20,7 +24,12 @@ export function TrumpReveal({ show, suit }: { show: boolean; suit: Suit }) {
               <motion.span className="absolute inset-0 rounded-full" style={{ border: `2px solid ${c}` }} animate={{ scale: [1, 1.7], opacity: [0.9, 0] }} transition={{ duration: 0.9, repeat: Infinity }} />
               {/* lo stesso disegno dell'asso, non un simbolo a parte */}
               <span className="absolute inset-0 overflow-hidden rounded-full">
-                <motion.img src={`${MAZZI}negletti/art/${suit}1.webp`} alt="" className="h-full w-full object-cover" initial={{ scale: 0.7, rotate: -14 }} animate={{ scale: 1.12, rotate: 0 }} transition={{ type: 'spring', stiffness: 160, damping: 11, delay: 0.1 }} />
+                {daFoglio(mazzo) ? (
+                  // la carta è alta 1,6 volte: si vede il centro, dove sta il disegno
+                  <motion.span className="absolute inset-x-0 -top-[30%] block aspect-[5/8]" {...entra}><CartaDalFoglio mazzo={mazzo} faccia={`${suit}1`} /></motion.span>
+                ) : (
+                  <motion.img src={`${MAZZI}negletti/art/${suit}1.webp`} alt="" className="h-full w-full object-cover" {...entra} />
+                )}
               </span>
             </div>
             <p className="cartello rounded-xl px-5 py-1.5 font-display text-xl text-white" style={{ ['--sc' as string]: c }}>

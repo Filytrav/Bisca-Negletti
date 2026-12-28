@@ -2,13 +2,15 @@ import { onAuthStateChanged, type User } from 'firebase/auth'
 import { doc, FieldPath, getDoc, setDoc } from 'firebase/firestore'
 import { create } from 'zustand'
 import { BRAND } from '../core/brand'
+import { useBar } from '../core/bar'
 import { mergeSettings, myAvatarId, SYNCED, timesOf, useSettings } from '../core/settings'
 import { announceMedals, useSyncReady } from '../core/nataleUi'
 import { buttaSospese } from '../core/savedGame'
-import { snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
+import { BANCONE, snapshotOf, useStats, type StatsSnapshot } from '../core/stats'
 import { STATS_EPOCH } from '../resetEpoch'
+import { CAPO } from './capo'
 import { salvaCronologia } from './cronologia'
-import { accettato, accountMail, ensureUser, getFbAuth, getFs, logout } from './firebase'
+import { accountMail, ammesso, ensureUser, getFbAuth, getFs, logout } from './firebase'
 
 /**
  * Salvataggio online dei progressi.
@@ -16,6 +18,8 @@ import { accettato, accountMail, ensureUser, getFbAuth, getFs, logout } from './
  * di tutti i dispositivi si sommano senza sovrascriversi. Le impostazioni seguono l'ultima modifica.
  * Con lo stesso account Google su più dispositivi l'uid è lo stesso e i progressi si uniscono.
  */
+
+export const BANCO = BANCONE
 
 const DEVICE_KEY = 'bisca-negletti:device'
 export function deviceId() {
@@ -52,7 +56,12 @@ async function pull() {
   // i dispositivi con statistiche di prima dell'ultimo azzeramento non contano
   const remote = Object.fromEntries(Object.entries(progress?.devices ?? {}).filter(([id, d]) => id !== me && (d as { epoch?: string }).epoch === STATS_EPOCH))
   applyingRemote = true
+  // medaglie date da dietro al bancone mentre non c'ero: si annunciano, ma non la prima volta su un dispositivo nuovo
+  const prima = useStats.getState().remote
+  const date = Object.keys(remote[BANCO]?.unlocked ?? {}).filter((id) => !prima[BANCO]?.unlocked?.[id])
+  date.push(...Object.keys(remote[BANCO]?.mazzi ?? {}).filter((id) => !prima[BANCO]?.mazzi?.[id]).map((id) => `mazzo:${id}`))
   useStats.setState({ remote })
+  if (Object.keys(prima).length) announceMedals(date)
   // con i progressi degli altri dispositivi una medaglia può essere già raggiunta
   announceMedals(useStats.getState().claimOwed())
   const rs = progress?.settings
@@ -110,12 +119,15 @@ export async function startSync() {
   // senza rete all'avvio l'accesso fallisce: si resta in ascolto lo stesso, così appena uno entra si salva
   await ensureUser().catch(() => {})
   // quando cambia account (es. accesso con Google) si riallinea tutto
-  onAuthStateChanged(getFbAuth(), (u) => {
+  onAuthStateChanged(getFbAuth(), async (u) => {
     if (!u) {
       uid = null
       fuori = true
     }
-    if (!u || u.uid === uid || !accettato(u)) return
+    useBar.setState({ capo: !!CAPO && u?.uid === CAPO })
+    if (!u || u.uid === uid || !(await ammesso(u))) return
+    // mentre si guardava l'elenco è uscito, o è entrato un altro
+    if (getFbAuth().currentUser?.uid !== u.uid || (uid as string | null) === u.uid) return
     // passaggio a un account già esistente (altro dispositivo): valgono le sue impostazioni
     if ((uid !== null || fuori) && !u.isAnonymous) preferRemote = true
     fuori = false

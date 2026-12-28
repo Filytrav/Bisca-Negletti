@@ -1,9 +1,11 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import type { GameId } from './engine'
+import { DORSI } from './fogli'
 
 export type AnimSpeed = 'lenta' | 'normale' | 'veloce'
-/** negletti = retro illustrato, logo = l'insegna */
-export type CardBack = 'negletti' | 'logo' | 'oro' | 'arcade' | 'galassia' | 'leggenda' | 'natale' | 'maglione' | 're-natale'
+/** i dorsi (core/fogli.ts): logo = l'insegna, quello di partenza */
+export type CardBack = (typeof DORSI)[number]
 
 export const SPEED_FACTOR: Record<AnimSpeed, number> = { lenta: 1.5, normale: 1, veloce: 0.55 }
 
@@ -21,23 +23,36 @@ interface SettingsState {
   musicOn: boolean
   /** brusio del bar in sottofondo (solo su questo dispositivo) */
   brusioOn: boolean
+  brusioVolume: number
+  /** tutto zitto, senza perdere i volumi scelti (solo su questo dispositivo) */
+  muto: boolean
   /** volumi da 0 a 1 */
   musicVolume: number
   sfxVolume: number
   vibrationOn: boolean
-  /** effetti leggeri: meno coriandoli e bagliori (telefoni lenti) */
+  /** meno coriandoli e bagliori: non si sceglie a parte, segue la grafica (vedi leggeraPer) */
   lite: boolean
+  /** due tocchi per giocare una carta: il primo la alza, il secondo la gioca (solo su questo dispositivo) */
+  conferma: boolean
+  /** giochi con la stella, per primi in "I tuoi" */
+  preferiti: GameId[]
+  /** le reazioni tenute pronte in partita (vuoto = quelle di partenza, core/reazioni.ts) */
+  reazioni: string[]
   /** i bot ogni tanto dicono una frase (solo su questo dispositivo) */
   frasi: boolean
   /** su Discord si vede a cosa sto giocando */
   statoDiscord: boolean
-  /** grafica 3D: auto = scelta dal dispositivo (non si salva sull'account) */
+  /** grafica: auto = scelta dal dispositivo, alta = Bella, bassa = Leggera (non si salva sull'account) */
   qualita: 'auto' | 'alta' | 'bassa'
   cardBack: CardBack
+  /** le carte con cui gioco: le vedo solo io (core/mazzi.ts) */
+  mazzo: string
   /** cornice dell'avatar (gioco platinato) */
   frame: string | null
   /** accessorio sopra l'avatar (es. cappello di Natale) */
   hat: string | null
+  /** il gioco del titolo da mostrare (core/titles.ts); null = lo sceglie il gioco */
+  titolo: GameId | null
   /** neve sul tavolo durante le partite (chi ha aperto il regalo di Natale) */
   snow: boolean
   /** tavolo sbloccato al posto di quello del tema (null = del tema) */
@@ -61,11 +76,33 @@ function slowDevice() {
   return (navigator.hardwareConcurrency ?? 8) < 4 || (mem !== undefined && mem <= 2)
 }
 
-/** dorsi che non ci sono più: chi li aveva si ritrova quello di partenza */
-const RETRI_TOLTI = ['neon', 'deck']
+/** gli effetti leggeri vanno insieme alla grafica: con Automatica solo sui telefoni davvero lenti */
+export const leggeraPer = (q: SettingsState['qualita']) => (q === 'auto' ? slowDevice() : q === 'bassa')
+
+/**
+ * Dorsi e tavoli che non ci sono più: chi li aveva addosso si ritrova quello che adesso si vince nello stesso modo.
+ * Nell'account ci possono tornare finché si gioca anche alla 1.
+ */
+const TOLTI: Record<string, Record<string, string>> = {
+  cardBack: { oro: 'slot', arcade: 'biliardo', galassia: 'scheletro', leggenda: 'lazo', natale: 'pupazzo', 're-natale': 'gatto' },
+  table: { pixel: 'banco', spazio: 'saloon' },
+}
+function diAdesso(k: string, v: unknown) {
+  if (k === 'table') return TOLTI.table[v as string] ?? v ?? null
+  if (k !== 'cardBack') return v
+  const id = TOLTI.cardBack[v as string] ?? v
+  return (DORSI as readonly unknown[]).includes(id) ? id : 'logo'
+}
+
+/** il volume di partenza del brusio del bar: appena un sottofondo */
+const BRUSIO = 0.2
+
+/** quanti avatar si possono scegliere: a1…a16 */
+export const AVATAR = 16
+export const avatarId = (n: number) => `a${(((n % AVATAR) + AVATAR) % AVATAR) + 1}`
 
 /** impostazioni salvate sull'account */
-export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'friends', 'calme'] as const
+export const SYNCED = ['nickname', 'avatar', 'frame', 'hat', 'titolo', 'snow', 'table', 'animSpeed', 'soundOn', 'musicOn', 'musicVolume', 'sfxVolume', 'vibrationOn', 'cardBack', 'mazzo', 'friends', 'calme', 'preferiti', 'reazioni'] as const
 
 type Times = { at?: Record<string, number>; updatedAt?: number }
 /** quando è stata cambiata ogni scelta; prima della v124 c'era una data sola per tutte */
@@ -78,7 +115,7 @@ export function mergeSettings(local: Times, remote: Record<string, unknown> & Ti
   const keys = SYNCED.filter((k) => k in remote && (all || theirs[k] > mine[k]))
   if (!keys.length) return null
   return {
-    ...Object.fromEntries(keys.map((k) => [k, k === 'cardBack' && RETRI_TOLTI.includes(remote[k] as string) ? 'negletti' : remote[k]])),
+    ...Object.fromEntries(keys.map((k) => [k, diAdesso(k, remote[k])])),
     at: { ...mine, ...Object.fromEntries(keys.map((k) => [k, theirs[k]])) },
     updatedAt: Math.max(remote.updatedAt ?? 0, local.updatedAt ?? 0),
   }
@@ -91,20 +128,27 @@ export const useSettings = create<SettingsState>()(
       avatar: 0,
       frame: null,
       hat: null,
+      titolo: null,
       snow: true,
       table: null,
       animSpeed: 'normale',
       soundOn: true,
       musicOn: true,
       brusioOn: true,
+      brusioVolume: BRUSIO,
+      muto: false,
       musicVolume: 0.25,
       sfxVolume: 0.8,
       vibrationOn: true,
       lite: slowDevice(),
+      conferma: false,
+      preferiti: [],
+      reazioni: [],
       frasi: true,
       statoDiscord: true,
       qualita: 'auto',
-      cardBack: 'negletti',
+      cardBack: 'logo',
+      mazzo: 'saloon',
       friends: [],
       calme: {},
       updatedAt: 0,
@@ -112,12 +156,12 @@ export const useSettings = create<SettingsState>()(
       set: (patch) =>
         set((s) => {
           const now = Date.now()
-          return { ...patch, updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
+          return { ...patch, ...(patch.qualita ? { lite: leggeraPer(patch.qualita) } : {}), updatedAt: now, at: { ...timesOf(s, SYNCED), ...Object.fromEntries(Object.keys(patch).map((k) => [k, now])) } }
         }),
     }),
     {
       name: 'bisca-negletti:settings',
-      version: 9,
+      version: 11,
       migrate: (vecchio, v) => {
         // dalla 7 c'è un aspetto solo: chi aveva un altro tema o il retro Neon si ritrova quello di tutti
         // dalla 9 c'è anche un mazzo solo, a tutta carta
@@ -126,7 +170,12 @@ export const useSettings = create<SettingsState>()(
         // dalla 8 la musica parte accesa e bassa: si accende anche a chi non aveva mai toccato quell'interruttore
         const at = (s.at ?? {}) as Record<string, number>
         const musica = v < 8 && !at.musicOn ? { musicOn: true, ...(at.musicVolume ? {} : { musicVolume: 0.25 }) } : {}
-        return { ...base, ...musica, ...(v < 6 || RETRI_TOLTI.includes(s.cardBack as string) ? { cardBack: 'negletti' } : {}) } as unknown as SettingsState
+        // dalla 10 la grafica è una scelta sola: chi aveva acceso "Effetti leggeri" a mano passa a Leggera
+        const qualita = (s.qualita ?? 'auto') as SettingsState['qualita']
+        const grafica = v < 10 ? { qualita: s.lite && !slowDevice() ? ('bassa' as const) : qualita } : {}
+        // dalla 10 il brusio ha il suo volume, dalla 11 parte molto basso per tutti: chi lo vuole più forte lo rialza
+        const brusio = { ...(v < 10 ? { brusioOn: s.brusioOn !== false && s.soundOn !== false } : {}), ...(v < 11 ? { brusioVolume: Math.min(BRUSIO, (s.brusioVolume as number | undefined) ?? BRUSIO) } : {}) }
+        return { ...base, ...musica, ...grafica, ...(v < 10 ? { lite: leggeraPer(grafica.qualita ?? qualita) } : {}), ...brusio, cardBack: diAdesso('cardBack', v < 6 ? '' : s.cardBack), table: diAdesso('table', s.table) } as unknown as SettingsState
       },
     },
   ),
@@ -141,4 +190,4 @@ export function useDuration() {
 }
 
 /** il mio avatar con cornice e accessorio: "a3~dama", "a3~dama~natale26", "a3~~natale26" (viaggiano con l'avatar ovunque) */
-export const myAvatarId = (s: { avatar: number; frame: string | null; hat?: string | null } = useSettings.getState()) => `a${(((s.avatar % 12) + 12) % 12) + 1}` + (s.frame || s.hat ? `~${s.frame ?? ''}` : '') + (s.hat ? `~${s.hat}` : '')
+export const myAvatarId = (s: { avatar: number; frame: string | null; hat?: string | null } = useSettings.getState()) => avatarId(s.avatar) + (s.frame || s.hat ? `~${s.frame ?? ''}` : '') + (s.hat ? `~${s.hat}` : '')

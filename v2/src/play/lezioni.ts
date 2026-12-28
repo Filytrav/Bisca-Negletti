@@ -1,8 +1,8 @@
 import { cardName, rankOf, SUIT_NAMES, suitOf, type CardId, type Rank, RANK_NAMES } from '../core/cards'
 import type { GameId } from '../core/engine'
-import { trickWinner, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
+import { POINTS, trickWinner, type BriscolaMove, type BriscolaState } from '../games/briscola/engine'
 import type { ScopaMove, ScopaState } from '../games/scopa/engine'
-import type { TressetteState } from '../games/tressette/engine'
+import { T_THIRDS, tressetteTrickWinner, type TressetteState } from '../games/tressette/engine'
 import { MATTA, scoreOf, type SetteMezzoState, type SMove } from '../games/settemezzo/engine'
 import { cardPoints, totalOf, type BJMove, type BlackjackState } from '../games/blackjack/engine'
 import { dama, type DamaAnyMove, type DamaMove, type DamaState } from '../games/dama/engine'
@@ -189,17 +189,31 @@ const tasto = (t: string) => `=${t}`
 const il = (c: CardId) => (rankOf(c) === 1 ? `l’${cardName(c)}` : `il ${cardName(c)}`)
 const lista = (l: CardId[]) => (l.length < 2 ? l.map(il).join('') : `${l.slice(0, -1).map(il).join(', ')} e ${il(l[l.length - 1])}`)
 
+type Giocata = { player: number; card: CardId }
+/** nei giochi a prese: perché proprio quella carta. Si dice solo quello che si vede sul tavolo */
+function perche(tavolo: Giocata[], c: CardId, io: number, n: number, vince: (l: Giocata[]) => number, vale: (c: CardId) => number) {
+  const punti = vale(c) > 0
+  if (!tavolo.length) return punti ? 'qui conviene aprire forte' : 'vale zero, così apri senza rischiare punti'
+  if (vince([...tavolo, { player: io, card: c }]) === io) {
+    const ricca = tavolo.some((x) => vale(x.card) > 0)
+    return tavolo.length === n - 1 ? (ricca ? 'la presa è tua, coi punti che ci sono' : 'la presa è tua') : 'per ora la presa è tua'
+  }
+  if (n === 4 && vince(tavolo) % 2 === io % 2) return punti ? 'sta prendendo il tuo compagno, regalagli punti' : 'sta prendendo il tuo compagno, non serve altro'
+  return punti ? 'qualche punto lo perdi, ma tieni le carte migliori' : 'non prende, ma non regali punti'
+}
+
 /** una mossa detta a parole, con il posto dove toccare. null = non c'è niente da consigliare */
 export function consiglio(game: GameId, stato: unknown, mossa: unknown): Consiglio | null {
   switch (game) {
     case 'briscola': {
       const s = stato as BriscolaState, m = mossa as BriscolaMove
       if (typeof m !== 'string') return null
-      const prende = s.table.length && trickWinner([...s.table, { player: s.turn, card: m }], s.trump) === s.turn
-      return { testo: `Io giocherei ${il(m)}${prende ? ': la presa è tua' : s.table.length ? ': questa la lascerei andare' : ''}.`, dove: [carta(m)] }
+      return { testo: `Io giocherei ${il(m)}: ${perche(s.table, m, s.turn, s.n, (l) => trickWinner(l, s.trump), (c) => POINTS[rankOf(c)])}.`, dove: [carta(m)] }
     }
-    case 'tressette':
-      return { testo: `Io giocherei ${il(mossa as CardId)}.`, dove: [carta(mossa as CardId)] }
+    case 'tressette': {
+      const s = stato as TressetteState, m = mossa as CardId
+      return { testo: `Io giocherei ${il(m)}: ${perche(s.table, m, s.turn, s.n, tressetteTrickWinner, (c) => T_THIRDS[rankOf(c)])}.`, dove: [carta(m)] }
+    }
     case 'scopa': {
       const m = mossa as ScopaMove
       if ('t' in m) return null
@@ -210,8 +224,8 @@ export function consiglio(game: GameId, stato: unknown, mossa: unknown): Consigl
       return { testo: m.take.kind === 'steal' ? `Con ${il(m.card)} rubi un mazzetto.` : m.take.kind === 'table' ? `Con ${il(m.card)} prendi dal tavolo.` : `Lascerei ${il(m.card)}.`, dove: [carta(m.card)] }
     }
     case 'chiamata': {
-      const m = mossa as ChiamataMove
-      if (m.t === 'play') return { testo: `Io giocherei ${il(m.card)}.`, dove: [carta(m.card)] }
+      const s = stato as ChiamataState, m = mossa as ChiamataMove
+      if (m.t === 'play') return { testo: `Io giocherei ${il(m.card)}: ${perche(s.table, m.card, s.turn, 5, (l) => trickWinner(l, s.trump!), (c) => POINTS[rankOf(c)])}.`, dove: [carta(m.card)] }
       if (m.t === 'pass') return { testo: 'Con queste carte passerei.', dove: [tasto('Passo')] }
       if (m.t === 'suit') return { testo: `Sceglierei ${SUIT_NAMES[m.suit]}.`, dove: [tasto(SUIT_NAMES[m.suit])] }
       return { testo: `Queste carte sono buone: chiamerei ${m.rank === 1 ? 'l’' : 'il '}${RANK_NAMES[m.rank as Rank]}.`, dove: [tasto(RANK_NAMES[m.rank as Rank])] }

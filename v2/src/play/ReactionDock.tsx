@@ -1,4 +1,5 @@
 import { BRAND } from '../tema'
+import { PHRASES, REACTIONS, REAZIONI_NATALE, useMieReazioni } from '../core/reazioni'
 import { createPortal } from 'react-dom'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
@@ -12,24 +13,6 @@ import { totalsOf, useStats } from '../core/stats'
 import { sfx } from '../core/fx'
 import { parla } from './common'
 import { sendReaction, subscribeReactions, watchersOf, type Reaction, type Room } from '../online/rooms'
-
-export const REACTIONS = Object.keys(STICKERS).map((k) => `s:${k}`)
-
-/** frasi pronte della chat veloce */
-export const PHRASES = [
-  'Bel colpo! 👏',
-  'Sbrigati! ⏰',
-  'Ma come hai fatto?! 😱',
-  'Fortuna sfacciata 🍀',
-  'Questa la vinco io 😎',
-  'Che figuraccia 🙈',
-  `Ciao ${BRAND.gruppo}! 👋`,
-  'Rivincita? 🔁',
-  'GG, bravi tutti 🤝',
-  'Non ci credo… 😤',
-  'Stai bluffando 🤨',
-  'Pensaci bene 🤔',
-]
 
 const MAX_TEXT = 80
 const isText = (e: string) => e.startsWith('t:')
@@ -190,11 +173,12 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   const [pos, setPos] = useState<{ x: number; y: number } | null>(null)
   /** posto riservato nella barra in alto della partita: lì il pulsante non copre mai niente */
   const [slot, setSlot] = useState<HTMLElement | null>(null)
-  const [tab, setTab] = useState<'sticker' | 'frasi' | 'chat'>('sticker')
+  const [tab, setTab] = useState<'mie' | 'sticker' | 'frasi' | 'chat'>('mie')
   const [text, setText] = useState('')
   // gli sticker di Natale li ha chi ha aperto il regalo del 25 dicembre
   const xmas = giftOpened(totalsOf(useStats()))
-  const stickers = xmas ? [...REACTIONS, ...Object.keys(XMAS_STICKERS).map((k) => `s:${k}`)] : REACTIONS
+  const stickers = xmas ? [...REACTIONS, ...REAZIONI_NATALE] : REACTIONS
+  const mie = useMieReazioni(xmas)
   const logRef = useRef<HTMLDivElement>(null)
   /** al tavolo ci sono avatar da colpire */
   const canThrow = open && !!document.querySelector('[data-player-tag]')
@@ -272,6 +256,7 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
   const left = Math.max(8, Math.min(window.innerWidth - W - 8, x - W / 2))
   const above = y > window.innerHeight / 2
   const tabs = [
+    ['mie', 'Le tue'],
     ['sticker', 'Sticker'],
     ['frasi', 'Frasi'],
     ['chat', 'Chat'],
@@ -292,12 +277,22 @@ export function ReactionDock({ uid, open, setOpen, onSend, log = [], unread = 0,
             >
               <div className="mb-2 flex gap-1 rounded-2xl bg-fondo-950/70 p-1">
                 {tabs.map(([k, l]) => (
-                  <button key={k} onClick={() => setTab(k)} className={clsx('relative flex-1 rounded-xl py-1.5 text-xs font-semibold transition', tab === k ? 'bg-suo/25 text-suo' : 'text-muted')}>
+                  <button key={k} onClick={() => setTab(k)} className={clsx('relative flex-1 rounded-xl py-1.5 text-xs font-semibold transition', tab === k ? 'tasto' : 'text-muted')}>
                     {l}
                     {k === 'chat' && unread > 0 && tab !== 'chat' && <span className="absolute right-1 top-0.5 h-2 w-2 rounded-full bg-suo" />}
                   </button>
                 ))}
               </div>
+              {tab === 'mie' && (
+                <div className="grid grid-cols-3 gap-1.5">
+                  {mie.map((e, i) => (
+                    <motion.button key={e} initial={{ opacity: 0, scale: 0.4 }} animate={{ opacity: 1, scale: 1, transition: { delay: i * 0.025 } }} whileTap={{ scale: 0.85 }} onClick={() => send(e)} className="flex min-h-16 items-center justify-center rounded-2xl bg-fondo-950/60 p-1 hover:bg-white/10">
+                      {isText(e) ? <span className="text-balance text-center text-xs font-semibold leading-tight">{e.slice(2)}</span> : <ReactionIcon r={e} size={54} />}
+                    </motion.button>
+                  ))}
+                  <p className="col-span-3 px-1 text-center text-[11px] text-muted">Si scelgono nell’Armadio, scheda Reazioni</p>
+                </div>
+              )}
               {tab === 'sticker' && (
                 <div className="grid grid-cols-4 gap-1">
                   {stickers.map((e, i) => (

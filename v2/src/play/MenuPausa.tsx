@@ -5,10 +5,11 @@ import type { GameId } from '../core/engine'
 import { sfx } from '../core/fx'
 import { lazyWithReload as lazy } from '../core/lazy'
 import { segnala } from '../core/segnala'
-import { useSettings, type AnimSpeed } from '../core/settings'
+import { useSettings } from '../core/settings'
 import { useAttimo } from '../online/attimo'
 import { firebaseEnabled } from '../online/config'
-import { Seg, Toggle, Volume } from '../ui/Controlli'
+import { Toggle } from '../ui/Controlli'
+import { Audio, Conferma, Grafica, Velocita } from '../ui/Opzioni'
 import { Modal } from '../ui/Modal'
 import { useGesti, type Gesto } from './pausa'
 
@@ -101,22 +102,12 @@ function Voce({ icona, primo, rosso, onClick, children }: { icona?: React.ReactN
 function Veloci() {
   const s = useSettings()
   return (
-    <div className="space-y-4">
-      <Toggle label="Musica" checked={s.musicOn} onChange={(musicOn) => s.set({ musicOn })} />
-      {s.musicOn && <Volume label="Volume musica" value={s.musicVolume} onChange={(musicVolume) => s.set({ musicVolume })} />}
-      <Toggle label="Effetti sonori" checked={s.soundOn} onChange={(soundOn) => s.set({ soundOn })} />
-      {s.soundOn && <Volume label="Volume effetti" value={s.sfxVolume} onChange={(sfxVolume) => s.set({ sfxVolume })} onEnd={() => sfx('chips')} />}
-      {s.soundOn && <Toggle label="Brusio del bar" checked={s.brusioOn} onChange={(brusioOn) => s.set({ brusioOn })} />}
+    <div className="space-y-5">
+      <Audio />
       <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
-      <Toggle label="Effetti leggeri" checked={s.lite} onChange={(lite) => s.set({ lite })} />
-      <div>
-        <p className="mb-2 text-sm text-muted">Velocità animazioni</p>
-        <Seg<AnimSpeed> value={s.animSpeed} options={[['lenta', 'Lenta'], ['normale', 'Normale'], ['veloce', 'Veloce']]} onChange={(animSpeed) => s.set({ animSpeed })} />
-      </div>
-      <div>
-        <p className="mb-2 text-sm text-muted">Grafica 3D</p>
-        <Seg value={s.qualita} options={[['auto', 'Automatica'], ['alta', 'Alta'], ['bassa', 'Bassa']]} onChange={(qualita) => s.set({ qualita })} />
-      </div>
+      <Conferma />
+      <Velocita />
+      <Grafica />
     </div>
   )
 }

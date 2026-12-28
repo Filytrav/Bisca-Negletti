@@ -22,6 +22,7 @@ import { PrizeBox } from '../ui/PrizeBox'
 import { setMusicScene } from '../core/music'
 import { isXmas } from '../core/natale'
 import { Seg, Toggle } from '../ui/Controlli'
+import { Medaglione } from '../ui/Medaglione'
 import { Modal } from '../ui/Modal'
 import { ScalettaEditor } from './Tournament'
 import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
@@ -211,24 +212,12 @@ export function TourLine() {
   const next = open.find((e) => e.status === 'running') ?? open.find(joined) ?? open[0]
   if (!next) return null
   const live = next.status === 'running'
+  const cosa = live ? 'Entra' : joined(next) ? 'Iscritto' : 'Iscriviti'
+  const altri = open.length - 1
   return (
-    <button data-tour-line onClick={() => navigate(`/evento/${next.id}`)} className="flex w-full items-center gap-3 px-3 py-2 text-left">
-      <span className="flex w-9 shrink-0 justify-center">
-        <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={34} kind={eventCup(next.prize)} />
-      </span>
-      <span className="min-w-0 flex-1">
-        <span className="block truncate font-display text-sm leading-tight">{next.name}</span>
-        {live ? (
-          <span className="block text-[11px] text-suo">Il torneo è iniziato</span>
-        ) : (
-          <span className="flex items-center gap-1.5 text-[11px] text-muted">
-            <Countdown to={next.startAt} /> · {count(next)}/{next.maxPlayers}
-            {open.length > 1 && (open.length === 2 ? ' · e un altro' : ` · altri ${open.length - 1}`)}
-          </span>
-        )}
-      </span>
-      <span className={clsx('shrink-0 rounded-full px-3 py-1 text-xs font-semibold', live ? 'bg-suo text-fondo-950' : joined(next) ? 'bg-mio/15 text-mio' : 'bg-oro text-fondo-950')}>{live ? 'Entra' : joined(next) ? '✓ Iscritto' : 'Iscriviti'}</span>
-    </button>
+    <Medaglione data-tour-line nome={`Torneo ${next.name}`} corto="Torneo" sotto={cosa} dettaglio={`${live ? 'è iniziato, entra' : `${fmtDate(next.startAt)}, ${count(next)} su ${next.maxPlayers}, ${cosa.toLowerCase()}`}${altri ? `, e ${altri === 1 ? 'un altro torneo' : `altri ${altri} tornei`}` : ''}`} quanto={count(next) / next.maxPlayers} forte={live || !joined(next)} onClick={() => navigate(`/evento/${next.id}`)}>
+      <TrophyCup color={next.prize.color} emblem={next.prize.emblem} emblemBg={next.prize.emblemBg} size={34} kind={eventCup(next.prize)} />
+    </Medaglione>
   )
 }
 

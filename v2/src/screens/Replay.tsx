@@ -2,7 +2,7 @@ import clsx from 'clsx'
 import { GraduationCap, Pause, Play, RotateCcw, SkipForward, X } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { canCoach } from '../core/coachGames'
@@ -69,7 +69,9 @@ const SPEEDS = [0.5, 1, 2, 4] as const
 export function ReplayPlayer() {
   const { id } = useParams()
   const navigate = useNavigate()
-  const r = useMemo(() => loadReplays().find((x) => x.id === decodeURIComponent(id ?? '')), [id])
+  // una partita segnalata non è tra le mie: arriva da dietro al bancone insieme al tocco
+  const data = (useLocation().state as { replay?: Replay } | null)?.replay
+  const r = useMemo(() => data ?? loadReplays().find((x) => x.id === decodeURIComponent(id ?? '')), [id, data])
   const [fed, setFed] = useState(0)
   const [playing, setPlaying] = useState(true)
   const [speed, setSpeed] = useState<(typeof SPEEDS)[number]>(1)

@@ -25,10 +25,10 @@ export function PrizeBox({ prize, avatar = 'a1', quick, className }: { prize: Pr
             [<TrophyCup kind="natale" size={58} />, 'Coppa di Natale'],
             [<Avatar name="Re" avatar={`${face}~natale-re`} size={36} />, 'Cornice Re del Natale'],
             [<Medal id="natale-re" size={50} />, 'Medaglia Re del Natale'],
-            [<CardView faceUp={false} back="re-natale" width={36} />, 'Retro esclusivo'],
+            [<CardView faceUp={false} back="gatto" width={36} />, 'Dorso Il gatto nella calza'],
           ],
         },
-        { place: '2° e 3°', items: [[plaque('argento', 2), 'Targa di Natale'], [<CardView faceUp={false} back="natale" width={36} />, 'Retro Natale al bar']] },
+        { place: '2° e 3°', items: [[plaque('argento', 2), 'Targa di Natale'], [<CardView faceUp={false} back="pupazzo" width={36} />, 'Dorso Il pupazzo di neve']] },
         { place: 'Altri', items: [[plaque('bronzo'), 'Targa col piazzamento']] },
       ]
     : quick

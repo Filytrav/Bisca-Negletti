@@ -134,7 +134,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, deal.intro ? [] : s.hands[p])
     if (!deal.intro) T.mia(mia, mano, (c) => {
       const prende = canPlay && optionsFor(s, c).some((o) => o.kind !== 'none')
-      return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, onTap: canPlay ? () => play(c) : undefined }
+      return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, subito: canPlay && optionsFor(s, c).length > 1, onTap: canPlay ? () => play(c) : undefined }
     })
     const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 3.3 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * 0.4 : palco.d - (palco.d < 7 ? 3.4 : 2.9), palco.alto ? 1.45 : 1.5, 0.2, 3)
     s.table.forEach((c, i) => {

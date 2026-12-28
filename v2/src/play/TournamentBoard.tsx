@@ -1,7 +1,7 @@
 import { describeOpts } from '../core/gameOptions'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { Check, ChevronDown, Medal as MedalIcon, Crown, Home, Minus, Play, RotateCcw, Trophy, Zap } from 'lucide-react'
+import { Check, ChevronDown, Medal as MedalIcon, Crown, Home, Minus, Play, RotateCcw, Zap } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { BRAND, GAME_NAMES } from '../core/brand'
@@ -247,9 +247,9 @@ function Podium({ zitto, players, st, viewer, name, games, prize }: { /** la fan
         {iWon ? (
           <TrophyCup color={prize?.color ?? 'oro'} emblem={prize?.emblem} emblemBg={prize?.emblemBg} size={150} />
         ) : !champs.length ? (
-          <Trophy size={64} className="text-oro drop-shadow-[0_2px_3px_rgb(0_0_0/0.55)]" />
+          <img src={endUrl('draw')} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />
         ) : (
-          <img src={endUrl(false)} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />
+          <img src={endUrl('lose')} alt="" className="h-40 w-40 rounded-3xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />
         )}
       </motion.div>
       <h1 className="mt-2 font-display text-4xl insegna">{!champs.length ? 'Pareggio!' : iWon ? (champs.length > 1 ? `Re ${BRAND.delLocale}, in coppia!` : `Re ${BRAND.delLocale}!`) : 'Torneo perso'}</h1>

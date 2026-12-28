@@ -3,6 +3,7 @@ import { collection, doc, getDoc, getDocs, limit, orderBy, query, runTransaction
 import type { GameId } from '../core/engine'
 import type { DailyTry } from '../core/daily'
 import { mergeSnapshots, type StatsSnapshot } from '../core/stats'
+import { titleOf } from '../core/titles'
 import { STATS_EPOCH } from '../resetEpoch'
 import { myAvatarId, useSettings } from '../core/settings'
 import { ensureUser, getFs, nickKey } from './firebase'
@@ -13,8 +14,11 @@ export function profileTotals(p: Profile): StatsSnapshot | null {
   return devs.length ? mergeSnapshots(devs) : null
 }
 
+/** il titolo accanto al nome: quello scelto, se ce l'ha, o quello del gioco in cui vince di più */
+export const titoloDi = (p: Profile) => titleOf(p.won, p.progress?.settings?.titolo)
+
 export interface Profile {
-  progress?: { devices?: Record<string, StatsSnapshot> }
+  progress?: { devices?: Record<string, StatsSnapshot>; settings?: { titolo?: GameId | null } }
   uid: string
   name: string
   avatar?: string

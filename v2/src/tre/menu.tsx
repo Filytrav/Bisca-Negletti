@@ -24,7 +24,7 @@ export const SEDIE: { at: V3; yaw: number }[] = [
   { at: [5, -0.42, -2.3], yaw: -0.72 },
 ]
 /** tutti i personaggi, tranne Don Fiches che sta al bancone: a ogni apertura e a ogni ritorno nel menu si danno il cambio */
-const TUTTI = ['bot-medio', 'bot-bugiardo', 'bot-facile', 'bot-difficile', 'a2', 'bot-spericolato', 'a6', 'bot-prudente', 'a5', 'a10', 'a8', 'a3', 'a1', 'a11', 'a4', 'a9', 'a7', 'a12']
+const TUTTI = ['bot-medio', 'bot-bugiardo', 'bot-facile', 'bot-difficile', 'a2', 'a15', 'bot-spericolato', 'a6', 'bot-prudente', 'a14', 'a5', 'a10', 'a8', 'a3', 'a13', 'a1', 'a11', 'a4', 'a9', 'a16', 'a7', 'a12']
 const TURNO = 'bisca-v2:compagnia'
 function prossimi(io: string) {
   let da = 0

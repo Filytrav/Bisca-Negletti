@@ -260,6 +260,23 @@ html.primo-piano .hud > :not(.fixed) { opacity: 0 !important; }
 .scritta-momento { animation: timbrata .25s cubic-bezier(.2,.9,.3,1.4); rotate: -3deg; }
 .fumetto-bar { display: block; width: max-content; max-width: min(52vw, 300px); translate: 0 -50%; border: 2px solid #7a4726; border-radius: 16px 16px 16px 3px; background: #fbf1d9; color: #2b1a10; padding: 6px 12px; text-align: center; font-size: 14px; font-weight: 600; line-height: 1.25; animation: timbrata .22s cubic-bezier(.2,.9,.3,1.4); }
 
+/* ---------- Eventi e avvisi nel menu: medaglioni e biglietto al muro ---------- */
+.fascia-eventi { display: flex; flex-wrap: wrap; align-items: flex-start; justify-content: flex-end; gap: .55rem .6rem; }
+.eventi-tondi { display: flex; gap: .35rem; } .eventi-tondi:empty { display: none; }
+.evento-tondo { width: 68px; flex-shrink: 0; text-align: center; transition: translate .1s; } .evento-tondo:active { translate: 0 2px; }
+.evento-tondo-bordo { display: grid; place-items: center; width: 60px; height: 60px; margin-inline: auto; border-radius: 99px; background: conic-gradient(var(--color-oro) var(--q), #6b452b 0); box-shadow: 0 4px 0 #1d1008, 0 7px 12px rgb(0 0 0 / .45); }
+.evento-tondo-dentro { display: grid; place-items: center; width: 50px; height: 50px; border-radius: 99px; background: linear-gradient(#5c3b27, #38220f); } .evento-tondo-dentro img { width: 37px; height: 37px; object-fit: contain; }
+.evento-tondo-nome { display: block; margin-top: 8px; padding: 3px 2px 4px; border-radius: 9px; background: rgb(20 11 6 / .82); font-size: 11.5px; line-height: 1.15; } .evento-tondo-nome b { display: block; font-weight: 600; } .evento-tondo-nome small { display: block; font-size: 11px; color: var(--spento, #d8c3a5); }
+.evento-tondo[data-forte] small { color: var(--color-oro); font-weight: 600; }
+.biglietto { position: relative; flex: 1 1 9.5rem; min-width: 0; rotate: -1deg; color: #2b1a10; filter: drop-shadow(0 5px 7px rgb(0 0 0 / .5)); }
+.biglietto-lungo { flex-basis: 100%; } .biglietto-lungo .biglietto-carta { font-size: .92rem; }
+.biglietto-carta { padding: 15px 14px 11px; font-family: var(--font-display); font-size: 1.02rem; line-height: 1.22; background: radial-gradient(120% 90% at 50% 40%, transparent 55%, rgb(120 70 20 / .38)), #ecd9ae; clip-path: polygon(1% 1%, 34% 0, 66% 1.4%, 99% 0, 100% 40%, 98.8% 72%, 100% 99%, 62% 100%, 30% 98.8%, 0 100%, 1.2% 60%, 0 30%); }
+.biglietto-chiuso { font-family: var(--font-sans); font-size: .82rem; font-weight: 600; line-height: 1.25; color: #8c2a1e; } p + .biglietto-chiuso { margin-top: .35rem; }
+.biglietto-chiodo { position: absolute; top: 4px; left: 50%; z-index: 1; height: 9px; width: 9px; border-radius: 99px; background: radial-gradient(circle at 35% 30%, #f3dcab, #8a6228 60%, #3a2408); box-shadow: 0 2px 3px rgb(0 0 0 / .5); }
+/* sullo schermo grande il biglietto sta sotto agli eventi, stretto: il logo sul muro resta libero */
+@media (min-width: 640px) { .fascia-eventi { flex-direction: column-reverse; align-items: flex-end; } .fascia-eventi .biglietto { flex: none; width: max-content; max-width: 14.5rem; } .fascia-eventi .biglietto-lungo { max-width: 17rem; } }
+@media (min-width: 1024px) { .fascia-eventi .biglietto:not(.biglietto-lungo) { max-width: 12.5rem; } }
+
 /* ---------- La lavagna del bar ---------- */
 .lavagna-catena { position: absolute; top: -100vh; height: calc(100vh + 1.2rem); width: 9px; background: repeating-linear-gradient(180deg, transparent 0 2px, #c79a4e 2px 4px, transparent 4px 10px, #c79a4e 10px 12px, transparent 12px 14px), repeating-linear-gradient(180deg, transparent 0 3px, #8a6228 3px 11px, transparent 11px 14px); background-size: 9px 14px, 3px 14px; background-position: 0 0, 3px 0; background-repeat: repeat-y; }
 .lavagna-legno { position: relative; border-radius: 12px; padding: 13px 13px 0; background: repeating-linear-gradient(92deg, rgb(0 0 0 / .09) 0 2px, transparent 2px 9px, rgb(255 220 170 / .06) 9px 11px, transparent 11px 23px), linear-gradient(170deg, #a5683a, #7a4726 45%, #5d341a); box-shadow: 0 24px 50px -10px rgb(0 0 0 / .75), 0 2px 0 rgb(255 220 170 / .35) inset, 0 -3px 0 rgb(0 0 0 / .35) inset; }
@@ -450,3 +467,18 @@ html.lite :is(.telefonino, .telefonino i) { animation: none; }
 .segno-guida { position: fixed; z-index: 35; pointer-events: none; border: 3px solid #ffd98a; box-shadow: 0 0 0 3px rgb(20 10 4 / .6), 0 0 22px 6px rgb(255 190 90 / .65); animation: segno-guida 1s ease-in-out infinite; }
 @keyframes segno-guida { 50% { scale: 1.08; opacity: .7; } }
 @media (prefers-reduced-motion: reduce) { .segno-guida { animation: none; } }
+
+/* Regole: i giochi con la copertina */
+.copertina-regole { border: 2px solid var(--bordo); border-bottom-width: 5px; background: linear-gradient(180deg, var(--legno), #35200f); transition: border-color .15s, translate .1s; }
+.copertina-regole:hover { border-color: var(--oro); } .copertina-regole:active { translate: 0 2px; }
+
+/* Menu: le tre icone in alto. Il nome sotto c'è solo sul PC, dove c'è posto */
+.tondo-voce { display: flex; flex-direction: column; align-items: center; gap: .4rem; border-radius: 1rem; }
+.tondo-nome { display: none; font-size: .72rem; font-weight: 600; line-height: 1; color: var(--crema); text-shadow: 0 1px 3px #000, 0 0 8px #000; }
+@media (min-width: 1024px) and (min-height: 560px) { .tondo-nome { display: block; } .tondo-voce { min-width: 4.6rem; } }
+/* quanti amici sono in linea, sul tasto "Con gli amici" */
+.in-linea { position: absolute; top: -.45rem; right: -.3rem; display: grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .35rem; border-radius: 999px; font: 700 .8rem/1 var(--font-cifre, inherit); color: #06210f; background: #4ade80; border: 2px solid var(--buio); box-shadow: 0 2px 6px rgb(0 0 0 / .5); }
+/* la stella accanto al nome del gioco */
+.stella-gioco { display: grid; margin-block: -.4rem; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; color: rgb(255 255 255 / .75); filter: drop-shadow(0 2px 3px rgb(0 0 0 / .8)); transition: scale .15s, color .15s; }
+.stella-gioco[aria-pressed=true] { color: var(--oro); } .stella-gioco[aria-pressed=true] svg { fill: currentColor; }
+.stella-gioco:active { scale: .85; }

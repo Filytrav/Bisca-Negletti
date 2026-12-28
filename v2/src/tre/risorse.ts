@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import * as THREE from 'three'
+import { mazzoOra } from '../core/mazzi'
 
 /** altezza del pavimento della sala (il piano del tavolo è a zero) */
 export const PAVIMENTO = -3.4
@@ -66,8 +67,9 @@ export function caricaForma(url: string) {
  */
 const usi = new Map<string, number>()
 const RIPOSO_MS = 20_000
-/** le carte servono in quasi tutti i giochi */
-const restaSempre = (url: string) => url.startsWith('v2/carte/')
+export const FOGLIO_RETRI = 'v2/carte/retri.webp'
+/** le carte servono in quasi tutti i giochi, ma solo quelle del mazzo scelto: gli altri fogli pesano 60 MB l'uno nella scheda grafica */
+const restaSempre = (url: string) => url === FOGLIO_RETRI || Object.values(mazzoOra().fogli).includes(url)
 function usa(url: string) {
   usi.set(url, (usi.get(url) ?? 0) + 1)
   return () => {

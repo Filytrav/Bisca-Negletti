@@ -2,21 +2,25 @@
 //   npx firebase-tools emulators:start --project demo-bisca   (da v2/firebase)
 //   node firebase/prova-regole.mjs                             (da v2)
 import { deleteApp, initializeApp } from 'firebase/app'
-import { connectAuthEmulator, getAuth, signInAnonymously } from 'firebase/auth'
-import { connectDatabaseEmulator, get, getDatabase, push, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database'
+import { connectAuthEmulator, getAuth, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth'
+import { connectDatabaseEmulator, get, getDatabase, increment, push, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database'
+import { readFileSync } from 'node:fs'
 import { collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, query, setDoc, setLogLevel, updateDoc, where } from 'firebase/firestore'
 
 setLogLevel('silent')
 console.warn = () => {}
 const apps = []
-async function persona(nome) {
+/** l'uid di chi sta dietro al bancone: sugli emulatori si crea un account finto con quel numero */
+const CAPO = readFileSync(new URL('../src/online/capo.ts', import.meta.url), 'utf8').match(/'(\w+)'/)[1]
+async function persona(nome, uidFisso) {
   const app = initializeApp({ apiKey: 'finta', projectId: 'demo-bisca', databaseURL: 'http://127.0.0.1:9000/?ns=demo-bisca-default-rtdb' }, nome)
   apps.push(app)
   const auth = getAuth(app), db = getDatabase(app), fs = getFirestore(app)
   connectAuthEmulator(auth, 'http://127.0.0.1:9099', { disableWarnings: true })
   connectDatabaseEmulator(db, '127.0.0.1', 9000)
   connectFirestoreEmulator(fs, '127.0.0.1', 8085)
-  const uid = (await signInAnonymously(auth)).user.uid
+  if (uidFisso) await fetch('http://127.0.0.1:9099/identitytoolkit.googleapis.com/v1/projects/demo-bisca/accounts', { method: 'POST', headers: { Authorization: 'Bearer owner', 'Content-Type': 'application/json' }, body: JSON.stringify({ localId: uidFisso, email: 'capo@prova.it', password: 'finta123' }) })
+  const uid = (uidFisso ? await signInWithEmailAndPassword(auth, 'capo@prova.it', 'finta123') : await signInAnonymously(auth)).user.uid
   return { nome, uid, r: (p) => ref(db, p), d: (...p) => doc(fs, ...p), c: (p) => collection(fs, p), posto: { kind: 'human', name: nome, uid, avatar: 'a1' } }
 }
 let rotti = 0
@@ -27,7 +31,7 @@ const esito = (ok, testo) => {
 const si = (testo, p) => p.then(() => esito(true, testo), (e) => esito(false, `${testo}: ${e.message}`))
 const no = (testo, p) => p.then(() => esito(false, `${testo}: doveva essere rifiutato`), (e) => esito(/permission|PERMISSION/i.test(e.message + e.code), `rifiutato: ${testo}`))
 
-const [ada, bea, ciro] = await Promise.all(['Ada', 'Bea', 'Ciro'].map(persona))
+const [ada, bea, ciro] = await Promise.all(['Ada', 'Bea', 'Ciro'].map((n) => persona(n)))
 const S = `rooms/T${Date.now().toString(36).toUpperCase()}`
 
 /* ---- sala d'attesa ---- */
@@ -144,6 +148,81 @@ await si('Bea diventa senza nome', updateDoc(bea.d('events', E2), { [`participan
 await si('Bea scrive il risultato', updateDoc(bea.d('events', E2), { status: 'done', champion: bea.uid }))
 await no('Ada cambia il vincitore a cose fatte', updateDoc(ada.d('events', E2), { champion: ada.uid }))
 await si('Ada cancella i tornei', Promise.all([deleteDoc(ada.d('events', E)), deleteDoc(ada.d('events', E2))]))
+
+/* ---- dietro al bancone ---- */
+{
+  const capo = await persona('Capo', CAPO)
+  esito(capo.uid === CAPO, 'il capo è lui')
+  const oggi = '2026-12-27', C = `conti/${oggi}/scopa/qui`, avviso = { id: 'a1', testo: 'Torneo alle 21', fino: Date.now() + 1e6, aperto: true }
+  const stanza = (p) => ({ game: 'scopa', n: 2, host: p.uid, status: 'lobby', seed: 1, seats: { 0: p.posto } })
+
+  await si('Il capo scrive un avviso', set(capo.r('bar/stato/avviso'), avviso))
+  await si('Ada legge lo stato del bar', get(ada.r('bar/stato')))
+  await no('Ada scrive un avviso', set(ada.r('bar/stato/avviso'), avviso))
+  await no('Avviso troppo lungo', set(capo.r('bar/stato/avviso'), { ...avviso, testo: 'x'.repeat(121) }))
+  await no('Ada chiude il bar', set(ada.r('bar/stato/chiuso'), 1))
+  await no('Ada sposta il Carnevale', set(ada.r('bar/stato/eventi/carnevale27'), { spento: true }))
+  await si('Il capo sposta il Carnevale', set(capo.r('bar/stato/eventi/carnevale27'), { da: '2027-02-05', a: '2027-02-20' }))
+  await no('Data scritta male', set(capo.r('bar/stato/eventi/carnevale27'), { da: 'domani', a: '2027-02-20' }))
+  await si('Il capo rimette le date', set(capo.r('bar/stato/eventi/carnevale27'), null))
+  await si('Il capo toglie l’avviso', remove(capo.r('bar/stato/avviso')))
+
+  await si('Ada apre una stanza prima della chiusura', set(ada.r(`${S}Q`), stanza(ada)))
+  await si('Il capo chiude il bar', set(capo.r('bar/stato/chiuso'), Date.now()))
+  await no('A bar chiuso Bea apre una stanza', set(bea.r(`${S}R`), stanza(bea)))
+  await si('A bar chiuso Bea si siede da Ada', set(bea.r(`${S}Q/seats/1`), bea.posto))
+  await si('A bar chiuso Ada continua', update(ada.r(`${S}Q`), { status: 'playing' }))
+  await si('A bar chiuso Ada muove', set(ada.r(`${S}Q/moves/0`), { m: '1', by: ada.uid, t: serverTimestamp() }))
+  await si('A bar chiuso il capo apre una stanza', set(capo.r(`${S}K`), stanza(capo)))
+  await si('Il capo riapre', remove(capo.r('bar/stato/chiuso')))
+  await si('Bea apre una stanza', set(bea.r(`${S}R`), stanza(bea)))
+
+  await si('Il capo vede tutte le stanze', get(capo.r('rooms')))
+  await no('Ada vede tutte le stanze', get(ada.r('rooms')))
+  await si('Bea la mostra ad Ada', set(bea.r(`stanzeAmici/${ada.uid}/${P}R`), { ...v, host: bea.uid }))
+  await si('Il capo legge le caselle', get(capo.r('stanzeAmici')))
+  await no('Ada legge tutte le caselle', get(ada.r('stanzeAmici')))
+  await si('Il capo chiude le stanze ferme', update(capo.r(), { [`${S}Q`]: null, [`${S}K`]: null, [`${S}R`]: null, [`publicRooms/${P}R`]: null, [`stanzeAmici/${ada.uid}/${P}R`]: null }))
+
+  await si('Il capo invita Bea', set(capo.r('bar/invitati/bea'), { nome: 'Bea', at: 1 }))
+  await si('Bea chiede se è invitata', get(bea.r('bar/invitati/bea')))
+  await no('Bea legge tutto l’elenco', get(bea.r('bar/invitati')))
+  await no('Ciro si invita da solo', set(ciro.r('bar/invitati/ciro'), { nome: 'Ciro', at: 1 }))
+  await si('Il capo legge l’elenco', get(capo.r('bar/invitati')))
+  await si('Il capo toglie Bea', remove(capo.r('bar/invitati/bea')))
+
+  await remove(capo.r('conti')).catch(() => {})
+  await si('Ada conta una partita', set(ada.r(C), increment(1)))
+  await si('Bea ne conta un’altra', update(bea.r(`conti/${oggi}/scopa`), { qui: increment(1) }))
+  await no('Bea ne conta cento', set(bea.r(C), increment(100)))
+  await no('Bea azzera i conti', remove(bea.r(C)))
+  await no('Bea legge i conti', get(bea.r('conti')))
+  await no('Un conto inventato', set(bea.r(`conti/${oggi}/scopa/altro`), 1))
+  await si('Il capo legge i conti', get(capo.r('conti')))
+  await no('Ada legge le segnalazioni risolte', get(ada.r('banco')))
+  await si('Il capo segna una risolta', set(capo.r(`banco/risolte/${ada.uid}-1`), 1))
+  await si('Il capo la rimette', remove(capo.r(`banco/risolte/${ada.uid}-1`)))
+
+  await si('Il capo legge le segnalazioni di Ada', getDoc(capo.d('users', ada.uid, 'privato', 'diario')))
+  await si('Ada salva la cronologia', setDoc(ada.d('users', ada.uid, 'privato', 'cronologia'), { x: 1 }))
+  await no('Il capo legge la cronologia di Ada', getDoc(capo.d('users', ada.uid, 'privato', 'cronologia')))
+  await no('Il capo scrive nel diario di Ada', setDoc(capo.d('users', ada.uid, 'privato', 'diario'), { reports: [] }))
+  const banco = { 'progress.devices.zbanco': { unlocked: { cappotto: 1 }, tolte: {} } }
+  await si('Il capo dà una medaglia a chi non ha progressi', updateDoc(capo.d('users', ada.uid), banco))
+  await si('Ada salva i suoi progressi', updateDoc(ada.d('users', ada.uid), { 'progress.devices.tel': { streak: 1 } }))
+  await si('Il capo ne dà un’altra', updateDoc(capo.d('users', ada.uid), { 'progress.devices.zbanco.unlocked.prof': 2 }))
+  await no('Il capo tocca i progressi di Ada', updateDoc(capo.d('users', ada.uid), { 'progress.devices.tel.streak': 9 }))
+  await no('Il capo cambia nome ad Ada', updateDoc(capo.d('users', ada.uid), { name: 'X', ...banco }))
+  await no('Il capo cancella Ada', deleteDoc(capo.d('users', ada.uid)))
+  await no('Bea dà una medaglia ad Ada', updateDoc(bea.d('users', ada.uid), banco))
+  const riga = { at: Date.now(), uid: ada.uid, medaglia: 'cappotto', che: 'data' }, R = 'r' + Date.now()
+  await si('Il capo scrive nel registro', setDoc(capo.d('registro', R), riga))
+  await no('Il capo corregge il registro', updateDoc(capo.d('registro', R), { che: 'tolta' }))
+  await no('Il capo cancella dal registro', deleteDoc(capo.d('registro', R)))
+  await no('Ada scrive nel registro', setDoc(ada.d('registro', R + 'b'), riga))
+  await no('Ada legge il registro', getDocs(ada.c('registro')))
+  await si('Il capo legge il registro', getDocs(capo.c('registro')))
+}
 
 console.log(rotti ? `\n${rotti} da sistemare` : '\nTutto a posto')
 await Promise.all(apps.map(deleteApp))

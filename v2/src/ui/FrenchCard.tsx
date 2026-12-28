@@ -1,6 +1,8 @@
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { motion, type HTMLMotionProps } from 'motion/react'
+import { daFoglio, useMazzo } from '../core/mazzi'
+import { CartaDalFoglio } from './CartaDalFoglio'
 
 /** Mazzo francese (Carte bugiarde, poi Blackjack): le 12 figure sono illustrate, il resto lo disegna il codice. */
 export type FrenchSuit = 'h' | 'd' | 'c' | 's'
@@ -31,6 +33,7 @@ interface Props extends Omit<HTMLMotionProps<'div'>, 'children'> {
 
 /** Una figura del mazzo francese: illustrazione intera in alto, lettera e seme in basso. */
 export function FrenchCard({ figure, suit, width = 72, highlight, className, style, ...rest }: Props) {
+  const mazzo = useMazzo()
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
   const glow = highlight ? `0 0 0 3px ${HL[highlight]}, 0 0 0 5px rgb(20 10 4 / .45), var(--shadow-card)` : 'var(--shadow-card)'
@@ -42,6 +45,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, className, sty
       aria-label={`${FIGURE_NAME[figure]} di ${SUIT_NAME[suit]}`}
       {...rest}
     >
+      {daFoglio(mazzo) ? <CartaDalFoglio mazzo={mazzo} faccia={`${figure}-${suit}`} /> : <>
       <img src={frenchFaceUrl(figure, suit)} alt="" draggable={false} className="absolute inset-x-0 top-0 w-full" style={{ height: width * (4 / 3) }} />
       <div className="absolute inset-x-0 bottom-0 flex items-center justify-center gap-[6%] font-display leading-none" style={{ height: height - width * (4 / 3), color, fontSize: width * 0.2, textShadow: `0 0 6px ${color}` }}>
         <span>{figure}</span>
@@ -52,6 +56,7 @@ export function FrenchCard({ figure, suit, width = 72, highlight, className, sty
         <span className="block text-center" style={{ fontSize: width * 0.14 }}>{SUIT_SYMBOL[suit]}</span>
       </span>
       <div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: `inset 0 0 0 ${Math.max(1, width * 0.025)}px ${color}` }} />
+      </>}
     </motion.div>
   )
 }
@@ -80,6 +85,7 @@ const PIPS: Record<string, [number, number][]> = {
 
 /** Asso o carta numerata del mazzo francese: semi disegnati dal codice (o l'illustrazione, se c'è). */
 export function FrenchPipCard({ rank, suit, width = 72, highlight, className, style, ...rest }: Omit<Props, 'figure'> & { rank: FrenchRank }) {
+  const mazzo = useMazzo()
   const height = Math.round(width * 1.6)
   const color = FRENCH_COLOR[suit]
   const sym = SUIT_SYMBOL[suit]
@@ -99,6 +105,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, className, st
       aria-label={`${RANK_NAME[rank]} di ${SUIT_NAME[suit]}`}
       {...rest}
     >
+      {daFoglio(mazzo) ? <CartaDalFoglio mazzo={mazzo} faccia={`${rank}-${suit}`} /> : <>
       <div className="absolute inset-0" style={{ background: `radial-gradient(circle at 50% 45%, ${color}22, transparent 70%)` }} />
       {art ? (
         <img src={art} alt="" draggable={false} className="absolute inset-x-[8%] top-[12%] h-[76%] w-[84%] object-contain" />
@@ -118,6 +125,7 @@ export function FrenchPipCard({ rank, suit, width = 72, highlight, className, st
       {corner(false)}
       {corner(true)}
       <div className="pointer-events-none absolute inset-0 rounded-[inherit]" style={{ boxShadow: `inset 0 0 0 ${Math.max(1, width * 0.025)}px ${color}` }} />
+      </>}
     </motion.div>
   )
 }

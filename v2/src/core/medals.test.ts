@@ -73,4 +73,12 @@ describe('medaglie sommate tra i dispositivi', () => {
     reset({ games: { briscola: { played: 14, won: 14, streak: 4, bestStreak: 4 } } as never, unlocked: { 'first-win': 1 } })
     expect(useStats.getState().claimOwed()).toEqual([])
   })
+  it('Impara giocando resta nelle ultime partite, ma non dà medaglie né adesso né dopo', () => {
+    for (let i = 0; i < 16; i++) expect(useStats.getState().record({ game: 'forza4', outcome: 'win', vsBotLevel: 'difficile', flags: ['diagonale'], guida: true })).toEqual([])
+    const s = useStats.getState()
+    expect(s.claimOwed()).toEqual([])
+    expect(s.unlocked).toEqual({})
+    expect(s.games.forza4.played).toBe(0)
+    expect(s.history).toHaveLength(16)
+  })
 })

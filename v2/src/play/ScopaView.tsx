@@ -224,7 +224,7 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     for (let p = 0; p < n; p++) if (p !== viewer) T.altrui(p, [...hand(p)].sort((x, y) => Number(peeked.has(x)) - Number(peeked.has(y))), (c) => ({ vista: peeked.has(c) }))
     T.mia(sortHand(hand(viewer)), mano, (c) => {
       const sel = selected === c || magnet?.give === c
-      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? ORO : sel ? tinta('suo') : null, onTap: canPlay ? () => play(c) : undefined }
+      return { alza: sel ? 26 : 0, luce: magnet || pick === 'redraw' ? ORO : sel ? tinta('suo') : null, subito: !!magnet || (!!pick && pick !== 'redraw') || legal.filter((x) => x.card === c).length > 1, onTap: canPlay ? () => play(c) : undefined }
     }, mia.length)
     // le carte in tavola: griglia al centro, quella giocata batte vicino a quelle che prende
     const tav = [...s.table, ...(pend ? [pend.card] : [])]

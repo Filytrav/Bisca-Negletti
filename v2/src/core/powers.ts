@@ -13,7 +13,7 @@ export const POWER_INFO: Record<string, { id: string; name: string; cost: number
     { id: 'move', name: 'Manovra', cost: 5, text: 'Sposti una tua nave mai colpita dove l’avversario non ha ancora sparato. Non perdi il turno.' },
   ],
   forza4: [
-    { id: 'block', name: 'Blocco', cost: 3, text: 'L’avversario non può usare una colonna nel suo prossimo turno. Non perdi il turno.' },
+    { id: 'block', name: 'Blocco', cost: 3, text: 'L’avversario non può usare una colonna nel suo prossimo turno (se è l’unica libera, il blocco non vale). Non perdi il turno.' },
     { id: 'bomb', name: 'Bomba', cost: 4, text: 'Fa saltare un gettone avversario: quelli sopra cadono giù (e possono fare quaterna!).' },
     { id: 'jolly', name: 'Jolly', cost: 5, text: 'Un gettone che vale per tutti e due: chi chiude la quaterna con il jolly vince.' },
     { id: 'wall', name: 'Muro', cost: 3, text: 'Un gettone grigio che non vale per nessuno. Vale come mossa.' },

@@ -6,6 +6,7 @@ import type { GameId } from '../core/engine'
 import { compagnia } from '../core/moods'
 import { randomSeed } from '../core/rng'
 import { myAvatarId, useSettings } from '../core/settings'
+import { useAlzata } from '../tre/carte'
 import { useVista } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { askBot } from './botClient'
@@ -14,11 +15,14 @@ import { consiglio, lezione, type Consiglio, type Lezione } from './lezioni'
 import type { MatchConfig, Seat } from './useMatch'
 
 /**
- * Partita guidata (opts.guida): contro i bot facili, con una lezione breve quando serve e il tasto "Tu che faresti?".
+ * Partita guidata (opts.guida): contro i bot facili, con una lezione breve quando serve e il tasto "Che faresti?".
  * Le frasi stanno in lezioni.ts. Il gioco è quello di sempre: qui si legge solo il tavolo.
  */
 const POSTI: Partial<Record<GameId, number>> = { blackjack: 1, chiamata: 5, dadi: 3, bugie: 3 }
 const REGOLE: Partial<Record<GameId, Record<string, unknown>>> = { scopa: { target: 11, variant: 'classica' }, tressette: { target: 11 }, settemezzo: { giri: 2 }, blackjack: { mani: 5 }, memory: { pairs: 8 } }
+
+/** qui il consiglio è una carta della mano: si alza lei, senza il cerchio */
+const DALLA_MANO: GameId[] = ['briscola', 'scopa', 'tressette', 'rubamazzo', 'chiamata']
 
 export function guidedMatch(game: GameId = 'briscola'): MatchConfig {
   const s = useSettings.getState(), seed = randomSeed()
@@ -89,6 +93,13 @@ export function Guida({ cfg }: { cfg: MatchConfig }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tocca, mosse])
 
+  // la carta consigliata si alza dalla mano, come se la prendesse il Prof
+  const alzare = aiuto && aiuto !== 'pensa' && DALLA_MANO.includes(cfg.game) ? /data-carta="(.+)"/.exec(aiuto.dove[0] ?? '')?.[1] ?? null : null
+  useEffect(() => {
+    useAlzata.setState({ consiglio: alzare })
+    return () => useAlzata.setState({ consiglio: null })
+  }, [alzare])
+
   if (spenta) return null
   const chiedi = () => {
     sfx('tap')
@@ -101,7 +112,7 @@ export function Guida({ cfg }: { cfg: MatchConfig }) {
   const testo = aiuto === 'pensa' ? 'Fammi pensare…' : aiuto ? aiuto.testo : aperta?.[1]
   return (
     <>
-      {aiuto && aiuto !== 'pensa' && <Segni dove={aiuto.dove} />}
+      {aiuto && aiuto !== 'pensa' && !alzare && <Segni dove={aiuto.dove} />}
       <div className={basso && testo ? 'pointer-events-none fixed inset-x-14 top-1 z-40' : alto ? 'pointer-events-none fixed inset-x-2 top-[3.6rem] z-40' : 'pointer-events-none fixed left-3 top-[3.6rem] z-40 w-[min(19rem,34vw)]'}>
         <AnimatePresence mode="wait">
           {testo ? (
@@ -110,16 +121,16 @@ export function Guida({ cfg }: { cfg: MatchConfig }) {
               <div className={`flex shrink-0 items-center justify-between gap-2 ${basso ? '' : 'mt-2'}`}>
                 <button onClick={() => setSpenta(true)} className="min-h-9 text-xs text-muted underline">Basta aiuti</button>
                 <span className="flex gap-1.5">
-                  {!aiuto && <Button size="sm" variant="ghost" onClick={chiedi}>Tu che faresti?</Button>}
+                  {!aiuto && <Button size="sm" variant="ghost" onClick={chiedi}>Che faresti?</Button>}
                   {aiuto !== 'pensa' && <Button size="sm" onClick={() => (letta(), setAperta(null), setAiuto(null))}>Ho capito</Button>}
                 </span>
               </div>
             </motion.div>
           ) : (
             tocca && (
-              <motion.button key="tasto" onClick={chiedi} aria-label="Tu che faresti?" className="guida-tasto pointer-events-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <motion.button key="tasto" onClick={chiedi} aria-label="Che faresti?" className="guida-tasto pointer-events-auto" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
                 <GraduationCap size={20} />
-                {!alto && !basso && <span>Tu che faresti?</span>}
+                <span>Che faresti?</span>
               </motion.button>
             )
           )}

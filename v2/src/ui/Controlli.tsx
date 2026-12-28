@@ -1,11 +1,11 @@
 import clsx from 'clsx'
 
 /** Comandi delle impostazioni: scelta fra pochi valori, interruttore, volume. Usati anche nel menu di pausa. */
-export function Seg<T extends string | number>({ options, value, onChange }: { options: [T, string][]; value: T; onChange: (v: T) => void }) {
+export function Seg<T extends string | number>({ options, value, onChange, pieno }: { options: [T, string][]; value: T; onChange: (v: T) => void; /** largo quanto il riquadro, coi valori tutti uguali */ pieno?: boolean }) {
   return (
-    <div className="inline-flex max-w-full flex-wrap rounded-xl border border-filo/40 bg-fondo-950/60 p-1">
+    <div className={clsx('max-w-full rounded-xl border border-filo/40 bg-fondo-950/60 p-1', pieno ? 'flex' : 'inline-flex flex-wrap')}>
       {options.map(([v, label]) => (
-        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg px-4 py-1.5 text-sm font-semibold transition max-[359px]:px-2', value === v ? 'tasto' : 'text-muted hover:text-text')}>
+        <button key={String(v)} onClick={() => onChange(v)} aria-pressed={value === v} className={clsx('rounded-lg text-sm font-semibold transition max-[359px]:px-2', pieno ? 'min-h-10 flex-1 px-2' : 'px-4 py-1.5', value === v ? 'tasto' : 'text-muted hover:text-text')}>
           {label}
         </button>
       ))}
@@ -26,7 +26,7 @@ export function Toggle({ label, nome, checked, onChange }: { label: React.ReactN
 
 export function Volume({ label, value, onChange, onEnd }: { label: string; value: number; onChange: (v: number) => void; /** cursore lasciato: es. un suono di prova */ onEnd?: () => void }) {
   return (
-    <label className="flex items-center gap-3 pl-1 text-sm text-muted">
+    <label className="flex min-h-8 items-center gap-3">
       <span className="w-28 shrink-0">{label}</span>
       <input
         type="range"

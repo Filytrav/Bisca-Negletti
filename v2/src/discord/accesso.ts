@@ -62,7 +62,7 @@ const STATO = 'bisca-negletti:discord-andata'
 const casa = () => `${location.origin}${location.pathname}`
 
 /** Dal sito: si va sulla pagina di Discord, che poi rimanda qui con un codice. */
-export function vaiADiscord(pagina = '#/profilo') {
+export function vaiADiscord(pagina = '#/') {
   const segno = Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
   sessionStorage.setItem(STATO, JSON.stringify({ segno, pagina }))
   location.href = `https://discord.com/oauth2/authorize?${new URLSearchParams({ client_id: CLIENT!, response_type: 'code', redirect_uri: casa(), scope: PERMESSI.join(' '), state: segno, prompt: 'none' })}`

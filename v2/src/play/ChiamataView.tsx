@@ -204,9 +204,10 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
       }}
       me={
         // sul telefono in piedi il riquadro dell'asta sta proprio qui
-        <div className={clsx('flex items-center gap-2', palco.alto && myTurn && (s.phase === 'auction' || s.phase === 'suit') && 'invisible')}>
+        <div className={clsx('relative flex items-center gap-2', palco.alto && myTurn && (s.phase === 'auction' || s.phase === 'suit') && 'invisible')}>
           <PlayerTag seat={cfg.seats[viewer]} active={m.current === viewer && !m.over} align="left" info={role(viewer) ?? (!cfg.spectator && s.hands[viewer].includes(s.called as CardId) ? 'sei il socio 🤫' : myTurn && s.phase === 'play' ? 'tocca a te' : undefined)} />
-          {viewer === s.caller && <Crown size={18} className="text-oro" />}
+          {/* sulla faccia, come agli altri: accanto al nome finiva sopra la prima carta */}
+          {viewer === s.caller && <Crown size={20} className="absolute -top-3 left-0 text-oro drop-shadow-[0_2px_0_rgb(0_0_0/0.6)]" />}
         </div>
       }
       barra={

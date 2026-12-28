@@ -22,8 +22,10 @@ import { speedFactor, useSettings, type CardBack } from '../core/settings'
 import { UseCosmetic } from '../ui/UseCosmetic'
 import { CardView } from '../ui/CardView'
 import { Roll } from '../ui/Roll'
+import { premioAnno, premiVinti } from '../core/accessori'
 import { unlockedIds, cosmetic } from '../core/cosmetics'
 import { MedalModal } from '../screens/MedalModal'
+import { firebaseEnabled } from '../online/config'
 import { achievementOf, totalsOf, useStats, type Achievement, type MatchSummary, type Tier } from '../core/stats'
 import { Lavagna } from './Lavagna'
 import { useAttimo } from '../online/attimo'
@@ -348,7 +350,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
     <AnimatePresence>
       {show && (
         <motion.div
-          className={clsx('pointer-events-none inset-0 z-[45] flex justify-center', at === 'top' ? 'fixed items-start pt-[calc(env(safe-area-inset-top)+4.25rem)]' : 'absolute items-center')}
+          className={clsx('pointer-events-none inset-0 z-[45] flex justify-center', at === 'top' ? 'fixed items-start pt-[calc(env(safe-area-inset-top)+4.25rem)] max-sm:portrait:pt-[calc(env(safe-area-inset-top)+0.4rem)]' : 'absolute items-center')}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, transition: { duration: 0.3 } }}
@@ -391,7 +393,7 @@ function TourPoints({ game, result, viewerTeam }: { game: GameId; result: GameRe
 }
 
 /** giocatori della partita in corso (li imposta GameView): servono al podio del riepilogo */
-export const useEndSeats = create<{ seats: Seat[]; game: GameId | null; seed: number }>(() => ({ seats: [], game: null, seed: 0 }))
+export const useEndSeats = create<{ seats: Seat[]; game: GameId | null; seed: number; /** "Impara giocando" */ guida?: boolean }>(() => ({ seats: [], game: null, seed: 0 }))
 
 /** Podio finale: l'avatar di chi vince sale sul gradino più alto. */
 function WinnerPodium({ winners, names }: { winners: number[]; names: string[] }) {
@@ -567,6 +569,8 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
   const [earned, setEarned] = useState<Achievement[]>([])
   const [party, setParty] = useState<Achievement | null>(null)
   const [newCos, setNewCos] = useState<string[]>([])
+  const mioAvatar = useSettings((s) => s.avatar)
+  const cappello = useSettings((s) => s.hat)
   const [conto, setConto] = useState<{ chi: Chi; n: [number, number]; nuova: 'tu' | 'lui' } | null>(null)
   // una partita si registra una volta sola: info viene ricreato a ogni render, quindi conta l'apertura
   const recorded = useRef(false)
@@ -585,22 +589,25 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     recorded.current = true
     if (tour.spectator) return // ha solo guardato: niente statistiche
     const sc = info.result.teamScores
-    const before = unlockedIds(totalsOf(useStats.getState()))
-    const got = record({ ...info.summary, ...info.live?.(), seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
-    // retri e tavoli appena sbloccati
-    const cos = unlockedIds(totalsOf(useStats.getState())).filter((id) => !before.includes(id))
+    const vinti = () => { const t = totalsOf(useStats.getState()); return [...unlockedIds(t), ...premiVinti(t)] }
+    const before = vinti()
+    const got = record({ ...info.summary, ...info.live?.(), guida: end.guida, seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    // i numeri del bancone: quelle online le conta la stanza, una volta sola
+    if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
+    // retri, tavoli e accessori appena sbloccati
+    const cos = vinti().filter((id) => !before.includes(id))
     setNewCos(cos)
     // una tacca in più sul conto in sospeso con chi c'era al tavolo
     if (info.summary.vsBotLevel && end.game && outcome !== 'draw') {
       const mia = info.viewerTeam, visti = new Set<string>(), cartelli: (Cartello | null)[] = []
       end.seats.forEach((x, i) => {
-        const chi = chiSiede(end.game!, x, end.seed, i, true), sua = teamOfIn(end.game!, i, end.seats.length)
+        const chi = chiSiede(end.game!, x), sua = teamOfIn(end.game!, i, end.seats.length)
         if (!chi || visti.has(chi) || sua === mia || (outcome === 'lose' && !info.result.winners.includes(sua))) return
         visti.add(chi)
         cartelli.push(useConti.getState().segna(chi, outcome === 'win', end.game!))
       })
       setCartello(cartelli.find((x) => x) ?? null)
-      const r = rivale(end.game, end.seats, end.seed, useConti.getState().c, visti)
+      const r = rivale(end.game, end.seats, useConti.getState().c, visti)
       setConto(r && { chi: r.chi, n: r.n, nuova: outcome === 'win' ? 'tu' : 'lui' })
     } else setConto(null)
     setEarned(got)
@@ -701,9 +708,9 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
               >
-                {outcome === 'draw' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome === 'win')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
+                {outcome === 'draw' && title !== 'Pareggio' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome ?? 'draw')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (
                   /* la testa del vincitore nel disegno è a sinistra del centro (39%) e il cappello arriva al 23% dall'alto */
                   <motion.div className="absolute bottom-[72%] left-[39%] w-[32%] -translate-x-1/2 text-oro" style={{ filter: 'drop-shadow(0 2px 3px rgb(0 0 0 / .55))' }} initial={{ y: -80, opacity: 0, rotate: -25 }} animate={{ y: 0, opacity: 1, rotate: -8 }} transition={{ delay: 0.95, type: 'spring', stiffness: 380, damping: 11 }}>
@@ -778,6 +785,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
+            {end.guida && <p className="mt-4 text-xs text-muted">Questa era per imparare: non conta per medaglie e statistiche.</p>}
             {packed && (
               <MedalPack
                 count={earned.length + newCos.length}
@@ -792,16 +800,17 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {!packed && newCos.length > 0 && (
               <div className="mt-4 space-y-2">
                 {newCos.map((id, i) => {
-                  const c = cosmetic(id)!
+                  const p = premioAnno(id)
+                  const c = p ? null : cosmetic(id)!
                   return (
                     <motion.div key={id} initial={{ scale: 0.6, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: (lite ? 1.2 : 0.2) + i * 0.3, type: 'spring', stiffness: 300, damping: 18 }} className="flex items-center gap-3 rounded-xl border border-suo/60 bg-suo/10 px-3 py-2 text-left">
-                      {c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
+                      {!c ? <Avatar name="" avatar={`${avatarId(mioAvatar)}~~${id}`} size={40} /> : c.kind === 'back' ? <CardView faceUp={false} back={id as CardBack} width={34} /> : <div data-table-preview={id} className="table-swatch panno felt h-10 w-14 rounded-lg" />}
                       <div className="min-w-0 flex-1">
                         <p className="font-cifre text-xs uppercase tracking-widest text-suo">Sbloccato!</p>
-                        <p className="text-sm font-semibold">{c.kind === 'back' ? 'Retro' : 'Tavolo'} {c.name}</p>
-                        <p className="text-xs text-muted">Sfida: {c.text}</p>
+                        <p className="text-sm font-semibold">{c ? `${c.kind === 'back' ? 'Dorso' : 'Tavolo'} ${c.name}` : p!.accessory.name}</p>
+                        <p className="text-xs text-muted">Sfida: {(c ?? p!).text}</p>
                       </div>
-                      <UseCosmetic c={c} className="shrink-0" />
+                      {c ? <UseCosmetic c={c} className="shrink-0" /> : <Button size="sm" variant={cappello === id ? 'ghost' : 'pieno'} className="shrink-0" disabled={cappello === id} onClick={() => useSettings.getState().set({ hat: id })}>{cappello === id ? 'Indossato' : 'Indossa'}</Button>}
                     </motion.div>
                   )
                 })}

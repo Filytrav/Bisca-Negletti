@@ -2,14 +2,14 @@ import clsx from 'clsx'
 import { useEffect, useRef } from 'react'
 
 /** Le schede in cima alle pagine, uguali dappertutto: quella scelta è tutta oro e resta sempre in vista. */
-export function Schede<T extends string>({ voci, scelta, onScelta, nome, piccole, className }: { voci: readonly (readonly [T, string])[]; scelta: T; onScelta: (v: T) => void; /** come si legge ad alta voce */ nome?: string; piccole?: boolean; className?: string }) {
+export function Schede<T extends string>({ voci, scelta, onScelta, nome, piccole, file, className }: { voci: readonly (readonly [T, string])[]; scelta: T; onScelta: (v: T) => void; /** come si legge ad alta voce */ nome?: string; piccole?: boolean; /** più di quattro voci: sul telefono due file da tre, così nessuna resta tagliata */ file?: boolean; className?: string }) {
   const fila = useRef<HTMLDivElement>(null)
   useEffect(() => {
     const s = fila.current, e = s?.querySelector<HTMLElement>('[aria-selected=true]')
     if (s && e) s.scrollTo({ left: e.offsetLeft - s.offsetLeft - s.clientWidth / 2 + e.clientWidth / 2 })
   }, [scelta])
   return (
-    <div ref={fila} role="tablist" aria-label={nome} className={clsx('-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-1', className)}>
+    <div ref={fila} role="tablist" aria-label={nome} className={clsx('-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 pt-1', file && 'max-sm:mx-0 max-sm:grid max-sm:grid-cols-3 max-sm:px-0 max-sm:[&>button]:px-1', className)}>
       {voci.map(([id, label]) => (
         <button
           key={id}

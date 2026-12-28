@@ -16,7 +16,7 @@ import { POWER_GAMES } from './powers'
 import { ENGINES } from '../play/useMatch'
 import type { BotLevel } from './brand'
 import type { GameId } from './engine'
-import { chiDa, compagnia, GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type TalkKind } from './moods'
+import { chiDa, compagnia, siedono, GAME_MOODS, MOODS, moodName, moodOf, talkAt, type BotMood, type MoodChoice, type TalkKind } from './moods'
 import { chiSiede } from './conti'
 import { createRng } from './rng'
 
@@ -48,19 +48,32 @@ describe('caratteri dei bot', () => {
       expect(true).toBe(true)
     }, 30000)
 
-  it('A sorpresa: uguale per tutti nella stessa partita, diverso tra una partita e l’altra', () => {
-    expect(moodOf('dadi', 'sorpresa', 42, 1)).toBe(moodOf('dadi', 'sorpresa', 42, 1))
-    expect(new Set(Array.from({ length: 60 }, (_, i) => moodOf('dadi', 'sorpresa', i * 977, 1))).size).toBe(3)
-    expect(Array.from({ length: 60 }, (_, i) => moodOf('blackjack', 'sorpresa', i * 977, 1))).not.toContain('bugiardo')
+  it('A sorpresa: si siede un personaggio vero, uguale per tutti nella stessa partita e diverso tra una e l’altra', () => {
+    type P = { kind: string; name: string; avatar: string; mood?: MoodChoice }
+    const io: P = { kind: 'human', name: 'Io', avatar: 'a1' }, lui: P = { kind: 'bot', name: 'Nonna Ping', avatar: 'bot-medio', mood: 'sorpresa' }
+    const chi = (game: 'dadi' | 'blackjack' | 'tombola', seed: number) => siedono([io, lui], seed, game)[1]
+    expect(chi('dadi', 42)).toEqual(chi('dadi', 42))
+    expect(siedono([io, chi('dadi', 1)], 42, 'dadi')[1]).toEqual(chi('dadi', 42)) // alla rivincita si pesca di nuovo
+    expect(new Set(Array.from({ length: 60 }, (_, i) => chi('dadi', i * 977).name))).toEqual(new Set(['Zia Cautela', 'Cugino All-In', 'Don Frottola']))
+    expect(Array.from({ length: 60 }, (_, i) => chi('blackjack', i * 977).mood)).not.toContain('bugiardo')
+    for (let i = 0; i < 40; i++) {
+      const tavolo = siedono([io, lui, { ...lui, avatar: 'bot-prudente', mood: 'prudente' as const }, lui, lui, lui], i, 'dadi')
+      expect(new Set(tavolo.map((x) => x.avatar)).size).toBe(6)
+      // la faccia dice il vero sul carattere, e chi è stato scelto non si muove
+      for (const x of tavolo.slice(1)) expect(chiDa(x.avatar)).toBe(x.mood ?? chiDa(x.avatar))
+      expect(tavolo[2].avatar).toBe('bot-prudente')
+      expect(tavolo.map((x) => x.name).join()).not.toContain('?')
+    }
+    const fermi = [io, { ...lui, mood: undefined }]
+    expect(siedono(fermi, 3, 'dadi')).toBe(fermi)
   })
 
   it('senza carattere, o in un gioco che non li ha, il bot è quello di sempre', () => {
-    expect(moodOf('dadi', undefined, 1, 1)).toBeUndefined()
-    expect(moodOf('tombola', 'prudente', 1, 1)).toBeUndefined()
-    expect(moodOf('blackjack', 'bugiardo', 1, 1)).toBeUndefined()
+    expect(moodOf('dadi', undefined)).toBeUndefined()
+    expect(moodOf('tombola', 'prudente')).toBeUndefined()
+    expect(moodOf('blackjack', 'bugiardo')).toBeUndefined()
     expect(moodName('Lag', undefined, 2)).toBe('Lag 2')
     expect(moodName('Lag', 'bugiardo', 2)).toBe('Frottola 2')
-    expect(moodName('Lag', 'sorpresa')).toBe('Lag (?)')
   })
 
   it('le frasi escono ogni tanto, e sempre a inizio e fine', () => {
@@ -90,7 +103,6 @@ describe('contro più bot', () => {
   })
   it('uno contro uno resta com’era', () => {
     expect(compagnia('difficile', undefined, 1, 3)).toEqual([{ name: 'Il Professore Glitch', avatar: 'bot-difficile' }])
-    expect(compagnia('medio', 'sorpresa', 1, 3)).toEqual([{ name: 'Nonna Ping (?)', avatar: 'bot-medio' }])
   })
   it('in stanza non si siede due volte la stessa faccia', () => {
     const presi: (string | undefined)[] = ['a1', undefined]
@@ -99,9 +111,8 @@ describe('contro più bot', () => {
   })
   it('chi è lo dice la faccia, non il livello', () => {
     expect(chiDa('a3')).toBeUndefined()
-    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', avatar: 'bot-difficile' }, 1, 1)).toBe('difficile')
-    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', mood: 'prudente', avatar: 'bot-medio' }, 1, 1)).toBe('medio')
-    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', mood: 'sorpresa', avatar: 'bot-medio' }, 1, 1)).toBeNull()
-    expect(chiSiede('scopa', { kind: 'bot', level: 'facile' }, 1, 1)).toBe('facile')
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', avatar: 'bot-difficile' })).toBe('difficile')
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile', mood: 'prudente', avatar: 'bot-medio' })).toBe('medio')
+    expect(chiSiede('scopa', { kind: 'bot', level: 'facile' })).toBe('facile')
   })
 })

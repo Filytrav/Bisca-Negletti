@@ -129,6 +129,8 @@ export interface PartitaProps {
   mosse?: { player: number }[]
   /** piano del tavolo senza illustrazione */
   liscio?: string
+  /** panno senza lo stemma in mezzo (Memory: spunterebbe tra le carte) */
+  senzaStemma?: boolean
   /** oggetti 3D del gioco */
   scena?: React.ReactNode
   senzaTavolo?: boolean
@@ -139,7 +141,7 @@ export interface PartitaProps {
 }
 
 /** Impaginazione comune: scena, camera, personaggi, barra in alto. I giochi aggiungono carte, pezzi e tasti. */
-export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, scena, senzaTavolo, senzaPersone, targheALato, children }: PartitaProps) {
+export function Partita({ game, palco, seats, viewer, current, over, offline, vincitori, info, extra, me, mano = 0, barra, mosse, liscio, senzaStemma, scena, senzaTavolo, senzaPersone, targheALato, children }: PartitaProps) {
   const altri = seats.map((_, i) => i).filter((i) => i !== viewer)
   const vista = (palco as Palco & { vista: Parameters<typeof Inquadra>[0]['vista'] }).vista
   const corto = useVista((v) => basso(v.w, v.h))
@@ -155,7 +157,7 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
     <div className="hud fixed inset-0 z-10 overflow-hidden">
       <Inquadra vista={vista} />
       <InScena>
-        {!senzaTavolo && <Tavolo w={palco.w} d={palco.d} liscio={liscio} />}
+        {!senzaTavolo && <Tavolo w={palco.w} d={palco.d} liscio={liscio} senzaStemma={senzaStemma} />}
         {!senzaPersone && altri.map((p) => {
           const o = palco.posto(p)
           return <Personaggio key={p} entra seat={seats[p]} posto={p} at={o.at} yaw={o.yaw} s={o.s} active={current === p && !over} guarda={cx ? Math.sign(cx - Math.sign(o.at[0])) : 0} assente={offline?.includes(p)} umore={over && vincitori ? (vincitori.includes(p) ? 'felice' : 'triste') : null} />

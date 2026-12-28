@@ -1,15 +1,17 @@
 import { ORO } from '../core/tinta'
 import { useFrame, type ThreeEvent } from '@react-three/fiber'
-import { useLayoutEffect, useMemo, useRef } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef } from 'react'
 import * as THREE from 'three'
 import { cardName, type CardId } from '../core/cards'
-import { cella, COLONNE, FOGLI, righe } from '../core/fogli'
+import { cella, COLONNE, DORSI, righe } from '../core/fogli'
+import { useMazzo } from '../core/mazzi'
 import { speedFactor, useSettings, type CardBack } from '../core/settings'
+import { sfx } from '../core/fx'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
 import { onda } from './effetti'
 import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
-import { fedele, useTex, type Fedele } from './risorse'
+import { fedele, FOGLIO_RETRI, useTex, type Fedele } from './risorse'
 import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, scala, type V3 } from './scena'
 
 /**
@@ -32,6 +34,8 @@ export interface CartaSpec {
   luce?: string | null
   spenta?: boolean
   onTap?: () => void
+  /** il tocco sceglie soltanto, non gioca la carta: niente conferma */
+  subito?: boolean
   /** ms prima di partire */
   attesa?: number
   dorso?: CardBack
@@ -50,14 +54,24 @@ export interface CartaSpec {
   etichetta?: string
 }
 
-/** l'ordine è quello del foglio; il terzo posto era di un mazzo che non c'è più */
-const RETRI = ['negletti', 'logo', '', 'oro', 'arcade', 'galassia', 'leggenda', 'natale', 'maglione', 're-natale']
 
 const speciale = (f?: string) => !!f && (/^[CDSB](1|10)$/.test(f) || f === 'D7' || /^(A|K)-/.test(f) || f === 'jolly')
 
 /** carta scelta con le frecce o col controller: si alza come sotto il dito */
 const useFuoco = create<{ id: string | null }>(() => ({ id: null }))
 const FERMO = { x: 0, y: 0 }
+/** carta alzata col primo tocco, che aspetta il secondo (Impostazioni, "Conferma prima di giocare"); o quella che consiglia chi aiuta */
+export const useAlzata = create<{ id: string | null; consiglio: string | null }>(() => ({ id: null, consiglio: null }))
+/** col primo tocco la carta si alza e basta: true = non si gioca ancora */
+export function soloAlzata(c: Pick<CartaSpec, 'id' | 'mano' | 'subito'>) {
+  if (!c.mano || c.subito || !useSettings.getState().conferma || useAlzata.getState().id === c.id) {
+    if (useAlzata.getState().id) useAlzata.setState({ id: null })
+    return false
+  }
+  useAlzata.setState({ id: c.id })
+  sfx('tick')
+  return true
+}
 
 /* ---- forma: foglio con angoli tondi, abbastanza fitto da potersi piegare ---- */
 const NX = 8
@@ -146,7 +160,10 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.customProgramCacheKey = () => (f ? 'carta-v4' : 'carta-costa')
 }
 
-const useFogli = () => ({ it: useTex(FOGLI.it), fr: useTex(FOGLI.fr), retri: useTex('v2/carte/retri.webp') })
+const useFogli = () => {
+  const { fogli, costa } = useMazzo()
+  return { it: useTex(fogli.it), fr: useTex(fogli.fr), retri: useTex(FOGLIO_RETRI), costa }
+}
 
 const ritaglio = (t: THREE.Texture, i: number, col: number, rig: number) => {
   const c = t.clone()
@@ -188,6 +205,11 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   const spec = useRef(c)
   spec.current = c
   const lampo = useRef(9)
+  // finito il turno la carta alzata torna giù
+  const siTocca = !!c.onTap
+  useEffect(() => {
+    if (siTocca) return () => { if (useAlzata.getState().id === c.id) useAlzata.setState({ id: null }) }
+  }, [siTocca, c.id])
   const dito = useRef<{ x: number; y: number; dx: number; dy: number; mosso: boolean } | null>(null)
   const sopra = useRef<{ x: number; y: number } | null>(null)
   const u = useMemo<Uni>(() => ({ piega: { value: 0 }, lampo: { value: 0 } }), [])
@@ -200,7 +222,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     // colori fedeli: niente riflessi e niente correzione dell'immagine, la carta si vede com'è disegnata
     const f = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
     const b = new THREE.MeshLambertMaterial({ color: '#fff', toneMapped: false, fog: false })
-    const k = new THREE.MeshLambertMaterial({ color: '#d8cdb8' })
+    const k = new THREE.MeshLambertMaterial()
     const luci: Fedele = { ombra: { value: 0.55 }, forza: { value: 1 } }
     piegabile(f, u, luci)
     // i retri sono quasi tutti scuri: un filo più accesi, così si staccano dal panno
@@ -210,6 +232,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     return { f, b, k, luci, luciRetro }
   }, [u])
   useLayoutEffect(() => () => [mats.f, mats.b, mats.k].forEach((m) => m.dispose()), [mats])
+  useLayoutEffect(() => void mats.k.color.set(fogli.costa), [fogli.costa, mats])
   useLayoutEffect(() => {
     if (!faccia) return
     const { fr, i } = cella(faccia)
@@ -223,7 +246,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }, [faccia, fogli.fr, fogli.it, mats])
   useLayoutEffect(() => {
     if (!fogli.retri) return void mats.b.color.set('#3a2416')
-    const m = ritaglio(fogli.retri, Math.max(0, RETRI.indexOf(dorso)), 5, 2)
+    const m = ritaglio(fogli.retri, Math.max(0, DORSI.indexOf(dorso)), 5, 3)
     mats.b.map = m
     mats.b.color.set('#fff')
     mats.b.needsUpdate = true
@@ -349,8 +372,10 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     }
     // sotto il dito: si alza, si inclina, riflette
     const h = sopra.current ?? (useFuoco.getState().id === k.id ? FERMO : null)
+    const al = useAlzata.getState(), alzata = !!k.mano && (al.id === k.id || al.consiglio === k.id)
     const a = 1 - Math.exp(-dt * 14)
-    const su = k.mano ? (h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
+    // si alza di poco e le altre si abbassano: più su finirebbe sotto alla targhetta col nome
+    const su = k.mano ? (alzata ? 0.1 : al.id || al.consiglio ? -0.3 : h ? 0.26 : 0) : h && k.onTap ? 0.12 : 0
     const t = st.clock.elapsedTime
     const onde = k.mano && !lite ? Math.sin(t * 1.5 + v.seme) * 0.014 : 0
     // carta della mano trascinata: segue il dito
@@ -383,8 +408,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       appoggio.current.visible = m.opacity > 0.02
     }
     if (luce.current) {
-      luce.current.visible = !!k.luce
-      if (k.luce) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
+      luce.current.visible = !!k.luce || alzata
+      if (k.luce || alzata) (luce.current.material as THREE.MeshBasicMaterial).opacity = (0.66 + Math.sin(t * 4 + v.seme) * 0.18) * (k.mano ? 0.62 : 1)
     }
   })
   const muovi = (e: ThreeEvent<PointerEvent>) => {
@@ -443,7 +468,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
               e.stopPropagation()
               if (dito.current?.mosso) return
               via()
-              c.onTap()
+              if (!soloAlzata(c)) c.onTap()
             },
           })}
         >

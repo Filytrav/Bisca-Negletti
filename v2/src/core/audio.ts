@@ -4,7 +4,7 @@ import { useSettings } from './settings'
  * Banco del suono: effetti e musica passano da qui, ognuno col suo volume, e in fondo c'è un limitatore
  * che evita le distorsioni quando partono tanti suoni insieme.
  *   effetti ──────────────┐
- *   musica → abbassamento ┴→ limitatore → casse
+ *   musica → abbassamento ┴→ limitatore → rubinetto (Silenzia tutto) → casse
  */
 export interface Desk {
   ctx: AudioContext
@@ -32,14 +32,16 @@ export function audio(): Desk | null {
     limiter.ratio.value = 16
     limiter.attack.value = 0.002
     limiter.release.value = 0.15
-    limiter.connect(ctx.destination)
-    const [sfx, music, duck] = [ctx.createGain(), ctx.createGain(), ctx.createGain()]
+    const [sfx, music, duck, tutto] = [ctx.createGain(), ctx.createGain(), ctx.createGain(), ctx.createGain()]
+    limiter.connect(tutto).connect(ctx.destination)
     sfx.connect(limiter)
     music.connect(duck).connect(limiter)
     const s = useSettings.getState()
     sfx.gain.value = loudness(s.sfxVolume, SFX_FULL)
     music.gain.value = loudness(s.musicVolume, MUSIC_FULL)
+    tutto.gain.value = s.muto ? 0 : 1
     useSettings.subscribe((n, p) => {
+      if (n.muto !== p.muto) tutto.gain.setTargetAtTime(n.muto ? 0 : 1, ctx.currentTime, 0.04)
       if (n.sfxVolume !== p.sfxVolume) sfx.gain.setTargetAtTime(loudness(n.sfxVolume, SFX_FULL), ctx.currentTime, 0.05)
       if (n.musicVolume !== p.musicVolume) music.gain.setTargetAtTime(loudness(n.musicVolume, MUSIC_FULL), ctx.currentTime, 0.05)
     })

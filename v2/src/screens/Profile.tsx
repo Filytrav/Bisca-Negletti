@@ -1,16 +1,20 @@
 import { BRAND } from '../tema'
-import { Shirt } from 'lucide-react'
+import clsx from 'clsx'
+import { ChevronRight, Cloud, Shirt } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
-import { totalsOf, useStats } from '../core/stats'
+import { achievementOf, progressOf, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
+import { GAME_IDS, type GameId } from '../core/engine'
+import { TITLE_MIN_WINS, TITLES, titoliDi } from '../core/titles'
+import { Medal } from '../play/common'
+import { MedalModal } from './MedalModal'
 import { myAvatarId } from '../core/settings'
 import { ensureUser, firebaseEnabled } from '../online/firebase'
-import { saveMyProfile } from '../online/profiles'
+import { getProfile, saveMyProfile } from '../online/profiles'
 import { useSyncStatus } from '../online/sync'
 import { Avatar } from '../ui/Avatar'
 import { Panel, Screen } from '../ui/Screen'
 import { AchievementsSection, ProfileStats } from './ProfileStats'
-import { Account } from './Account'
 import { FriendsSection } from './Friends'
 import { NearMini } from './NearMini'
 import { TrophyCabinet } from './TrophyCabinet'
@@ -27,7 +31,7 @@ const PROFILE_TABS = [
   ['trofei', 'Trofei'],
   ['statistiche', 'Statistiche'],
 ] as const
-const NICK = ['nickname'] as const
+const SALVA = ['nickname', 'titolo'] as const
 type ProfileTab = (typeof PROFILE_TABS)[number][0]
 
 export default function Profile() {
@@ -44,9 +48,10 @@ function Scheda() {
     setParams(id === 'profilo' ? {} : { scheda: id }, { replace: true })
     window.scrollTo({ top: 0 })
   }
-  const { nickname, set, avatar, frame, hat } = useSettings()
+  const { nickname, set, avatar, frame, hat, titolo } = useSettings()
   const navigate = useNavigate()
   const account = useSyncStatus((x) => x.account)
+  const logged = useSyncStatus((x) => x.account ?? x.email)
   const all = totalsOf(useStats())
   const [myUid, setMyUid] = useState<string | null>(null)
   useEffect(() => {
@@ -61,7 +66,7 @@ function Scheda() {
   }, [hash])
   const unlocked = all.unlocked
   // il nick si vede subito qui; con Salva lo vedono anche gli altri
-  const salva = useSalva(NICK)
+  const salva = useSalva(SALVA)
   const conferma = () => {
     salva.salva()
     if (firebaseEnabled) saveMyProfile({ name: nickname.trim() || BRAND.uno, avatar: myAvatarId() }).catch(console.error)
@@ -85,13 +90,22 @@ function Scheda() {
                   <input value={nickname} maxLength={20} disabled={!!account} onChange={(e) => set({ nickname: e.target.value })} className="mt-1 h-11 w-full rounded-xl border border-filo/50 bg-fondo-950/70 px-4 text-text focus:border-mio focus:outline-none disabled:opacity-60" />
                   {account && <span className="mt-1 block text-[11px]">È il nick del tuo account: è solo tuo.</span>}
                 </label>
+                {firebaseEnabled && <ScegliTitolo uid={myUid} scelto={titolo} onScelta={(g) => set({ titolo: g })} />}
               </div>
             </div>
           </Panel>
 
+          <Numeri all={all} onStatistiche={() => setTab('statistiche')} />
+
           <MuroRicordi />
 
-          {firebaseEnabled && <Account />}
+          {firebaseEnabled && (
+            <Link to="/impostazioni?scheda=account" className="voce-pausa mt-6 flex min-h-13 items-center gap-3 rounded-xl px-3.5 py-2">
+              <Cloud size={20} className="shrink-0 text-mio" aria-hidden />
+              <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">Account e salvataggio</span><span className="block truncate text-xs text-muted">{logged ? `Collegato come ${logged}` : 'Entra e ritrovi tutto sugli altri dispositivi'}</span></span>
+              <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+            </Link>
+          )}
 
           {firebaseEnabled && <FriendsSection me={myUid} />}
         </>
@@ -115,6 +129,69 @@ function Scheda() {
       )}
       <BarraSalva {...salva} salva={conferma} />
     </Screen>
+  )
+}
+
+/** Il titolo che gli altri vedono accanto al nick. Si vincono online, quindi i conti sono quelli del profilo online. */
+function ScegliTitolo({ uid, scelto, onScelta }: { uid: string | null; scelto: GameId | null; onScelta: (g: GameId | null) => void }) {
+  const [miei, setMiei] = useState<GameId[] | null>(null)
+  useEffect(() => {
+    if (!uid) return
+    let via = false
+    getProfile(uid).then((p) => !via && setMiei(titoliDi(p?.won))).catch(() => {})
+    return () => void (via = true)
+  }, [uid])
+  // senza rete non si sa quali titoli ha: meglio niente che una lista sbagliata
+  if (!miei) return null
+  const ora = scelto && miei.includes(scelto) ? scelto : null
+  return (
+    <div>
+      <p className="text-sm text-muted" id="titolo">Il tuo titolo</p>
+      {miei.length ? (
+        <>
+          <div role="group" aria-labelledby="titolo" className="mt-1 flex flex-wrap gap-2">
+            {[null, ...miei].map((g) => (
+              <button key={g ?? 'auto'} aria-pressed={ora === g} onClick={() => onScelta(g)} className={clsx('min-h-10 rounded-full border px-3.5 text-sm font-semibold', ora === g ? 'tasto border-transparent' : 'border-white/20 text-text')}>
+                {g ? TITLES[g] : 'Automatico'}
+              </button>
+            ))}
+          </div>
+          <p className="mt-1 text-xs text-muted">{ora ? 'Lo vedono gli altri in classifica e nel tuo profilo.' : `Adesso gli altri vedono “${TITLES[miei[0]]}”, dal gioco in cui vinci di più.`}</p>
+        </>
+      ) : (
+        <p className="mt-1 text-xs text-muted">Vinci {TITLE_MIN_WINS} partite online allo stesso gioco e prendi il suo titolo, per esempio “{TITLES.scopa}”.</p>
+      )}
+    </div>
+  )
+}
+
+/** i numeri di chi gioca, a colpo d'occhio: il resto è in Statistiche e Trofei */
+function Numeri({ all, onStatistiche }: { all: StatsSnapshot; onStatistiche: () => void }) {
+  const [medaglia, setMedaglia] = useState<string | null>(null)
+  const giochi = GAME_IDS.map((g) => all.games[g])
+  const ultima = Object.entries(all.unlocked).filter(([id, t]) => t > 1 && achievementOf(id)).sort((a, b) => b[1] - a[1])[0]?.[0]
+  const numeri = [
+    ['Partite', giochi.reduce((t, x) => t + (x?.played ?? 0), 0)],
+    ['Vittorie', giochi.reduce((t, x) => t + (x?.won ?? 0), 0)],
+    ['Serie migliore', progressOf('streak-5', all)?.cur ?? 0],
+  ] as const
+  return (
+    <div className="mt-3 grid grid-cols-3 gap-2 sm:grid-cols-[1fr_1fr_1fr_1.6fr]">
+      {numeri.map(([nome, n]) => (
+        <button key={nome} onClick={onStatistiche} aria-label={`${nome}: ${n}. Apri le statistiche`} className="pannello rounded-2xl px-1 py-2 text-center">
+          <span className="tabular block font-display text-2xl leading-tight">{n}</span>
+          <span className="block text-xs text-muted">{nome}</span>
+        </button>
+      ))}
+      <button onClick={() => setMedaglia(ultima ?? null)} disabled={!ultima} className="pannello col-span-3 flex items-center gap-3 rounded-2xl px-3 py-2 text-left sm:col-span-1">
+        {ultima ? <Medal id={ultima} size={44} /> : <span className="text-2xl" aria-hidden>🏅</span>}
+        <span className="min-w-0 leading-tight">
+          <span className="block text-xs text-muted">Ultima medaglia</span>
+          <span className="line-clamp-2 font-semibold">{ultima ? achievementOf(ultima)!.title : 'Ancora nessuna: la prossima è tua'}</span>
+        </span>
+      </button>
+      <MedalModal id={medaglia} onClose={() => setMedaglia(null)} onPick={setMedaglia} />
+    </div>
   )
 }
 

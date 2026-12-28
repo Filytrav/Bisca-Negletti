@@ -18,7 +18,7 @@ vi.mock('firebase/firestore', () => ({
 }))
 vi.mock('./pulizia', () => ({ pulisciStanze: async () => {} }))
 vi.mock('./firebase', () => ({
-  accettato: () => true,
+  ammesso: async () => true,
   accountMail: (u: typeof utente) => u?.email ?? null,
   ensureUser: async () => utente,
   getFbAuth: () => ({ currentUser: utente }),

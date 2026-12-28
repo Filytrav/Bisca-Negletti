@@ -173,7 +173,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       summary: { game: 'bugie' as const, vsBotLevel: cfg.mode === 'bot' ? cfg.seats.find((x) => x.kind === 'bot')?.level : undefined, online: cfg.mode === 'online' },
       live: () => {
         const x = facts()
-        return { flags: [...(s.lives[viewer] === 3 ? ['vite-intatte'] : []), ...(x.caught >= 3 ? ['smaschera-3'] : []), ...(cfg.mode === 'bot' && cfg.seats.filter((y) => y.kind === 'bot' && y.level === 'difficile').length >= 3 ? ['tre-prof'] : [])], bluffs: x.bluffs }
+        return { flags: [...(s.lives[viewer] === 3 ? ['vite-intatte'] : []), ...(x.caught >= 3 ? ['smaschera-3'] : []), ...(cfg.mode === 'bot' && cfg.seats.filter((y) => y.kind === 'bot' && y.level === 'difficile').length >= 3 ? ['tre-prof'] : [])], bluffs: x.bluffs, bluffato: x.bluffs > 0 }
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -216,7 +216,7 @@ export default function BugieView({ cfg, remoteMoves, onRematch, elo, onOver, of
       T.mia(hand.map((c) => `b${c}`), mano, (id, i) => {
         const c = hand[i]
         const on = sel.includes(c)
-        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
+        return { faccia: faccia(c), etichetta: s.kinds[c] === 'J' ? 'Jolly' : KIND_NAME[s.kinds[c]], alza: on ? 30 : 0, luce: on ? tinta('suo') : s.kinds[c] === s.table || s.kinds[c] === 'J' ? ORO : null, subito: true, onTap: canPlay ? () => toggle(c) : undefined, attesa: i * 60, id }
       })
     }
   }

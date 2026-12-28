@@ -19,7 +19,7 @@ import { DEFAULT_PRIZE, PrizeEditor, type Prize } from './PrizeEditor'
 import { firebaseEnabled } from '../online/config'
 import { PicksCard } from '../play/PowerPicker'
 import { MoodPicker } from '../play/MoodPicker'
-import { ALL_MOODS, compagnia, moodName, type MoodChoice } from '../core/moods'
+import { ALL_MOODS, compagnia, moodName, siedono, type MoodChoice } from '../core/moods'
 import { GameView } from '../play/GameView'
 import { MatchSplash, TournamentBoard, type TourPlayer } from '../play/TournamentBoard'
 import type { MatchConfig, Seat } from '../play/useMatch'
@@ -104,7 +104,7 @@ export default function TournamentSetup() {
           ? { ...facce[i - 1], kind: 'bot', level, ...(mood ? { mood } : {}) }
           : { name: nomeAlTavolo(i), kind: 'human', avatar: avatarId(4 + i) },
     )
-    const tour: LocalTour = { name: tourName, prize, seq, seats, mode, seed }
+    const tour: LocalTour = { name: tourName, prize, seq, seats: siedono(seats, seed), mode, seed }
     navigate('/torneo/gioco', { state: tour })
   }
 
@@ -239,7 +239,7 @@ export function TournamentPlay() {
         extra={next?.opts?.poteri ? <><PicksCard key={next.game} game={next.game} />{tour.mode === 'local' && <PicksCard key={`${next.game}2`} game={next.game} guest title="Poteri degli altri" />}</> : undefined}
         onRestart={() => {
           const seed = randomSeed()
-          setTour({ ...tour, seed, seq: rematchSequence(tour.seq, seed) })
+          setTour({ ...tour, seed, seats: siedono(tour.seats, seed), seq: rematchSequence(tour.seq, seed) })
           setResults([])
           setFirst(null)
         }}

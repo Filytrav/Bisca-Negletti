@@ -1,16 +1,17 @@
 import { Seg, Toggle } from '../ui/Controlli'
 import { sfx } from '../core/fx'
 import { loadDecks } from '../core/decks'
+import { daFoglio, mazzoOra } from '../core/mazzi'
 import clsx from 'clsx'
 import { staleOrMessage } from '../core/lazy'
-import { BookOpen, Bot, Globe, GraduationCap, Keyboard, Smartphone, Zap } from 'lucide-react'
+import { BookOpen, Bot, ChevronDown, Globe, GraduationCap, Keyboard, SlidersHorizontal, Smartphone, Zap } from 'lucide-react'
 import { motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { Link, Navigate, useLocation, useNavigate, useParams } from 'react-router-dom'
 import { coverUrl } from '../core/art'
 import { BOTS, GAME_NAMES, type BotLevel } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
-import { compagnia, GAME_MOODS, moodName, type MoodChoice } from '../core/moods'
+import { compagnia, GAME_MOODS, MOODS, moodName, type MoodChoice } from '../core/moods'
 import type { Chi } from '../core/dialoghi'
 import { guidedMatch } from '../play/guide'
 import { haLezioni } from '../play/lezioni'
@@ -49,9 +50,9 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   // mentre scegli, il telefono scarica già le immagini del tavolo: la partita parte liscia
   useEffect(() => {
     const base = import.meta.env.BASE_URL
-    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`]
+    const urls: string[] = [`${base}art/gettone.webp`, `${base}art/end/win.webp`, `${base}art/end/lose.webp`, `${base}art/end/pari.webp`]
     const imgs = urls.map((u) => Object.assign(new Image(), { src: u }))
-    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa')
+    if (gameId !== 'dama' && gameId !== 'forza4' && gameId !== 'dadi' && gameId !== 'navale' && gameId !== 'intesa' && !daFoglio(mazzoOra()))
       loadDecks().then((decks) => decks.forEach((d) => Object.values(d.art ?? {}).forEach((a) => imgs.push(Object.assign(new Image(), { src: `${base}decks/${d.id}/${a}` })))))
     return () => void imgs.length
   }, [gameId])
@@ -62,6 +63,8 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const [tTarget, setTTarget] = useState(() => prima('tTarget', 21, [21, 31]))
   const [level, setLevel] = useState<BotLevel>(() => sfida && sfida in BOTS ? (sfida as BotLevel) : prima('level', 'medio', Object.keys(BOTS) as BotLevel[]))
   const [mood, setMood] = useState<MoodChoice | undefined>(() => sfida ? (sfida in BOTS ? undefined : (sfida as MoodChoice)) : prima<MoodChoice | undefined>('mood', undefined, [...(GAME_MOODS[gameId as GameId] ?? []), 'sorpresa']))
+  // le scelte in più stanno chiuse, a meno che l'ultima volta le hai cambiate
+  const [altre, setAltre] = useState(!!mood)
   const [target, setTarget] = useState(() => prima('target', 11, [11, 21]))
   const [variant, setVariant] = useState(() => prima<'classica' | 'scopone' | 'assi'>('variant', 'classica', ['classica', 'scopone', 'assi']))
   const [bestOf, setBestOf] = useState(() => prima('bestOf', 1, [1, 3]))
@@ -300,9 +303,20 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
             </Field>
           )}
           {mode === 'bot' && n > 1 && GAME_MOODS[game] && (
-            <Field label="Carattere">
-              <MoodPicker moods={GAME_MOODS[game]} value={mood} onChange={setMood} />
-            </Field>
+            <div className="basis-full">
+              <button onClick={() => { sfx('tap'); setAltre(!altre) }} aria-expanded={altre} aria-controls="altre-scelte" className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/15 bg-fondo-950/40 px-3 text-left text-sm font-semibold">
+                <SlidersHorizontal size={16} className="shrink-0 text-mio" aria-hidden /> Altre scelte
+                <span className="min-w-0 truncate text-xs font-normal text-muted">Carattere: {!mood ? 'Normale' : mood === 'sorpresa' ? 'A sorpresa' : MOODS[mood].label}</span>
+                <ChevronDown size={18} className={clsx('ml-auto shrink-0 text-muted transition-transform', altre && 'rotate-180')} aria-hidden />
+              </button>
+              {altre && (
+                <div id="altre-scelte" className="mt-4">
+                  <Field label="Carattere">
+                    <MoodPicker moods={GAME_MOODS[game]} value={mood} onChange={setMood} />
+                  </Field>
+                </div>
+              )}
+            </div>
           )}
         </div>
         {error && <p className="mt-4 text-sm text-suo">{error}</p>}
@@ -319,7 +333,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
         <p className="mt-2 text-sm text-muted">Se cambi idea, il tasto resta accanto a Regole.</p>
       </Modal>
       <StickySpacer />
-      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${n > 2 ? ' e compagnia' : ''}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
+      <StickyBar summary={<><span className="font-semibold text-text">{powers ? `${GAME_NAMES[game].classic} coi poteri` : GAME_NAMES[game].classic}</span><br />{mode === 'scritta' ? 'Scritta online' : mode === 'online' ? (intesa ? 'In voce' : 'Online') : mode === 'local' ? (intesa ? 'Sul tavolo' : 'Passa il telefono') : mode === 'bot' ? (intesa ? 'Allenamento' : `Contro ${moodName(BOTS[level].name, mood)}${n > 2 && mood !== 'sorpresa' ? ' e compagnia' : ''}${mood && mood !== 'sorpresa' ? ` · ${level}` : ''}`) : ''}</>}>
         <Button size="lg" onClick={start} disabled={busy}>
           {mode === 'online' || mode === 'scritta' ? (busy ? 'Creo la stanza…' : 'Crea una stanza') : 'Gioca'}
         </Button>

@@ -2,7 +2,6 @@
   "id": "negletti",
   "name": "Negletti",
   "credits": "Disegnato per la Bisca dei Negletti",
-  "back": "back-illustrato.webp",
   "faces": "builtin",
   "art": {
     "C1": "art/C1.webp",

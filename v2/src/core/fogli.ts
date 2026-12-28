@@ -1,4 +1,4 @@
-/** I fogli con tutte le carte (public/v2/carte): 8 per riga, cinque righe le italiane e sette le francesi. */
+/** I fogli con tutte le carte (public/v2/carte, uno per mazzo: vedi mazzi.ts): 8 per riga, cinque righe le italiane e sette le francesi. */
 const FR = ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K']
 const SEMI_FR = ['h', 'd', 'c', 's']
 const SEMI_IT = 'CDSB'
@@ -15,5 +15,5 @@ export function cella(f: string): { fr: boolean; i: number } {
   return { fr: false, i: SEMI_IT.indexOf(f[0]) * 10 + Number(f.slice(1)) - 1 }
 }
 
-/** i due fogli: carte italiane e francesi */
-export const FOGLI = { it: 'v2/carte/italiane.webp', fr: 'v2/carte/francese.webp' }
+/** i dorsi nel loro foglio (retri.webp): cinque per riga, tre righe. Lo rifà strumenti/atlanti.mjs, quest'ordine compreso */
+export const DORSI = ['logo', 'oste', 'slot', 'espresso', 'scheletro', 'lazo', 'biliardo', 'pupazzo', 'gatto', 'stecche', 'maglione'] as const

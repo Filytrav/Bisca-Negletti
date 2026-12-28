@@ -4,19 +4,20 @@ import { motion } from 'motion/react'
 import { Bot } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AvatarArt } from './NegFace'
-import { myAvatarId, useSettings } from '../core/settings'
-import { RITRATTI } from '../tema'
+import { avatarId, myAvatarId, useSettings } from '../core/settings'
+import { RITRATTI, TESTE } from '../tema'
 import type { TrophyColor } from '../core/stats'
 import { TintFilter, TROPHY_COLORS } from './TrophyCup'
 import { coverUrl, FRAMES, frameUrl } from '../core/art'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { HAT, XMAS_ART } from '../core/natale'
-import { ACCESSORIES, accessoryUrl, type Accessory } from '../core/themed'
+import { ACCESSORIES } from '../core/accessori'
+import { accessoryUrl, type Accessory } from '../core/themed'
 
 
 /**
  * Avatar illustrati: le immagini in public/avatars/<id>.webp elencate in public/avatars/index.json
- * sostituiscono quelli disegnati dal codice (stessi id: a1…a12, bot-facile, bot-medio, bot-difficile).
+ * sostituiscono quelli disegnati dal codice (stessi id: a1…a16, bot-facile, bot-medio, bot-difficile).
  */
 let listPromise: Promise<Set<string>> | null = null
 function loadAvatarList() {
@@ -34,7 +35,7 @@ function useAvatarImages() {
   return set
 }
 
-export const avatarId = (n: number) => `a${(((n % 12) + 12) % 12) + 1}`
+export { avatarId }
 /** il mio avatar con l'eventuale cornice: "a3~dama" (la cornice viaggia con l'avatar ovunque) */
 export const useMyAvatar = () => myAvatarId({ avatar: useSettings((s) => s.avatar), frame: useSettings((s) => s.frame), hat: useSettings((s) => s.hat) })
 
@@ -44,6 +45,9 @@ export function colorFor(name: string) {
   return RITRATTI[Math.abs(h) % RITRATTI.length]
 }
 
+/** il cerchio d'ottone, uguale per tutti: più chiaro in alto a sinistra, dove batte la lampada */
+const OTTONE = 'linear-gradient(135deg, #f0c873, #c08a42 55%, #8c5822)'
+
 interface AvatarProps {
   name: string
   size?: number
@@ -52,7 +56,7 @@ interface AvatarProps {
   bot?: boolean
   offline?: boolean
   className?: string
-  /** id avatar disegnato: a1…a12 o bot-<livello> */
+  /** id avatar disegnato: a1…a16 o bot-<livello> */
   avatar?: string
 }
 
@@ -99,9 +103,9 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
           // ognuno respira e "lampeggia" con il suo ritmo
           ['--alive-dur' as string]: `${4 + (seedOf(name) % 5)}s`,
           ['--alive-delay' as string]: `-${seedOf(name) % 7}s`,
-          background: `radial-gradient(circle at 35% 30%, ${c}66, var(--color-fondo-950) 75%)`,
-          border: `2px solid ${c}`,
-          boxShadow: `0 3px 8px rgb(0 0 0 / .45), inset 0 0 0 1.5px ${c}55`,
+          background: `radial-gradient(circle at 35% 30%, ${c}66, transparent 75%) padding-box, linear-gradient(var(--color-fondo-950), var(--color-fondo-950)) padding-box, ${OTTONE} border-box`,
+          border: `${Math.max(2, Math.round(size * 0.035))}px solid transparent`,
+          boxShadow: '0 3px 8px rgb(0 0 0 / .45)',
           fontSize: size * 0.36,
         }}
         title={name}
@@ -109,8 +113,8 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
         {img ? <img src={img} alt="" className="h-full w-full object-cover" draggable={false} /> : avatar ? <AvatarArt id={avatar} /> : initials || '?'}
       </div>
       {frame && !offline && <AvatarFrame game={frame} size={size} />}
-      {hat && ACCESSORIES[hat] && !offline && <AccessoryOn acc={ACCESSORIES[hat]} size={size} />}
-      {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * 0.16, top: -size * 0.27, transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
+      {hat && ACCESSORIES[hat] && !offline && <AccessoryOn acc={ACCESSORIES[hat]} size={size} testa={TESTE[avatar ?? '']} />}
+      {hat === HAT && !offline && <img src={XMAS_ART.hat} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={{ width: size * 0.82, left: size * (0.16 + (TESTE[avatar ?? '']?.[0] ?? 0.5) - 0.5), top: size * (-0.37 + (TESTE[avatar ?? '']?.[1] ?? 0.1)), transform: 'rotate(9deg)', filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }} />}
       {bot && (
         <span className="absolute -bottom-1 -right-1 flex h-5 w-5 items-center justify-center rounded-full bg-fondo-900 text-mio ring-2 ring-mio">
           <Bot size={12} />
@@ -166,8 +170,12 @@ export function AvatarFrame({ game, size }: { game: string; size: number }) {
 }
 
 /** accessorio di un evento a tema sopra l'avatar: il disegno se c'è, altrimenti l'emoji */
-function AccessoryOn({ acc, size }: { acc: Accessory; size: number }) {
-  const { top, left, size: w, rotate = 0 } = acc.place
+/** la testa per cui sono scritte le misure degli accessori (Accessory.place) */
+const TESTA = [0.5, 0.1, 0.5, 0.42]
+function AccessoryOn({ acc, size, testa = TESTA }: { acc: Accessory; size: number; testa?: number[] }) {
+  const k = acc.suOcchi ? 2 : 0
+  const { size: w, rotate = 0 } = acc.place
+  const left = acc.place.left + testa[k] - TESTA[k], top = acc.place.top + testa[k + 1] - TESTA[k + 1]
   const style = { left: size * left, top: size * top, width: size * w, transform: `rotate(${rotate}deg)`, filter: 'drop-shadow(0 1px 2px rgb(0 0 0 / 0.5))' }
   if (acc.art) return <img src={accessoryUrl(acc.id)} alt="" aria-hidden draggable={false} className="pointer-events-none absolute z-[1] max-w-none" style={style} />
   return (

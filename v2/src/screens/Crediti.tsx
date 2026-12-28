@@ -67,6 +67,7 @@ export default function Crediti() {
           <ul className="list-disc space-y-1 pl-5 text-sm">
             <li>Carte, fiches e nocche sul tavolo: doc_dos, dal gioco PokerTH</li>
             <li>Strumenti musicali: FluidR3 GM, di Frank Wen e Toby Smithe</li>
+            <li>Brusio del bar: Joseph Sardin, BigSoundBank (CC0)</li>
             <li>Alcuni effetti: SFX Kit di Wyzowl (CC0)</li>
           </ul>
           <Licenza file="crediti-audio.txt">Licenze dei suoni</Licenza>

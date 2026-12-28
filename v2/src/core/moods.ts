@@ -34,18 +34,16 @@ export const GAME_MOODS: Partial<Record<GameId, BotMood[]>> = {
   navale: ['prudente', 'spericolato'],
 }
 
-/** il carattere vero in questa partita: 'sorpresa' dipende dal seme, quindi cambia alla rivincita ed è uguale per tutti online */
-export function moodOf(game: GameId, choice: MoodChoice | undefined, seed: number, seat: number): BotMood | undefined {
+/** il carattere vero in questa partita, se in questo gioco ha senso. Chi è "A sorpresa" passa prima da `siedono` */
+export function moodOf(game: GameId, choice: MoodChoice | undefined): BotMood | undefined {
   const list = GAME_MOODS[game]
-  if (!choice || !list) return undefined
-  if (choice === 'sorpresa') return list[hashString(`carattere-${seed}-${seat}`) % list.length]
+  if (!choice || !list || choice === 'sorpresa') return undefined
   return list.includes(choice) ? choice : undefined
 }
 
-/** nome e avatar: con "A sorpresa" si vede solo il livello, altrimenti non sarebbe una sorpresa */
 export const moodName = (base: string, choice?: MoodChoice, number?: number) => {
-  const name = choice && choice !== 'sorpresa' ? MOODS[choice][number ? 'short' : 'name'] : base
-  return `${name}${number ? ` ${number}` : ''}${choice === 'sorpresa' && !number ? ' (?)' : ''}`
+  const name = choice === 'sorpresa' ? 'chi capita' : choice ? MOODS[choice][number ? 'short' : 'name'] : base
+  return `${name}${number ? ` ${number}` : ''}`
 }
 /** facce disegnate per i caratteri: chi non ne ha una mostra quella del livello */
 const MOOD_ART: BotMood[] = ['prudente', 'spericolato', 'bugiardo']
@@ -62,15 +60,34 @@ export const chiDa = (avatar?: string): Chi | undefined => TUTTI.find((c) => ava
 export function compagnia(level: BotLevel, mood: MoodChoice | undefined, quanti: number, seed: number, presi: (string | undefined)[] = []): { name: string; avatar: string }[] {
   const scelto: Chi = mood && mood !== 'sorpresa' ? mood : level
   const caso = (c: Chi) => hashString(`tavolo-${seed}-${c}`)
-  // "A sorpresa": prima le facce che non fanno pensare a un carattere
-  const prima = (c: Chi) => (c === scelto ? 0 : mood === 'sorpresa' && !(c in BOTS) ? 2 : 1)
-  const liberi = TUTTI.filter((c) => !presi.includes(`bot-${c}`)).sort((a, b) => prima(a) - prima(b) || caso(a) - caso(b))
+  const liberi = TUTTI.filter((c) => !presi.includes(`bot-${c}`)).sort((a, b) => Number(b === scelto) - Number(a === scelto) || caso(a) - caso(b))
   return Array.from({ length: quanti }, (_, i) => {
     const c = liberi[i] ?? scelto
     // uno contro uno: nome intero
-    if (quanti === 1 && !presi.length) return { name: moodName(BOTS[level].name, mood), avatar: moodAvatar(level, mood) }
-    const nome = c in BOTS ? (BOTS[c as BotLevel].corto ?? BOTS[c as BotLevel].name) : MOODS[c as BotMood].name
-    return { name: `${nome}${liberi[i] ? '' : ` ${i + 1}`}${quanti === 1 && mood === 'sorpresa' ? ' (?)' : ''}`, avatar: `bot-${c}` }
+    if (quanti === 1 && !presi.length && mood !== 'sorpresa') return { name: moodName(BOTS[level].name, mood), avatar: moodAvatar(level, mood) }
+    return { name: `${nomeDi(c)}${liberi[i] ? '' : ` ${i + 1}`}`, avatar: `bot-${c}` }
+  })
+}
+const nomeDi = (c: Chi) => (c in BOTS ? (BOTS[c as BotLevel].corto ?? BOTS[c as BotLevel].name) : MOODS[c as BotMood].name)
+
+type Posto = { kind: string; name: string; avatar?: string; mood?: MoodChoice; sorpresa?: boolean }
+/**
+ * "A sorpresa": a ogni partita si siede un personaggio diverso, con la sua faccia, il suo nome e il suo carattere.
+ * Lo decide il seme, quindi alla rivincita cambia e online è lo stesso per tutti. Prima i caratteri che valgono nel gioco
+ * (senza gioco, nei tornei, tutti), poi chi è libero. `sorpresa` resta segnato: così la partita dopo si pesca di nuovo.
+ */
+export function siedono<P extends Posto | null>(seats: P[], seed: number, game?: GameId): P[] {
+  const pesca = (s: P) => s?.kind === 'bot' && (s.mood === 'sorpresa' || !!s.sorpresa)
+  if (!seats.some(pesca)) return seats
+  const presi = new Set(seats.filter((s) => s && !pesca(s)).map((s) => s!.avatar))
+  const adatti = game ? (GAME_MOODS[game] ?? []) : ALL_MOODS
+  const caso = (c: Chi) => hashString(`sorpresa-${seed}-${c}`)
+  const fila = TUTTI.filter((c) => !presi.has(`bot-${c}`)).sort((a, b) => Number(adatti.includes(b as BotMood)) - Number(adatti.includes(a as BotMood)) || caso(a) - caso(b))
+  let i = 0
+  return seats.map((s) => {
+    if (!pesca(s)) return s
+    const c = fila[i++ % fila.length], { mood: _via, ...resto } = s!
+    return { ...resto, name: nomeDi(c), avatar: `bot-${c}`, sorpresa: true, ...(c in BOTS ? {} : { mood: c as BotMood }) } as unknown as P
   })
 }
 

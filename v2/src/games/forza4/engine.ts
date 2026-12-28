@@ -66,6 +66,13 @@ export const centerClosed = (s: Forza4State) => !!s.noCenter && s.moveCount === 
 
 export const at = (r: number, c: number) => r * COLS + c
 
+/** colonna bloccata per chi è di turno, -1 se non ce n'è. Se è l'unica rimasta aperta il blocco non vale: la partita resterebbe ferma. */
+export function colonnaBloccata(s: Forza4State) {
+  if (!s.blocked || s.blocked.for !== s.turn) return -1
+  const { col } = s.blocked
+  return Array.from({ length: COLS }, (_, c) => c).some((c) => c !== col && !s.board[at(0, c)]) ? col : -1
+}
+
 /** riga in cui cadrebbe il gettone, -1 se la colonna è piena */
 export function dropRow(b: number[], col: number) {
   for (let r = ROWS - 1; r >= 0; r--) if (!b[at(r, col)]) return r
@@ -140,7 +147,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   numPlayers: () => 2,
   legalMoves(s) {
     if (s.over) return []
-    const blockedCol = s.blocked && s.blocked.for === s.turn ? s.blocked.col : -1
+    const blockedCol = colonnaBloccata(s)
     const cols = Array.from({ length: COLS }, (_, c) => c).filter((c) => !s.board[at(0, c)] && c !== blockedCol && !(c === CENTER && centerClosed(s)))
     const moves: Forza4Move[] = [...cols]
     if (!s.powers) return moves
@@ -154,7 +161,7 @@ export const forza4: Engine<Forza4State, Forza4Move> = {
   apply(s, mv) {
     if (s.over) throw new Error('Partita finita')
     const me = s.turn
-    const blockedCol = s.blocked && s.blocked.for === me ? s.blocked.col : -1
+    const blockedCol = colonnaBloccata(s)
     if (typeof mv !== 'number') {
       if (!s.powers) throw new Error('Poteri non attivi')
       if (!hasPower('forza4', s, me, mv.t)) throw new Error('Potere non scelto')

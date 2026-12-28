@@ -162,7 +162,7 @@ html.lite .medal-shine::after { animation: none; }
 html[data-table] .panno, html[data-table] .panno.felt { border-width: 2px; }
 html[data-table="velluto"] .panno:not(.table-swatch), html[data-table="velluto"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="velluto"] {
   background: radial-gradient(ellipse at 50% 40%, #8a1430, #4a0818 60%, #24040c), repeating-linear-gradient(45deg, rgb(255 255 255 / 0.03) 0 2px, transparent 2px 6px);
-  background-blend-mode: overlay; border-color: #d4a73a; box-shadow: inset 0 0 50px rgb(0 0 0 / 0.6), 0 0 18px rgb(212 167 58 / 0.35);
+  border-color: #d4a73a; box-shadow: inset 0 0 50px rgb(0 0 0 / 0.6), 0 0 18px rgb(212 167 58 / 0.35);
 }
 html[data-table="salaoro"] .panno:not(.table-swatch), html[data-table="salaoro"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="salaoro"] {
   background: radial-gradient(ellipse at 50% 35%, #3a2a08, #17110a 70%), repeating-radial-gradient(circle at 50% 50%, rgb(255 209 102 / 0.05) 0 2px, transparent 2px 14px);
@@ -216,13 +216,18 @@ html.lite .cover-drift, html.lite .cover-sheen { animation: none; }
 /* tavoli illustrati (immagine sopra il colore di riserva) */
 html[data-table="velluto"] .panno:not(.table-swatch), html[data-table="velluto"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="velluto"] { background: url('/art/tables/velluto.webp') center / 100% 100%, #4a0818; }
 html[data-table="salaoro"] .panno:not(.table-swatch), html[data-table="salaoro"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="salaoro"] { background: url('/art/tables/salaoro.webp') center / 100% 100%, #0b0806; }
-html[data-table="pixel"] .panno:not(.table-swatch), html[data-table="pixel"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="pixel"] { background: url('/art/tables/pixel.webp') center / 100% 100%, #14251a; border-color: #b8862f; }
-html[data-table="spazio"] .panno:not(.table-swatch), html[data-table="spazio"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="spazio"] { background: url('/art/tables/spazio.webp') center / 100% 100%, #14181f; border-color: #b8862f; }
 
+html[data-table="banco"] .panno:not(.table-swatch), html[data-table="banco"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="banco"] { background: url('/art/tables/banco.webp') center / 100% 100%, #123a48; border-color: #b8862f; }
+html[data-table="rodeo"] .panno:not(.table-swatch), html[data-table="rodeo"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="rodeo"] { background: url('/art/tables/rodeo.webp') center / 100% 100%, #c98f2c; border-color: #8a5a20; }
+html[data-table="salone"] .panno:not(.table-swatch), html[data-table="salone"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="salone"] { background: url('/art/tables/salone.webp') center / 100% 100%, #151f3c; border-color: #b89a6a; }
+html[data-table="saloon"] .panno:not(.table-swatch), html[data-table="saloon"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="saloon"] { background: url('/art/tables/saloon.webp') center / 100% 100%, #9a5a2c; border-color: #7a4420; }
 html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .panno.felt:not(.table-swatch), html body .panno.felt[data-table-preview="baita"] { background: url('/art/tables/baita-wide.webp') center / 100% 100%, #123a28; border-color: #7a3f22; }
 @media (max-aspect-ratio: 1/1) {
   html[data-table="baita"] .panno:not(.table-swatch), html[data-table="baita"] .panno.felt:not(.table-swatch) { background: url('/art/tables/baita.webp') center / 100% 100%, #123a28; }
 }
+
+/* nelle miniature l'ombra pensata per il tavolo intero coprirebbe tutto il colore */
+html body .panno.felt.table-swatch[class] { box-shadow: inset 0 0 14px rgb(0 0 0 / 0.35); }
 
 /* neve sul tavolo (regalo di Natale): pochi fiocchi, solo transform */
 .snow-flake { position: absolute; top: -12px; border-radius: 999px; background: #fff; will-change: transform; animation: snow-fall linear infinite; }

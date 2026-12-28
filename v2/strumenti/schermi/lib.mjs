@@ -21,7 +21,7 @@ export async function apri({ dsf = 1, tel = false, avvisi = false, set = {}, w, 
     if (s.zitti) localStorage.setItem('bisca-negletti:avvisi-schermo', JSON.stringify(['di-lato', 'in-piedi', 'piccolo', 'finestra'].flatMap((a) => s.giochi.map((g) => `${a}:${g}`))))
     localStorage.setItem('bisca-negletti:proposta-guidata', JSON.stringify(s.zitti ? s.giochi : []))
     sessionStorage.setItem('splash', '1'); if (s.ieri) { const D = Date, o = 864e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(D.now() + o) } static now() { return D.now() + o } } }
-  }, { ieri: !process.env.OGGI, zitti: !avvisi, giochi: GIOCHI, set, K: 'bisca-negletti:settings', V: 7 })
+  }, { ieri: !process.env.OGGI, zitti: !avvisi, giochi: GIOCHI, set, K: 'bisca-negletti:settings', V: 11 })
   return { b, p, err }
 }
 export async function partita(p, cfg) {

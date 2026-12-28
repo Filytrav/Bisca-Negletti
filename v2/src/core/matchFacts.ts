@@ -4,7 +4,7 @@ import { tressette, type TressetteState } from '../games/tressette/engine'
 import { settemezzo, type SetteMezzoState } from '../games/settemezzo/engine'
 import { blackjack, type BlackjackState } from '../games/blackjack/engine'
 import { dama, type DamaState } from '../games/dama/engine'
-import { dadi, type DadiState } from '../games/dadi/engine'
+import { dadi, matches, type DadiState } from '../games/dadi/engine'
 import { bugie, isTruthful, type BugieState } from '../games/bugie/engine'
 import { rubamazzo, type RubaState } from '../games/rubamazzo/engine'
 import { navale, type NavaleState } from '../games/navale/engine'
@@ -34,6 +34,8 @@ export interface MatchFacts {
   caught: number
   /** Carte bugiarde: miei bluff passati lisci */
   bluffs: number
+  /** Dadi: mie puntate false su cui chi veniva dopo ha rialzato invece di dire Bugiardo */
+  bluffDadi: number
   /** Rubamazzo: mazzetti rubati da me */
   steals: number
   /** Battaglia navale: nave affondata con la mia bomba */
@@ -42,7 +44,7 @@ export interface MatchFacts {
   bestRun: number
 }
 
-const EMPTY: MatchFacts = { scope: 0, settebelli: 0, bestRound: 0, reale: false, reali: 0, blackjack: 0, kingsMade: 0, bestCapture: 0, caught: 0, bluffs: 0, steals: 0, bombSunk: false, bestRun: 0 }
+const EMPTY: MatchFacts = { scope: 0, settebelli: 0, bestRound: 0, reale: false, reali: 0, blackjack: 0, kingsMade: 0, bestCapture: 0, caught: 0, bluffs: 0, bluffDadi: 0, steals: 0, bombSunk: false, bestRun: 0 }
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const ENGINES: Partial<Record<GameId, Engine<any, any>>> = { scopa, tressette, settemezzo, dama, dadi, bugie, rubamazzo, navale, memory, blackjack }
@@ -114,8 +116,11 @@ export function matchFacts({ game, seed, seats, opts, moves, viewer }: FactsInpu
         break
       }
       case 'dadi': {
+        const a = s as DadiState
         const r = (next as DadiState).last
-        if (r && r !== (s as DadiState).last && r.caller === viewer && r.loser === r.bid.by) f.caught++
+        const mia = a.bid
+        if (mia?.by === viewer && player !== viewer && (move as { t: string }).t === 'bid' && a.dice.reduce((x, d) => x + matches(d, mia.v, a.noJoker), 0) < mia.q) f.bluffDadi++
+        if (r && r !== a.last && r.caller === viewer && r.loser === r.bid.by) f.caught++
         break
       }
       case 'bugie': {

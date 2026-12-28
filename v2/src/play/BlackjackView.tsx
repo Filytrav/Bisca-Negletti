@@ -260,7 +260,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') {
       const l = o.place === 'left' ? -1 : 1
-      return [l * (palco.w / 2 - (palco.alto ? 1.65 : 1.9)), 0, o.at[2] + (palco.alto ? (n > 3 ? (o.at[2] < -1 ? 2.65 : 2.1) : 2.45) : o.aLato ? 1.45 : 0.9)]
+      return [l * (palco.w / 2 - (palco.alto ? 1.65 : 1.9)), 0, o.at[2] + (palco.alto ? (n > 3 ? (o.at[2] < -1 ? (n > 5 ? 2.65 : 3.15) : 2.1) : 2.45) : o.aLato ? 1.45 : 0.9)]
     }
     return [o.at[0], 0, -palco.d / 2 + (corto ? 1.95 : 1.5)]
   }

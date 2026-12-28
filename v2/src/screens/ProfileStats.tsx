@@ -1,5 +1,5 @@
 import { BRAND } from '../tema'
-import { rivalsOf, titleOf } from '../core/titles'
+import { rivalsOf } from '../core/titles'
 import clsx from 'clsx'
 import { TrophyCabinet } from './TrophyCabinet'
 import { AnimatePresence, motion } from 'motion/react'
@@ -17,7 +17,7 @@ import { GAME_IDS, type GameId } from '../core/engine'
 import { IMPOSSIBILI } from '../core/impossibili'
 import { ACHIEVEMENTS, GAME_ACHIEVEMENTS, GENERAL_ACHIEVEMENTS, PLATINUM, totalsOf, useStats, VETERANO, visibleMedal, XMAS_ACHIEVEMENTS, type Achievement, type GameStats, type HistoryEntry, type H2H, type StatsSnapshot } from '../core/stats'
 import { Medal } from '../play/common'
-import { profileTotals, getProfile, overall, type Profile } from '../online/profiles'
+import { profileTotals, getProfile, overall, titoloDi, type Profile } from '../online/profiles'
 import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { useSettings } from '../core/settings'
 import { Modal } from '../ui/Modal'
@@ -66,7 +66,7 @@ export function WinRing({ pct, size = 64, stroke = 7, label = true }: { pct: num
   )
 }
 
-function when(t: number) {
+export function when(t: number) {
   const d = Date.now() - t
   if (d < 60_000) return 'adesso'
   if (d < 3_600_000) return `${Math.floor(d / 60_000)} min fa`
@@ -131,6 +131,35 @@ function PowerStats({ all }: { all: StatsSnapshot }) {
   )
 }
 
+/** una casella per gioco: vittorie in percentuale, e toccandola tutto il resto */
+function Caselle({ giochi, onApri }: { giochi: { g: GameId; st: GameStats }[]; onApri: (g: GameId) => void }) {
+  return (
+    <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+      {giochi.map(({ g, st }, i) => (
+        <motion.button
+          key={g}
+          onClick={() => onApri(g)}
+          initial={{ opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ delay: i * 0.03 }}
+          whileTap={{ scale: 0.96 }}
+          className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left max-[359px]:p-2', st.played ? 'border-filo/50' : 'border-white/10')}
+        >
+          <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
+          <div className="absolute inset-0 bg-gradient-to-t from-fondo-950 via-fondo-950/80 to-fondo-950/30" />
+          <div className="relative flex items-center gap-2">
+            {st.played > 0 && <WinRing pct={pctOf(st.won, st.played)} size={44} stroke={5} />}
+            <div className="min-w-0">
+              <p className="break-words font-display text-sm leading-tight max-[359px]:text-[11px]">{short(g)}</p>
+              {st.played > 0 && <p className="text-[11px] text-muted">{st.won} vinte su {st.played}</p>}
+            </div>
+          </div>
+        </motion.button>
+      ))}
+    </div>
+  )
+}
+
 export function ProfileStats() {
   const stats = useStats()
   const all = totalsOf(stats)
@@ -141,7 +170,9 @@ export function ProfileStats() {
   const won = games.reduce((t, x) => t + x.st.won, 0)
   const best = Math.max(0, ...games.map((x) => x.st.bestStreak))
   const fav = games.filter((x) => x.st.played).sort((a, b) => b.st.played - a.st.played)[0]
-  const sorted = [...games].sort((a, b) => b.st.played - a.st.played || (b.st.last ?? 0) - (a.st.last ?? 0))
+  const [altri, setAltri] = useState(false)
+  const fatti = games.filter((x) => x.st.played).sort((a, b) => b.st.played - a.st.played || (b.st.last ?? 0) - (a.st.last ?? 0))
+  const mai = games.filter((x) => !x.st.played)
 
   return (
     <>
@@ -188,29 +219,16 @@ export function ProfileStats() {
       <PowerStats all={all} />
 
       <h3 className="mb-2 mt-6 font-display text-lg">Per gioco</h3>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-        {sorted.map(({ g, st }, i) => (
-          <motion.button
-            key={g}
-            onClick={() => setOpen(g)}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: i * 0.03 }}
-            whileTap={{ scale: 0.96 }}
-            className={clsx('relative overflow-hidden rounded-2xl border p-3 text-left max-[359px]:p-2', st.played ? 'border-filo/50' : 'border-white/10 opacity-60')}
-          >
-            <img src={coverUrl(g)} alt="" className="absolute inset-0 h-full w-full object-cover opacity-30" />
-            <div className="absolute inset-0 bg-gradient-to-t from-fondo-950 via-fondo-950/80 to-fondo-950/30" />
-            <div className="relative flex items-center gap-2">
-              <WinRing pct={pctOf(st.won, st.played)} size={44} stroke={5} />
-              <div className="min-w-0">
-                <p className="break-words font-display text-sm leading-tight max-[359px]:text-[11px]">{short(g)}</p>
-                <p className="text-[11px] text-muted">{st.played ? `${st.won} vinte su ${st.played}` : 'mai giocato'}</p>
-              </div>
-            </div>
-          </motion.button>
-        ))}
-      </div>
+      {fatti.length > 0 ? <Caselle giochi={fatti} onApri={setOpen} /> : <p className="text-sm text-muted">Dopo la prima partita trovi qui come vai in ogni gioco.</p>}
+      {mai.length > 0 && (
+        <div className="mt-3">
+          <button onClick={() => setAltri(!altri)} aria-expanded={altri} aria-controls="mai-giocati" className="flex min-h-11 w-full items-center gap-2 rounded-xl border border-white/10 bg-fondo-950/40 px-4 text-left text-sm text-muted">
+            Mai giocati ({mai.length})
+            <ChevronDown size={18} className={clsx('ml-auto transition-transform', altri && 'rotate-180')} aria-hidden />
+          </button>
+          {altri && <div id="mai-giocati" className="mt-3"><Caselle giochi={mai} onApri={setOpen} /></div>}
+        </div>
+      )}
 
       <h3 className="mb-2 mt-6 font-display text-lg">Ultime partite</h3>
       {history.length === 0 ? (
@@ -518,7 +536,7 @@ export function PlayerProfileModal({ uid, me, onClose }: { uid: string | null; m
           {tab !== 'contro' && <div className="flex items-center gap-4">
             <Avatar name={p.name} avatar={p.avatar} size={64} />
             <div className="min-w-0 flex-1">
-              {titleOf(p.won) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titleOf(p.won)}</p>}
+              {titoloDi(p) && <p className="font-cifre text-[11px] uppercase tracking-wider text-oro">★ {titoloDi(p)}</p>}
               <p className="text-xs text-muted">ELO medio {o.elo} · {o.games} {o.games === 1 ? 'gioco' : 'giochi'} online</p>
             </div>
             <WinRing pct={pctOf(o.won, o.played)} size={56} stroke={6} />

@@ -19,8 +19,8 @@ export const useBotTalk = create<{ seat: number; text: string; key: string; /** 
 
 /** con che voce parla chi sta in quel posto: quella della faccia che ha */
 function voceDi(cfg: MatchConfig, seat: number): { level: BotLevel; mood?: BotMood } | null {
-  const x = cfg.seats[seat], chi = chiSiede(cfg.game, x, cfg.seed, seat, true)
-  if (!chi || (x.mood && !moodOf(cfg.game, x.mood, cfg.seed, seat))) return null
+  const x = cfg.seats[seat], chi = chiSiede(cfg.game, x)
+  if (!chi || (x.mood && !moodOf(cfg.game, x.mood))) return null
   return chi in MOODS ? { level: x.level!, mood: chi as BotMood } : { level: chi as BotLevel }
 }
 
@@ -28,7 +28,7 @@ const speak = (cfg: MatchConfig, seat: number, kind: TalkKind, at: number) => {
   if (cfg.mode === 'replay' || Date.now() < parlano) return
   const chi = cfg.seats[seat]
   if (chi?.kind !== 'bot') return
-  // ognuno parla da par suo; con "A sorpresa" parla il carattere nascosto: sono indizi per indovinare chi è
+  // ognuno parla da par suo
   const v = voceDi(cfg, seat)
   const text = v && (v.mood ? talkAt(v.mood, kind, cfg.seed, at) : voceAt(v.level, kind, cfg.seed, at))
   if (text) dice(seat, text, `${cfg.seed}-${at}`)
@@ -79,7 +79,7 @@ export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => bool
 
 /** dopo una mossa: il bot che l'ha fatta ogni tanto dice qualcosa (uguale per tutti online) */
 export function talkAfterMove(cfg: MatchConfig, seat: number, move: unknown, at: number) {
-  const d = cfg.mode !== 'replay' && useSettings.getState().frasi && Date.now() >= parlano ? dialogoAt(cfg.seats.map((x, i) => chiSiede(cfg.game, x, cfg.seed, i)), cfg.seed, at) : null
+  const d = cfg.mode !== 'replay' && useSettings.getState().frasi && Date.now() >= parlano ? dialogoAt(cfg.seats.map((x) => chiSiede(cfg.game, x)), cfg.seed, at) : null
   if (d) chiacchiera(cfg, d, at)
   else speak(cfg, seat, talkKind(cfg.game, move), at)
 }
@@ -87,9 +87,9 @@ export function talkAfterMove(cfg: MatchConfig, seat: number, move: unknown, at:
 /** a inizio partita saluta un bot: prima chi ha un carattere */
 export const talkAtStart = (cfg: MatchConfig) => {
   // chi ha un conto in sospeso con te se lo ricorda
-  const r = cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, cfg.seed, useConti.getState().c) : null
+  const r = cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, useConti.getState().c) : null
   if (r) return dice(r.i, fraseConto(r.chi, r.n, cfg.seed), `${cfg.seed}-conto`)
-  const seat = cfg.seats.findIndex((x, i) => x.kind === 'bot' && moodOf(cfg.game, x.mood, cfg.seed, i))
+  const seat = cfg.seats.findIndex((x) => x.kind === 'bot' && moodOf(cfg.game, x.mood))
   const bot = cfg.seats.flatMap((x, i) => (x.kind === 'bot' ? [i] : []))
   if (seat >= 0) speak(cfg, seat, 'inizio', 0)
   else if (bot.length) speak(cfg, chiCommenta(bot, cfg.seed, 0), 'inizio', 0)
@@ -204,24 +204,17 @@ export function BotTalk() {
   )
 }
 
-/** Nel riepilogo: l'ultima parola dei bot, e chi si nascondeva dietro "A sorpresa". */
+/** Nel riepilogo: l'ultima parola dei bot. */
 export function MoodReveal({ seats, game, seed, won }: { seats: Seat[]; game: GameId; seed: number; won: (seat: number) => boolean }) {
   const list = seats.flatMap((x, i) => {
-    const mood = x.kind === 'bot' ? moodOf(game, x.mood, seed, i) : undefined
+    const mood = x.kind === 'bot' ? moodOf(game, x.mood) : undefined
     return mood ? [{ x, i, mood }] : []
   })
   if (!list.length) return null
-  const surprise = list.filter(({ x }) => x.mood === 'sorpresa')
   const { x, i, mood } = list[0]
   return (
     <div className="mt-3 text-center text-sm text-muted" data-mood-reveal>
-      {surprise.length > 0 ? (
-        surprise.map((b) => (
-          <p key={b.i}>{b.x.name.replace(' (?)', '')} era <b className="text-oro">{MOODS[b.mood].label.toLowerCase()} {MOODS[b.mood].emoji}</b></p>
-        ))
-      ) : (
-        <p>{x.name}: <i>“{talkAt(mood, won(i) ? 'vince' : 'perde', seed, 1)}”</i></p>
-      )}
+      <p>{x.name}: <i>“{talkAt(mood, won(i) ? 'vince' : 'perde', seed, 1)}”</i></p>
     </div>
   )
 }

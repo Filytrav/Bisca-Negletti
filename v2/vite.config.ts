@@ -42,7 +42,7 @@ const accanto = (): Plugin => {
     transform(code, id) {
       if (id.includes('/src/') && !id.includes('node_modules')) return cambia(code).replaceAll("'firebaseLocalStorageDb'", "'bisca-prova-niente'")
     },
-    transformIndexHtml: { order: 'pre', handler: (html) => cambia(html).replace('<title>{{siteName}}</title>', '<title>{{siteName}} (prova)</title>\n    <meta name="robots" content="noindex" />') },
+    transformIndexHtml: { order: 'pre', handler: (html) => cambia(html).replaceAll('{{sito}}', '{{sito}}prova/').replace('<title>{{siteName}}</title>', '<title>{{siteName}} (prova)</title>\n    <meta name="robots" content="noindex" />') },
     closeBundle: { order: 'post', handler() {
       const sw = resolve(fuori, 'sw.js'), app = resolve(fuori, 'manifest.webmanifest')
       writeFileSync(sw, readFileSync(sw, 'utf8').replace(/'bisca-negletti-v/, "'bisca-prova-v"))

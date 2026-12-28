@@ -153,7 +153,8 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const puntata = (p: number): V3 => {
     if (p === viewer) return [palco.alto ? 1.5 : 2.6, 0, palco.d / 2 - 0.8]
     const z = zona(p)
-    return [z[0] * 0.62 + (z[0] ? 0 : 1.6), 0, z[2] + (z[0] ? 0.9 : palco.alto ? 1.05 : 0.2)]
+    // sul telefono in piedi, più a destra, la copriva la targhetta di chi siede a destra
+    return [z[0] * 0.62 + (z[0] ? 0 : palco.alto && n > 3 ? 1.05 : 1.6), 0, z[2] + (z[0] ? 0.9 : palco.alto ? (n > 3 ? 1.75 : 1.05) : 0.2)]
   }
   if (hiding) T.mescola(fullDeck())
   else {
@@ -226,6 +227,8 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
         if (!cards.length || p === viewer) return null
         const z = zona(p)
         const v = shown ? shown.totals[p] : cards.slice(1).reduce((t, c) => t + cardValue(c), 0)
+        // in due, per largo: di fianco alle carte. Sotto ci arriva il mio punteggio
+        if (n === 2 && !palco.alto) return <Ancora key={p} at={[z[0] - 2.4, 0, z[2]]} className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
         return <Ancora key={p} at={[z[0], 0, z[2] + (palco.alto ? (n > 3 ? 0.92 : 1.05) : 1.15) * 0.84]} verso="giu" className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
       })}
       {!hiding && !shown && cfg.seats.map((_, p) => s.bets[p] > 0 && <Ancora key={p} at={[puntata(p)[0] + 0.5, 0.5, puntata(p)[2]]} className="pointer-events-none"><span className="mazzetto mazzetto-oro">{s.bets[p]}</span></Ancora>)}

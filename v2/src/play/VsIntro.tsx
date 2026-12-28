@@ -43,9 +43,9 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
     fine.current = window.setTimeout(onDone, ESCE * f)
   }
   const fine = useRef(0)
-  const [conto] = useState(() => (cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, cfg.seed, useConti.getState().c) : null))
-  const [ricercati] = useState(() => cfg.seats.map((x, i) => {
-    const chi = cfg.mode === 'bot' ? chiSiede(cfg.game, x, cfg.seed, i) : null
+  const [conto] = useState(() => (cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, useConti.getState().c) : null))
+  const [ricercati] = useState(() => cfg.seats.map((x) => {
+    const chi = cfg.mode === 'bot' ? chiSiede(cfg.game, x) : null
     return !!chi && !!useConti.getState().taglie[chi]
   }))
   useEffect(() => {

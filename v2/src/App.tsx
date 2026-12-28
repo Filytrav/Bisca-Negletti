@@ -4,6 +4,7 @@ import { Suspense, useEffect, useState } from 'react'
 import { lazyWithReload as lazy } from './core/lazy'
 import { ErrorBoundary } from './ui/ErrorBoundary'
 import { useSegnaPagine } from './core/indietro'
+import { useBar } from './core/bar'
 import { avviaComandi } from './core/comandi'
 import { useSettings } from './core/settings'
 import { firebaseEnabled } from './online/config'
@@ -31,6 +32,7 @@ const Leaderboard = lazy(() => import('./screens/Leaderboard'))
 const Profile = lazy(() => import('./screens/Profile'))
 const Armadio = lazy(() => import('./screens/Armadio'))
 const SettingsScreen = lazy(() => import('./screens/Settings'))
+const Novita = lazy(() => import('./screens/Novita'))
 const Privacy = lazy(() => import('./screens/Privacy'))
 const Crediti = lazy(() => import('./screens/Crediti'))
 const DeckGallery = lazy(() => import('./screens/DeckGallery'))
@@ -39,6 +41,8 @@ const TournamentSetup = lazy(() => import('./screens/Tournament'))
 const EventsScreen = lazy(() => import('./screens/Events'))
 const EventCreate = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventCreate })))
 const EventPage = lazy(() => import('./screens/Events').then((m) => ({ default: m.EventPage })))
+const Bancone = lazy(() => import('./screens/Bancone'))
+const AvvisoBar = lazy(() => import('./screens/AvvisoBar'))
 const ReplayList = lazy(() => import('./screens/Replay'))
 const Challenges = lazy(() => import('./screens/Challenges'))
 const CoachScreen = lazy(() => import('./screens/Coach'))
@@ -53,7 +57,10 @@ export default function App() {
   const lite = useSettings((s) => s.lite)
   const table = useSettings((s) => s.table)
   // Natale dei Negletti: solo durante l'evento, o finché c'è un regalo da aprire
-  const [xmas] = useState(() => isXmas() || giftWaiting(totalsOf(useStats.getState())))
+  const [pacco] = useState(() => giftWaiting(totalsOf(useStats.getState())))
+  // le date degli eventi possono cambiare da dietro al bancone: qui si ridisegna tutto
+  useBar((s) => s.eventi)
+  const xmas = pacco || isXmas()
   const apre = useApertura((s) => s.in)
   useEffect(() => avviaComandi(), [])
   useEffect(() => {
@@ -66,8 +73,16 @@ export default function App() {
   // salvataggio online dei progressi: parte dopo l'avvio, senza rallentare la Home
   useEffect(() => {
     if (!firebaseEnabled) return
-    const t = setTimeout(() => import('./online/sync').then((m) => m.startSync()).catch(() => {}), 2500)
-    return () => clearTimeout(t)
+    let off: (() => void) | undefined, via = false
+    const t = setTimeout(() => {
+      import('./online/sync').then((m) => m.startSync()).catch(() => {})
+      import('./online/bar').then((m) => { if (!via) off = m.ascoltaBar() }).catch(() => {})
+    }, 2500)
+    return () => {
+      via = true
+      clearTimeout(t)
+      off?.()
+    }
   }, [])
   return (
     // "user": rispetta prefers-reduced-motion del sistema
@@ -90,6 +105,7 @@ export default function App() {
               <Route path="/armadio" element={<Armadio />} />
               <Route path="/numeri" element={<Navigate to="/classifiche?scheda=numeri" replace />} />
               <Route path="/impostazioni" element={<SettingsScreen />} />
+              <Route path="/novita" element={<Novita />} />
               <Route path="/privacy" element={<Privacy />} />
               <Route path="/crediti" element={<Crediti />} />
               <Route path="/mazzo" element={<DeckGallery />} />
@@ -107,6 +123,7 @@ export default function App() {
               <Route path="/natale" element={<Natale />} />
               <Route path="/regole" element={<Rules />} />
               <Route path="/regole/:gameId" element={<Rules />} />
+              {firebaseEnabled && <Route path="/bancone" element={<Bancone altrimenti={<NotFound />} />} />}
               <Route path="*" element={<NotFound />} />
             </Routes>
           </AnimatePresence>
@@ -123,6 +140,7 @@ export default function App() {
         {firebaseEnabled && (
           <Suspense fallback={null}>
             <InviteToasts />
+            <AvvisoBar />
             <Segnala />
           </Suspense>
         )}

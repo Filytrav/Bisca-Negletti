@@ -4,7 +4,8 @@ import { SIGN_INFO } from '../games/briscola/signs'
 import clsx from 'clsx'
 import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { LayoutGrid } from 'lucide-react'
+import { Link, useParams } from 'react-router-dom'
 import { BRAND, GAME_NAMES } from '../core/brand'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
@@ -12,7 +13,8 @@ import { CardView } from '../ui/CardView'
 import { FrenchCard } from '../ui/FrenchCard'
 import { Cup, Die } from '../ui/Dice'
 import { Panel, Screen } from '../ui/Screen'
-import { Schede } from '../ui/Schede'
+import { coverUrl } from '../core/art'
+import { sfx } from '../core/fx'
 import { cellXY, Storyboard, type StoryFrame, type StoryItem } from '../ui/Storyboard'
 import { powerEvery, POWER_CHARGE, POWER_GAMES, POWER_RULES } from '../core/powers'
 
@@ -20,18 +22,30 @@ const GAMES: GameId[] = GAME_IDS
 
 export default function Rules() {
   const { gameId } = useParams()
-  const navigate = useNavigate()
-  const game: GameId = GAMES.includes(gameId as GameId) ? (gameId as GameId) : 'briscola'
+  if (!GAMES.includes(gameId as GameId)) return <Copertine />
+  const game = gameId as GameId
+  return (
+    <Screen title={`Regole: ${GAME_NAMES[game].classic}`} back="/regole">
+      <RegoleDi game={game} />
+      <Link to="/regole" className="voce-pausa mx-auto inline-flex min-h-11 items-center gap-2 rounded-xl px-4 font-display tracking-wide"><LayoutGrid size={18} /> Tutti i giochi</Link>
+    </Screen>
+  )
+}
 
-  // la linguetta del gioco scelto si porta al centro (altrimenti quelle in fondo restano fuori schermo)
-  useEffect(() => {
-    document.querySelector('[data-rules-tab="on"]')?.scrollIntoView({ inline: 'center', block: 'nearest' })
-  }, [game])
-
+/** tutti i giochi davanti, con la loro copertina */
+function Copertine() {
   return (
     <Screen title="Regole" back="/">
-      <Schede voci={GAMES.map((g) => [g, GAME_NAMES[g].classic] as const)} scelta={game} onScelta={(g) => navigate(`/regole/${g}`, { replace: true })} nome="Gioco" className="mb-6" />
-      <RegoleDi game={game} />
+      <ul className="grid grid-cols-3 gap-2.5 sm:grid-cols-4 sm:gap-4 lg:grid-cols-5">
+        {GAMES.map((g) => (
+          <li key={g}>
+            <Link to={`/regole/${g}`} onClick={() => sfx('tap')} className="copertina-regole flex h-full flex-col overflow-hidden rounded-2xl">
+              <img src={coverUrl(g)} alt="" loading="lazy" className="aspect-[4/3] w-full object-cover" />
+              <span className="flex flex-1 items-center justify-center text-balance px-1 py-2 text-center text-[13px] font-semibold leading-tight sm:text-base">{GAME_NAMES[g].classic}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
     </Screen>
   )
 }
@@ -522,7 +536,7 @@ function DamaRules() {
         />
       </Section>
       <Section title="Fine partita">
-        <List items={['Vince chi lascia l’avversario senza pezzi o senza mosse possibili.', 'È patta se si giocano 40 mosse a testa senza prese né promozioni.']} />
+        <List items={['Vince chi lascia l’avversario senza pezzi o senza mosse possibili.', 'È patta se si giocano 40 mosse a testa senza prese né promozioni.', 'Dal menu di pausa ti puoi arrendere o proporre la patta: finisce pari solo se l’altro accetta.']} />
       </Section>
     </>
   )

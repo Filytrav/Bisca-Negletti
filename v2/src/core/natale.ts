@@ -1,4 +1,5 @@
 import { BRAND } from '../tema'
+import { dateDi } from './bar'
 import { todayKey } from './daily'
 import type { GameId } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
@@ -12,13 +13,16 @@ import type { MatchSummary, StatsSnapshot } from './stats'
 export const XMAS = { from: '2026-12-16', to: '2027-01-06', day: '2026-12-25' } as const
 export const HAT = 'natale26'
 
+/** come si chiama tra le date cambiate da dietro al bancone */
+export const XMAS_ID = 'natale26'
+export const xmasDate = () => dateDi(XMAS_ID, XMAS.from, XMAS.to)
 export const isXmas = (d = new Date()) => {
-  const k = todayKey(d)
-  return k >= XMAS.from && k <= XMAS.to
+  const k = todayKey(d), { from, to } = xmasDate()
+  return k >= from && k <= to
 }
 export const isXmasDay = (d = new Date()) => todayKey(d) === XMAS.day
 /** giorni che mancano alla fine, oggi compreso */
-export const xmasDaysLeft = (d = new Date()) => Math.max(0, Math.round((Date.parse(XMAS.to) - Date.parse(todayKey(d))) / 86_400_000) + 1)
+export const xmasDaysLeft = (d = new Date()) => Math.max(0, Math.round((Date.parse(xmasDate().to) - Date.parse(todayKey(d))) / 86_400_000) + 1)
 
 const art = `${import.meta.env.BASE_URL}art/natale/`
 export const XMAS_ART = { tree: `${art}albero.webp`, banner: `${art}banner.webp`, gift: `${art}regalo.webp`, hat: `${art}cappello.webp` }
@@ -65,9 +69,9 @@ export const xmasCupPlace = (t: Snap) => Math.min(...(t?.trophies ?? []).filter(
 /** premi dell'albero, in ordine */
 export const XMAS_REWARDS = [
   { at: 1, kind: 'frame', id: 'natale-ghirlanda', name: 'Cornice Ghirlanda', where: 'Profilo' },
-  { at: 4, kind: 'back', id: 'natale', name: 'Retro Natale al bar', where: 'Armadio' },
+  { at: 4, kind: 'back', id: 'pupazzo', name: 'Dorso Il pupazzo di neve', where: 'Armadio' },
   { at: 8, kind: 'table', id: 'baita', name: 'Tavolo Baita di Natale', where: 'Armadio' },
-  { at: 12, kind: 'back', id: 'maglione', name: 'Retro Maglione brutto', where: 'Armadio' },
+  { at: 12, kind: 'back', id: 'maglione', name: 'Dorso Maglione brutto', where: 'Armadio' },
 ] as const
 
 /** cornici di Natale che il giocatore può indossare */

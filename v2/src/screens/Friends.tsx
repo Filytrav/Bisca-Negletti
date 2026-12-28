@@ -2,23 +2,27 @@ import clsx from 'clsx'
 import { Check, Search, UserMinus, UserPlus, Users } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { GAME_NAMES } from '../core/brand'
+import { BRAND, GAME_NAMES } from '../core/brand'
 import { sfx } from '../core/fx'
 import type { GameId } from '../core/engine'
-import { useSettings } from '../core/settings'
+import { myAvatarId, useSettings } from '../core/settings'
+import { totalsOf, useStats } from '../core/stats'
+import { recenti } from '../core/visti'
 import { firebaseEnabled } from '../online/firebase'
 import type { OnlineInfo } from '../online/friends'
 import { Avatar } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import { Modal } from '../ui/Modal'
-import { PlayerProfileModal } from './ProfileStats'
+import { PlayerProfileModal, when } from './ProfileStats'
 import { Vuoto } from '../ui/Vuoto'
 
 const friendsApi = () => import('../online/friends')
 
 /** chi dei miei amici è online adesso */
 export function useFriendsOnline() {
-  const friends = useSettings((s) => s.friends)
+  return useOnline(useSettings((s) => s.friends))
+}
+function useOnline(friends: { uid: string }[]) {
   const [on, setOn] = useState<Record<string, OnlineInfo>>({})
   const key = friends.map((f) => f.uid).join()
   useEffect(() => {
@@ -144,8 +148,73 @@ export function FriendsSection({ me }: { me: string | null }) {
           })}
         </div>
       )}
+      <Recenti me={me} onPeek={setPeek} />
       <PlayerProfileModal uid={peek} me={me} onClose={() => setPeek(null)} />
     </section>
+  )
+}
+
+/** quanti se ne vedono prima di "Vedi tutti" */
+const RECENTI_SUBITO = 4
+
+/** Le ultime persone con cui ho giocato online: chi non è tra gli amici si aggiunge, chi è in linea si invita */
+function Recenti({ me, onPeek }: { me: string | null; onPeek: (uid: string) => void }) {
+  const friends = useSettings((s) => s.friends)
+  const lista = recenti(totalsOf(useStats()), me)
+  const on = useOnline(lista)
+  const [tutti, setTutti] = useState(false)
+  const [invito, setInvito] = useState<{ uid: string; errore?: boolean } | null>(null)
+  const navigate = useNavigate()
+  if (!firebaseEnabled || !lista.length) return null
+  // si apre una stanza col gioco da scegliere, si manda l'invito e si entra ad aspettare
+  const invita = async (uid: string) => {
+    if (invito && !invito.errore) return
+    setInvito({ uid })
+    try {
+      const [{ createStanza }, { sendInvite }] = await Promise.all([import('../online/rooms'), friendsApi()])
+      const s = useSettings.getState()
+      const code = await createStanza(s.nickname || BRAND.uno, myAvatarId(s))
+      await sendInvite(uid, { code, game: null, label: 'Gioco da scegliere' })
+      navigate(`/stanza/${code}`)
+    } catch (e) {
+      console.error(e)
+      setInvito({ uid, errore: true })
+    }
+  }
+  return (
+    <>
+      <h3 className="mb-2 mt-6 font-display text-lg">Giocati di recente</h3>
+      <div className="space-y-2">
+        {(tutti ? lista : lista.slice(0, RECENTI_SUBITO)).map((v) => {
+          const o = on[v.uid]
+          const nome = o?.name ?? v.name
+          const amico = friends.some((f) => f.uid === v.uid)
+          const avatar = o?.avatar ?? v.avatar
+          return (
+            <div key={v.uid} className="pannello flex flex-wrap items-center gap-x-3 gap-y-2 rounded-2xl px-3 py-2">
+              <button className="flex min-w-[9rem] flex-1 items-center gap-3 text-left" onClick={() => onPeek(v.uid)} aria-label={`Profilo di ${nome}`}>
+                <span className="relative shrink-0">
+                  <Avatar name={nome} avatar={avatar} size={40} />
+                  <span className={clsx('absolute -bottom-0.5 -right-0.5 h-3.5 w-3.5 rounded-full border-2 border-fondo-900', o ? 'bg-emerald-400' : 'bg-white/25')} />
+                </span>
+                <span className="min-w-0">
+                  <span className="block truncate font-semibold">{nome}</span>
+                  <span className="block text-xs text-muted">{GAME_NAMES[v.g]?.classic ?? 'Online'}, {when(v.t)}</span>
+                </span>
+              </button>
+              <span className="ml-auto flex gap-2">
+                {!amico && (
+                  <Button size="sm" variant="outline" icon={<UserPlus size={14} />} aria-label={`Aggiungi ${nome} agli amici`} onClick={() => friendsApi().then((f) => { f.addFriend({ uid: v.uid, name: nome, ...(avatar ? { avatar } : {}) }); sfx('unlock') })}>Aggiungi</Button>
+                )}
+                {o && <Button size="sm" disabled={invito?.uid === v.uid && !invito.errore} aria-label={`Invita ${nome} a giocare`} onClick={() => void invita(v.uid)}>{invito?.uid === v.uid && !invito.errore ? 'Invito…' : 'Invita'}</Button>}
+              </span>
+              {invito?.uid === v.uid && invito.errore && <p role="alert" className="w-full text-sm text-suo">Non riesco a invitare: controlla la rete e riprova.</p>}
+            </div>
+          )
+        })}
+      </div>
+      {!tutti && lista.length > RECENTI_SUBITO && <button onClick={() => setTutti(true)} className="mt-1 min-h-11 text-sm text-mio underline">Vedi tutti ({lista.length})</button>}
+    </>
   )
 }
 
