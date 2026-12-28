@@ -11,7 +11,7 @@ import { ascoltaFacce, ascoltaParole, ascoltaReazioni, useEndSeats } from '../pl
 import { useBotTalk } from '../play/BotTalk'
 import { conMomenti } from '../play/pausa'
 import { haIlTic } from '../core/tic'
-import { HotLabel, useHot } from '../play/hot'
+import { Fiammella, HotLabel, useHot } from '../play/hot'
 import type { Seat } from '../play/useMatch'
 import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
@@ -753,7 +753,7 @@ export function Targa({ seat, posto, at, yaw, s, active, info, offline, extra, s
       <div {...dati} className="targa-wrap relative">
         {!aLato && faccia}
         <div className={clsx('targa', active && 'targa-on', stretta && '!px-1.5')} style={{ ['--tc' as string]: c }}>
-          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.9rem] text-xs' : 'max-w-[8rem] text-sm')}>{seat.name}{offline && ' (via)'}</p>
+          <p className={clsx('truncate font-display leading-tight', stretta ? 'max-w-[4.9rem] text-xs' : 'max-w-[8rem] text-sm')}>{seat.name}{offline && ' (via)'}<Fiammella seat={index} /></p>
           {info && <p className={clsx('text-center leading-tight text-text/80', stretta ? 'max-w-[5.6rem] text-xs' : 'max-w-[9rem] text-xs')}>{info}</p>}
           <AnimatePresence>
             {active && seat.kind !== 'human' && (

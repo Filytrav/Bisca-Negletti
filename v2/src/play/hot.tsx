@@ -56,15 +56,42 @@ export function HotFlames({ seat, cornice }: { seat: number; /** con la cornice 
     <AnimatePresence>
       {on && (
         <motion.span key="f" className="pointer-events-none absolute left-1/2 top-1/2 block h-0 w-0" aria-hidden initial={{ scale: 0, opacity: 0 }} animate={{ scale: [0, 1.25, 1], opacity: 1 }} exit={{ scale: 0.3, opacity: 0 }} transition={{ duration: 0.45 }}>
-          <svg viewBox="0 0 200 210" className="absolute" style={{ width: L, height: L * 1.05, left: -L / 2, top: -L * 0.65, overflow: 'visible' }}>
-            <path className="nav-flame" fill="#ff5a2b" d={FIRE} />
-            <g transform="translate(14 29) scale(.86)"><path className="nav-flame nav-flame-in" fill="#ffc64d" d={FIRE} /></g>
-          </svg>
+          {FU() === 0 && (
+            <svg viewBox="0 0 200 210" className="absolute" style={{ width: L, height: L * 1.05, left: -L / 2, top: -L * 0.62, overflow: 'visible' }}>
+              {FUOCO.map(([c, k], i) => (
+                <g key={i} transform={`translate(${100 - 100 * k} ${200 - 200 * k - (i ? 6 : 0)}) scale(${k})`}>
+                  <path className={i % 2 ? 'nav-flame nav-flame-in' : 'nav-flame'} fill={c} stroke={i ? undefined : '#1c0a04'} strokeWidth={9} strokeLinejoin="round" style={{ paintOrder: 'stroke' }} d={LINGUE} />
+                </g>
+              ))}
+            </svg>
+          )}
+          {FU() === 1 && (
+            <>
+              <span className="absolute rounded-full" style={{ width: L * 1.05, height: L * 1.05, left: -L * 0.525, top: -L * 0.525, background: 'radial-gradient(circle, #ffb04a 30%, #f0641e88 46%, transparent 66%)' }} />
+              {[-34, -18, -4, 12, 26, 38, -26, 4].map((x, i) => (
+                <motion.i key={i} className="absolute block rounded-full" style={{ left: x * L / 100, top: 0, width: 3 + (i % 3), height: 3 + (i % 3), background: '#ffdc8a', boxShadow: '0 0 6px 2px #ff7a1e' }} animate={{ y: [-10, -L * (0.55 + (i % 3) * 0.12)], opacity: [0, 1, 0], x: [0, i % 2 ? 7 : -7] }} transition={{ duration: 1.3 + (i % 4) * 0.25, repeat: Infinity, delay: i * 0.23, ease: 'easeOut' }} />
+              ))}
+            </>
+          )}
         </motion.span>
       )}
     </AnimatePresence>
   )
 }
+const FU = () => ((window as unknown as { __fuoco?: number }).__fuoco ?? 0)
+/** la fiammella accanto al nome */
+export function Fiammella({ seat }: { seat: number }) {
+  const on = useHot((x) => x.seats.includes(seat))
+  return on && FU() === 2 ? (
+    <svg viewBox="0 0 200 210" className="ml-1 inline-block h-[1.35em] w-[1.3em] shrink-0 align-[-.2em]" style={{ overflow: 'visible' }} aria-label="in fiamme">
+      <path className="nav-flame" fill="#f0561c" stroke="#1c0a04" strokeWidth={16} style={{ paintOrder: 'stroke' }} d={FIRE} />
+      <g transform="translate(24 50) scale(.76)"><path className="nav-flame nav-flame-in" fill="#ffc64d" d={FIRE} /></g>
+    </svg>
+  ) : null
+}
+/** i tre strati del fuoco disegnato: colore e grandezza */
+export const FUOCO: [string, number][] = [['#d63a12', 1], ['#f5741a', 0.86], ['#ffb93d', 0.72]]
+export const LINGUE = 'M100 200C48 200 18 168 18 124C18 104 26 90 24 66C38 74 46 84 48 96C56 74 50 50 64 26C74 40 82 52 84 68C92 48 92 22 108 4C112 28 126 42 128 68C134 58 136 48 136 36C152 54 152 76 154 94C160 88 164 80 166 70C178 88 182 106 182 124C182 168 152 200 100 200Z'
 const FIRE = 'M100 5C108 45 175 70 175 130C175 180 140 205 100 205C60 205 25 180 25 130C25 95 50 85 52 50C68 60 75 75 76 88C95 65 98 38 100 5Z'
 
 export function HotLabel({ seat }: { seat: number }) {
