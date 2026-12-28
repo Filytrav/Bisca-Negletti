@@ -42,7 +42,7 @@ import { manifesto } from '../tre/momenti/ricercato'
 import { conMomenti, useMomento } from '../tre/momenti/regia'
 import { conPremi, FinalePartita, spegniRibalta } from './Premiazione'
 import { RematchBar, RematchReady } from './Rematch'
-import { Fiammella, HotFlames, HotLabel } from './hot'
+import { HotFlames, HotLabel } from './hot'
 import { Avatar, avatarId } from '../ui/Avatar'
 import { Button } from '../ui/Button'
 import type { Seat } from './useMatch'
@@ -169,7 +169,7 @@ export function PlayerTag({ seat, active, info, align = 'center', offline, narro
       <HotLabel seat={index} />
       </div>
       <div className="relative rounded-lg bg-fondo-950/75 px-1.5 py-0.5 leading-tight">
-        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-mio' : 'text-text')}>{seat.name}<Fiammella seat={index} /></p>
+        <p className={clsx('max-w-[7.5rem] truncate text-sm font-semibold', narrow && 'max-[400px]:max-w-[4.4rem] max-[400px]:text-xs', active ? 'text-mio' : 'text-text')}>{seat.name}</p>
         {info && <p className="text-xs text-text/75">{info}</p>}
       </div>
     </div>

@@ -9,7 +9,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Le carte in mano agli altri si distinguono una dall’altra, e quando bevono le posano in ordine',
       'Scopa su PC: le carte in tavola stanno più vicine a te, lontane dai rami di Natale',
       'Sticker e frasi escono accanto alla bocca di chi li manda, non più sulla faccia',
-      '“In fiamme” si vede davvero: il fuoco è dietro al personaggio e lo vedono tutti',
+      '“In fiamme” è rifatto: un fuoco disegnato dietro al personaggio, e lo vedono tutti',
       'Scritte come “ACQUA” e “SCOPA!” si spostano di lato se coprirebbero una faccia',
       'Serata e tornei: il tabellone ha il suo sfondo scuro e si legge bene',
       'Carte bugiarde: via gli aloni gialli dal tavolo',
