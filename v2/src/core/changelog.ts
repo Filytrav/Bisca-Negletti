@@ -4,7 +4,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
     v: '2.14',
     date: '28/12/2026',
     items: [
-      'Le carte si leggono meglio: numero e seme solo in alto, e le monete del settebello in fila',
+      'Le carte si leggono meglio: numero e seme solo in alto, e il settebello con le monete al posto giusto',
       'Le carte non affondano più nel tappeto dopo averle toccate col mouse',
       'Le carte in mano agli altri si distinguono una dall’altra, e quando bevono le posano in ordine',
       'Scopa su PC: le carte in tavola stanno più vicine a te, lontane dai rami di Natale',

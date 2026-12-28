@@ -744,7 +744,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
               </motion.div>
             </div>
             {outcome === 'lose' ? (
-              <h2 className="end-glitch-text font-display text-4xl insegna" data-text={title}>{title}</h2>
+              <h2 className="is-persa font-display text-4xl insegna">{title}</h2>
             ) : (
               <h2 className="font-display text-4xl insegna" aria-label={title}>
                 {title.split('').map((ch, i) => (

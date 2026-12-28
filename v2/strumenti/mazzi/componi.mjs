@@ -74,8 +74,8 @@ const POSTI = {
   9: [[SX, 100], [DX, 100], [SX, 204], [DX, 204], [CX, 256], [SX, 308], [DX, 308], [SX, 412], [DX, 412]],
   10: [[SX, 100], [DX, 100], [CX, 152], [SX, 204], [DX, 204], [SX, 308], [DX, 308], [CX, 360], [SX, 412], [DX, 412]],
 }
-/** il settebello ha la targa in basso: tre file alla stessa distanza (2, 3, 2) e la targa resta libera */
-const SETTEBELLO = [[118, 122], [202, 122], [78, 244], [160, 244], [242, 244], [118, 366], [202, 366]]
+/** il settebello come sulle carte vere: due, una, due e due sotto. Più raccolto degli altri sette, così sta centrato sopra alla targa */
+const SETTEBELLO = [[SX, 130], [DX, 130], [CX, 194], [SX, 258], [DX, 258], [SX, 350], [DX, 350]]
 /** quanto è grande il seme: dipende da quanti ce ne stanno */
 const ALTO = { C: { 2: 158, 3: 126, 4: 100, 5: 96, 6: 96, 7: 96 }, D: { 2: 142, 3: 116, 4: 88, 5: 86, 6: 86, 7: 76 }, fr: { 2: 116, 3: 108, 4: 90, 5: 86, 6: 84, 7: 72, 8: 72, 9: 64, 10: 62 } }
 /** spade e bastoni sono lunghi: si dispongono in file, senza mai toccare i numeri agli angoli */
