@@ -11,14 +11,12 @@ import { ascoltaFacce, ascoltaParole, ascoltaReazioni, useEndSeats } from '../pl
 import { useBotTalk } from '../play/BotTalk'
 import { conMomenti } from '../play/pausa'
 import { haIlTic } from '../core/tic'
-import { HotLabel, useHot } from '../play/hot'
 import type { Seat } from '../play/useMatch'
 import { avatarId, colorFor } from '../ui/Avatar'
 import { Ancora } from './ancore'
 import OCCHI from './occhi.json'
 import MISURE from './busti.json'
 import { onda, scintille } from './effetti'
-import { Fiamme } from './fiamme'
 import { nuovaPresa, prese, IN_MANO } from './mani'
 import { suono } from './momenti/suoni'
 import { InMano, nuovoMestiere, SI_BEVE, vizioDi, type Vizio } from './vizi'
@@ -351,7 +349,6 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
   const testa = useRef<THREE.Group>(null)
   const anello = useRef<THREE.Mesh>(null)
   const alone = useRef<THREE.MeshBasicMaterial>(null)
-  const inFiamme = useHot((x) => x.seats.includes(posto ?? -1))
   const colore = useMemo(() => colorFor(seat.name), [seat.name])
   const u = useMemo(nuoviUni, [])
   const luci = useMemo(() => ({ ombra: { value: 0.5 }, forza: { value: 0.86 }, tinta: { value: 0.36 } }), [])
@@ -669,9 +666,9 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
     const em = assente ? 0.25 : lontano ? 0.74 : active ? 1.04 : 0.93
     luci.forza.value += (em - luci.forza.value) * k
     if (alone.current) {
-      const o = inFiamme ? 0.95 + Math.sin(t * 17) * 0.12 : active ? 0.62 + Math.sin(t * 3) * 0.1 : 0.2
+      const o = active ? 0.62 + Math.sin(t * 3) * 0.1 : 0.2
       alone.current.opacity += (o - alone.current.opacity) * k
-      alone.current.color.set(inFiamme ? '#ff7a2b' : colore)
+      alone.current.color.set(colore)
     }
   })
   // la testa dei personaggi vivi è un po' più piccola e più in alto nella figura
@@ -705,7 +702,6 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
             <meshBasicMaterial map={cornice} transparent alphaTest={0.05} toneMapped={false} />
           </mesh>
         )}
-        {posto !== undefined && !inPiedi && <Fiamme accese={inFiamme} />}
         {tex && (
           <mesh material={mat} position={[0, L / 2, 0]} castShadow={false}>
             <planeGeometry args={[L, L, 10, 14]} />
@@ -763,7 +759,6 @@ export function Targa({ seat, posto, at, yaw, s, active, info, offline, extra, s
             )}
           </AnimatePresence>
         </div>
-        <HotLabel seat={index} />
         {extra}
       </div>
     </Ancora>

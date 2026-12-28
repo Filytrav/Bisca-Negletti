@@ -18,7 +18,6 @@ import { contaPunti } from '../tre/punti'
 import { avvicina, riquadro } from '../tre/scena'
 import { CardView } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
-import { HOT, useHotStreak } from './hot'
 import { PointTally } from './Tally'
 import { Mazzetto } from './UltimaPresa'
 import { basso, useVista } from '../tre/scena'
@@ -101,7 +100,6 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
   // la carta che chiude la presa cade col peso dei punti in tavola (un punto di Tressette ne vale 6 di Briscola)
   const heavy = m.pending && table.length === n && (!ultima || guardati) ? thirdsOf(table.map((x) => x.card)) * 2 : 0
   useHeavyLanding(heavy ? pendingCard : null, heavy)
-  useHotStreak(s.tricksPlayed, s.lastTrick?.winner, HOT.tressette(cfg.seats.length), m.over)
 
   // suoni e timbri
   const histLen = m.history.length

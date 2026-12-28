@@ -19,7 +19,6 @@ import type { V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { CardView, SUIT_COLOR } from '../ui/CardView'
 import { useHeavyLanding, weightOf } from './weight'
-import { HOT, useHotStreak } from './hot'
 import { PointTally, type TallySide } from './Tally'
 import { aggiudicato } from '../tre/momenti/tavolo'
 import { conMomenti } from './pausa'
@@ -131,7 +130,6 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     return aggiudicato([0, 0, 0.2], palco.alto ? 1.25 : 1.35, `a ${names[s.caller] === 'Tu' ? 'te' : names[s.caller]}, col ${RANK_NAMES[s.call]}`, () => setBatte(false))
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.phase])
-  useHotStreak(s.tricks, s.lastTrick?.winner, HOT.chiamata(), m.over)
   const lastBid = (p: number) => [...s.bids].reverse().find((b) => b.player === p)
   const iKnowPartner = s.revealed || (!cfg.spectator && s.hands[viewer].includes(s.called as CardId))
   const role = (p: number) => (p === s.caller ? 'chiamante' : s.revealed && p === s.partner ? 'compagno' : null)

@@ -22,7 +22,6 @@ import { attesaScopa, spazza } from '../tre/momenti/carte'
 import { conMomenti } from '../tre/momenti/regia'
 import { suono } from '../tre/momenti/suoni'
 import { Cerchiato } from './Lavagna'
-import { HOT, useHotStreak } from './hot'
 import { fanLeft, useSteps } from './Tally'
 import { LAND_MS, useHeavyLanding, weightOf } from './weight'
 import { RoundOverlay, carte, EndModal, useDealIntro, HandoffCover, PlayerTag, ScoreChip, Stamp, teamNames, useHandoff, cheer, facce, isMe } from './common'
@@ -195,7 +194,6 @@ export default function ScopaView({ cfg, remoteMoves, onRematch, elo, onOver, of
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [m.result])
 
-  useHotStreak(s.taken[0].length + s.taken[1].length, s.lastMove?.take.length ? s.lastMove.player : null, HOT.scopa(cfg.seats.length), m.over)
   const inPlay = new Set([...s.deck, ...s.table, ...s.hands.flat()])
   const capture = s.lastMove && s.lastMove.take.length && !m.pending ? [s.lastMove.card, ...s.lastMove.take].filter((c) => !inPlay.has(c)) : []
   const captureTeam = s.lastMove ? teamOf(s.lastMove.player, n) : -1
