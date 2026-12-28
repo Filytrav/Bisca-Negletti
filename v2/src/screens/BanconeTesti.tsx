@@ -4,7 +4,6 @@ import { useEffect, useState } from 'react'
 import { CHANGELOG } from '../core/changelog'
 import { sfx } from '../core/fx'
 import { CREDITI, PRIVACY } from '../core/pagine'
-import { AVATAR, avatarId } from '../core/settings'
 import { benvenutoDi, blocchiDi, comprimi, creditiDi, novitaDi, privacyDi, useTesti, valoriDi, type Blocco, type CreditiSalvati, type Grazie, type PrivacySalvata, type Quale, type Testi as TuttiTesti, type Versione } from '../core/testi'
 import { BRAND } from '../tema'
 import { salvaTesto } from '../online/bancone'
@@ -173,27 +172,18 @@ function EditCrediti({ v, onV }: { v: CreditiSalvati | null; onV: (v: CreditiSal
         <p className="text-xs text-muted">Escono anche nella Privacy.</p>
       </Panel>
       <Panel className="space-y-3">
-        <h2 className="font-display text-xl">Manifesti dei ringraziamenti</h2>
+        <h2 className="font-display text-xl">Grazie a</h2>
         {c.grazie.map((g, i) => (
           <div key={i} className="space-y-2 rounded-xl bg-fondo-950/40 p-3">
             <div className="flex items-center gap-2">
-              <input value={g.nome} maxLength={60} placeholder="Nome e cognome" aria-label={`Manifesto ${i + 1}: nome`} onChange={(e) => chi(i, { nome: e.target.value })} className={`${CAMPO} min-w-0`} />
-              <button aria-label={`Togli ${g.nome || 'il manifesto'}`} onClick={() => chi(i, null)} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-suo"><Trash2 size={18} /></button>
+              <input value={g.nome} maxLength={60} placeholder="Nome e cognome" aria-label={`Persona ${i + 1}: nome`} onChange={(e) => chi(i, { nome: e.target.value })} className={`${CAMPO} min-w-0`} />
+              <button aria-label={`Togli ${g.nome || 'la persona'}`} onClick={() => chi(i, null)} className="flex h-11 w-11 shrink-0 items-center justify-center text-muted hover:text-suo"><Trash2 size={18} /></button>
             </div>
-            <input value={g.per ?? ''} maxLength={120} placeholder="Per cosa (si può lasciare vuoto)" aria-label={`Manifesto ${i + 1}: per cosa`} onChange={(e) => chi(i, { per: e.target.value || undefined })} className={CAMPO} />
-            <div className="flex gap-1.5 overflow-x-auto pb-1" role="group" aria-label={`Manifesto ${i + 1}: ritratto`}>
-              {[undefined, ...Array.from({ length: AVATAR }, (_, n) => avatarId(n))].map((r) => (
-                <button key={r ?? 'logo'} aria-pressed={g.ritratto === r} aria-label={r ? `Ritratto ${r.slice(1)}` : 'Il logo'} onClick={() => chi(i, { ritratto: r })} className={clsx('h-12 w-12 shrink-0 overflow-hidden rounded-lg', g.ritratto === r ? 'ring-2 ring-mio' : 'opacity-60')}>
-                  <img src={`${import.meta.env.BASE_URL}${r ? `v2/busti/${r}.webp` : BRAND.logo}`} alt="" loading="lazy" className="h-full w-full object-cover object-top" />
-                </button>
-              ))}
-            </div>
+            <input value={g.per ?? ''} maxLength={120} placeholder="Per cosa (si può lasciare vuoto)" aria-label={`Persona ${i + 1}: per cosa`} onChange={(e) => chi(i, { per: e.target.value || undefined })} className={CAMPO} />
           </div>
         ))}
         <Button size="sm" variant="outline" icon={<Plus size={16} />} onClick={() => campo({ grazie: [...c.grazie, { nome: '' }] })}>Aggiungi una persona</Button>
-        <label className="block text-sm">Ricompensa scritta sui manifesti<input value={c.ricompensa} maxLength={60} onChange={(e) => campo({ ricompensa: e.target.value })} className={`${CAMPO} mt-1`} /></label>
         <label className="block text-sm">Riga per tutti gli altri<textarea value={c.coda} maxLength={300} rows={2} onChange={(e) => campo({ coda: e.target.value })} className={`${AREA} mt-1`} /></label>
-        <label className="block text-sm">Com’è nato il gioco<textarea value={c.nata} maxLength={1200} rows={4} placeholder="Vuoto: il foglio non c’è" onChange={(e) => campo({ nata: e.target.value })} className={`${AREA} mt-1`} /></label>
       </Panel>
       <Blocchi base={CREDITI} blocchi={blocchiDi(CREDITI, v)} valori={valoriDi(c)} onBlocchi={(b) => onV(conBlocchi(v, CREDITI, b))} />
     </>

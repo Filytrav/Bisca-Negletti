@@ -1,5 +1,4 @@
-import { useMemo, useState } from 'react'
-import { conMomenti } from '../play/pausa'
+import { useState } from 'react'
 import { creditiDi, useTesti, valoriDi } from '../core/testi'
 import { BRAND } from '../tema'
 import { Button } from '../ui/Button'
@@ -29,36 +28,9 @@ function Licenza({ file, children }: { file: string; children: React.ReactNode }
   )
 }
 
-/** chi ha dato una mano: manifesti come quelli dei ricercati, ma per dire grazie */
-function MuroGrazie({ grazie, ricompensa, nata, coda }: Pick<ReturnType<typeof creditiDi>, 'grazie' | 'ricompensa' | 'nata' | 'coda'>) {
-  const viva = useMemo(conMomenti, [])
-  return (
-    <section className="muro mt-5 md:col-span-2" data-viva={viva || undefined} aria-labelledby="grazie">
-      <h2 id="grazie" className="muro-targa">Grazie a</h2>
-      {grazie.length > 0 && (
-        <ul className="muro-ricercati">
-          {grazie.map((g, i) => (
-            <li key={g.nome} className="ricercato ringraziato" style={{ '--g': `${[-2, 1.6, -1.2][i % 3]}deg`, '--i': i } as React.CSSProperties}>
-              <b aria-hidden>Ringraziato</b>
-              <u>{g.ritratto
-                ? <img src={`${import.meta.env.BASE_URL}v2/busti/${g.ritratto}.webp`} alt="" />
-                : <img src={`${import.meta.env.BASE_URL}${BRAND.logo}`} alt="" className="ringraziato-logo" />}</u>
-              <strong>{g.nome}</strong>
-              {g.per && <i>{g.per}</i>}
-              <em>Ricompensa: {ricompensa}</em>
-            </li>
-          ))}
-        </ul>
-      )}
-      {coda && <p className="muro-presi muro-lettera">{coda}</p>}
-      {nata && <p className="muro-presi muro-lettera mt-4">{nata}</p>}
-    </section>
-  )
-}
-
 export default function Crediti() {
   usePrendiTesti('crediti')
-  const { autore, contatto, blocchi, ...muro } = creditiDi(useTesti((t) => t.crediti)), valori = valoriDi({ autore, contatto })
+  const { autore, contatto, blocchi, grazie, coda } = creditiDi(useTesti((t) => t.crediti)), valori = valoriDi({ autore, contatto })
   return (
     <Screen title="Crediti" back="/impostazioni">
       <div className="grid grid-cols-1 items-start gap-5 md:grid-cols-2">
@@ -70,7 +42,22 @@ export default function Crediti() {
           {contatto && <a href={`mailto:${contatto}`} className="mt-1 inline-block break-all text-sm text-mio underline">{contatto}</a>}
         </Panel>
 
-        <MuroGrazie {...muro} />
+        {(grazie.length > 0 || coda) && (
+          <Panel className="text-center md:col-span-2">
+            <h2 className="mb-2 font-display text-xl">Grazie a</h2>
+            {grazie.length > 0 && (
+              <ul className="mb-3 flex flex-wrap justify-center gap-x-8 gap-y-3">
+                {grazie.map((g) => (
+                  <li key={g.nome} className="min-w-0 break-words">
+                    <p className="font-display text-lg text-oro">{g.nome}</p>
+                    {g.per && <p className="text-sm text-muted">{g.per}</p>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {coda && <p className="text-sm">{coda}</p>}
+          </Panel>
+        )}
 
         {blocchi.map((b) => (
           <Panel key={b.id}>

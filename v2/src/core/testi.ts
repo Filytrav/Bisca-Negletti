@@ -1,6 +1,6 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { AUTORE, BRAND, COME_E_NATA, CONTATTO, GRAZIE, RICOMPENSA } from '../tema'
+import { AUTORE, BRAND, CONTATTO, GRAZIE } from '../tema'
 import { CHANGELOG } from './changelog'
 import { AGGIORNATA, CREDITI, PRIVACY, PRIVACY_IN_BREVE } from './pagine'
 
@@ -26,14 +26,11 @@ interface Pagina {
 export interface Grazie {
   nome: string
   per?: string
-  ritratto?: string
 }
 export interface CreditiSalvati extends Pagina {
   autore?: string
   contatto?: string
-  ricompensa?: string
-  nata?: string
-  /** la riga sotto ai manifesti, per tutti gli altri */
+  /** la riga sotto ai nomi, per tutti gli altri */
   coda?: string
   grazie?: Grazie[]
 }
@@ -85,10 +82,8 @@ export function leggiTesto(quale: Quale, json: unknown): Testi[Quale] {
     ...pagina,
     autore: str(o.autore, 60),
     contatto: str(o.contatto, 80),
-    ricompensa: str(o.ricompensa, 60),
-    nata: str(o.nata, 1200),
     coda: str(o.coda, 300),
-    grazie: Array.isArray(o.grazie) ? lista(o.grazie).flatMap((g) => (str(g.nome) ? [pieni({ nome: str(g.nome, 60)!, per: str(g.per, 120), ritratto: str(g.ritratto, 20) })] : [])) : undefined,
+    grazie: Array.isArray(o.grazie) ? lista(o.grazie).flatMap((g) => (str(g.nome) ? [pieni({ nome: str(g.nome, 60)!, per: str(g.per, 120) })] : [])) : undefined,
   })
 }
 
@@ -119,10 +114,8 @@ const CODA = `E a tutti i ${BRAND.gruppo}, che lo provano, lo rompono e tornano 
 export const creditiDi = (c: CreditiSalvati | null) => ({
   autore: c?.autore ?? AUTORE,
   contatto: c?.contatto ?? CONTATTO,
-  ricompensa: c?.ricompensa ?? RICOMPENSA,
-  nata: c?.nata ?? COME_E_NATA,
   coda: c?.coda ?? CODA,
-  grazie: c?.grazie ?? (GRAZIE as Grazie[]),
+  grazie: c?.grazie ?? GRAZIE,
   blocchi: blocchiDi(CREDITI, c),
 })
 export const privacyDi = (p: PrivacySalvata | null) => ({

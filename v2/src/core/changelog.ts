@@ -7,7 +7,6 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Puoi cambiare nick, una volta al mese: Impostazioni, Account. Medaglie, amici e password restano gli stessi',
       '“Entra con un altro account”: salva i progressi, esce e ti fa entrare con l’altro',
       'Se uscendo dall’account non si riesce a salvare, adesso te lo dice',
-      'Nei Crediti i ringraziamenti sono manifesti appesi al muro',
       'Privacy aggiornata: chi tiene il gioco può cambiare un nick offensivo e bloccare online chi rovina le partite agli altri',
     ],
   },
