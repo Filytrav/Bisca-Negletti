@@ -139,11 +139,22 @@ interface Uni {
   piega: { value: number }
   /** riflesso che passa una volta sola quando si scopre una carta importante (0-1) */
   lampo: { value: number }
+  /** in mano a un personaggio: quanto si disegna più vicina di dov'è. Il petto è curvo e le bucava, tagliandone via la parte alta */
+  avanti: { value: number }
 }
+/** più del petto quando si sporge, meno delle dita, che stanno a 0.55 (giocatori.tsx) */
+const DAVANTI_AL_PETTO = 0.38
 function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, u)
-    sh.vertexShader = 'uniform float piega;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);')
+    sh.vertexShader = 'uniform float piega;\nuniform float avanti;\nvarying vec2 vCarta;\n' + sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed = vec3(position);\n vCarta = position.xy;\n transformed.z += piega * (position.x * position.x * 1.1 + position.y * position.y * 0.35 - 0.12);').replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      if (avanti > 0.0) {
+        vec4 v = projectionMatrix * (mvPosition + vec4(0.0, 0.0, avanti, 0.0));
+        gl_Position.z = v.z / v.w * gl_Position.w;
+      }`,
+    )
     sh.fragmentShader =
       'uniform float lampo;\nvarying vec2 vCarta;\n' +
       sh.fragmentShader.replace(
@@ -157,7 +168,7 @@ function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
       )
     if (f) fedele(sh, f)
   }
-  m.customProgramCacheKey = () => (f ? 'carta-v4' : 'carta-costa')
+  m.customProgramCacheKey = () => (f ? 'carta-v5' : 'carta-costa-v2')
 }
 
 const useFogli = () => {
@@ -237,7 +248,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
   }, [siTocca, c.id])
   const dito = useRef<{ x: number; y: number; dx: number; dy: number; mosso: boolean } | null>(null)
   const sopra = useRef<{ x: number; y: number } | null>(null)
-  const u = useMemo<Uni>(() => ({ piega: { value: 0 }, lampo: { value: 0 } }), [])
+  const u = useMemo<Uni>(() => ({ piega: { value: 0 }, lampo: { value: 0 }, avanti: { value: 0 } }), [])
   // la faccia si ricorda: una carta che torna coperta mostra ancora il disegno mentre si gira
   const facciaRef = useRef(c.faccia)
   if (c.faccia) facciaRef.current = c.faccia
@@ -332,6 +343,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       }
       v.tenuta = k.tenuta
     }
+    u.avanti.value = presa ? DAVANTI_AL_PETTO * (1 - Math.min(1, presa.posa)) : 0
     let S = k.s ?? 1
     k.q ? tQ.copy(k.q) : distesa(k.rot ?? 0, k.su, tQ)
     tP.set(...k.p)

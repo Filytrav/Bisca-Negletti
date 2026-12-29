@@ -14,8 +14,6 @@ const VELLUTO = {
   oro: ['#fff0bd', '#e9b552', '#9a6320'],
   targa: ['#4a0c1a', '#24050d'],
   scritte: '#ffe2a0',
-  /** colore del segno sotto al numero */
-  semi: { C: '#ff7a66', D: '#ffcb52', S: '#a4d2f2', B: '#6fcf8e', h: '#ff5a4d', d: '#ffb53d', c: '#58c487', s: '#8fc4ee' },
 }
 const STILI = { saloon: VELLUTO, bar: VELLUTO, voi: VELLUTO }
 const [nome = 'saloon', pezzi = QUI + nome, arrivo = QUI + '../../public/v2/carte'] = process.argv.slice(2)
@@ -58,9 +56,8 @@ const segno = (s, x, y, h, giu) => IT.includes(s)
 const cornice = () => `<rect width="${W}" height="${H}" fill="url(#fondo)"/><rect width="${W}" height="${H}" fill="url(#rombi)"/>
 <rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="#1a0508" stroke-width="7" opacity=".5"/><rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="url(#oro)" stroke-width="5"/><rect x="18.5" y="18.5" width="283" height="475" rx="14" fill="none" stroke="url(#oro)" stroke-width="1.6" opacity=".75"/>`
 const scritta = (t, x, y, g, ex = '') => `<text x="${x}" y="${y}" font-size="${g}" text-anchor="middle" font-family="L" fill="${st.scritte}" stroke="#1a0508" stroke-width="${g / 7}" paint-order="stroke" stroke-linejoin="round" ${ex}>${t}</text>`
-/** numero e seme: solo in alto a sinistra. Sotto Filippo non li vuole, la carta si riconosce già dalla figura */
-const numero = (t) => scritta(t, 50, 72, t === '10' ? 50 : 56, t === '10' ? 'textLength="50" lengthAdjust="spacingAndGlyphs"' : '')
-const angolo = (t, s) => `${numero(t)}<g transform="translate(50 105) scale(${IT.includes(s) ? 0.86 : 0.36})"><path d="${PICCOLI[s] ?? FORMA[s]}" fill-rule="evenodd" fill="${st.semi[s]}" stroke="#1a0508" stroke-width="${IT.includes(s) ? 6 : 14}" paint-order="stroke" stroke-linejoin="round"/></g>`
+/** solo il numero, in alto a sinistra. Il segno del seme sotto al numero Filippo non lo vuole: si riconosce già dal disegno */
+const angolo = (t) => scritta(t, 50, 72, t === '10' ? 50 : 56, t === '10' ? 'textLength="50" lengthAdjust="spacingAndGlyphs"' : '')
 
 const SX = 112, DX = 208, CX = 160
 const POSTI = {
@@ -84,13 +81,6 @@ const LUNGHI = {
   2: [290, [[102, 256], [218, 256]]], 3: [232, [[96, 296], [160, 216], [224, 296]]], 4: [198, [[116, 150], [204, 150], [116, 362], [204, 362]]],
   5: [160, [[112, 134], [208, 134], [160, 256], [112, 378], [208, 378]]], 6: [186, [[112, 154], [172, 154], [232, 154], [88, 358], [148, 358], [208, 358]]], 7: [134, SETTE],
 }
-/** i semi italiani piccoli, sotto al numero: disegno semplice e un colore per ciascuno, così si riconoscono al volo */
-const PICCOLI = {
-  C: 'M-20 -22 H20 C20 -4 14 4 4 6 V14 C10 15 14 18 14 23 H-14 C-14 18 -10 15 -4 14 V6 C-14 4 -20 -4 -20 -22 Z',
-  D: 'M0 -21 A21 21 0 1 1 0 21 A21 21 0 1 1 0 -21 Z M0 -11 L-11 0 L0 11 L11 0 Z',
-  S: 'M0 -30 L7 -20 V6 H17 V13 H5 V25 H-5 V13 H-17 V6 H-7 V-20 Z',
-  B: 'M9 -29 C17 -27 20 -19 17 -11 L15 -5 L20 -1 L16 5 L10 4 L-3 27 C-6 31 -15 27 -13 21 L-3 -20 C-1 -27 3 -31 9 -29 Z',
-}
 const nomeFig = { 8: 'FANTE', 9: 'CAVALLO', 10: 'RE', J: 'FANTE', Q: 'DONNA', K: 'RE' }
 const fascia = (t, larga = 0) => {
   const w = larga || 74 + t.length * 15
@@ -99,21 +89,21 @@ const fascia = (t, larga = 0) => {
 function figura(p, t, s, n) {
   // la figura sta sotto agli indici in alto; in basso la taglia la fascia dorata, così non galleggia
   const k = Math.min(284 / p.w, 350 / p.h), h = p.h * k
-  return `${cornice()}<ellipse cx="160" cy="430" rx="128" ry="34" fill="#12030a" opacity=".45"/><g clip-path="url(#dentro)">${img(p, CX, 472 - h / 2, 284, 350)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${angolo(t, s)}${fascia(n, 132)}`
+  return `${cornice()}<ellipse cx="160" cy="430" rx="128" ry="34" fill="#12030a" opacity=".45"/><g clip-path="url(#dentro)">${img(p, CX, 472 - h / 2, 284, 350)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${angolo(t)}${fascia(n, 132)}`
 }
 const carta = (corpo) => `<svg class="k" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${corpo}</svg>`
 function italiana(s, n) {
   const t = n === 1 ? 'A' : String(n)
   if (n >= 8) return carta(figura(P[s + n], t, s, nomeFig[n]))
-  if (n === 1) return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${img(P[s + 1], CX, 256, s === 'C' ? 190 : 216, s === 'D' ? 216 : 372)}${angolo(t, s)}`)
+  if (n === 1) return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${img(P[s + 1], CX, 256, s === 'C' ? 190 : 216, s === 'D' ? 216 : 372)}${angolo(t)}`)
   const [alto, dove] = LUNGHI[n] && 'SB'.includes(s) ? LUNGHI[n] : [ALTO[s][n], s === 'C' && n === 7 ? SETTE : s === 'D' && n === 7 ? SETTEBELLO : POSTI[n]]
   const posti = dove.map(([x, y]) => segno(s, x, y, s === 'S' && n === 6 ? 156 : alto)).join('')
-  return carta(`${cornice()}${posti}${angolo(t, s)}${s === 'D' && n === 7 ? fascia('SETTEBELLO', 158) : ''}`)
+  return carta(`${cornice()}${posti}${angolo(t)}${s === 'D' && n === 7 ? fascia('SETTEBELLO', 158) : ''}`)
 }
 function francese(s, r) {
   if (/[JQK]/.test(r)) return carta(figura(P[`${r}-${s}`], r, s, nomeFig[r]))
-  if (r === 'A') return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${segno(s, CX, 256, 210)}${angolo(r, s)}`)
-  return carta(`${cornice()}${POSTI[r].map(([x, y]) => segno(s, x, y, ALTO.fr[r], y > 256)).join('')}${angolo(r, s)}`)
+  if (r === 'A') return carta(`${cornice()}<circle cx="160" cy="256" r="150" fill="url(#raggio)"/>${segno(s, CX, 256, 210)}${angolo(r)}`)
+  return carta(`${cornice()}${POSTI[r].map(([x, y]) => segno(s, x, y, ALTO.fr[r], y > 256)).join('')}${angolo(r)}`)
 }
 const jolly = () => carta(`${cornice()}<circle cx="160" cy="230" r="170" fill="url(#raggio)"/><g clip-path="url(#dentro)">${img(P.jolly, CX, 466 - 200, 276, 400)}<rect x="19" y="400" width="282" height="94" fill="url(#buio)"/></g>${fascia('JOLLY', 148)}`)
 

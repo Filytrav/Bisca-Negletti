@@ -12,7 +12,7 @@ const Pezzi = ({ l }: { l: Pezzo[] }) => l.map((x, i) =>
     : 'b' in x ? <b key={i}><Pezzi l={x.b} /></b>
       : 'manca' in x ? <Manca key={i} cosa={x.manca} />
         : x.href.startsWith('/') ? <Link key={i} to={x.href} className={LINK}>{x.a}</Link>
-          : <a key={i} href={x.href} {...(x.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })} className={LINK}>{x.a}</a>,
+          : <a key={i} href={x.href} {...(x.href.startsWith('mailto:') ? {} : { target: '_blank', rel: 'noreferrer' })} className={x.href.startsWith('mailto:') ? 'inline-block max-w-full whitespace-nowrap text-[clamp(0.6rem,3.3vw,1em)] text-mio underline' : LINK}>{x.a}</a>,
 )
 
 /** Il testo di un blocco di Crediti, Privacy o benvenuto. Come si scrive: core/pagine.ts */
