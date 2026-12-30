@@ -5,6 +5,7 @@ Tutto passa da `uscita.json`, alla radice del repository, e parte solo con un pu
 - `"sito": 1` pubblica la versione 1. `"sito": 2` pubblica la 2 allo stesso indirizzo, con la 1 nascosta in `uno/`.
 - `"prova": ["nick", …]`, solo con `"sito": 1`, mette la 2 in `/Bisca-Negletti/prova/` coi dati veri, accanto alla 1. Entrano solo quegli account (nick o uid), e salvataggi, accesso e pagine senza rete hanno un altro nome. Per toglierla si cancella la voce.
 - `"windows": true` fa uscire l'app per Windows quando la versione in `v2/desktop/package.json` non è ancora uscita.
+- `"demo": true` mette in `/Bisca-Negletti/demo/` la versione per tutti ([due-versioni.md](due-versioni.md)): senza nome, account, dati veri né nomi di persone. Si rifà da sola a ogni pubblicazione, con salvataggi e memoria suoi. Se la sua costruzione non riesce resta fuori lei (avviso nell'azione di GitHub) e il gioco esce lo stesso. Per toglierla: `false`.
 
 ## Il giorno dell'uscita
 

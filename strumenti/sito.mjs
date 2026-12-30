@@ -2,6 +2,7 @@
 //   "sito": 1  la versione 1, com'è sempre stata
 //   "prova": ["nick", …]  solo con "sito": 1, mette la 2 in prova/ coi dati veri: entrano solo quegli account
 //   "sito": 2  la versione 2 all'indirizzo di sempre, con la 1 nascosta in uno/ (solo contro i bot, coi suoi salvataggi)
+//   "demo": true  in più la versione per tutti in demo/: senza nome, senza account e senza dati veri, da far vedere in giro
 // Prova sul proprio computer, senza dati veri:  node strumenti/sito.mjs --sito 2 --prova
 import { execFileSync } from 'node:child_process'
 import { existsSync, readdirSync, readFileSync, rmSync, statSync } from 'node:fs'
@@ -72,5 +73,23 @@ if (invitati.length && !errori.length) {
   for (const n of invitati) if (!codice.some(([, t]) => t.toLowerCase().includes(n.toLowerCase()))) errori.push(`prova/: manca ${n} tra gli invitati`)
 }
 if (errori.length) basta(errori)
+
+// la demo sta accanto al gioco vero: se qualcosa non va resta fuori lei, il gioco esce lo stesso
+if (uscita.demo) {
+  const DEMO = join(FUORI, 'demo')
+  try {
+    lancia(DUE, ['vite', 'build', '--mode', 'tutti', '--outDir', DEMO, '--emptyOutDir'], { ...spento, VITE_UNO: '', VITE_PROVA: '', VITE_SOLO_ACCOUNT: '', VITE_DEMO: '1' })
+    for (const f of file(DEMO).filter((x) => /\.(js|html)$/.test(x))) {
+      const t = readFileSync(f, 'utf8')
+      if (/bisca-negletti|'bisca:/.test(t)) throw new Error(`${f}: usa i salvataggi del gioco vero`)
+      for (const [k, v] of Object.entries(firebase)) if (v.length > 5 && t.includes(v)) throw new Error(`${f}: c'è ${k} dei dati veri`)
+      if (/@gmail\.com|Calogero|Travaglia/.test(t)) throw new Error(`${f}: c'è il nome o l'email di qualcuno`)
+    }
+    if (!readFileSync(join(DEMO, 'sw.js'), 'utf8').includes("'bar-tutti-v")) throw new Error('sw.js: la memoria ha il nome di quella del gioco vero')
+  } catch (e) {
+    rmSync(DEMO, { recursive: true, force: true })
+    console.log(`::warning::La demo non è uscita, il gioco sì: ${e.message.split('\n').join(' ')}`)
+  }
+}
 const mega = file(FUORI).reduce((t, f) => t + statSync(f).size, 0) / 1048576
 console.log(`\nSito pronto in dist: versione ${sito}, numero ${JSON.parse(readFileSync(join(FUORI, 'version.json'), 'utf8')).v}, ${mega.toFixed(0)} MB${prova ? ' (prova, online spento)' : ''}`)
