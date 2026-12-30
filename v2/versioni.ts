@@ -17,6 +17,20 @@ const SRC = normalizePath(join(QUI, 'src')), TUTTI = `${SRC}/tutti`
 /** immagini col nostro nome che nella versione per tutti non devono neanche partire */
 const SOLO_NOSTRE = ['brand/negletti-512.png']
 const salvataggi = (t: string) => t.replaceAll('bisca-negletti', 'bar-tutti').replaceAll('bisca-v2:', 'bar-tutti-v2:').replaceAll("'bisca:", "'bar-tutti:")
+  // allo stesso indirizzo può esserci la nostra: il suo accesso non si tocca (src/resetEpoch.ts)
+  .replaceAll("'firebaseLocalStorageDb'", "'bar-tutti-niente'")
+
+/** La demo sta in demo/ accanto al gioco vero (strumenti/sito.mjs). Chi non fa partire il 3D, IA comprese, trova scritto qui cos'è */
+const DEMO = `<noscript><main style="position:relative;z-index:10000;max-width:40rem;margin:auto;padding:2rem;font:16px/1.5 system-ui;color:#f6e3bd;background:#1d1411">
+      <h1>Il Bar: demo</h1>
+      <p>Questo è un sito demo: online, account e classifiche sono spenti, si gioca contro i bot o in più persone sullo stesso schermo. "Il Bar Senza Nome" è un nome provvisorio.</p>
+      <p>Quindici giochi in una sala da bar in 3D: Briscola, Scopa, Tressette, Sette e mezzo, Blackjack, Tombola, Dama, Forza 4, Dadi, Carte bugiarde, Rubamazzo, Briscola a chiamata, Battaglia navale, Memory e Intesa.</p>
+      <p>Per vederlo servono JavaScript e WebGL.</p>
+    </main></noscript>`
+const perDemo = (html: string) => html
+  .replace(/ *<meta (property="og:(url|image[^"]*)"|name="twitter:card")[^>]*>\n/g, '')
+  .replace('<title>{{siteName}}</title>', '<title>{{siteName}} (demo)</title>\n    <meta name="robots" content="noindex" />')
+  .replace('<div id="root"></div>', `${DEMO}\n    <div id="root"></div>`)
 
 const file = (d: string): string[] => readdirSync(d, { withFileTypes: true }).flatMap((x) => (x.isDirectory() ? file(join(d, x.name)) : [join(d, x.name)]))
 
@@ -47,7 +61,7 @@ export function perTutti(env: Record<string, string>, nomi: { siteName: string; 
       if (nostro && Object.values(env).some((v) => v.includes(nostro))) throw new Error('La versione per tutti è collegata al nostro database: serve un progetto Firebase suo (v2/docs/due-versioni.md)')
     },
     configResolved(c) { fuori = resolve(c.root, c.build.outDir) },
-    transformIndexHtml: { order: 'pre', handler: (html) => salvataggi(html) },
+    transformIndexHtml: { order: 'pre', handler: (html) => (process.env.VITE_DEMO ? perDemo(salvataggi(html)) : salvataggi(html)) },
     closeBundle() {
       cpSync(join(QUI, 'public-tutti'), fuori, { recursive: true })
       for (const f of SOLO_NOSTRE) rmSync(join(fuori, f), { force: true })

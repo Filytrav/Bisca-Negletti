@@ -14,6 +14,8 @@ from scipy import ndimage as nd
 QUI = os.path.dirname(os.path.abspath(__file__))
 PUB, OUT = QUI + '/../public/', QUI + '/../public-tutti/'
 nome = sys.argv[1].upper()
+# dove stanno le monete: raggio e centro nell'asso Saloon; centro e misura sulla bustina
+MONETA, BUSTINA = (107, 159, 255), (303, 203, 118)
 CARATTERE = QUI + '/../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff'
 for d in ('brand', 'v2', 'decks/negletti', 'art/tables'):
     os.makedirs(OUT + d, exist_ok=True)
@@ -66,7 +68,32 @@ d = ImageDraw.Draw(o)
 d.polygon([(28, 338), (384, 292), (390, 372), (34, 420)], fill=(20, 58, 38, 255), outline=(214, 164, 74, 255), width=5)
 s = scritta(300, 58).rotate(7.4, expand=True, resample=Image.BICUBIC)
 o.paste((240, 205, 120, 255), (209 - s.width // 2, 356 - s.height // 2), s)
+# le monete con la N diventano quelle con la corona del mazzo Saloon: bustina ed emoji
+asso = Image.open(PUB + 'v2/carte/saloon-it.webp').convert('RGB').crop((640, 512, 960, 1024))
+r, cx, cy = MONETA
+corona = asso.crop((cx - r, cy - r, cx + r, cy + r)).convert('RGBA')
+tondo = Image.new('L', (r * 8, r * 8)); ImageDraw.Draw(tondo).ellipse((8, 8, r * 8 - 9, r * 8 - 9), 255)
+corona.putalpha(tondo.resize(corona.size, Image.LANCZOS))
+
+
+def moneta(im, x, y, lato):
+    c = corona.resize((lato, lato), Image.LANCZOS)
+    im.paste(c, (x - lato // 2, y - lato // 2), c)
+
+
+moneta(o, *BUSTINA)
 o.save(OUT + 'art/bustina.webp', quality=90, method=6)
+for f in ('1x', '15x', '2x'):  # ultima casella del foglio, 9 per 9 (src/emoji)
+    e = Image.open(PUB + f'art/emoji-{f}.webp').convert('RGBA'); k = e.width // 9
+    e.paste((0, 0, 0, 0), (8 * k, 8 * k, e.width, e.height))
+    moneta(e, 8 * k + k // 2, 8 * k + k // 2, round(k * .94))
+    e.save(OUT + f'art/emoji-{f}.webp', quality=92, method=6)
+
+# il dorso di partenza nel foglio dei dorsi del tavolo 3D: da rifare se cambia public/v2/carte/retri.webp
+os.makedirs(OUT + 'v2/carte', exist_ok=True)
+retri = Image.open(PUB + 'v2/carte/retri.webp').convert('RGB')
+retri.paste(Image.open(OUT + 'decks/negletti/back.png').convert('RGB').resize((320, 512), Image.LANCZOS), (0, 0))
+retri.save(OUT + 'v2/carte/retri.webp', quality=92, method=6)
 
 icona = Image.open(OUT + 'brand/icon-512.png').convert('RGBA')
 os.makedirs(QUI + '/../desktop/tutti', exist_ok=True)

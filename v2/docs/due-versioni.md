@@ -11,7 +11,7 @@ Una correzione o una funzione nuova vale per tutte e due: si scrive una volta so
 | --- | --- |
 | nome, frasi col nome, indirizzo del sito | `src/tutti/tema/bar/nomi.ts` |
 | novità mostrate nelle Impostazioni | `src/tutti/core/changelog.ts` |
-| insegna, icone, dorso, panno, bustina | `public-tutti` (si rifanno con `strumenti/immagini_tutti.py`) |
+| insegna, icone, dorso (anche nel foglio `retri.webp`), panno, bustina, moneta delle emoji | `public-tutti` (si rifanno con `strumenti/immagini_tutti.py`) |
 | app per Windows e pacchetto Store | `desktop/tutti.cjs`, icone in `desktop/tutti` |
 
 Regola: un file in `src/tutti/<percorso>` prende il posto di `src/<percorso>` nella versione per tutti. Così si cambiano anche battute (`tema/bar/frasi.ts`), crediti (`tema/bar/crediti.ts`) o una schermata intera, senza toccare la nostra. Lo fa `versioni.ts`, che alla fine controlla che "Negletti" non sia rimasto in nessun testo: se c'è, si ferma e dice dove. Le immagini non le può leggere: quelle si guardano.
@@ -31,6 +31,6 @@ I salvataggi hanno un altro nome (`bar-tutti:`), quindi le due versioni possono 
 3. `desktop/tutti.cjs`: `NOME`, `appId`, e i dati del Partner Center. In `.github/workflows/windows.yml` il nome dell'app nella prova dello Store.
 4. Rileggere le battute (`frasi.ts`): lo fa Filippo.
 
-Restano da ridisegnare: l'asso e il re di denari, che hanno una N sulla moneta (`public/decks/*/art/D1.webp` e `D10.webp`, e la bustina).
+Restano da ridisegnare: l'asso e il re di denari del mazzo classico, che hanno una N sulla moneta (`public/decks/*/art/D1.webp` e `D10.webp`). Quel mazzo si riceve solo dal bancone. Se cambiano `retri.webp`, la bustina o le emoji, rilanciare `immagini_tutti.py`.
 
 Ancora da fare per il pubblico: inglese, progetto Firebase, dove si scarica e come si aggiorna l'app fuori dallo Store.
