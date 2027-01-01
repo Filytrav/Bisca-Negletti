@@ -1,5 +1,5 @@
 import { set, update } from 'firebase/database'
-import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc } from 'firebase/firestore'
+import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
 import type { DateEvento, EventoNuovo, Scelta, StatoBar } from '../core/bar'
 import { todayKey } from '../core/daily'
 import { TUTTI_I_GIOCHI, type GameId } from '../core/engine'
@@ -74,6 +74,19 @@ export async function imponiNick(uid: string, vecchio: string, nuovo: string | n
   if (nuovo) await updateDoc(doc(getFs(), 'users', uid), { name: nuovo })
 }
 export const nickImposto = async (uid: string) => (await leggi<{ nome: string }>(`bar/imposti/${uid}`))?.nome ?? null
+
+/* ---------------- cancellare un profilo ---------------- */
+/**
+ * Toglie profilo, segnalazioni e ultime partite, tutto insieme o niente. Non si torna indietro. Nick e password restano in Firebase
+ * (Authentication): da qui non si possono togliere. Se quel dispositivo riapre il gioco, il profilo si rifà con quello che ha salvato lì.
+ */
+export async function cancellaProfilo(uid: string, nome: string) {
+  const fs = getFs(), via = writeBatch(fs)
+  for (const che of ['diario', 'cronologia']) via.delete(doc(fs, 'users', uid, 'privato', che))
+  via.delete(doc(fs, 'users', uid))
+  await via.commit()
+  await segna(`Profilo cancellato: ${nome} (${uid.slice(0, 6)})`)
+}
 
 /* ---------------- copia dei dati ---------------- */
 /** Tutto quello che il bancone può leggere, per un file da tenere al sicuro. Le password non ci sono: le ha solo Google. */
