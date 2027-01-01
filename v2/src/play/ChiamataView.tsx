@@ -151,7 +151,7 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
   useEffect(() => {
     const L = s.lastTrick
     if (!L || !L.points) return
-    const t = setTimeout(() => contaPunti(prese(L.winner), L.points, L.winner === viewer ? 'blu' : 'rosa'), 420 * f)
+    const t = setTimeout(() => contaPunti(palco.alto && L.winner !== viewer ? [prese(L.winner)[0] * 0.5, 0, prese(L.winner)[2] + 0.5] : prese(L.winner), L.points, L.winner === viewer ? 'blu' : 'rosa'), 420 * f)
     return () => clearTimeout(t)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [s.tricks])
@@ -168,7 +168,8 @@ export default function ChiamataView({ cfg, remoteMoves, onRematch, elo, onOver,
     const G = 1.45
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, 5)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * (palco.alto ? 1.4 : 1.3) - 0.2], rot: (i % 2 ? -5 : 4) - ox * 5, s: G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? ORO : null })
+      const g = palco.giocate(player)
+      T.metti(card, { su: true, p: g ? [g.x, 0.02 + i * 0.03, g.z] : [ox * G * (palco.alto ? 0.92 : 1.1), 0.02 + i * 0.03, oz * G * (palco.alto ? 1.4 : 1.3) - 0.2], rot: g ? (i % 2 ? -2 : 2) : (i % 2 ? -5 : 4) - ox * 5, s: g?.s ?? G, peso: card === pendingCard ? weightOf(heavy) || 0.0001 : 0.0001, luce: card === s.called ? ORO : null })
     })
   }
 

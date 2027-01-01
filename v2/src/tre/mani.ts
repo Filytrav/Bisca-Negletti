@@ -54,9 +54,11 @@ const liscia = (k: number) => k * k * (3 - 2 * k)
 /** posto di una carta del ventaglio: scrive posizione e giro, torna la misura */
 export function inMano(h: Presa, t: Tenuta, p: THREE.Vector3, q: THREE.Quaternion): number {
   const k = t.i - (t.n - 1) / 2
-  const passo = Math.min(0.3, 1.3 / Math.max(1, t.n - 1)) * h.apri
+  // con tante carte il ventaglio si apre meno e sta più su nella mano: se no le carte ai lati passano sotto alle dita e sembrano tagliarle
+  const tante = Math.min(1, Math.max(0, (t.n - 3) / 4))
+  const passo = Math.min(0.3, (1.3 - tante * 0.3) / Math.max(1, t.n - 1)) * h.apri
   const a = h.giro - k * passo
-  const su = LARGA * 0.8 - SOTTO + (t.i === h.alzata ? h.alza * 0.3 : 0) - Math.abs(k) * 0.012
+  const su = LARGA * 0.8 - SOTTO + tante * 0.13 + (t.i === h.alzata ? h.alza * 0.3 : 0) - Math.abs(k) * 0.012
   p.set(h.dita.x - Math.sin(a) * su + k * Math.min(0.07, 0.35 / t.n) * h.apri, h.dita.y + Math.cos(a) * su, h.dita.z + t.i * 0.011)
   p.applyMatrix4(h.m)
   h.m.decompose(vP, qM, vS)

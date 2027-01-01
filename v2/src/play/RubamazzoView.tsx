@@ -168,7 +168,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       }
     >
       <Carte carte={T.tutte} />
-      {!deal.intro && s.deck.length > 0 && <Ancora at={[mazzo[0], 0.1, mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
+      {!deal.intro && s.deck.length > 0 && <Ancora at={[mazzo[0], 0.1, mazzo[2] + (fitto ? -0.95 : 1.05)]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {cfg.seats.map((_, p) => s.piles[p].length > 0 && (
         <Ancora key={p} at={[mucchio(p)[0], 0.1, mucchio(p)[2] + (palco.alto && n > 2 ? 0.75 : 0.95)]} verso="giu" className="pointer-events-none">
           <span className={clsx('mazzetto', p === viewer ? 'mazzetto-blu' : 'mazzetto-rosa')}>{p === viewer && !cfg.spectator ? 'tuo · ' : ''}{s.piles[p].length}</span>

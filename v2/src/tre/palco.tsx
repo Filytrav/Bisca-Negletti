@@ -32,9 +32,16 @@ export interface Palco {
   /** dove si contano i punti presi: in quattro sul telefono più in dentro, se no il numero copre la faccia di chi siede a destra */
   contaPrese: (mie: boolean) => V3
   s: number
+  /** telefono in piedi, in più di due: posto e misura delle carte giocate, affiancate senza coprirsi. Altrove null */
+  giocate: (posto: number) => { x: number; z: number; s: number } | null
 }
 
-const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean): V3 => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
+/** dove cadono le carte giocate sul telefono in piedi: in tre e quattro a croce, in cinque su due file */
+const CROCE: Record<Place | 'bottom', [number, number]> = { top: [0, -1], topLeft: [-0.7, -1.5], topRight: [0.7, -1.5], left: [-1.35, -0.5], right: [1.35, -0.5], bottom: [0, 1.1] }
+const DUE_FILE: Record<Place | 'bottom', [number, number]> = { ...CROCE, left: [-1.32, 1.5], right: [1.32, 1.5], bottom: [0, 1.5] }
+
+/** in quattro in piedi il mazzetto degli altri sta verso il centro: nell'angolo finiva dentro alle carte di chi siede a destra */
+const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean, n = 2): V3 => alto && !mie && n > 3 ? [w / 2 - 2, 0, -d / 2 + 0.95] : [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
 
 export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
@@ -87,14 +94,19 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       },
       mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.21 : 0.6],
       scrittaPrese: (mie) => {
-        const stretto = alto && !mie && n > 3
-        return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 0.6 : 0.86)]
+        if (alto && !mie && n > 3) return [w / 2 - 2, 0.1, -d / 2 + 1.7]
+        return [w / 2 - (alto ? 0.85 : 1.15), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + 0.86]
       },
       contaPrese: (mie) => {
-        const [x, y, z] = palcoPrese(w, d, alto, mie)
-        return alto && !mie && n > 3 ? [x - 0.9, -0.9, z + 1.2] : [x, y, z]
+        const [x, y, z] = palcoPrese(w, d, alto, mie, n)
+        return alto && !mie && n > 3 ? [x - 0.1, -0.9, z + 1.2] : [x, y, z]
       },
-      prese: (mie) => palcoPrese(w, d, alto, mie),
+      prese: (mie) => palcoPrese(w, d, alto, mie, n),
+      giocate: (p) => {
+        if (!alto || w > 6 || n < 3) return null
+        const [x, z] = (n > 4 ? DUE_FILE : CROCE)[posto(p).place]
+        return { x, z, s: 1.25 }
+      },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [w, d, alto, viewer, n])
