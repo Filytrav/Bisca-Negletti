@@ -253,7 +253,7 @@ export default function BlackjackView({ cfg, remoteMoves, onRematch, elo, onOver
   const maxW = useVista((v) => n > 5 && v.w / v.h < 0.86) ? 80 : 112
   const mano = useMano(Math.max(2, mieCarte), { maxW, sopra: betting ? 118 : 78 })
   const posti = useMemo(() => postiBJ(n, viewer), [n, viewer])
-  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW, sopra: 78 }).alta + (n > 3 ? 44 : 30), posti, alto: n > 5 ? [6.6, 11.6] : undefined, largo: n > 3 ? [14, 7.8] : undefined })
+  const palco = usePalco(n, viewer, { mano: useMano(2, { maxW, sopra: 78 }).alta + (n > 3 ? 44 : 46), posti, alto: n > 5 ? [6.6, 11.6] : undefined, largo: n > 3 ? [14, 7.8] : undefined })
   const corto = useVista((v) => basso(v.w, v.h))
   const sabot: V3 = [palco.w / 2 - 0.9, 0.35, -palco.d / 2 + 0.9]
   const zona = (p: number): V3 => {

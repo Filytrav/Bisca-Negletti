@@ -32,13 +32,13 @@ export interface Palco {
   /** dove si contano i punti presi: in quattro sul telefono più in dentro, se no il numero copre la faccia di chi siede a destra */
   contaPrese: (mie: boolean) => V3
   s: number
-  /** telefono in piedi, in più di due: posto e misura delle carte giocate, affiancate senza coprirsi. Altrove null */
+  /** telefono, in più di due: posto e misura delle carte giocate, affiancate senza coprirsi. Altrove null */
   giocate: (posto: number) => { x: number; z: number; s: number } | null
 }
 
 /** dove cadono le carte giocate sul telefono in piedi: in tre e quattro a croce, in cinque su due file */
-const CROCE: Record<Place | 'bottom', [number, number]> = { top: [0, -1], topLeft: [-0.7, -1.5], topRight: [0.7, -1.5], left: [-1.35, -0.5], right: [1.35, -0.5], bottom: [0, 1.1] }
-const DUE_FILE: Record<Place | 'bottom', [number, number]> = { ...CROCE, left: [-1.32, 1.5], right: [1.32, 1.5], bottom: [0, 1.5] }
+const CROCE: Record<Place | 'bottom', [number, number]> = { top: [0, -1], topLeft: [-0.7, -1.3], topRight: [0.7, -1.3], left: [-1.35, -0.5], right: [1.35, -0.5], bottom: [0, 1.1] }
+const DUE_FILE: Record<Place | 'bottom', [number, number]> = { ...CROCE, left: [-1.32, 1.9], right: [1.32, 1.9], bottom: [0, 1.7] }
 
 /** in quattro in piedi il mazzetto degli altri sta verso il centro: nell'angolo finiva dentro alle carte di chi siede a destra */
 const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean, n = 2): V3 => alto && !mie && n > 3 ? [w / 2 - 2, 0, -d / 2 + 0.95] : [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
@@ -103,13 +103,19 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       },
       prese: (mie) => palcoPrese(w, d, alto, mie, n),
       giocate: (p) => {
+        // girato di lato c'è larghezza e poca altezza: tutte in fila, nell'ordine in cui si sta seduti
+        if (corto && !alto && n > 3) {
+          const fila: (Place | 'bottom')[] = n > 4 ? ['left', 'topLeft', 'bottom', 'topRight', 'right'] : ['left', 'top', 'bottom', 'right']
+          const i = fila.indexOf(posto(p).place)
+          return { x: (i - (n - 1) / 2) * 1.62, z: -0.45, s: 1.45 }
+        }
         if (!alto || w > 6 || n < 3) return null
         const [x, z] = (n > 4 ? DUE_FILE : CROCE)[posto(p).place]
         return { x, z, s: 1.25 }
       },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w, d, alto, viewer, n])
+  }, [w, d, alto, corto, viewer, n])
   useEffect(() => {
     useSala.setState({ modo: 'tavolo' })
     return () => {

@@ -89,7 +89,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
     if (p === viewer) return palco.prese(true)
     const o = palco.posto(p)
     if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (fitto ? 0.65 : palco.alto ? 1.05 : 1.6)), 0, palco.alto ? o.at[2] + 2.5 : -palco.d / 2 + 1.7]
-    return [o.at[0] + (palco.alto ? 1.5 : palco.d < 7 ? 3.6 : 2.2), 0, -palco.d / 2 + (palco.alto ? 1.35 : 1.3)]
+    return [fitto ? Math.min(palco.w / 2 - 0.65, o.at[0] + 1.5) : o.at[0] + (palco.alto ? 1.5 : palco.d < 7 ? 3.6 : 2.2), 0, -palco.d / 2 + (palco.alto ? 1.35 : 1.3)]
   }
   // una scintilla per carta guadagnata, fino al mazzetto
   useEffect(() => {

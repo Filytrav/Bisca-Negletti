@@ -716,7 +716,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center duecol:max-w-3xl duecol:pt-6 [@media(max-height:480px)]:!pt-4"
+            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center bassa:p-5 bassa:pt-5 duecol:max-w-3xl duecol:pt-6 [@media(max-height:480px)]:!pt-4"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
@@ -724,7 +724,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {/* da PC due colonne: a sinistra com'è andata, a destra punti e premi */}
             <div className="duecol:grid duecol:grid-cols-2 duecol:items-center duecol:gap-7 [@media(max-height:480px)]:duecol:items-start">
             <div className="min-w-0">
-            <div className="relative mx-auto mb-3 flex items-center justify-center">
+            <div className="relative mx-auto mb-3 flex items-center justify-center bassa:mb-1.5">
               {/* vittoria: raggi di luce che girano dietro e corona che cade. Dopo la scena al bancone i raggi non servono */}
               {outcome === 'win' && !lite && !visto && (
                 <motion.div
@@ -738,7 +738,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 bassa:!h-16 bassa:!w-16 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
               >
                 {outcome === 'draw' && title !== 'Pareggio' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome ?? 'draw')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (
@@ -777,7 +777,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
 
             </div>
             <div className="min-w-0">
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className={clsx('mt-5 grid grid-cols-2 gap-3', info.teamNames.length > 2 ? 'gap-y-5' : 'max-sm:mt-6')}>
               {info.teamNames.map((n, i) => {
                 const top = info.result.winners.includes(i)
                 const draw = info.result.winners.length === 0
@@ -787,7 +787,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     key={i}
                     className={clsx('relative rounded-2xl border p-3', i === info.viewerTeam ? 'border-mio/60 bg-filo/10' : 'border-suo/50 bg-suo/10')}
                     initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: draw ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
+                    animate={{ y: draw || info.teamNames.length > 2 ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
                     transition={{ y: { delay: 2.1, type: 'spring', stiffness: 260, damping: 14 }, opacity: { delay: 0.7 }, scale: { delay: 2.1 } }}
                     style={top && !draw ? { boxShadow: '0 6px 16px rgb(0 0 0 / .45)' } : undefined}
                   >

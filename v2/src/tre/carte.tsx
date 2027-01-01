@@ -142,7 +142,7 @@ interface Uni {
   /** in mano a un personaggio: quanto si disegna più vicina di dov'è. Il petto è curvo e le bucava, tagliandone via la parte alta */
   avanti: { value: number }
 }
-/** più del petto quando si sporge, meno delle dita, che stanno a 0.55 (giocatori.tsx) */
+/** più del petto quando si sporge, meno delle dita, che stanno a 1 (giocatori.tsx): a 0.55 le ultime carte di un ventaglio grande le bucavano */
 const DAVANTI_AL_PETTO = 0.38
 function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.onBeforeCompile = (sh) => {
