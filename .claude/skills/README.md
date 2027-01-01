@@ -13,3 +13,12 @@ Solo quelle utili a un sito di giochi di carte in React:
 - `web-game-playtest`: prove del gioco nel browser con Playwright
 
 Per aggiornarle: ricopiare le cartelle dalla stessa repo.
+
+## Game Glow Up
+
+`game-glow-up` viene da [waterloolou/Game-Glow-Up-Claude-Skill](https://github.com/waterloolou/Game-Glow-Up-Claude-Skill)
+(cartella `game-glow-up/`, versione 1.1.0, commit e19434b, licenza MIT, vedi `game-glow-up/LICENSE`).
+Solo istruzioni scritte, copiate senza modifiche. La cartella `code-kit` di quella repo (codice) è esclusa apposta.
+
+Serve quando si vuole migliorare l'aspetto di una schermata o di una scena, non in ogni lavoro.
+Le regole del progetto su foto, video e prove valgono più di quelle scritte nella skill.
