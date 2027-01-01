@@ -243,7 +243,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
 
   const S = palco.s
   // sul telefono il mazzo scende verso di me: sopra ci stanno le carte giocate, senza toccarlo
-  const mazzo: V3 = [palco.mazzo[0], 0, palco.mazzo[2] + (palco.giocate(viewer) ? 0.65 : 0)]
+  const giu = !!palco.giocate(viewer)
+  const mazzo: V3 = [palco.mazzo[0] - (giu ? 0.22 : 0), 0, palco.mazzo[2] + (giu ? 0.68 : 0)]
   const carteInTavola: CartaSpec[] = []
   const metti = (c: CardId, x: Omit<CartaSpec, 'id' | 'faccia'>) => carteInTavola.push({ id: c, faccia: c, da: mazzo, ...x })
   if (deal.intro) {
@@ -253,7 +254,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     const D = s.deck.length
     s.deck.forEach((c, i) => {
       const sfondo = c === s.briscolaCard
-      if (sfondo) metti(c, { su: true, p: [mazzo[0] + S * 0.62, 0.012, mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? ORO : null, attesa: 500 })
+      if (sfondo) metti(c, { su: true, p: [mazzo[0] + S * (giu ? 0.47 : 0.62), 0.012, mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? ORO : null, attesa: 500 })
       else metti(c, { su: false, p: [mazzo[0], pila(D - i), mazzo[2]], rot: ((i * 7) % 5) - 2, s: S, attesa: 200 })
     })
     for (let p = 0; p < n; p++) {
@@ -288,7 +289,7 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
       const p: V3 = [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * lungo + su]
       const g = palco.giocate(player)
-      if (g) [p[0], p[2]] = [g.x + (player === viewer ? 0.45 : 0.1), g.z]
+      if (g) [p[0], p[2]] = [g.x + (player === viewer ? 0.1 : 0), g.z]
       const sc = g?.s ?? T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1)
       dove.current.set(card, { p, s: sc })
       // il carico tagliato prende la botta: si sposta, si storce e si spegne
