@@ -171,6 +171,9 @@ function useCiSta() {
   return ref
 }
 
+/** nel tasto Sfide del telefono questi, scritti per intero, finivano coi puntini */
+const NOME_CORTO: Partial<Record<GameId, string>> = { navale: 'Navale', chiamata: 'Chiamata', bugie: 'Bugiarde' }
+
 /** una voce del menu: tasto grande e spesso, entra scivolando */
 function Voce({ i, icona, titolo, testo, colore, grande, spenta, pallino, onClick }: { i: number; /** quanti amici sono in linea */ pallino?: number; /** qui non si può usare: il testo dice perché */ spenta?: boolean; icona: React.ReactNode; titolo: string; testo?: React.ReactNode; colore: string; grande?: boolean; onClick: () => void }) {
   const d = useDuration()
@@ -215,7 +218,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
   const all = weekChallenges().length
   const left = weekDaysLeft()
   const conPoteri = acceso('poteri') ? giochi.filter((g) => POWER_GAMES.includes(g)).length : 0
-  const oggi = attempt?.done ? (ch.game === 'intesa' ? 'oggi fatta' : attempt.won ? 'oggi vinta' : 'oggi persa') : inProgress ? 'oggi in corso' : GAME_NAMES[ch.game].classic
+  const oggi = attempt?.done ? (ch.game === 'intesa' ? 'oggi fatta' : attempt.won ? 'oggi vinta' : 'oggi persa') : inProgress ? 'oggi in corso' : NOME_CORTO[ch.game] ?? GAME_NAMES[ch.game].classic
   return (
     <motion.div {...entra} className="menu-pagina absolute inset-0 flex flex-col px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-[max(0.75rem,env(safe-area-inset-top))] largo:px-10 largo:py-7">
       <header className="menu-testata flex items-start justify-between gap-3">
@@ -232,6 +235,7 @@ function Titolo({ vai }: { vai: (s: Stanza) => void }) {
           <div className="hidden w-full pt-1 largo:block"><EventBand /></div>
         </div>
       </header>
+      <p className="titolo-muro"><span>{BRAND.locale}</span><span>{BRAND.dei}</span></p>
       <div className="mt-2 largo:hidden"><EventBand /></div>
 
       <div ref={ciSta} className="menu-basso relative mt-auto flex w-full flex-col gap-2.5 largo:mb-auto largo:mt-auto largo:w-[25rem] largo:gap-3">

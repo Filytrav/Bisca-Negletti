@@ -344,7 +344,7 @@ function scansaFacce(w: number, h: number, top: number) {
   return (posti.find(libero) ?? W / 2) - W / 2
 }
 
-export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
+export function Stamp({ text, show: wanted, color = 'pink', at = 'top', accanto }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top'; /** telefono in piedi: il timbro va accanto alla targa di questo posto, non in alto sulla faccia di chi sta davanti */ accanto?: number }) {
   const endOpen = useEndOpen((x) => x.open)
   const show = wanted && !endOpen
   // colpo sordo quando il timbro "batte" (solo all'arrivo di una scritta nuova)
@@ -358,12 +358,21 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
   }, [show, text])
   const scritta = useRef<HTMLSpanElement>(null)
   const [lato, setLato] = useState(0)
+  const [fianco, setFianco] = useState<React.CSSProperties | null>(null)
   useLayoutEffect(() => {
     const e = scritta.current
     if (!show || at !== 'top' || !e) return
+    const W = window.innerWidth
+    const targa = accanto !== undefined && W < 640 && W < window.innerHeight && document.querySelector(`[data-player-tag][data-seat="${accanto}"]`)?.getBoundingClientRect()
+    if (targa && targa.width) {
+      const posto = W - targa.right - 24
+      setLato(0)
+      return setFianco({ position: 'fixed', right: 12, top: targa.top + targa.height / 2 - e.offsetHeight / 2, maxWidth: posto, zoom: Math.min(1, posto / e.offsetWidth) })
+    }
+    setFianco(null)
     const su = parseFloat(getComputedStyle(e.parentElement!).paddingTop) || 0
     setLato(scansaFacce(e.offsetWidth, e.offsetHeight, su))
-  }, [show, text, at])
+  }, [show, text, at, accanto])
   const cls = color === 'pink' ? 'text-suo border-suo' : color === 'gold' ? 'text-oro border-oro' : 'text-mio border-mio'
   const node = (
     <AnimatePresence>
@@ -376,7 +385,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
         >
           <motion.span
             ref={scritta}
-            style={lato ? { marginLeft: lato * 2 } : undefined}
+            style={fianco ?? (lato ? { marginLeft: lato * 2 } : undefined)}
             className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-fondo-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
             initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
             animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}

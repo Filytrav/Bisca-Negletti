@@ -82,10 +82,13 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const mano = useMano(mia.length || 3, { maxW: 132 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
   /** i mazzetti stanno in vista davanti a ognuno: la carta in cima si può rubare */
+  // in piedi e in più di due mazzo e mazzetti stanno contro il bordo, così le carte in tavola hanno più posto
+  const fitto = palco.alto && n > 2
+  const mazzo: V3 = fitto ? [-palco.w / 2 + 0.7, 0, palco.mazzo[2] + 0.55] : palco.mazzo
   const mucchio = (p: number): V3 => {
     if (p === viewer) return palco.prese(true)
     const o = palco.posto(p)
-    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (palco.alto ? 1.05 : 1.6)), 0, palco.alto ? o.at[2] + 2.5 : -palco.d / 2 + 1.7]
+    if (o.place === 'left' || o.place === 'right') return [(o.place === 'left' ? -1 : 1) * (palco.w / 2 - (fitto ? 0.65 : palco.alto ? 1.05 : 1.6)), 0, palco.alto ? o.at[2] + 2.5 : -palco.d / 2 + 1.7]
     return [o.at[0] + (palco.alto ? 1.5 : palco.d < 7 ? 3.6 : 2.2), 0, -palco.d / 2 + (palco.alto ? 1.35 : 1.3)]
   }
   // una scintilla per carta guadagnata, fino al mazzetto
@@ -115,7 +118,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const T = disponi(palco, { n, viewer, spettatore: cfg.spectator || handoff.needCover, dando: deal.dealing })
   // la prima volta si mescola tutto il mazzo, poi solo quello che resta
   if (deal.intro) T.mescola(moves ? s.deck : fullDeck())
-  else T.mazzo(s.deck)
+  else T.mazzo(s.deck, mazzo, fitto ? 1 : undefined)
   if (moves || !deal.intro) {
     for (let p = 0; p < n; p++) {
       const at = mucchio(p)
@@ -136,10 +139,10 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       const prende = canPlay && optionsFor(s, c).some((o) => o.kind !== 'none')
       return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, subito: canPlay && optionsFor(s, c).length > 1, onTap: canPlay ? () => play(c) : undefined }
     })
-    const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 3.3 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * 0.4 : palco.d - (palco.d < 7 ? 3.4 : 2.9), palco.alto ? 1.45 : 1.5, 0.2, 3)
+    const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 2.6 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * (fitto ? 0.55 : 0.4) : palco.d - (palco.d < 7 ? 3.4 : 2.9), palco.alto ? 1.45 : 1.5, 0.2, 3)
     s.table.forEach((c, i) => {
       const [x, z] = gr.at(i)
-      T.metti(c, { su: true, p: [x, 0.02, z + (palco.alto ? 0.1 : palco.d < 7 ? -0.5 : -0.1)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
+      T.metti(c, { su: true, p: [x, 0.02, z + (fitto ? 0.3 : palco.alto ? 0.1 : palco.d < 7 ? -0.5 : -0.1)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
     })
   }
 
@@ -165,7 +168,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       }
     >
       <Carte carte={T.tutte} />
-      {!deal.intro && s.deck.length > 0 && <Ancora at={[palco.mazzo[0], 0.1, palco.mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
+      {!deal.intro && s.deck.length > 0 && <Ancora at={[mazzo[0], 0.1, mazzo[2] + 1.05]} className="pointer-events-none"><span className="mazzetto border-white/30">{carte(s.deck.length)}</span></Ancora>}
       {cfg.seats.map((_, p) => s.piles[p].length > 0 && (
         <Ancora key={p} at={[mucchio(p)[0], 0.1, mucchio(p)[2] + (palco.alto && n > 2 ? 0.75 : 0.95)]} verso="giu" className="pointer-events-none">
           <span className={clsx('mazzetto', p === viewer ? 'mazzetto-blu' : 'mazzetto-rosa')}>{p === viewer && !cfg.spectator ? 'tuo · ' : ''}{s.piles[p].length}</span>

@@ -53,6 +53,14 @@ html .tasto { transition: box-shadow .08s, translate .08s, filter .15s; backgrou
 .targhetta-mia { border: 2px solid var(--bordo); }
 .titolo-gioco { font-family: var(--font-display); line-height: .86; color: var(--crema); display: flex; gap: .3em; align-items: baseline; transform-origin: left; font-size: clamp(1.5rem, 8.2vw, 4rem); margin-bottom: .35rem; }
 .titolo-sotto { font-size: .82em; color: var(--oro); }
+/* telefono in piedi e basso: sopra ai tasti il nome finirebbe sulle facce, allora sta sul muro accanto agli eventi */
+.titolo-muro { display: none; }
+@media (max-width: 639.9px) and (max-height: 700px) and (orientation: portrait) {
+  .menu-basso .titolo-gioco { display: none; }
+  .titolo-muro { display: flex; flex-direction: column; position: absolute; top: calc(max(.75rem, env(safe-area-inset-top)) + 3.9rem); left: 1.1rem; font-family: var(--font-display); font-size: 1.75rem; line-height: .92; color: var(--crema); rotate: -3deg; text-shadow: 0 3px 0 var(--ombra-1), 0 6px 0 var(--ombra-2), 0 12px 18px rgb(0 0 0 / .55); }
+  .titolo-muro span + span { color: var(--oro); font-size: .86em; padding-left: .5rem; }
+  .menu-basso .guidata > span[aria-hidden] { display: none; }
+}
 @media (min-width: 1024px) { .titolo-gioco { flex-direction: column; gap: 0; align-items: flex-start; font-size: 4.6rem; margin-bottom: 1rem; } .titolo-sotto { font-size: .56em; padding-left: 1.6em; } }
 /* telefono girato di lato: il menu prende tutta l'altezza a sinistra, il nome lo dice l'insegna sul muro */
 @media (min-width: 640px) and (max-width: 1023.9px) and (max-height: 520px) {

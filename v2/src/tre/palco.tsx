@@ -40,7 +40,7 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
   const corto = basso(sw, sh)
-  const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
+  const [w, d] = alto ? (o.alto ?? [5.7, 8.1]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
   const K = scala(sw, sh).hud
   const mano = (o.mano ?? 0) * K
   // più in alto di così le carte sul panno si leggono meglio, ma spariscono il bancone e le facce
