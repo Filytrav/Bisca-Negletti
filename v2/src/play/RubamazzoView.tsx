@@ -82,8 +82,8 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
   const mano = useMano(mia.length || 3, { maxW: 132 })
   const palco = usePalco(n, viewer, { mano: mano.alta })
   /** i mazzetti stanno in vista davanti a ognuno: la carta in cima si può rubare */
-  // in piedi e in più di due mazzo e mazzetti stanno contro il bordo, così le carte in tavola hanno più posto
-  const fitto = palco.alto && n > 2
+  // sul telefono in piedi e in più di due mazzo e mazzetti stanno contro il bordo, così le carte in tavola hanno più posto
+  const fitto = palco.alto && palco.w < 6 && n > 2
   const mazzo: V3 = fitto ? [-palco.w / 2 + 0.7, 0, palco.mazzo[2] + 0.55] : palco.mazzo
   const mucchio = (p: number): V3 => {
     if (p === viewer) return palco.prese(true)
@@ -139,7 +139,7 @@ export default function RubamazzoView({ cfg, remoteMoves, onRematch, elo, onOver
       const prende = canPlay && optionsFor(s, c).some((o) => o.kind !== 'none')
       return { alza: choose?.card === c ? 26 : 0, luce: prende ? ORO : null, subito: canPlay && optionsFor(s, c).length > 1, onTap: canPlay ? () => play(c) : undefined }
     })
-    const gr = griglia(s.table.length, palco.alto ? palco.w - (n > 2 ? 2.6 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * (fitto ? 0.55 : 0.4) : palco.d - (palco.d < 7 ? 3.4 : 2.9), palco.alto ? 1.45 : 1.5, 0.2, 3)
+    const gr = griglia(s.table.length, palco.alto ? palco.w - (fitto ? 2.6 : n > 2 ? 3.3 : 2) : palco.w - (palco.d < 7 ? 5.4 : 6.4), palco.alto ? palco.d * (fitto ? 0.55 : 0.4) : palco.d - (palco.d < 7 ? 3.4 : 2.9), palco.alto ? 1.45 : 1.5, 0.2, 3)
     s.table.forEach((c, i) => {
       const [x, z] = gr.at(i)
       T.metti(c, { su: true, p: [x, 0.02, z + (fitto ? 0.3 : palco.alto ? 0.1 : palco.d < 7 ? -0.5 : -0.1)], rot: ((c.charCodeAt(1) * 7 + i * 5) % 7) - 3, s: gr.s, luce: choose && rankOf(c) === rankOf(choose.card) ? ORO : null, attesa: deal.dealing ? i * 90 : 0 })
