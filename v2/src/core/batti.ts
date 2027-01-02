@@ -1,5 +1,6 @@
 import { GAME_IDS, type GameId } from './engine'
 import { cleanOpts } from './lastMatch'
+import { PLAYERS } from './playlist'
 import { hashString } from './rng'
 import { ALL_MOODS, chiDa } from './moods'
 import type { Seat } from '../play/useMatch'
@@ -43,6 +44,13 @@ const daBase = (s: string) => new TextDecoder().decode(Uint8Array.from(atob(s.re
 
 export const inCodice = (s: Sfida) => inBase(JSON.stringify([1, s.nome, s.game, s.seed, s.opts, s.io, s.bots.map((b) => [b.name, b.avatar ?? '', b.level ?? 'medio', b.mood ?? '']), s.esito.scores, s.esito.winners, s.esito.team]))
 
+/** sfida del giorno, guidata e torneo non passano da un link: se no si vincerebbero premi con un indirizzo scritto a mano */
+const pulite = (o: Record<string, unknown>) => {
+  const { bestOf: _serie, tour: _t, ...resto } = cleanOpts(o)
+  for (const k of ['first', 'picks']) if (o[k] !== undefined) resto[k] = o[k]
+  return resto
+}
+
 const numeri = (x: unknown): x is number[] => Array.isArray(x) && x.length > 0 && x.length <= 6 && x.every((n) => Number.isFinite(n))
 /** il link lo può scrivere chiunque: si prende solo quello che torna */
 export function daCodice(c: string): Sfida | null {
@@ -50,10 +58,10 @@ export function daCodice(c: string): Sfida | null {
     const v = JSON.parse(daBase(c)) as unknown[]
     const [vers, nome, game, seed, opts, io, bots, scores, winners, team] = v
     if (vers !== 1 || typeof nome !== 'string' || !GAME_IDS.includes(game as GameId) || SENZA.includes(game as GameId) || !Number.isSafeInteger(seed) || !opts || typeof opts !== 'object' || Array.isArray(opts)) return null
-    if (!Array.isArray(bots) || bots.length > 5 || !Number.isInteger(io) || (io as number) < 0 || (io as number) > bots.length) return null
+    if (!Array.isArray(bots) || !PLAYERS[game as GameId].includes(bots.length + 1) || !Number.isInteger(io) || (io as number) < 0 || (io as number) > bots.length) return null
     if (!numeri(scores) || !Array.isArray(winners) || !winners.every(Number.isInteger) || !Number.isInteger(team) || scores[team as number] === undefined) return null
     return {
-      nome: nome.slice(0, 20) || 'Un amico', game: game as GameId, seed: seed as number, opts: opts as Record<string, unknown>, io: io as number,
+      nome: nome.slice(0, 20) || 'Un amico', game: game as GameId, seed: seed as number, opts: pulite(opts as Record<string, unknown>), io: io as number,
       bots: bots.map(([name, avatar, level, mood]: string[]) => ({
         name: String(name).slice(0, 24),
         avatar: chiDa(avatar) ? avatar : 'bot-medio',

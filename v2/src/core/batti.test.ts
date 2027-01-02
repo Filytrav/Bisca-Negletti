@@ -21,6 +21,11 @@ describe('batti la mia mano', () => {
   it('un link rotto o scritto a mano non apre niente', () => {
     for (const c of ['', 'boh', btoa('{}'), btoa('[1,"x","tombola",1,{},0,[],[1],[0],0]'), btoa('[1,"x","briscola",1,{},3,[],[1],[0],0]')]) expect(daCodice(c)).toBeNull()
   })
+  it('un link scritto a mano non fa vincere la sfida del giorno, e al tavolo ci sta chi ci può stare', () => {
+    const link = (game: string, opts: object, bots: number) => btoa(JSON.stringify([1, 'x', game, 1, opts, 0, Array(bots).fill(['Zio Lag', 'bot-facile', 'facile', '']), [1, 0], [0], 0]))
+    expect(daCodice(link('briscola', { daily: '2027-01-02', tour: 1, guida: true, first: 1 }, 1))?.opts).toEqual({ first: 1 })
+    expect(daCodice(link('briscola', {}, 2))).toBeNull()
+  })
   it('prima conta vincere, poi lo stacco', () => {
     const e = (a: number, b: number) => ({ scores: [a, b], winners: a > b ? [0] : a < b ? [1] : [], team: 0 })
     expect(confronta(e(61, 59), e(50, 70))).toBeGreaterThan(0)
