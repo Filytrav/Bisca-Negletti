@@ -8,6 +8,7 @@ import { liscia } from '../tre/curve'
 import { useTempo } from '../tre/momenti/regia'
 import { suono } from '../tre/momenti/suoni'
 import { Partita, usePalco } from '../tre/palco'
+import { useTex } from '../tre/risorse'
 import { InScena } from '../tre/scena'
 import { BotTalk, diceChiComincia } from './BotTalk'
 import { cheer } from './common'
@@ -85,6 +86,7 @@ const CORPO = new THREE.LatheGeometry([[0, 0], [0.34, 0], [0.38, 0.06], [0.38, 1
 /** coricata sul panno, col collo verso +z: si ferma col collo davanti a chi comincia */
 function Vetro({ verso, s }: { verso: number; s: number }) {
   const g = useRef<THREE.Group>(null)
+  const carta = useTex('art/etichetta.webp')
   useTempo((t) => {
     const o = g.current
     if (!o) return
@@ -97,8 +99,7 @@ function Vetro({ verso, s }: { verso: number; s: number }) {
   return (
     <group ref={g} scale={0.001}>
       <mesh geometry={CORPO} castShadow><meshStandardMaterial color="#2f6b3a" roughness={0.12} metalness={0.1} /></mesh>
-      <mesh position-z={-0.55} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.388, 0.388, 0.8, 32, 1, true]} /><meshStandardMaterial color="#ead9b0" roughness={0.8} /></mesh>
-      <mesh position-z={-0.55} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.392, 0.392, 0.12, 32, 1, true]} /><meshStandardMaterial color="#b3261e" roughness={0.8} /></mesh>
+      <mesh position-z={-0.5} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.388, 0.388, 0.82, 32, 1, true, Math.PI - 1.64, 3.28]} /><meshStandardMaterial key={carta ? 'c' : 'v'} map={carta} color={carta ? '#fff' : '#ead9b0'} roughness={0.8} /></mesh>
       <mesh position-z={1.42} rotation-x={Math.PI / 2}><cylinderGeometry args={[0.17, 0.17, 0.16, 20]} /><meshStandardMaterial color="#b98225" metalness={0.6} roughness={0.3} /></mesh>
     </group>
   )

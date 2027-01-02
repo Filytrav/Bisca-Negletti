@@ -7,6 +7,7 @@ export const CHANGELOG: { v: number | string; date: string; items: string[] }[] 
       'Batti la mia mano: a fine partita tocca “Sfida un amico” e mandagli il link. Gioca le stesse carte, una volta sola, e si vede chi ha fatto meglio',
       'Il tuo mese al bar: il primo del mese trovi quante partite hai fatto, il tuo gioco, chi ti ha battuto di più e il colpo migliore, da mandare agli amici. Si conta da oggi',
       'A fine serata si vota il colpo più bello: quello che vince resta nel muro dei ricordi',
+      'La penitenza: nelle partite con gli amici chi perde si tiene in testa un cappello da burla finché non vince',
       'In tre o più, chi comincia lo decide la bottiglia che gira sul tavolo',
       'I personaggi giocano le carte ognuno a modo suo, e quando gli tiri qualcosa rispondono',
       'Mentre aspetti il turno il bar si tocca: lampade, macchina del caffè, cassa e barista',

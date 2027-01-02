@@ -56,7 +56,7 @@ export function EventBand() {
         )}
         {themed && (
           <Medaglione nome={themed.name} corto={themed.name.split(' ')[0]} sotto={themed.ogni === undefined ? giorni(eventDaysLeft(themed)) : 'solo oggi'} dettaglio={`${won} sfide su ${themed.challenges.length}, ${themed.ogni === undefined ? ancora(eventDaysLeft(themed)) : 'solo oggi'}`} quanto={won / themed.challenges.length} onClick={() => navigate('/sfide?evento')}>
-            {themed.accessory.art ? <img src={accessoryUrl(themed.accessory.id)} alt="" /> : <span className="text-2xl" aria-hidden>{themed.icon}</span>}
+            {themed.ogni === 5 ? <img src={`${import.meta.env.BASE_URL}art/eventi/venerdi.webp`} alt="" /> : themed.accessory.art ? <img src={accessoryUrl(themed.accessory.id)} alt="" /> : <span className="text-2xl" aria-hidden>{themed.icon}</span>}
           </Medaglione>
         )}
         {mese && (

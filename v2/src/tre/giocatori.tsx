@@ -80,7 +80,7 @@ const CALZA: Record<string, { w: number; x: number; y: number; r: number; suOcch
   occhiali: { w: 0.25, x: 0, y: -0.005, r: 0, suOcchi: true },
   giornale: { w: 0.4, x: 0, y: 0.2, r: -5 },
   scolapasta: { w: 0.4, x: 0, y: 0.2, r: 4 },
-  asino: { w: 0.34, x: 0, y: 0.28, r: 5 },
+  asino: { w: 0.42, x: 0, y: 0.29, r: 5 },
   maschera27: { w: 0.28, x: 0, y: 0.014, r: 0, suOcchi: true },
 }
 /** occhi trovati da strumenti/occhi.py: per ogni figura (sinistro e destro) centro, mezza larghezza e mezza altezza */
