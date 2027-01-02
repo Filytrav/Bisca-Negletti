@@ -27,7 +27,7 @@ describe('batti la mia mano', () => {
     expect(confronta(e(80, 40), e(78, 42))).toBeGreaterThan(0)
     expect(confronta(e(60, 60), e(61, 59))).toBeLessThan(0)
     expect(confronta(e(78, 42), e(78, 42))).toBe(0)
-    expect(punti(esito)).toBe('78 a 42')
+    expect(punti(esito)).toBe('78\u00a0a\u00a042')
   })
   it('una prova sola: il primo esito resta', () => {
     const k = chiaveSfida('abc')

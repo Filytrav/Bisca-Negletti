@@ -60,7 +60,7 @@ export function EventBand() {
           </Medaglione>
         )}
         {mese && (
-          <Medaglione nome={`Il tuo ${nomeMese(mese)} al bar`} corto={nomeMese(mese).replace(/^./, (c) => c.toUpperCase())} sotto="com’è andato" forte onClick={() => navigate('/mese')}>
+          <Medaglione nome={`Il tuo ${nomeMese(mese)} al bar`} corto={nomeMese(mese).replace(/^./, (c) => c.toUpperCase())} sotto="i tuoi conti" forte onClick={() => navigate('/mese')}>
             <CalendarDays size={26} className="text-oro" aria-hidden />
           </Medaglione>
         )}

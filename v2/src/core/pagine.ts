@@ -8,7 +8,7 @@ import type { Blocco } from './testi'
  */
 
 /** quando è cambiata la Privacy l'ultima volta qui: va aggiornata insieme al testo */
-export const AGGIORNATA = '28 dicembre 2026'
+export const AGGIORNATA = '2 gennaio 2027'
 
 export const CREDITI: Blocco[] = [
   {
@@ -61,8 +61,8 @@ Per domande e richieste: {contatto}.`,
     testo: `- **Account**: nick e password. L’email non serve. Se cambi nick si salvano anche quello con cui ti sei iscritto e il giorno del cambio. La password la custodisce Google in forma protetta, e nessuno la può leggere. Se crei un codice di recupero, se ne salva anche una copia che si apre solo con quel codice.
 - **Se entri con Google**: Google ci passa nome, email e foto del tuo account. Servono solo per farti entrare: gli altri giocatori non li vedono.
 - **Se entri con Discord**: Discord ci dice il tuo nome, il tuo numero e se sei nel nostro server. Se colleghi l’account, si salva una copia di nick e password che si apre solo entrando con quel Discord.
-- **Profilo e progressi**: nick, avatar, impostazioni, amici, statistiche, medaglie, coppe, punteggi, risultati contro gli altri, le ultime 12 persone con cui hai giocato online e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.
-- **Partite online**: posti, mosse, chat e reazioni della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.
+- **Profilo e progressi**: nick, avatar, impostazioni, amici, statistiche, i conti degli ultimi tre mesi, medaglie, coppe, punteggi, risultati contro gli altri, le ultime 12 persone con cui hai giocato online e l’elenco delle ultime 60 partite, che vedi solo tu. Si salvano anche se giochi solo col nick, sotto un numero a caso.
+- **Partite online**: posti, mosse, chat, reazioni e voti della stanza, inviti, tornei a cui ti iscrivi, e se in quel momento sei collegato.
 - **Errori e segnalazioni**: quando il gioco si rompe, o tocchi “Segnala un problema”, si salvano versione, tipo di dispositivo e browser, misure dello schermo, scritte che si vedevano, partita aperta e quello che scrivi tu. Niente foto.
 - **Conteggi**: quante partite si fanno ogni giorno e a che gioco, senza dire chi le ha fatte.
 - **Medaglie date o tolte a mano**: quale, a chi e quando. Il nick non si scrive, solo il numero del profilo.

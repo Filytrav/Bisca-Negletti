@@ -86,7 +86,7 @@ export function EventoForm({ id, evento, onClose }: { /** uno già salvato e non
         </div>
         {e.ogni !== undefined ? (
           <div>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Giorno della settimana">
+            <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Giorno della settimana">
               {[1, 2, 3, 4, 5, 6, 0].map((g) => <button key={g} aria-pressed={e.ogni === g} aria-label={SETTIMANA[g]} onClick={() => cambia({ ogni: g, da: prossimo(g, piuGiorni(oggi, 1)) })} className={clsx('h-10 min-w-10 rounded-xl px-2 text-sm', e.ogni === g ? 'bg-mio/25 ring-2 ring-mio' : 'bg-fondo-950/40')}>{SETTIMANA[g].slice(0, 3)}</button>)}
             </div>
             <p className="mt-2 text-sm text-muted">Comincia {SETTIMANA[e.ogni]} {new Date(`${e.da}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' })} e torna da solo, col suo biglietto nel menu, finché non lo spegni. Le sfide fatte restano da una volta all’altra. Se quel giorno c’è già un altro evento, si vede quello.</p>

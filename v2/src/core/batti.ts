@@ -75,7 +75,7 @@ export function confronta(mio: Esito, suo: Esito) {
 }
 const stacco = (e: Esito) => e.scores[e.team] - Math.max(0, ...e.scores.filter((_, i) => i !== e.team))
 /** "78 a 42", o solo "130" quando si gioca contro il banco o in tanti */
-export const punti = (e: Esito) => (e.scores.length === 2 ? `${e.scores[e.team]} a ${e.scores[1 - e.team]}` : `${e.scores[e.team]}`)
+export const punti = (e: Esito) => (e.scores.length === 2 ? `${e.scores[e.team]}\u00a0a\u00a0${e.scores[1 - e.team]}` : `${e.scores[e.team]}`)
 
 /* i tentativi: uno a testa per ogni sfida, su questo dispositivo */
 export interface Tentativo { iniziata?: boolean; esito?: Esito; t: number }

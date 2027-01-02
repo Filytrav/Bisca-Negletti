@@ -10,9 +10,9 @@ import type { Accessory } from './themed'
  */
 export const PENE: Record<string, Accessory> = Object.fromEntries(
   ([
-    { id: 'giornale', name: 'Cappello di giornale', emoji: '📰', art: true, place: { top: -0.16, left: 0.18, size: 0.64 } },
-    { id: 'scolapasta', name: 'Scolapasta', emoji: '🍝', art: true, place: { top: -0.14, left: 0.18, size: 0.64 } },
-    { id: 'asino', name: 'Cono d’asino', emoji: '🫏', art: true, place: { top: -0.3, left: 0.22, size: 0.56 } },
+    { id: 'giornale', name: 'Cappello di giornale', emoji: '🤡', art: true, place: { top: -0.16, left: 0.18, size: 0.64 } },
+    { id: 'scolapasta', name: 'Scolapasta', emoji: '🤡', art: true, place: { top: -0.14, left: 0.18, size: 0.64 } },
+    { id: 'asino', name: 'Cono d’asino', emoji: '🤡', art: true, place: { top: -0.3, left: 0.22, size: 0.56 } },
   ] satisfies Accessory[]).map((a) => [a.id, a]),
 )
 /** quelli già disegnati: finché è vuoto la penitenza è spenta */
