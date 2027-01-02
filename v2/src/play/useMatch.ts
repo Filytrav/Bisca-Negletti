@@ -1,4 +1,6 @@
 import type { CardId } from '../core/cards'
+import { setTesa } from '../core/music'
+import { eTesa } from '../core/tesa'
 import { inPausa as fermata, conMomenti, DUELLO_MS, MODO_MS, useFermo, usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
@@ -372,6 +374,12 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
   /** halted: partita chiusa da fuori (es. tempo scaduto) */
   const over = engineOver || halted
   const current = engine.current(state)
+  // ultimo tratto punto a punto: la musica si riempie. Nei replay e nella partita guidata no
+  const tesa = !over && cfg.mode !== 'replay' && !cfg.opts?.guida && eTesa(cfg.game, state)
+  useEffect(() => {
+    setTesa(tesa)
+    return () => setTesa(false)
+  }, [tesa])
   const busy = !!pending || locked || paused || held || queue.length > 0 || waitingEcho
 
   const enqueue = useCallback(

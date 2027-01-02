@@ -44,7 +44,7 @@ import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
 import { AttimoSulTavolo } from '../play/Attimo'
-import { baseOpts } from '../core/gameOptions'
+import { regoleStanza, segnaRegole } from '../core/gameOptions'
 import { tombolaOpen } from '../core/themed'
 import { standings } from '../core/tournament'
 import { lineupFor, listStandings, type ListResult } from '../core/playlist'
@@ -540,6 +540,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   useEffect(() => {
     // per "Rigioca" in Home: una stanza nuova con lo stesso gioco e le stesse regole (non per tornei e serate)
     if (!guest && !room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
+    if (room.host === uid && !room.tour && !room.playlist) segnaRegole(room.game, room.n, room.opts)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seed])
   // finché sono al tavolo il risultato lo conto io, alla fine
@@ -748,7 +749,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
               now: nextGame,
               powers: (g) => keepPowers(room.opts, g, room.n),
               pick: (g) => {
-                const opts = { ...baseOpts(g), ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
+                const opts = { ...regoleStanza(g).opts, ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
                 proposeGame(live.current.room, g === room.game ? null : { game: g, opts }).catch(console.error)
               },
             }

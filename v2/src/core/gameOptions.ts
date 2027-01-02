@@ -45,6 +45,42 @@ export function baseOpts(game: GameId): Record<string, unknown> {
   return { ...base, ...partenzeInStanza(game, OPTION_FIELDS[game]) }
 }
 
+const ULTIME = 'bisca-negletti:regole-stanza'
+type Regole = { n: number; opts: Record<string, unknown> }
+/** quelle che si ricordano: i poteri no, dipendono da chi c'è e si scelgono ogni volta */
+const daTenere = (game: GameId, opts: Record<string, unknown> = {}) =>
+  Object.fromEntries(OPTION_FIELDS[game].filter((f) => f.key !== 'poteri').flatMap((f) => {
+    const v = typeof opts[f.key] === 'boolean' ? Number(opts[f.key]) : opts[f.key]
+    return f.choices.some(([x]) => x === v) ? [[f.key, v]] : []
+  }))
+function ultime(): Partial<Record<GameId, Regole>> {
+  try {
+    return (JSON.parse(localStorage.getItem(ULTIME) ?? '{}') as Partial<Record<GameId, Regole>>) ?? {}
+  } catch {
+    return {}
+  }
+}
+/** Chi ospita una stanza ritrova le regole con cui ha giocato l'ultima volta a quel gioco. Solo su questo dispositivo. */
+export function segnaRegole(game: GameId, n: number, opts?: Record<string, unknown>) {
+  try {
+    localStorage.setItem(ULTIME, JSON.stringify({ ...ultime(), [game]: { n, opts: daTenere(game, opts) } }))
+  } catch {
+    /* pazienza: la prossima volta si parte da quelle normali */
+  }
+}
+/** le regole con cui parte un gioco in stanza: quelle dell'ultima volta o, senza, quelle normali. n = in quanti si era */
+export function regoleStanza(game: GameId): { n?: number; opts: Record<string, unknown> } {
+  const u = ultime()[game]
+  return { n: typeof u?.n === 'number' ? u.n : undefined, opts: { ...baseOpts(game), ...daTenere(game, u?.opts) } }
+}
+/** in stanza ci sono le regole dell'ultima volta, e non sono quelle normali */
+export function comeUltima(game: GameId, opts: Record<string, unknown> = {}) {
+  const ora = JSON.stringify({ ...daTenere(game, baseOpts(game)), ...daTenere(game, opts) })
+  const di = (o: Record<string, unknown>) => JSON.stringify({ ...daTenere(game, baseOpts(game)), ...daTenere(game, o) })
+  const u = ultime()[game]
+  return !!u && ora === di(u.opts) && ora !== di({})
+}
+
 /** Riassunto leggibile delle regole scelte, es. «D’assi · a 21». Vuoto se sono quelle base. */
 export function describeOpts(game: GameId, opts: Record<string, unknown> = {}): string {
   return OPTION_FIELDS[game]

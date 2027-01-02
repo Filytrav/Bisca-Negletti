@@ -5,7 +5,7 @@ import { coverUrl } from '../core/art'
 import { GAME_NAMES } from '../core/brand'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { useVetrina } from '../core/vetrina'
-import { baseOpts, OPTION_FIELDS } from '../core/gameOptions'
+import { baseOpts, comeUltima, OPTION_FIELDS, regoleStanza } from '../core/gameOptions'
 import { PLAYERS } from '../core/playlist'
 import { tombolaOpen } from '../core/themed'
 import { scegliGioco, setReady, setTempo, type Room } from '../online/rooms'
@@ -44,7 +44,8 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
     setAperta(false)
     if (g === room.game && !room.daScegliere) return
     const di = room.daScegliere && room.ultimo?.game === g ? room.ultimo : null
-    scegliGioco(room, g, di ? postiUltimo(di, gente) : (postiIniziali(g, gente) ?? 2), di?.opts ?? baseOpts(g)).catch(console.error)
+    const mie = regoleStanza(g)
+    scegliGioco(room, g, di ? postiUltimo(di, gente) : mie.n && mie.n >= gente && postiPossibili(g).includes(mie.n) ? mie.n : (postiIniziali(g, gente) ?? 2), di?.opts ?? mie.opts).catch(console.error)
   }
   const campi = OPTION_FIELDS[room.game].filter((f) => (f.key !== 'poteri' || (room.n === 2 && (acceso('poteri') || !!room.opts?.poteri))) && (f.key !== 'segnali' || room.n === 4))
   const numeri = postiPossibili(room.game).filter((n) => n >= gente)
@@ -96,6 +97,11 @@ export function StanzaGioco({ room, uid, isHost }: { room: Room; uid: string; is
               <Seg options={f.choices} value={valore(room.opts?.[f.key], f.choices[0][0])} onChange={(v) => scegliGioco(room, room.game, room.n, { ...room.opts, [f.key]: f.key === 'poteri' ? !!v : v }).catch(console.error)} />
             </Riga>
           ))}
+          {comeUltima(room.game, room.opts) && (
+            <p className="w-full text-sm text-muted">
+              Le regole sono quelle dell’ultima volta. <button onClick={() => scegliGioco(room, room.game, room.n, { ...baseOpts(room.game), ...(room.opts?.poteri ? { poteri: true } : {}) }).catch(console.error)} className="min-h-11 text-oro underline underline-offset-2">Torna a quelle normali</button>
+            </p>
+          )}
           {conTempo && (
             <TempoPerMossa room={room} isHost />
           )}

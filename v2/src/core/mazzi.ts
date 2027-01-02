@@ -1,5 +1,6 @@
 import { useBar, type StatoBar } from './bar'
 import { BRAND } from './brand'
+import { dispositivo, suTelefono } from './installa'
 import { useSettings } from './settings'
 import { BANCONE, useStats } from './stats'
 
@@ -26,6 +27,11 @@ export const MAZZI: Mazzo[] = [
   nuovo('voi', 'Voi tre'),
   { id: 'classico', nome: BRAND.gruppo, fogli: { it: 'v2/carte/italiane.webp', fr: 'v2/carte/francese.webp' }, costa: '#d8cdb8' },
 ]
+/** su un telefono, non su un tablet: lì le carte si leggono già bene */
+export const schermoPiccolo = () => typeof navigator !== 'undefined' && suTelefono(dispositivo()) && Math.min(screen.width, screen.height) < 600
+/** lo stesso mazzo coi numeri grandi (i fogli "-g"). Il classico non li ha: i suoi numeri stanno già in una targa */
+const GRANDI = new Map(MAZZI.filter((m) => m.id !== 'classico').map((m) => [m.id, { ...m, fogli: { it: `v2/carte/${m.id}-it-g.webp`, fr: `v2/carte/${m.id}-fr-g.webp` } }]))
+const vestito = (m: Mazzo, grandi: boolean) => (grandi && schermoPiccolo() && GRANDI.get(m.id)) || m
 /** quelli da dare a mano */
 export const DA_DARE = MAZZI.slice(1)
 
@@ -45,10 +51,11 @@ export function useMieiMazzi() {
 }
 export function useMazzo() {
   const id = useSettings((s) => s.mazzo)
+  const grandi = useSettings((s) => s.numeriGrandi)
   const dati = useStats((s) => s.remote[BANCONE]?.mazzi)
   const capo = useBar((s) => s.capo)
   const regole = useBar((s) => s.mazzi)
-  return mazzoDi(id, dati, capo, regole)
+  return vestito(mazzoDi(id, dati, capo, regole), grandi)
 }
 export const mazzoOra = () => mazzoDi(useSettings.getState().mazzo, useStats.getState().remote[BANCONE]?.mazzi, useBar.getState().capo, useBar.getState().mazzi)
 /** il mazzo classico ha anche le illustrazioni una per una (public/decks): nelle pagine si usano quelle */

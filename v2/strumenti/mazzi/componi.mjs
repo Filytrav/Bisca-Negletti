@@ -1,5 +1,6 @@
 // node strumenti/mazzi/componi.mjs saloon [cartella di pezzi diversa] [cartella d'arrivo] : compone le 40 carte italiane e le 53 francesi di un mazzo e scrive
 // i due fogli in public/v2/carte (serve Playwright). Servono solo assi, figure, jolly: i numeri si fanno ripetendo il seme.
+// Di ogni foglio scrive anche la copia coi numeri grandi (-g), per chi li accende dalle impostazioni: cambia solo il numero.
 // Un mazzo nuovo: una cartella coi suoi pezzi qui accanto, una voce in STILI, una in src/core/mazzi.ts.
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
@@ -57,7 +58,8 @@ const cornice = () => `<rect width="${W}" height="${H}" fill="url(#fondo)"/><rec
 <rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="#1a0508" stroke-width="7" opacity=".5"/><rect x="11" y="11" width="298" height="490" rx="20" fill="none" stroke="url(#oro)" stroke-width="5"/><rect x="18.5" y="18.5" width="283" height="475" rx="14" fill="none" stroke="url(#oro)" stroke-width="1.6" opacity=".75"/>`
 const scritta = (t, x, y, g, ex = '') => `<text x="${x}" y="${y}" font-size="${g}" text-anchor="middle" font-family="L" fill="${st.scritte}" stroke="#1a0508" stroke-width="${g / 7}" paint-order="stroke" stroke-linejoin="round" ${ex}>${t}</text>`
 /** solo il numero, in alto a sinistra. Il segno del seme sotto al numero Filippo non lo vuole: si riconosce già dal disegno */
-const angolo = (t) => scritta(t, 50, 72, t === '10' ? 50 : 56, t === '10' ? 'textLength="50" lengthAdjust="spacingAndGlyphs"' : '')
+let grandi = false
+const angolo = (t) => grandi ? scritta(t, t === '10' ? 73 : 62, 106, 98, t === '10' ? 'textLength="92" lengthAdjust="spacingAndGlyphs"' : '') : scritta(t, 50, 72, t === '10' ? 50 : 56, t === '10' ? 'textLength="50" lengthAdjust="spacingAndGlyphs"' : '')
 
 const SX = 112, DX = 208, CX = 160
 const POSTI = {
@@ -118,9 +120,13 @@ ${grad('fondo', 0, 'radialGradient')} cx=".5" cy=".42" r=".75">${st.fondo.map((c
 <filter id="chiaro" color-interpolation-filters="sRGB"><feComponentTransfer><feFuncR type="gamma" exponent=".72" amplitude="1.08"/><feFuncG type="gamma" exponent=".74" amplitude="1.05"/><feFuncB type="gamma" exponent=".8"/></feComponentTransfer></filter><clipPath id="dentro"><rect x="19" y="19" width="282" height="474" rx="14"/></clipPath>${defsSemi}</defs></svg>`
 const foglio = (id, carte) => `<div id="${id}" class="f">${carte.join('')}</div>`
 const L = readFileSync(QUI + '../../node_modules/@fontsource/lilita-one/files/lilita-one-latin-400-normal.woff2').toString('base64')
+const fogli = (g) => {
+  grandi = !!g
+  return `${foglio('it' + g, IT.flatMap((s) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => italiana(s, n))))}
+${foglio('fr' + g, [...FR.flatMap((s) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => francese(s, r))), jolly()])}`
+}
 const html = `<!doctype html><meta charset="utf-8"><style>@font-face{font-family:L;src:url(data:font/woff2;base64,${L})}body{margin:0;background:${st.fondo[2]}}.f{display:grid;grid-template-columns:repeat(8,${W}px);width:${8 * W}px}.k{display:block}</style>${defs}
-${foglio('it', IT.flatMap((s) => [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => italiana(s, n))))}
-${foglio('fr', [...FR.flatMap((s) => ['A', '2', '3', '4', '5', '6', '7', '8', '9', '10', 'J', 'Q', 'K'].map((r) => francese(s, r))), jolly()])}`
+${fogli('')}${fogli('-g')}`
 
 const b = await chromium.launch()
 const p = await b.newPage({ viewport: { width: 2600, height: 1000 } })
@@ -128,7 +134,7 @@ await p.setContent(html)
 await p.evaluate(async (u) => { for (const i of document.querySelectorAll('image')) i.setAttribute('href', u[i.dataset.p]); await document.fonts.ready; await Promise.all(Object.values(u).map((s) => Object.assign(new Image(), { src: s }).decode())) }, Object.fromEntries(Object.values(P).map((x) => [x.n, x.url])))
 await p.waitForTimeout(500)
 mkdirSync(arrivo, { recursive: true })
-for (const id of ['it', 'fr']) {
+for (const id of ['it', 'fr', 'it-g', 'fr-g']) {
   writeFileSync(`/tmp/${nome}-${id}.png`, await p.locator('#' + id).screenshot())
   execFileSync('python3', ['-I', '-c', 'import sys;from PIL import Image;Image.open(sys.argv[1]).convert("RGB").save(sys.argv[2],quality=86,method=4)', `/tmp/${nome}-${id}.png`, `${arrivo}/${nome}-${id}.webp`])
 }
