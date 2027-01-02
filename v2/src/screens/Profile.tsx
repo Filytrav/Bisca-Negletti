@@ -1,6 +1,6 @@
 import { BRAND } from '../tema'
 import clsx from 'clsx'
-import { ChevronRight, Cloud, Shirt } from 'lucide-react'
+import { CalendarDays, ChevronRight, Cloud, Shirt } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useSettings } from '../core/settings'
 import { achievementOf, progressOf, totalsOf, useStats, type StatsSnapshot } from '../core/stats'
@@ -98,6 +98,12 @@ function Scheda() {
           <Numeri all={all} onStatistiche={() => setTab('statistiche')} />
 
           <MuroRicordi />
+
+          <Link to="/mese" className="voce-pausa mt-6 flex min-h-13 items-center gap-3 rounded-xl px-3.5 py-2">
+            <CalendarDays size={20} className="shrink-0 text-mio" aria-hidden />
+            <span className="min-w-0 flex-1 leading-tight"><span className="block font-semibold">Il tuo mese al bar</span><span className="block truncate text-xs text-muted">Partite, bestia nera e colpo del mese, da mandare agli amici</span></span>
+            <ChevronRight size={18} className="shrink-0 text-muted" aria-hidden />
+          </Link>
 
           {firebaseEnabled && (
             <Link to="/impostazioni?scheda=account" className="voce-pausa mt-6 flex min-h-13 items-center gap-3 rounded-xl px-3.5 py-2">

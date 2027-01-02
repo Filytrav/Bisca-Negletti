@@ -1,10 +1,12 @@
 import { BRAND } from '../core/brand'
+import { CalendarDays } from 'lucide-react'
 import { lazy, Suspense } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { giftWaiting, isXmas, XMAS_ART, XMAS_CHALLENGES, xmasCount, xmasDaysLeft } from '../core/natale'
 import { avvisoVivo, useBar } from '../core/bar'
 import { useGift } from '../core/nataleUi'
 import { totalsOf, useStats } from '../core/stats'
+import { daVedere, nomeMese } from '../core/mese'
 import { accessoryUrl, eventDaysLeft, liveEvent, themedCount } from '../core/themed'
 import { Biglietto } from '../ui/Biglietto'
 import { Medaglione } from '../ui/Medaglione'
@@ -29,6 +31,7 @@ export function EventBand() {
   const n = xmasCount(t)
   const won = themed ? themedCount(t, themed) : 0
   const regalo = giftWaiting(t)
+  const mese = daVedere(t.mesi)
   // l'evento che torna ogni settimana si appende da solo il suo biglietto, se il muro è libero
   const visto = useBar((s) => s.visto)
   const fisso = themed?.ogni !== undefined && !avviso && !chiuso && visto !== `${themed.id}-${themed.from}` ? themed : null
@@ -54,6 +57,11 @@ export function EventBand() {
         {themed && (
           <Medaglione nome={themed.name} corto={themed.name.split(' ')[0]} sotto={themed.ogni === undefined ? giorni(eventDaysLeft(themed)) : 'solo oggi'} dettaglio={`${won} sfide su ${themed.challenges.length}, ${themed.ogni === undefined ? ancora(eventDaysLeft(themed)) : 'solo oggi'}`} quanto={won / themed.challenges.length} onClick={() => navigate('/sfide?evento')}>
             {themed.accessory.art ? <img src={accessoryUrl(themed.accessory.id)} alt="" /> : <span className="text-2xl" aria-hidden>{themed.icon}</span>}
+          </Medaglione>
+        )}
+        {mese && (
+          <Medaglione nome={`Il tuo ${nomeMese(mese)} al bar`} corto={nomeMese(mese).replace(/^./, (c) => c.toUpperCase())} sotto="com’è andato" forte onClick={() => navigate('/mese')}>
+            <CalendarDays size={26} className="text-oro" aria-hidden />
           </Medaglione>
         )}
         <Suspense fallback={null}>

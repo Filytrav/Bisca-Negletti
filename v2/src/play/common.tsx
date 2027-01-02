@@ -17,7 +17,7 @@ import { loadReplays, useReplayRun, type Replay } from '../core/replays'
 import { scenaDi } from '../core/foto'
 import { COLPACCIO, colpoDi } from '../core/moviola'
 import { Condividi } from '../ui/Condividi'
-import { useRicordi } from '../core/ricordi'
+import { colpoMio, useRicordi } from '../core/ricordi'
 import { moviola } from '../tre/momenti/moviola'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -633,6 +633,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const vinti = () => { const t = totalsOf(useStats.getState()); return [...unlockedIds(t), ...premiVinti(t)] }
     const before = vinti()
     const got = record({ ...info.summary, ...info.live?.(), guida: end.guida, seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    // i conti del mese: chi mi ha battuto conta solo se non eravamo in squadra
+    if (!end.guida && end.game) {
+      const r = loadReplays().find((x) => x.seed === end.seed && x.game === end.game)
+      useStats.getState().segnaMese({
+        game: info.summary.game, esito: outcome!, colpo: r && colpoMio(r),
+        da: end.seats.flatMap((x, i) => {
+          const sua = teamOfIn(end.game!, i, end.seats.length)
+          if (sua === info.viewerTeam || !info.result.winners.includes(sua)) return []
+          const chi = chiSiede(end.game!, x)
+          return [chi ? `bot-${chi}` : `n:${x.name}`]
+        }),
+      })
+    }
     // i numeri del bancone: quelle online le conta la stanza, una volta sola
     if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
     // retri, tavoli e accessori appena sbloccati

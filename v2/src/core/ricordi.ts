@@ -25,6 +25,16 @@ export interface Ricordo {
 const DA_FOTO = 42
 const QUANTE = 30
 
+/** il mio colpo più bello di una partita, per i conti del mese */
+export function colpoMio(r: Replay) {
+  try {
+    const [m] = momentsOf({ engine: ENGINES[r.game], game: r.game, seed: r.seed, seats: r.seats.length, opts: r.opts, moves: r.moves.map((x) => JSON.parse(x)), result: { winners: r.winners, teamScores: r.scores } }).filter((x) => x.s.includes(r.mySeat))
+    return m ? { k: m.k, v: m.v } : null
+  } catch {
+    return null
+  }
+}
+
 /** la foto di una partita, se c'è stato un colpo mio da ricordare */
 export function fotoDi(r: Replay): Ricordo | null {
   if (r.seats.filter((x) => !x.bot).length > 1 && !r.online) return null
