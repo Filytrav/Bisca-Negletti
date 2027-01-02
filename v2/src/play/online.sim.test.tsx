@@ -135,6 +135,38 @@ describe('tempo massimo per mossa', () => {
   })
 })
 
+describe('chi se ne va proprio quando tocca a lui', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    server.moves = []
+    useAttimo.setState({ attivo: null })
+  })
+  afterEach(() => vi.useRealTimers())
+  const io = { name: 'Io', kind: 'human' as const, uid: 'b' }, via = { name: 'Via', kind: 'remote' as const, uid: 'a' }, bot = { name: 'Via (bot)', kind: 'bot' as const, level: 'medio' as const }
+  const cfg = (isHost: boolean, primo: MatchConfig['seats'][number]): MatchConfig => ({ game: 'forza4', seed: 7, opts: OPZ, mode: 'online', roomCode: 'TEST', isHost, mySeat: 1, tempo: 120, seats: [primo, io] })
+  const OPZ = { first: 0 }, NIENTE: string[] = []
+  const passa = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)))
+
+  it('il bot che prende il suo posto gioca subito', async () => {
+    const h = renderHook((c: MatchConfig) => useMatch<unknown, unknown>(c, NIENTE), { initialProps: cfg(true, via) })
+    await passa(60_000)
+    expect(server.moves).toHaveLength(0)
+    h.rerender(cfg(true, bot))
+    await passa(4000)
+    expect(server.moves).toEqual(['0'])
+    h.unmount()
+  })
+  it('se se ne va chi ospita, i bot li muove chi resta', async () => {
+    const h = renderHook((c: MatchConfig) => useMatch<unknown, unknown>(c, NIENTE), { initialProps: cfg(false, bot) })
+    await passa(5000)
+    expect(server.moves).toHaveLength(0)
+    h.rerender(cfg(true, bot))
+    await passa(4000)
+    expect(server.moves).toEqual(['0'])
+    h.unmount()
+  })
+})
+
 describe('mosse che cambiano dopo essere arrivate', () => {
   beforeEach(() => {
     vi.useFakeTimers()

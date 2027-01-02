@@ -399,12 +399,13 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
     [cfg.mode, cfg.roomCode],
   )
 
-  // turno dei bot (online li muove solo l'host)
+  // turno dei bot (online li muove solo l'host). Tocca a un bot anche quando prende il posto di chi è uscito proprio al suo turno,
+  // o quando chi ospita se ne va e comincio a muoverli io
+  const toccaBot = cfg.seats[current]?.kind === 'bot' && (cfg.mode !== 'online' || !!cfg.isHost)
   useEffect(() => {
     if (over || busy || thinkingRef.current || botSentRef.current === appliedRef.current) return
+    if (!toccaBot) return
     const seat = cfg.seats[current]
-    if (seat?.kind !== 'bot') return
-    if (cfg.mode === 'online' && !cfg.isHost) return
     thinkingRef.current = true
     const key = appliedRef.current, giro = giroRef.current
     const started = performance.now()
@@ -428,7 +429,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
       }, 3000)
     })
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state, busy, over, current, tick])
+  }, [state, busy, over, current, tick, toccaBot])
 
   // tempo massimo per mossa: scaduto, chi ospita fa giocare un bot al posto di chi non risponde (anche al suo)
   const nome = cfg.seats[current]?.kind === 'bot' ? undefined : cfg.seats[current]?.name
