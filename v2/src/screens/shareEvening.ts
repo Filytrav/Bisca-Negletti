@@ -16,6 +16,33 @@ interface Evening {
 const W = 1080
 const PAD = 70
 
+/** tavola di legno con cornice d'ottone: lo sfondo delle foto da mandare */
+export function legno(c: CanvasRenderingContext2D, W: number, H: number) {
+  const bg = c.createLinearGradient(0, 0, 0, H)
+  bg.addColorStop(0, '#4b3022')
+  bg.addColorStop(0.4, '#2e1c13')
+  bg.addColorStop(1, '#1d120b')
+  c.fillStyle = bg
+  c.fillRect(0, 0, W, H)
+  // venature del legno e cornice d'ottone con le quattro viti
+  c.fillStyle = 'rgba(0,0,0,0.1)'
+  for (let y = 0; y < H; y += 17) c.fillRect(0, y + ((y * 7) % 5), W, 2)
+  c.strokeStyle = '#a8713f'
+  c.lineWidth = 10
+  c.strokeRect(20, 20, W - 40, H - 40)
+  c.strokeStyle = ORO
+  c.lineWidth = 2
+  c.strokeRect(34, 34, W - 68, H - 68)
+  for (const [x, y] of [[52, 52], [W - 52, 52], [52, H - 52], [W - 52, H - 52]]) {
+    c.fillStyle = '#d9a441'
+    c.beginPath()
+    c.arc(x, y, 9, 0, 7)
+    c.fill()
+    c.fillStyle = '#6f4b17'
+    c.fillRect(x - 7, y - 1.5, 14, 3)
+  }
+}
+
 /** Riepilogo della serata in un'immagine da chat. */
 export async function drawEvening({ title, headline, moments, names, wins }: Evening): Promise<HTMLCanvasElement> {
   await document.fonts.load('60px "Lilita One"').catch(() => {})
@@ -30,29 +57,7 @@ export async function drawEvening({ title, headline, moments, names, wins }: Eve
   const DISPLAY = '"Lilita One", system-ui, sans-serif'
   const SANS = '"Rubik Variable", Rubik, system-ui, sans-serif'
 
-  const bg = c.createLinearGradient(0, 0, 0, cv.height)
-  bg.addColorStop(0, '#4b3022')
-  bg.addColorStop(0.4, '#2e1c13')
-  bg.addColorStop(1, '#1d120b')
-  c.fillStyle = bg
-  c.fillRect(0, 0, W, cv.height)
-  // venature del legno e cornice d'ottone con le quattro viti
-  c.fillStyle = 'rgba(0,0,0,0.1)'
-  for (let y = 0; y < cv.height; y += 17) c.fillRect(0, y + ((y * 7) % 5), W, 2)
-  c.strokeStyle = '#a8713f'
-  c.lineWidth = 10
-  c.strokeRect(20, 20, W - 40, cv.height - 40)
-  c.strokeStyle = ORO
-  c.lineWidth = 2
-  c.strokeRect(34, 34, W - 68, cv.height - 68)
-  for (const [x, y] of [[52, 52], [W - 52, 52], [52, cv.height - 52], [W - 52, cv.height - 52]]) {
-    c.fillStyle = '#d9a441'
-    c.beginPath()
-    c.arc(x, y, 9, 0, 7)
-    c.fill()
-    c.fillStyle = '#6f4b17'
-    c.fillRect(x - 7, y - 1.5, 14, 3)
-  }
+  legno(c, W, cv.height)
 
   c.textAlign = 'center'
   c.fillStyle = '#5a2a0c'

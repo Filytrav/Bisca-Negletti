@@ -34,6 +34,8 @@ interface SettingsState {
   lite: boolean
   /** due tocchi per giocare una carta: il primo la alza, il secondo la gioca (solo su questo dispositivo) */
   conferma: boolean
+  /** il numero grande sulle carte: solo sui telefoni (core/mazzi.ts), su tablet e computer non cambia niente */
+  numeriGrandi: boolean
   /** giochi con la stella, per primi in "I tuoi" */
   preferiti: GameId[]
   /** le reazioni tenute pronte in partita (vuoto = quelle di partenza, core/reazioni.ts) */
@@ -142,6 +144,7 @@ export const useSettings = create<SettingsState>()(
       vibrationOn: true,
       lite: slowDevice(),
       conferma: false,
+      numeriGrandi: false,
       preferiti: [],
       reazioni: [],
       frasi: true,

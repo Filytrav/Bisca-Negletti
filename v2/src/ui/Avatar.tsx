@@ -65,7 +65,9 @@ export function Avatar({ name, size: baseSize = 56, active, bot, offline, classN
   const images = useAvatarImages()
   // "a3~dama" = avatar a3 con la cornice del platino di Dama
   // "a3~dama~natale26" = con il cappello di Natale (senza cornice: "a3~~natale26")
-  const [avatar, frame, hat] = (full ?? '').split('~') as [string | undefined, string | undefined, string | undefined]
+  // un quarto pezzo è la penitenza di chi ha perso: sta sopra al proprio accessorio (core/penitenza.ts)
+  const [avatar, frame, suo, pena] = (full ?? '').split('~') as (string | undefined)[]
+  const hat = pena || suo
   const img = avatar && images.has(avatar) ? `${import.meta.env.BASE_URL}avatars/${avatar}.webp` : null
   const initials = name
     .split(/\s+/)

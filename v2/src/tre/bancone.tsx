@@ -3,14 +3,16 @@ import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import * as THREE from 'three'
 import { DON_FICHES } from '../ui/DonFiches'
 import { useSettings } from '../core/settings'
-import { useEndSeats } from '../play/common'
+import { facce, useEndSeats } from '../play/common'
 import { useSala } from './bisca'
 import { GattoInScena } from './gatto'
 import { bustoDi, Personaggio } from './giocatori'
+import { prese } from './mani'
 import { Boccale } from './momenti/oggetti'
 import { suono } from './momenti/suoni'
 import { PAVIMENTO } from './risorse'
 import { SEDIE } from './menu'
+import { DaToccare } from './tocca'
 import { useRibalta, useVista, type V3 } from './scena'
 
 /** Dietro al bancone c'è sempre qualcuno: asciuga i bicchieri, va avanti e indietro, fa scivolare un boccale. Ogni tanto passa il gatto. */
@@ -37,6 +39,19 @@ export function postiLiberi([cx, , cz]: V3, aspect: number, fov: number): number
 }
 /** durante la partita sta di lato: in mezzo spunterebbe dietro a chi gioca */
 const DI_LATO = [-9, -7.4, 7.4, 9]
+const P = new THREE.Vector3()
+/** i punti del bancone che non finiscono dietro alla testa di chi gioca: un boccale fermo lì sembrerebbe appoggiato sulla testa */
+export function senzaTeste(punti: number[], z: number, [cx, , cz]: V3, teste: { x: number; z: number; s: number }[], largo: number) {
+  return punti.filter((a) => teste.every((t) => {
+    const k = (cz - z) / (cz - t.z)
+    return Math.abs(a - (cx + (t.x - cx) * k)) > 0.55 * t.s * k + largo
+  }))
+}
+const teste = () => [...prese.values()].map((p) => ({ x: P.setFromMatrixPosition(p.m).x, z: P.z, s: p.s }))
+const unLato = () => {
+  const ok = senzaTeste(DI_LATO, DIETRO, useVista.getState().pos, teste(), 0.5), l = ok.length ? ok : DI_LATO
+  return l[Math.floor(Math.random() * l.length)]
+}
 /** al Blackjack e alla Tombola Don Fiches è al tavolo: al bancone ci va qualcun altro */
 const COL_DON = new Set(['blackjack', 'tombola'])
 
@@ -53,7 +68,15 @@ export function Barista() {
   }, [tavolo, seats, game])
   const seat = useMemo(() => ({ ...chi, kind: 'bot' as const }), [chi])
   const g = useRef<THREE.Group>(null), birra = useRef<THREE.Group>(null)
-  const st = useRef({ x: 0, meta: 0, prossimo: 6, lancio: -1, t: 0, da: 0, a: 0, passo: 0 })
+  const st = useRef({ x: 0, meta: 0, prossimo: 6, lancio: -1, t: 0, da: 0, a: 0, passo: 0, ordine: false })
+  // lo tocchi e ti versa una birra; se ce n'è già una sul banco, quella se ne va prima
+  const ordina = () => {
+    const c = st.current
+    if (c.lancio >= 0 && c.t - c.lancio < 3) return
+    c.lancio = -1
+    c.ordine = true
+    facce([seat], () => true)
+  }
   const liberi = useRef<number[]>([0])
   // cambiando stanza del menu cambia da dove si guarda: si sposta nel vuoto nuovo
   const dove = useVista((v) => `${v.pos.join()},${v.aspect.toFixed(2)},${v.fov}`)
@@ -72,14 +95,19 @@ export function Barista() {
     if (!o) return
     // quando va in scena un momento o la premiazione non deve spuntare dietro ai personaggi
     o.visible = !useRibalta.getState().vista
-    if (!lite && c.t > c.prossimo && c.lancio < 0) {
+    const ordinata = c.ordine
+    if (!lite && (c.t > c.prossimo || ordinata) && c.lancio < 0) {
+      c.ordine = false
       c.prossimo = c.t + 9 + Math.random() * 11
-      if (Math.random() < 0.45) {
+      if (ordinata || Math.random() < 0.45) {
         // un boccale scivola sul legno fino a chi l'ha ordinato
         const v = c.x < 0 ? 1 : -1
-        Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: c.x + v * (5.5 + Math.random() * 3) })
-        if (useSala.getState().modo === 'menu') suono('scivola')
-      } else c.meta = tavolo ? DI_LATO[Math.floor(Math.random() * 4)] : (liberi.current[Math.floor(Math.random() * liberi.current.length)] ?? 0) + (Math.random() - 0.5) * 0.7
+        const arrivi = Array.from({ length: 15 }, (_, i) => c.x + v * (3 + i * 0.5 + Math.random() * 0.4))
+        const ok = tavolo ? senzaTeste(arrivi, DAVANTI, useVista.getState().pos, teste(), 0.6) : arrivi.slice(5, 11)
+        if (!ok.length) return
+        Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: ok[Math.floor(Math.random() * ok.length)] })
+        if (useSala.getState().modo === 'menu' || ordinata) suono('scivola')
+      } else c.meta = tavolo ? unLato() : (liberi.current[Math.floor(Math.random() * liberi.current.length)] ?? 0) + (Math.random() - 0.5) * 0.7
     }
     const d = c.meta - c.x
     const v = Math.sign(d) * Math.min(Math.abs(d) * 1.8, 1.7)
@@ -102,7 +130,7 @@ export function Barista() {
   if (modo === 'pagina' || modo === 'giochi' || (tavolo && stretto)) return null
   return (
     <>
-      <group ref={g}><Personaggio inPiedi key={chi.avatar} seat={seat} at={[0, PIANO - (tavolo ? 0.75 : stretto ? 1.25 : 0.5), DIETRO]} yaw={0} s={tavolo ? 1.15 : stretto ? 1.25 : 1.5} vizio="bicchiere" lontano /></group>
+      <group ref={g}><Personaggio inPiedi key={chi.avatar} seat={seat} at={[0, PIANO - (tavolo ? 0.75 : stretto ? 1.25 : 0.5), DIETRO]} yaw={0} s={tavolo ? 1.15 : stretto ? 1.25 : 1.5} vizio="bicchiere" lontano /><DaToccare at={[0, PIANO + 1.35, DIETRO + 0.6]} w={2.8} h={2.9} fai={ordina} /></group>
       <group ref={birra} position={[0, PIANO, DAVANTI]} visible={false}><Boccale /></group>
       {!lite && <GattoSulBanco />}
     </>

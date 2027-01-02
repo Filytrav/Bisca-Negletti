@@ -1,11 +1,11 @@
 import { afterEach, describe, expect, it } from 'vitest'
-import { BLOCCATO, controllaAperto, leggiStato, useBar, VUOTO } from './bar'
+import { BLOCCATO, controllaAperto, leggiStato, useBar, VUOTO, SENZA_FINE, sfideScritte } from './bar'
 import { todayKey } from './daily'
 import { piuGiorni } from './calendario'
 import { baseOpts, OPTION_FIELDS } from './gameOptions'
 import { PARTENZE } from './partenze'
 import { sceltePer } from './scelte'
-import { eventi, liveEvent, ownedAccessories, themedHits } from './themed'
+import { eventi, liveEvent, ownedAccessories, themedHits, eventDaysLeft } from './themed'
 import { tolto, toltoIl } from './vetrina'
 import type { GameId } from './engine'
 import type { MatchSummary, StatsSnapshot } from './stats'
@@ -58,6 +58,17 @@ describe('eventi fatti dal bancone', () => {
     expect(liveEvent(giorno)).toBeNull()
     expect(ownedAccessories(vinto)).toHaveLength(1)
     expect(eventi().filter((x) => ['rotto', 'vuoto'].includes(x.id))).toEqual([])
+  })
+  it('quello che si ripete torna solo in quel giorno, e si spegne', () => {
+    const e = { nome: 'Venerdì', icona: '🍀', da: '2027-05-07', a: SENZA_FINE, premio: 'strega27', need: 2, sfide: ['scopa-2', 'dama-2'], ogni: 5 }
+    // passa dal database dentro alle sfide, che le regole accettano già
+    useBar.setState({ ...leggiStato({ nuovi: { ven: { ...e, sfide: sfideScritte(e) } } }), visto: null })
+    expect(useBar.getState().nuovi.ven).toEqual(e)
+    const il = (g: string) => liveEvent(new Date(`${g}T12:00:00Z`))?.id ?? null
+    expect(['2027-04-30', '2027-05-06', '2027-05-07', '2027-05-08', '2027-05-14', '2028-01-07'].map(il)).toEqual([null, null, 'ven', null, 'ven', 'ven'])
+    expect(eventDaysLeft(liveEvent(new Date('2027-05-14T12:00:00Z'))!, new Date('2027-05-14T12:00:00Z'))).toBe(1)
+    useBar.setState({ eventi: { ven: { spento: true } } })
+    expect(il('2027-05-14')).toBeNull()
   })
 })
 

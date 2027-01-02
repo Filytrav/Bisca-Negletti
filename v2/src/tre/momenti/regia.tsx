@@ -6,6 +6,7 @@ import { create } from 'zustand'
 import { speedFactor } from '../../core/settings'
 import { conMomenti, useFermo } from '../../play/pausa'
 import { Ancora } from '../ancore'
+import { liscia } from '../curve'
 import { FOV, InScena, useRibalta, useVista, type V3, type Vista } from '../scena'
 
 /**
@@ -124,10 +125,7 @@ export function useTempo(f: (t: number, dt: number) => void) {
 }
 /** schermo in verticale */
 export const useAlto = () => useVista((v) => v.aspect < 0.86)
-export const liscia = (k: number) => {
-  const x = Math.max(0, Math.min(1, k))
-  return x * x * (3 - 2 * x)
-}
+export { liscia }
 /** da 0 a 1 tra due istanti */
 export const tra = (t: number, da: number, a: number) => Math.max(0, Math.min(1, (t - da) / (a - da)))
 

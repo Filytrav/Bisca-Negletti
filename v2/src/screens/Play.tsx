@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useLocation } from 'react-router-dom'
+import { segnaTentativo } from '../core/batti'
 import { setAttempt } from '../core/daily'
 import { siedono } from '../core/moods'
 import { randomSeed } from '../core/rng'
@@ -32,6 +33,7 @@ export default function Play() {
 
   if (!cfg) return <Navigate to="/" replace />
   const onOver = (result: GameResult, viewerTeam: number) => {
+    if (cfg.opts?.batti) segnaTentativo(String(cfg.opts.batti), { esito: { scores: result.teamScores, winners: result.winners, team: viewerTeam } })
     if (!daily) return
     const won = result.winners.length === 1 && result.winners[0] === viewerTeam
     const score = result.teamScores[viewerTeam] ?? 0

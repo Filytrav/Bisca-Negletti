@@ -1,6 +1,25 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.17',
+    date: '02/01/2027',
+    items: [
+      'Batti la mia mano: a fine partita tocca “Sfida un amico” e mandagli il link. Gioca le stesse carte, una volta sola, e si vede chi ha fatto meglio',
+      'Il tuo mese al bar: il primo del mese trovi quante partite hai fatto, il tuo gioco, chi ti ha battuto di più e il colpo migliore, da mandare agli amici. Si conta da oggi',
+      'A fine serata si vota il colpo più bello: quello che vince resta nel muro dei ricordi',
+      'La penitenza: nelle partite con gli amici chi perde si tiene in testa un cappello da burla finché non vince',
+      'In tre o più, chi comincia lo decide la bottiglia che gira sul tavolo',
+      'I personaggi giocano le carte ognuno a modo suo, e quando gli tiri qualcosa rispondono',
+      'Mentre aspetti il turno il bar si tocca: lampade, macchina del caffè, cassa e barista',
+      'Sette e mezzo: il rastrello porta via la puntata di chi sballa, il campanello suona a chi fa sette e mezzo',
+      'Prima della partita, ogni tanto, un “Lo sapevi” sul gioco',
+      'Quando manca poco alla fine la musica si fa più tesa',
+      'Le stanze ricordano le regole dell’ultima volta',
+      'Dal telefono: Impostazioni, Numeri grandi sulle carte',
+      'Telefono in piedi: tavolo più vicino, carte e mani che non si coprono più',
+    ],
+  },
+  {
     v: '2.16',
     date: '29/12/2026',
     items: [

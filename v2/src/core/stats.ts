@@ -1,3 +1,4 @@
+import { segnaNelMese, unisciMesi, type Mesi, type PartitaDelMese } from './mese'
 import { mergeDetail, type FaceOffDetail } from './faceoff'
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
@@ -214,6 +215,8 @@ export interface StatsSnapshot {
   powersUsed?: number
   /** vittorie bluffando, a Dadi e Carte bugiarde (per gli occhiali da baro) */
   bluffWins?: number
+  /** i conti mese per mese (core/mese.ts) */
+  mesi?: Mesi
   /** le ultime persone con cui ho giocato online, per uid (compagni compresi) */
   visti?: Record<string, Visto>
   /** testa a testa online: per avversario (uid) il nome e, per gioco, [vinte, perse, pari] */
@@ -288,6 +291,8 @@ interface StatsState extends StatsSnapshot {
   recordH2H: (opponents: { uid: string; name: string; detail?: FaceOffDetail }[], game: GameId, outcome: 'win' | 'lose' | 'draw') => void
   /** segna con chi ho appena giocato online */
   segnaVisti: (chi: { uid: string; name: string; avatar?: string }[], game: GameId) => void
+  /** una partita nei conti del mese */
+  segnaMese: (p: PartitaDelMese) => void
   /** sceglie i trofei della vetrina */
   setShowcase: (ids: string[]) => void
 }
@@ -308,6 +313,7 @@ export const snapshotOf = (s: StatsSnapshot): StatsSnapshot => ({
   records: s.records ?? {},
   powersUsed: s.powersUsed ?? 0,
   bluffWins: s.bluffWins ?? 0,
+  mesi: s.mesi ?? {},
   visti: s.visti ?? {},
   h2h: s.h2h ?? {},
   natale: s.natale ?? {},
@@ -446,6 +452,7 @@ export function mergeSnapshots(all: StatsSnapshot[], streak = all[0]?.streak ?? 
     records: mergeRecords(all.map((x) => x.records ?? {})),
     powersUsed: sum(all.map((x) => x.powersUsed ?? 0)),
     bluffWins: sum(all.map((x) => x.bluffWins ?? 0)),
+    mesi: unisciMesi(all.map((x) => x.mesi ?? {})),
     visti: unisciVisti(all.map((x) => x.visti ?? {})),
     h2h: mergeH2H(all.map((x) => x.h2h ?? {})),
     natale: mergeDates(all.map((x) => x.natale ?? {})),
@@ -522,6 +529,7 @@ export const useStats = create<StatsState>()(
         const king = t.natale && t.place === 1 && !totalsOf(s).unlocked['natale-re']
         set({ trophies: [...(s.trophies ?? []), t], ...(king ? { unlocked: { ...s.unlocked, 'natale-re': Date.now() } } : {}) })
       },
+      segnaMese: (p) => set((s) => ({ mesi: segnaNelMese(s.mesi, p) })),
       setShowcase(ids) {
         set({ showcase: { ids: ids.slice(0, SHOWCASE_MAX), at: Date.now() } })
       },
@@ -717,6 +725,6 @@ export const useStats = create<StatsState>()(
         return ACHIEVEMENTS.filter((a) => earned.includes(a.id))
       },
     }),
-    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, setShowcase: _sc, segnaVisti: _v, markXmas: _m, markWeekly: _w, markThemed: _th, claimOwed: _c, ...rest }) => rest },
+    { name: 'bisca-negletti:stats', partialize: ({ record: _r, recordTournament: _t, addTrophy: _a, recordH2H: _h, setShowcase: _sc, segnaVisti: _v, markXmas: _m, markWeekly: _w, markThemed: _th, segnaMese: _me, claimOwed: _c, ...rest }) => rest },
   ),
 )

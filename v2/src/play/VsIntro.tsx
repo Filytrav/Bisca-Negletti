@@ -9,6 +9,7 @@ import { suono } from '../tre/momenti/suoni'
 import { bustoDi } from '../tre/giocatori'
 import { chiSiede, rivale, useConti } from '../core/conti'
 import { TAGLIA } from '../core/dialoghi'
+import { CONSIGLI, CORTO } from '../tema'
 import { Conto } from './Conto'
 import { conMomenti } from './pausa'
 import type { MatchConfig, Seat } from './useMatch'
@@ -44,6 +45,10 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
   }
   const fine = useRef(0)
   const [conto] = useState(() => (cfg.mode === 'bot' ? rivale(cfg.game, cfg.seats, useConti.getState().c) : null))
+  const [consiglio] = useState(() => {
+    const corti = CONSIGLI[cfg.game].filter((x) => x.length <= CORTO)
+    return corti[Math.floor(Math.random() * corti.length)]
+  })
   const [ricercati] = useState(() => cfg.seats.map((x) => {
     const chi = cfg.mode === 'bot' ? chiSiede(cfg.game, x) : null
     return !!chi && !!useConti.getState().taglie[chi]
@@ -91,7 +96,10 @@ export function VsIntro({ cfg, onApri, onDone }: { cfg: MatchConfig; onApri: () 
         <b>{GAME_NAMES[cfg.game].name}</b>
         {solo && <small>Tutti contro tutti</small>}
       </div>
-      {conto && <div className="saloon-conto"><Conto chi={conto.chi} n={conto.n} className="lavagnetta-largo" /></div>}
+      <div className="saloon-conto">
+        {conto && <Conto chi={conto.chi} n={conto.n} className="lavagnetta-largo" />}
+        <p className="consiglio saloon-consiglio"><b>Lo sapevi?</b> {consiglio}</p>
+      </div>
       <motion.span
         className="saloon-vs"
         initial={{ scale: 3.4, opacity: 0, rotate: -24 }}

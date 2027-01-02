@@ -1,7 +1,9 @@
+import { siSfida } from '../core/batti'
+import { ConfrontoAmico, sfidaAmico } from './Batti'
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy , Swords } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -15,7 +17,7 @@ import { loadReplays, useReplayRun, type Replay } from '../core/replays'
 import { scenaDi } from '../core/foto'
 import { COLPACCIO, colpoDi } from '../core/moviola'
 import { Condividi } from '../ui/Condividi'
-import { useRicordi } from '../core/ricordi'
+import { colpoMio, useRicordi } from '../core/ricordi'
 import { moviola } from '../tre/momenti/moviola'
 import { BONUS_TEXT, isCrushing, isTourGame, teamPoints } from '../core/tournament'
 import { sfx, victoryConfetti, vibrate } from '../core/fx'
@@ -344,7 +346,7 @@ function scansaFacce(w: number, h: number, top: number) {
   return (posti.find(libero) ?? W / 2) - W / 2
 }
 
-export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top' }) {
+export function Stamp({ text, show: wanted, color = 'pink', at = 'top', accanto }: { text: string; show: boolean; color?: 'pink' | 'blue' | 'gold'; at?: 'center' | 'top'; /** telefono in piedi: il timbro va accanto alla targa di questo posto, non in alto sulla faccia di chi sta davanti */ accanto?: number }) {
   const endOpen = useEndOpen((x) => x.open)
   const show = wanted && !endOpen
   // colpo sordo quando il timbro "batte" (solo all'arrivo di una scritta nuova)
@@ -358,12 +360,21 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
   }, [show, text])
   const scritta = useRef<HTMLSpanElement>(null)
   const [lato, setLato] = useState(0)
+  const [fianco, setFianco] = useState<React.CSSProperties | null>(null)
   useLayoutEffect(() => {
     const e = scritta.current
     if (!show || at !== 'top' || !e) return
+    const W = window.innerWidth
+    const targa = accanto !== undefined && W < 640 && W < window.innerHeight && document.querySelector(`[data-player-tag][data-seat="${accanto}"]`)?.getBoundingClientRect()
+    if (targa && targa.width) {
+      const posto = W - targa.right - 24
+      setLato(0)
+      return setFianco({ position: 'fixed', right: 12, top: targa.top + targa.height / 2 - e.offsetHeight / 2, maxWidth: posto, zoom: Math.min(1, posto / e.offsetWidth) })
+    }
+    setFianco(null)
     const su = parseFloat(getComputedStyle(e.parentElement!).paddingTop) || 0
     setLato(scansaFacce(e.offsetWidth, e.offsetHeight, su))
-  }, [show, text, at])
+  }, [show, text, at, accanto])
   const cls = color === 'pink' ? 'text-suo border-suo' : color === 'gold' ? 'text-oro border-oro' : 'text-mio border-mio'
   const node = (
     <AnimatePresence>
@@ -376,7 +387,7 @@ export function Stamp({ text, show: wanted, color = 'pink', at = 'top' }: { text
         >
           <motion.span
             ref={scritta}
-            style={lato ? { marginLeft: lato * 2 } : undefined}
+            style={fianco ?? (lato ? { marginLeft: lato * 2 } : undefined)}
             className={clsx('timbro rounded-2xl border-4 font-display', at === 'top' ? 'bg-fondo-950/90 px-5 py-1.5 text-3xl sm:text-5xl' : 'px-6 py-2 text-5xl sm:text-7xl', cls)}
             initial={at === 'top' ? { scale: 1.8, y: -30, rotate: -10, opacity: 0 } : { scale: 3, rotate: -18, opacity: 0 }}
             animate={{ scale: 1, y: 0, rotate: at === 'top' ? -3 : -8, opacity: 1 }}
@@ -518,6 +529,15 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     return r && scenaDi(r) ? r : null
   }, [fine, end, tour.spectator])
   const [condivido, setCondivido] = useState<Replay | null>(null)
+  // "Batti la mia mano": la stessa partita, con le stesse carte, da mandare a un amico. Solo coi bot, che si può ripetere uguale
+  const mano = useMemo(() => {
+    const r = fine && !tour.active && !tour.spectator && info && !info.summary.online ? loadReplays().find((x) => x.seed === end.seed && x.game === end.game) : null
+    return r && !r.online ? r : null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fine, end, tour.spectator, tour.active])
+  const amico = mano?.opts?.batti
+  const [sfidato, setSfidato] = useState<'mandato' | 'copiato' | null>(null)
+  const sfida = async () => setSfidato(await sfidaAmico(mano!, end.seats, { scores: info!.result.teamScores, winners: info!.result.winners, team: info!.viewerTeam }).catch(() => null))
   const sola = fine && !!colpo && colpo.peso >= COLPACCIO && gira === 'no'
   const inMoviola = fine && !!colpo && (sola || gira === 'gira')
   useEffect(() => {
@@ -613,6 +633,19 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     const vinti = () => { const t = totalsOf(useStats.getState()); return [...unlockedIds(t), ...premiVinti(t)] }
     const before = vinti()
     const got = record({ ...info.summary, ...info.live?.(), guida: end.guida, seconds: seconds(!!info.summary.online), outcome: outcome!, myScore: sc[info.viewerTeam], oppScore: Math.max(...sc.filter((_, i) => i !== info.viewerTeam)) })
+    // i conti del mese: chi mi ha battuto conta solo se non eravamo in squadra
+    if (!end.guida && end.game) {
+      const r = loadReplays().find((x) => x.seed === end.seed && x.game === end.game)
+      useStats.getState().segnaMese({
+        game: info.summary.game, esito: outcome!, colpo: r && colpoMio(r),
+        da: end.seats.flatMap((x, i) => {
+          const sua = teamOfIn(end.game!, i, end.seats.length)
+          if (sua === info.viewerTeam || !info.result.winners.includes(sua)) return []
+          const chi = chiSiede(end.game!, x)
+          return [chi ? `bot-${chi}` : `n:${x.name}`]
+        }),
+      })
+    }
     // i numeri del bancone: quelle online le conta la stanza, una volta sola
     if (!info.summary.online && firebaseEnabled) import('../online/bar').then((m) => m.contaPartita(info.summary.game, 'qui')).catch(() => {})
     // retri, tavoli e accessori appena sbloccati
@@ -707,7 +740,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             animate={{ opacity: 1 }}
           />
           <motion.div
-            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center duecol:max-w-3xl duecol:pt-6 [@media(max-height:480px)]:!pt-4"
+            className="pannello pannello-acceso relative max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overflow-x-hidden overscroll-contain rounded-3xl p-6 pt-9 text-center bassa:p-5 bassa:pt-5 duecol:max-w-3xl duecol:pt-6 [@media(max-height:480px)]:!pt-4"
             initial={{ scale: 0.7, y: 40, opacity: 0 }}
             animate={{ scale: 1, y: 0, opacity: 1 }}
             transition={{ type: 'spring', stiffness: 260, damping: 18, delay: 0.15 }}
@@ -715,7 +748,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {/* da PC due colonne: a sinistra com'è andata, a destra punti e premi */}
             <div className="duecol:grid duecol:grid-cols-2 duecol:items-center duecol:gap-7 [@media(max-height:480px)]:duecol:items-start">
             <div className="min-w-0">
-            <div className="relative mx-auto mb-3 flex items-center justify-center">
+            <div className="relative mx-auto mb-3 flex items-center justify-center bassa:mb-1.5">
               {/* vittoria: raggi di luce che girano dietro e corona che cade. Dopo la scena al bancone i raggi non servono */}
               {outcome === 'win' && !lite && !visto && (
                 <motion.div
@@ -729,7 +762,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 initial={{ scale: 0, rotate: -30 }}
                 animate={outcome === 'lose' ? { scale: 1, rotate: 0, x: [0, -6, 5, -3, 0] } : { scale: 1, rotate: 0 }}
                 transition={outcome === 'lose' ? { scale: { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }, x: { delay: 0.9, duration: 0.4 } } : { type: 'spring', delay: 0.4, stiffness: 300, damping: 12 }}
-                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
+                className={clsx('relative flex items-center justify-center', outcome === 'draw' && title !== 'Pareggio' ? 'h-16 w-16' : 'h-32 w-32 sm:h-40 sm:w-40 [@media(max-height:760px)]:h-20 [@media(max-height:760px)]:w-20 bassa:!h-16 bassa:!w-16 [@media(max-height:480px)]:!h-14 [@media(max-height:480px)]:!w-14', outcome === 'lose' && 'end-glitch')}
               >
                 {outcome === 'draw' && title !== 'Pareggio' ? <Crown size={48} className="text-muted" /> : <img src={endUrl(outcome ?? 'draw')} alt="" className="h-full w-full rounded-2xl object-cover shadow-[0_6px_16px_rgb(0_0_0/0.45)]" />}
                 {outcome === 'win' && (
@@ -768,7 +801,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
 
             </div>
             <div className="min-w-0">
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className={clsx('mt-5 grid grid-cols-2 gap-3', info.teamNames.length > 2 ? 'gap-y-5' : 'max-sm:mt-6')}>
               {info.teamNames.map((n, i) => {
                 const top = info.result.winners.includes(i)
                 const draw = info.result.winners.length === 0
@@ -778,7 +811,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                     key={i}
                     className={clsx('relative rounded-2xl border p-3', i === info.viewerTeam ? 'border-mio/60 bg-filo/10' : 'border-suo/50 bg-suo/10')}
                     initial={{ y: 20, opacity: 0 }}
-                    animate={{ y: draw ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
+                    animate={{ y: draw || info.teamNames.length > 2 ? 0 : top ? -8 : 6, opacity: draw || top ? 1 : 0.75, scale: top && !draw ? 1.04 : 1 }}
                     transition={{ y: { delay: 2.1, type: 'spring', stiffness: 260, damping: 14 }, opacity: { delay: 0.7 }, scale: { delay: 2.1 } }}
                     style={top && !draw ? { boxShadow: '0 6px 16px rgb(0 0 0 / .45)' } : undefined}
                   >
@@ -806,6 +839,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
+            {!!amico && <ConfrontoAmico k={String(amico)} mio={{ scores: info.result.teamScores, winners: info.result.winners, team: info.viewerTeam }} />}
             {end.guida && <p className="mt-4 text-xs text-muted">Questa era per imparare: non conta per medaglie e statistiche.</p>}
             {packed && (
               <MedalPack
@@ -877,6 +911,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 {scatto && (
                   <button onClick={() => setCondivido(scatto)} className="inline-flex items-center gap-1.5 py-1 text-xs text-oro">
                     <Share2 size={13} /> Condividi
+                  </button>
+                )}
+                {mano && !amico && siSfida(mano.game, mano.opts, end.seats) && (
+                  <button onClick={() => void sfida()} className="inline-flex items-center gap-1.5 py-1 text-xs text-oro">
+                    <Swords size={13} /> {sfidato === 'copiato' ? 'Link copiato' : 'Sfida un amico'}
                   </button>
                 )}
                 <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-mio">

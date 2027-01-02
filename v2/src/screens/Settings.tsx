@@ -14,7 +14,7 @@ import { BarraSalva, useSalva } from '../ui/Salva'
 import { Panel, Screen } from '../ui/Screen'
 import { Schede } from '../ui/Schede'
 import { Toggle } from '../ui/Controlli'
-import { Audio, Conferma, Grafica, Velocita } from '../ui/Opzioni'
+import { Audio, Conferma, NumeriGrandi, Grafica, Velocita } from '../ui/Opzioni'
 import { GuidaInstalla } from '../ui/Installa'
 import { statoPossibile } from '../discord/stato'
 import { firebaseEnabled } from '../online/config'
@@ -25,7 +25,7 @@ const Account = lazy(() => import('./Account').then((m) => ({ default: m.Account
 const Riaccendi = lazy(() => import('./Bancone').then((m) => ({ default: m.Riaccendi })))
 
 /** quello che si cambia qui: Annulla lo rimette com'era */
-const CAMBIA = ['animSpeed', 'conferma', 'qualita', 'muto', 'soundOn', 'sfxVolume', 'brusioOn', 'brusioVolume', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord'] as const
+const CAMBIA = ['animSpeed', 'conferma', 'numeriGrandi', 'qualita', 'muto', 'soundOn', 'sfxVolume', 'brusioOn', 'brusioVolume', 'musicOn', 'musicVolume', 'vibrationOn', 'snow', 'frasi', 'statoDiscord'] as const
 
 const SCHEDE = [
   ['gioco', 'Gioco'],
@@ -57,6 +57,7 @@ export default function SettingsScreen() {
               <>
                 <Velocita />
                 <Conferma />
+                <NumeriGrandi />
                 <Toggle label="Frasi dei bot" checked={s.frasi} onChange={(frasi) => s.set({ frasi })} />
                 <Toggle label="Vibrazione" checked={s.vibrationOn} onChange={(vibrationOn) => s.set({ vibrationOn })} />
                 {statoPossibile && <Toggle label="Su Discord si vede a cosa gioco" checked={s.statoDiscord} onChange={(statoDiscord) => s.set({ statoDiscord })} />}

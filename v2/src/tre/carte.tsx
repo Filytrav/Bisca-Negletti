@@ -10,6 +10,8 @@ import { sfx } from '../core/fx'
 import { create } from 'zustand'
 import { Ancora } from './ancore'
 import { onda } from './effetti'
+import { MODO_MS } from '../play/pausa'
+import { gestoDi } from './modi'
 import { IN_MANO, inMano, prese, type Presa, type Tenuta } from './mani'
 import { fedele, FOGLIO_RETRI, useTex, type Fedele } from './risorse'
 import { usePrimoPiano, vicino, basso, InScena, useQualita, useVista, scala, type V3 } from './scena'
@@ -142,7 +144,7 @@ interface Uni {
   /** in mano a un personaggio: quanto si disegna più vicina di dov'è. Il petto è curvo e le bucava, tagliandone via la parte alta */
   avanti: { value: number }
 }
-/** più del petto quando si sporge, meno delle dita, che stanno a 0.55 (giocatori.tsx) */
+/** più del petto quando si sporge, meno delle dita, che stanno a 1 (giocatori.tsx): a 0.55 le ultime carte di un ventaglio grande le bucavano */
 const DAVANTI_AL_PETTO = 0.38
 function piegabile(m: THREE.MeshLambertMaterial, u: Uni, f?: Fedele) {
   m.onBeforeCompile = (sh) => {
@@ -298,7 +300,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     lampo.current = !lite && c.su && speciale(faccia) ? 0 : 9
   }, [c.su, faccia, lite])
 
-  const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9, tenuta: undefined as Tenuta | undefined, mano: null as Presa | null, sPalma: new THREE.Vector3(), qPalma: new THREE.Quaternion() })
+  const volo = useRef({ da: new THREE.Vector3(...(c.da ?? c.p)), daQ: new THREE.Quaternion(), daS: c.s ?? 1, t0: 0, dur: 0, arco: 0, chiave: '', vivo: false, peso: 0, seme: Math.random() * 9, tenuta: undefined as Tenuta | undefined, mano: null as Presa | null, gesto: null as ReturnType<typeof gestoDi>, stacca: IN_MANO, sPalma: new THREE.Vector3(), qPalma: new THREE.Quaternion() })
   const chiave = `${c.p.map((x) => x.toFixed(2))}|${c.rot ?? 0}|${c.su}|${c.s ?? 1}|${c.mescola ?? ''}|${c.q ? c.q.toArray().map((x) => x.toFixed(2)) : ''}`
 
   useFrame((st, dt) => {
@@ -340,6 +342,14 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
         v.dur = Math.max(v.dur, 520 * veloce)
         era.partite++
         era.durata = v.dur / 1000
+        // la carta pesante che chiude la presa ha la sua scena coi tempi contati: cade come sempre
+        v.gesto = v.peso > 0.01 ? null : gestoDi(era.chi)
+        v.stacca = IN_MANO
+        if (v.gesto) {
+          // il braccio si stende svelto come prima, è il volo che dura di più
+          v.stacca *= v.dur / (v.dur + MODO_MS * veloce)
+          v.dur += MODO_MS * veloce
+        }
       }
       v.tenuta = k.tenuta
     }
@@ -366,8 +376,8 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
     }
     const e = v.dur ? Math.max(0, Math.min(1, (ora - v.t0) / v.dur)) : 1
     if (v.dur && e < 1 && v.mano) {
-      const m = Math.min(1, e / IN_MANO)
-      if (e < IN_MANO) {
+      const m = Math.min(1, e / v.stacca)
+      if (e < v.stacca) {
         // in mano: segue il braccio e si corica
         const h = v.mano
         const a = m * m * (3 - 2 * m)
@@ -380,12 +390,13 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
         v.sPalma.copy(o.position)
         v.qPalma.copy(o.quaternion)
       } else {
-        const r = facile((e - IN_MANO) / (1 - IN_MANO))
+        const x = (e - v.stacca) / (1 - v.stacca), r = v.gesto ? v.gesto.r(x) : facile(x)
         o.position.lerpVectors(v.sPalma, tP, r)
         o.position.y += Math.sin(Math.PI * r) * v.arco * 0.6
         o.quaternion.slerpQuaternions(v.qPalma, tQ, r)
         o.scale.setScalar(v.daS + (S - v.daS) * r)
         u.piega.value = Math.sin(Math.PI * r) * 0.3
+        v.gesto?.extra?.(o, x)
       }
     } else if (v.dur && e < 1) {
       const m = facile(e)
@@ -398,6 +409,7 @@ function Carta({ c, fogli }: { c: CartaSpec; fogli: ReturnType<typeof useFogli> 
       if (v.dur) {
         // arrivata: un'onda se il colpo era pesante
         if (v.peso > 0.01) onda([tP.x, tP.y, tP.z], ORO, 1.2 + v.peso * 1.6)
+        if (v.mano) v.gesto?.arriva?.([tP.x, tP.y, tP.z])
         v.dur = 0
       }
       // tra le dita non deve restare indietro

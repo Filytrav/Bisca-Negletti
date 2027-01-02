@@ -24,8 +24,8 @@ export function loadLast(): LastMatch | null {
   }
 }
 
-/** opzioni da non ripetere (sfida del giorno, partita guidata, stato del torneo) */
+/** opzioni da non ripetere (sfida del giorno, partita guidata, stato del torneo, sfida di un amico) */
 export function cleanOpts(opts: Record<string, unknown> = {}) {
-  const { daily: _d, guida: _g, first: _f, picks: _p, costi: _c, maniLibere: _m, ...rest } = opts
+  const { daily: _d, guida: _g, first: _f, picks: _p, costi: _c, maniLibere: _m, batti: _b, ...rest } = opts
   return rest
 }

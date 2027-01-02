@@ -1,12 +1,12 @@
-import { ChevronRight, KeyRound, X } from 'lucide-react'
+import { ChevronRight, KeyRound, Trash2, X } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { useBar } from '../core/bar'
 import { GAME_NAMES } from '../core/brand'
 import { DA_DARE, MAZZI, type Mazzo } from '../core/mazzi'
 import { NICK_OGNI } from '../core/vetrina'
 import { ACHIEVEMENTS, type Achievement } from '../core/stats'
-import { blocca, bloccato, imponiNick, invita, invitati, mazziDi, MAZZO, medaglia, nickImposto, nickLibero, togliInvito, ultimoNick, vistoIl, type Invitato } from '../online/bancone'
-import { CAPO } from '../online/capo'
+import { blocca, bloccato, cancellaProfilo, imponiNick, invita, invitati, mazziDi, MAZZO, medaglia, nickImposto, nickLibero, togliInvito, ultimoNick, vistoIl, type Invitato } from '../online/bancone'
+import { CAPO, PROTETTI } from '../online/capo'
 import { conChiavi, creaAdmin, daiChiavi, spegniBancone, togliChiavi, type ConChiavi } from '../online/chiavi'
 import { SOLO } from '../online/config'
 import { chiaveInvito, getFbAuth, validNick } from '../online/firebase'
@@ -22,18 +22,21 @@ import { Modal } from '../ui/Modal'
 import { Schede } from '../ui/Schede'
 import { Panel } from '../ui/Screen'
 import { Attesa, fa, Guaio, useMossa } from './Bancone'
+import { scaricaCopia } from './scaricaCopia'
 
 const contiene = (testo: string, cerca: string) => testo.toLowerCase().includes(cerca.trim().toLowerCase())
 /** quanti giocatori si vedono prima di cercare */
 const PRIMI = 20
 
-export function Persone({ profili, onProfilo }: { profili: Profile[] | null; onProfilo: (p: Profile) => void }) {
+export function Persone({ profili, onProfilo, onTolto }: { profili: Profile[] | null; onProfilo: (p: Profile) => void; onTolto: (uid: string) => void }) {
   const [cerca, setCerca] = useState('')
   const [chi, setChi] = useState<string | null>(null)
   /** sale quando le chiavi cambiano: l'elenco si rilegge */
   const [chiavi, setChiavi] = useState(0)
+  const [pulisco, setPulisco] = useState(false)
   const trovati = useMemo(() => (profili ?? []).filter((p) => contiene(p.name, cerca)).map((p) => ({ p, visto: vistoIl(p) })).sort((a, b) => b.visto - a.visto), [profili, cerca])
   if (!profili) return <Attesa />
+  if (pulisco) return <Pulizia profili={profili} onTolto={onTolto} onFine={() => setPulisco(false)} />
   return (
     <div className="space-y-4">
       {SOLO && <Inviti profili={profili} />}
@@ -53,10 +56,86 @@ export function Persone({ profili, onProfilo }: { profili: Profile[] | null; onP
         </ul>
         {!trovati.length && <p className="mt-3 text-sm text-muted">Nessuno con questo nick.</p>}
         {trovati.length > PRIMI && <p className="mt-3 text-center text-xs text-muted">Altri {trovati.length - PRIMI}: cercali per nick.</p>}
+        <Button size="sm" variant="outline" className="mt-4" icon={<Trash2 size={16} />} onClick={() => setPulisco(true)}>Cancella profili</Button>
       </Panel>
       <Chiavi versione={chiavi} />
       <Giocatore p={profili.find((p) => p.uid === chi) ?? null} onClose={() => setChi(null)} onProfilo={onProfilo} doppio={(p) => profili.filter((q) => chiaveInvito(q.name) === chiaveInvito(p.name)).length > 1} onChiavi={() => setChiavi((n) => n + 1)} />
     </div>
+  )
+}
+
+/** partite di ogni tipo, anche coi bot */
+const partiteDi = (p: Profile) => Object.values(profileTotals(p)?.games ?? {}).reduce((t, g) => t + (g?.played ?? 0), 0)
+const quantePartite = (n: number) => (n === 1 ? '1 partita' : `${n} partite`)
+
+/** Si spuntano i profili che non servono e si cancellano insieme. Quelli veri della crew e chi ha le chiavi non si possono spuntare. */
+function Pulizia({ profili, onTolto, onFine }: { profili: Profile[]; onTolto: (uid: string) => void; onFine: () => void }) {
+  const [scelti, setScelti] = useState<ReadonlySet<string>>(new Set())
+  /** finché non si sa chi ha le chiavi non si spunta nessuno */
+  const [salvi, setSalvi] = useState<ReadonlySet<string> | null>(null)
+  const [chiedo, setChiedo] = useState(false)
+  const [copiata, setCopiata] = useState('')
+  const [tolti, setTolti] = useState(0)
+  const elenco = useMossa(), copia = useMossa(), via = useMossa()
+  const { fai } = elenco
+  useEffect(() => void fai(async () => setSalvi(new Set([...PROTETTI, getFbAuth().currentUser?.uid ?? '', ...(await conChiavi()).map((c) => c.uid)]))), [fai])
+  const righe = useMemo(() => profili.map((p) => ({ p, visto: vistoIl(p), n: partiteDi(p) })).sort((a, b) => a.p.name.localeCompare(b.p.name) || b.visto - a.visto), [profili])
+  const quali = righe.filter(({ p }) => scelti.has(p.uid))
+  const spunta = (uid: string) => {
+    const s = new Set(scelti)
+    if (!s.delete(uid)) s.add(uid)
+    setScelti(s)
+    setTolti(0)
+  }
+  const cancella = async () => {
+    let fatti = 0
+    // uno alla volta: se la rete cade a metà, quelli già tolti escono dall'elenco e gli altri restano spuntati
+    const ok = await via.fai(async () => {
+      for (const { p } of quali) {
+        await cancellaProfilo(p.uid, p.name)
+        fatti++
+        setScelti((s) => new Set([...s].filter((x) => x !== p.uid)))
+        onTolto(p.uid)
+      }
+    })
+    setTolti(fatti)
+    if (ok) setChiedo(false)
+  }
+  return (
+    <Panel>
+      <h2 className="font-display text-xl">Cancella profili</h2>
+      <p className="mb-3 mt-1 text-sm text-muted">Spunta quelli che non servono. Se un nick c’è più volte, guarda partite e ultima visita.</p>
+      {tolti > 0 && <p role="status" className="mb-3 text-sm text-oro">{tolti === 1 ? 'Un profilo cancellato.' : `${tolti} profili cancellati.`}</p>}
+      <ul className="space-y-1.5">
+        {righe.map(({ p, visto, n }) => {
+          const salvo = salvi?.has(p.uid)
+          return (
+            <li key={p.uid}>
+              <label className={`voce-pausa flex min-h-13 w-full items-center gap-3 rounded-xl px-3 py-1.5 ${salvo ? 'opacity-60' : 'cursor-pointer'}`}>
+                <input type="checkbox" className="h-5 w-5 shrink-0 accent-[var(--color-suo)]" checked={scelti.has(p.uid)} disabled={!salvi || salvo} onChange={() => spunta(p.uid)} />
+                <Avatar name={p.name} avatar={p.avatar} size={38} />
+                <span className="min-w-0 flex-1 leading-tight"><b className="block truncate">{p.name}</b><span className="text-xs text-muted">{quantePartite(n)} · {fa(visto)}{salvo ? ' · protetto' : ''}</span></span>
+              </label>
+            </li>
+          )
+        })}
+      </ul>
+      <Guaio>{elenco.guaio}</Guaio>
+      <div className="sticky bottom-2 mt-4 flex justify-end gap-2 rounded-xl bg-fondo-950/90 p-2">
+        <Button variant="outline" onClick={onFine}>Fine</Button>
+        <Button variant="danger" disabled={!quali.length} onClick={() => { setCopiata(''); setTolti(0); setChiedo(true) }}>{quali.length ? `Cancella (${quali.length})` : 'Cancella'}</Button>
+      </div>
+      <Modal open={chiedo} onClose={() => { if (!via.occupato) setChiedo(false) }} title={quali.length === 1 ? 'Cancello questo profilo?' : `Cancello ${quali.length} profili?`} footer={<><Button variant="outline" disabled={via.occupato} onClick={() => setChiedo(false)}>Annulla</Button><Button variant="danger" disabled={via.occupato || copia.occupato} onClick={() => void cancella()}>{via.occupato ? 'Cancello…' : 'Cancella per sempre'}</Button></>}>
+        <ul className="max-h-48 overflow-auto rounded-xl bg-fondo-950/50 px-3 py-2 text-sm">
+          {quali.map(({ p, visto, n }) => <li key={p.uid} className="py-0.5"><b>{p.name}</b> <span className="text-muted">· {quantePartite(n)} · {fa(visto)}</span></li>)}
+        </ul>
+        <p className="mt-3 text-sm">Spariscono progressi, medaglie e posto in classifica. <b>Non si torna indietro.</b></p>
+        <p className="mt-2 text-sm text-muted">Chi ha un account può ancora entrare col suo nick. Se riapre il gioco da un dispositivo già usato, il profilo ricompare.</p>
+        <Button size="sm" variant="outline" className="mt-3" disabled={copia.occupato || via.occupato} onClick={() => void copia.fai(async () => setCopiata(await scaricaCopia()))}>{copia.occupato ? 'Preparo la copia…' : 'Scarica prima una copia'}</Button>
+        {copiata && <p role="status" className="mt-2 text-sm">{copiata}</p>}
+        <Guaio>{copia.guaio || via.guaio}</Guaio>
+      </Modal>
+    </Panel>
   )
 }
 

@@ -1,3 +1,4 @@
+import { prossimo } from './calendario'
 import { BRAND } from './brand'
 import { dateDi, useBar } from './bar'
 import { todayKey } from './daily'
@@ -36,6 +37,8 @@ export interface ThemedEvent {
   need: number
   accessory: Accessory
   challenges: WeeklyChallenge[]
+  /** si ripete ogni settimana in quel giorno (0 = domenica): `from` e `to` sono la prima volta e l'ultima possibile, le sfide fatte restano */
+  ogni?: number
 }
 
 const flag = (m: MatchSummary, f: string) => !!m.flags?.includes(f)
@@ -95,7 +98,7 @@ export const eventiNuovi = (nuovi = useBar.getState().nuovi) =>
     const accessory = THEMED_EVENTS.find((x) => x.accessory.id === e.premio)?.accessory
     const challenges = e.sfide.flatMap((s) => WEEKLY_POOL.find((c) => c.id === s) ?? []).filter((c) => siVede(c.game!))
     if (!accessory || !challenges.length) return []
-    return [{ id, name: e.nome, icon: e.icona, from: e.da, to: e.a, need: Math.min(e.need, challenges.length), accessory, challenges, ...(e.striscia && STRISCE.includes(e.striscia) ? { striscia: e.striscia } : {}) }]
+    return [{ id, name: e.nome, icon: e.icona, from: e.da, to: e.a, need: Math.min(e.need, challenges.length), accessory, challenges, ...(e.striscia && STRISCE.includes(e.striscia) ? { striscia: e.striscia } : {}), ...(e.ogni === undefined ? {} : { ogni: e.ogni }) }]
   })
 /** tutti gli eventi, anche passati e spenti: qui si contano i premi vinti */
 export const tuttiEventi = () => [...THEMED_EVENTS, ...eventiNuovi()]
@@ -103,11 +106,17 @@ export const tuttiEventi = () => [...THEMED_EVENTS, ...eventiNuovi()]
 export const sfidePossibili = () => WEEKLY_POOL.filter((c) => siGioca(c.game!) && (acceso('poteri') || !c.to.startsWith('/poteri')))
 
 /** gli eventi con le date di adesso: quelle scritte qui sopra, o quelle cambiate da dietro al bancone */
-export const eventi = () => tuttiEventi().map((e): ThemedEvent => ({ ...e, ...dateDi(e.id, e.from, e.to) }))
+export const eventi = (d = new Date()) => tuttiEventi().map((e): ThemedEvent => {
+  const x = { ...e, ...dateDi(e.id, e.from, e.to) }
+  if (e.ogni === undefined || x.from > x.to) return x
+  // quello che si ripete dura un giorno solo: oggi, o la prossima volta
+  const oggi = todayKey(d), g = prossimo(e.ogni, x.from > oggi ? x.from : oggi)
+  return { ...x, from: g, to: g }
+})
 /** l'evento in corso, se c'è */
 export const liveEvent = (d = new Date()) => {
   const k = todayKey(d)
-  return eventi().find((e) => k >= e.from && k <= e.to) ?? null
+  return eventi(d).find((e) => k >= e.from && k <= e.to) ?? null
 }
 export const eventDaysLeft = (e: ThemedEvent, d = new Date()) => Math.max(0, Math.round((Date.parse(e.to) - Date.parse(todayKey(d))) / 86_400_000) + 1)
 

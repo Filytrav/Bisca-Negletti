@@ -195,7 +195,8 @@ export default function TressetteView({ cfg, remoteMoves, onRematch, elo, onOver
     const [lungo, su] = palco.alto ? [1.42, -0.5] : n > 2 ? [1.3, -0.14] : [1.42, 0]
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
-      T.metti(card, { su: true, p: [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * lungo + su], rot: (i % 2 ? -5 : 4) - ox * 4, s: G * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
+      const g = palco.giocate(player)
+      T.metti(card, { su: true, p: g ? [g.x, 0.02 + i * 0.03, g.z] : [ox * G * (palco.alto && n > 2 ? 0.95 : 1.02), 0.02 + i * 0.03, oz * G * lungo + su], rot: g ? (i % 2 ? -2 : 2) : (i % 2 ? -5 : 4) - ox * 4, s: g?.s ?? G * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1), peso: card === pendingCard && heavy ? weightOf(heavy) || 0.0001 : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
     })
     // solo prese di questa smazzata: quelle di prima sono già state rimescolate
     for (const t of [0, 1]) T.prese(s.taken[t], palco.prese(t === myTeam), s.tricksPlayed > 0 && s.lastTrick && teamOf(s.lastTrick.winner, n) === t ? s.lastTrick.cards.map((c) => c.card) : [])

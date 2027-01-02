@@ -5,6 +5,11 @@ import menteUrl from '../assets/audio/musica-mente.mp3'
 import menuUrl from '../assets/audio/musica-menu.mp3'
 import nataleUrl from '../assets/audio/musica-natale.mp3'
 import torneoUrl from '../assets/audio/musica-torneo.mp3'
+import tesaBiscaUrl from '../assets/audio/tesa-bisca.mp3'
+import tesaBugieUrl from '../assets/audio/tesa-bugie.mp3'
+import tesaCasinoUrl from '../assets/audio/tesa-casino.mp3'
+import tesaMenteUrl from '../assets/audio/tesa-mente.mp3'
+import tesaTorneoUrl from '../assets/audio/tesa-torneo.mp3'
 import giri from '../assets/audio/musiche.json'
 import { audio, loadAudio } from './audio'
 import { useSettings } from './settings'
@@ -16,6 +21,9 @@ import { useSettings } from './settings'
 
 export type Scene = 'menu' | 'bisca' | 'casino' | 'mente' | 'bugie' | 'torneo' | 'natale'
 const URLS: Record<Scene, string> = { menu: menuUrl, bisca: biscaUrl, casino: casinoUrl, mente: menteUrl, bugie: bugieUrl, torneo: torneoUrl, natale: nataleUrl }
+
+/** lo strato in più per il finale punto a punto (strumenti/audio/tesa.py): dura quanto il brano e ci gira insieme */
+const TESE: Partial<Record<Scene, string>> = { bisca: tesaBiscaUrl, casino: tesaCasinoUrl, mente: tesaMenteUrl, bugie: tesaBugieUrl, torneo: tesaTorneoUrl }
 
 /** brano per ogni gioco */
 export const SCENE_OF: Record<string, Scene> = {
@@ -73,7 +81,55 @@ function fadeOut() {
   gain.gain.setTargetAtTime(0, t, FADE)
   src.stop(t + FADE * 6)
   src.onended = () => gain.disconnect()
+  spegniStrato()
   now = null
+}
+
+let tesa = false
+let strato: { di: Scene; src: AudioBufferSourceNode; gain: GainNode } | null = null
+/** quello già scaricato: uno solo, quello del brano di adesso */
+let pronto: { di: Scene; buf: Promise<AudioBuffer> } | null = null
+function spegniStrato() {
+  const desk = audio()
+  if (!strato || !desk) return
+  const { src, gain } = strato
+  const t = desk.ctx.currentTime
+  gain.gain.cancelScheduledValues(t)
+  gain.gain.setTargetAtTime(0, t, 1.1)
+  src.stop(t + 7)
+  src.onended = () => gain.disconnect()
+  strato = null
+}
+async function syncStrato() {
+  if (!tesa || !now) return spegniStrato()
+  const { scene: di } = now
+  const url = TESE[di]
+  if (!url || strato?.di === di) return
+  if (pronto?.di !== di) pronto = { di, buf: loadAudio(url) }
+  const buf = await pronto.buf.catch(() => null)
+  if (!buf) return void (pronto = null)
+  const desk = audio()
+  if (!desk || !tesa || now?.scene !== di || strato) return
+  const { ctx, music } = desk
+  const src = ctx.createBufferSource()
+  src.buffer = buf
+  src.loop = true
+  src.loopStart = LOOP_FROM
+  src.loopEnd = LOOP_FROM + giri[di]
+  const gain = ctx.createGain()
+  const t = ctx.currentTime + 0.05
+  gain.gain.setValueAtTime(0, t)
+  gain.gain.setTargetAtTime(1, t, 1.3)
+  src.connect(gain).connect(music)
+  // allo stesso punto del brano, se no andrebbero fuori tempo
+  src.start(t, LOOP_FROM + ((t - now.from) % giri[di]))
+  strato = { di, src, gain }
+}
+/** il finale è punto a punto (core/tesa.ts): la musica si riempie piano, e piano torna come prima */
+export function setTesa(v: boolean) {
+  if (v === tesa) return
+  tesa = v
+  void syncStrato()
 }
 
 /** porta la musica allo stato voluto (acceso o spento, e quale brano) */
@@ -100,6 +156,7 @@ async function sync() {
   const start = at[want] ?? 0
   src.start(t, LOOP_FROM + start)
   now = { scene: want, src, gain, from: t - start }
+  void syncStrato()
 }
 
 /** Cambia brano (sfuma il vecchio e parte il nuovo). */

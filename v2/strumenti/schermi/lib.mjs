@@ -6,7 +6,7 @@ const GIOCHI = ['briscola', 'scopa', 'tressette', 'settemezzo', 'blackjack', 'to
 export const SEATS = { bot: (n, avs = ['bot-facile', 'bot-medio', 'bot-difficile', 'bot-prudente', 'bot-bugiardo']) => [{ name: 'Filippo', kind: 'human', avatar: 'a1' }, ...Array.from({ length: n - 1 }, (_, i) => ({ name: ['Zio Lag', 'Nonna Ping', 'Prof. Glitch', 'Zia Cautela', 'Don Frottola'][i], kind: 'bot', level: 'facile', avatar: avs[i] }))] }
 export async function apri({ dsf = 1, tel = false, avvisi = false, set = {}, w, h } = {}) {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] })
-  const c = await b.newContext(tel ? { viewport: { width: w ?? 390, height: h ?? 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: dsf } : { viewport: { width: w ?? 1280, height: h ?? 760 }, deviceScaleFactor: dsf })
+  const c = await b.newContext(tel ? { ...(process.env.IPHONE ? { userAgent: devices['iPhone 13'].userAgent } : {}), viewport: { width: w ?? 390, height: h ?? 780 }, hasTouch: true, isMobile: true, deviceScaleFactor: dsf } : { viewport: { width: w ?? 1280, height: h ?? 760 }, deviceScaleFactor: dsf })
   const p = await c.newPage()
   const err = []
   p.on('pageerror', (e) => err.push('PE ' + e.message.slice(0, 300)))

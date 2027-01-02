@@ -27,6 +27,8 @@ export interface Presa {
   vista: number
   partite: number
   durata: number
+  /** chi è: ognuno cala la carta a modo suo (modi.ts) */
+  chi?: string
 }
 export interface Tenuta {
   posto: number
@@ -54,15 +56,19 @@ const liscia = (k: number) => k * k * (3 - 2 * k)
 /** posto di una carta del ventaglio: scrive posizione e giro, torna la misura */
 export function inMano(h: Presa, t: Tenuta, p: THREE.Vector3, q: THREE.Quaternion): number {
   const k = t.i - (t.n - 1) / 2
-  const passo = Math.min(0.3, 1.3 / Math.max(1, t.n - 1)) * h.apri
+  // con tante carte il ventaglio è un po' più piccolo e più chiuso: resta tutto dentro alle mani e non copre la faccia
+  const tante = Math.min(1, Math.max(0, (t.n - 3) / 4))
+  const passo = Math.min(0.3, (1.3 - tante * 0.3) / Math.max(1, t.n - 1)) * h.apri
+  const larga = LARGA * (1 - tante * 0.16)
   const a = h.giro - k * passo
-  const su = LARGA * 0.8 - SOTTO + (t.i === h.alzata ? h.alza * 0.3 : 0) - Math.abs(k) * 0.012
+  // le carte girate sono tirate su di quanto scende il loro angolo: se no spunta da sotto alle dita
+  const su = larga * 0.8 - SOTTO + tante * 0.05 + Math.abs(Math.sin(k * passo)) * larga * 0.28 + (t.i === h.alzata ? h.alza * 0.3 : 0) - Math.abs(k) * 0.012
   p.set(h.dita.x - Math.sin(a) * su + k * Math.min(0.07, 0.35 / t.n) * h.apri, h.dita.y + Math.cos(a) * su, h.dita.z + t.i * 0.011)
   p.applyMatrix4(h.m)
   h.m.decompose(vP, qM, vS)
   q.copy(qM).multiply(qA.setFromAxisAngle(Z, a)).multiply(qA.setFromAxisAngle(X, -0.05))
   if (!t.girata) q.multiply(qA.setFromAxisAngle(Y, Math.PI))
-  const s = LARGA * vS.x
+  const s = larga * vS.x
   if (h.posa > 0.001) {
     // posate sul panno in un mucchietto di traverso, stretto al bordo: davanti ci sono le carte in tavola
     const e = liscia(Math.min(1, h.posa))

@@ -242,8 +242,11 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
   }, [trickKey])
 
   const S = palco.s
+  // sul telefono il mazzo scende verso di me: sopra ci stanno le carte giocate, senza toccarlo
+  const giu = palco.alto && !!palco.giocate(viewer)
+  const mazzo: V3 = [palco.mazzo[0] - (giu ? 0.22 : 0), 0, palco.mazzo[2] + (giu ? 0.68 : 0)]
   const carteInTavola: CartaSpec[] = []
-  const metti = (c: CardId, x: Omit<CartaSpec, 'id' | 'faccia'>) => carteInTavola.push({ id: c, faccia: c, da: palco.mazzo, ...x })
+  const metti = (c: CardId, x: Omit<CartaSpec, 'id' | 'faccia'>) => carteInTavola.push({ id: c, faccia: c, da: mazzo, ...x })
   if (deal.intro) {
     fullDeck().forEach((c, i) => metti(c, { su: false, p: [0, pila(i % 20), 0.2], s: S * 1.15, mescola: i }))
   } else {
@@ -251,8 +254,8 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     const D = s.deck.length
     s.deck.forEach((c, i) => {
       const sfondo = c === s.briscolaCard
-      if (sfondo) metti(c, { su: true, p: [palco.mazzo[0] + S * 0.62, 0.012, palco.mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? ORO : null, attesa: 500 })
-      else metti(c, { su: false, p: [palco.mazzo[0], pila(D - i), palco.mazzo[2]], rot: ((i * 7) % 5) - 2, s: S, attesa: 200 })
+      if (sfondo) metti(c, { su: true, p: [mazzo[0] + S * (giu ? 0.47 : 0.62), 0.012, mazzo[2]], rot: 90, s: S, luce: swapPick === 'swap' ? ORO : null, attesa: 500 })
+      else metti(c, { su: false, p: [mazzo[0], pila(D - i), mazzo[2]], rot: ((i * 7) % 5) - 2, s: S, attesa: 200 })
     })
     for (let p = 0; p < n; p++) {
       const mn = p === viewer ? mia.filter((c) => c !== pendingCard || sospesa) : hand(p)
@@ -285,11 +288,13 @@ export default function BriscolaView({ cfg, remoteMoves, onRematch, elo, onOver,
     table.forEach(({ player, card }, i) => {
       const [ox, oz] = trickOffset(palco.posto(player).place, n)
       const p: V3 = [ox * T * (palco.alto && n > 2 ? 0.95 : 1.02) + (n === 2 ? 0.1 : 0.2), 0.02 + i * 0.03, oz * T * lungo + su]
-      const sc = T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1)
+      const g = palco.giocate(player)
+      if (g) [p[0], p[2]] = [g.x + (palco.alto && player === viewer ? 0.1 : 0), g.z]
+      const sc = g?.s ?? T * (n > 2 ? (palco.alto ? 0.9 : 0.98) : 1)
       dove.current.set(card, { p, s: sc })
       // il carico tagliato prende la botta: si sposta, si storce e si spegne
       const botta = colpita === card ? [p[0] - 0.16, p[1], p[2] - 0.2] as V3 : p
-      metti(card, { su: true, p: botta, rot: (i % 2 ? -5 : 4) - ox * 4 + (colpita === card ? 13 : 0), s: sc, spenta: colpita === card, peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
+      metti(card, { su: true, p: botta, rot: (g ? (i % 2 ? -2 : 2) : (i % 2 ? -5 : 4) - ox * 4) + (colpita === card ? 13 : 0), s: sc, spenta: colpita === card, peso: card === closing ? weightOf(cardPoints(table.map((x) => x.card))) : 0.0001, luce: m.pending && i === table.length - 1 ? tinta('suo') : null })
     })
     // mazzetti delle prese
     for (const t of [0, 1]) {

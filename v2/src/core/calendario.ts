@@ -3,6 +3,11 @@ const ms = (g: string) => Date.parse(`${g}T12:00:00Z`)
 const GIORNO = 86_400_000
 export const piuGiorni = (g: string, n: number) => new Date(ms(g) + n * GIORNO).toISOString().slice(0, 10)
 export const giorniTra = (da: string, a: string) => Math.round((ms(a) - ms(da)) / GIORNO)
+/** 0 = domenica, 5 = venerdì */
+export const giornoDi = (g: string) => new Date(ms(g)).getUTCDay()
+export const SETTIMANA = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', 'venerdì', 'sabato']
+/** il primo di quei giorni della settimana, da `g` compreso in poi */
+export const prossimo = (ogni: number, g: string) => piuGiorni(g, (ogni - giornoDi(g) + 7) % 7)
 /** mese scritto come 2026-12 */
 export const altroMese = (m: string, n: number) => {
   const [anno, mese] = m.split('-').map(Number)

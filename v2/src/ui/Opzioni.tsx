@@ -1,5 +1,6 @@
 import clsx from 'clsx'
 import { sfx } from '../core/fx'
+import { schermoPiccolo } from '../core/mazzi'
 import { useSettings, type AnimSpeed } from '../core/settings'
 import { useMisura } from '../tre/scena'
 import { Seg, Toggle, Volume } from './Controlli'
@@ -19,6 +20,11 @@ export function Velocita() {
 export function Conferma() {
   const s = useSettings()
   return <Toggle label={<>Conferma prima di giocare<span className="block text-xs leading-snug text-muted">Il primo tocco alza la carta, il secondo la gioca</span></>} nome="Conferma prima di giocare" checked={s.conferma} onChange={(conferma) => s.set({ conferma })} />
+}
+
+export function NumeriGrandi() {
+  const s = useSettings()
+  return schermoPiccolo() && <Toggle label={<>Numeri grandi sulle carte<span className="block text-xs leading-snug text-muted">La carta resta uguale, cambia solo il numero</span></>} nome="Numeri grandi sulle carte" checked={s.numeriGrandi} onChange={(numeriGrandi) => s.set({ numeriGrandi })} />
 }
 
 export function Grafica() {

@@ -232,7 +232,7 @@ export default function DadiView({ cfg, remoteMoves, onRematch, elo, onOver, off
   const corto = useVista((v) => basso(v.w, v.h))
   const stretto = useVista((v) => basso(v.w, v.h) && v.w < 760)
   const barra = meOut ? 64 : s.powers && !corto ? 200 : 118
-  const palco = usePalco(n, viewer, { mano: barra + (corto ? (stretto ? 52 : 22) : 44), gradi: [31, 43] })
+  const palco = usePalco(n, viewer, { mano: barra + (corto ? (stretto ? 52 : 22) : 44), gradi: [31, 43], alto: [6.6, 9.4] })
   /** dove stanno bicchiere e dadi di un posto */
   const zona = (p: number): V3 => {
     if (p === viewer) return [0, 0, palco.d / 2 - (palco.alto ? 1.1 : 0.95)]

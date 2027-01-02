@@ -1,9 +1,9 @@
 import clsx from 'clsx'
 import { Check } from 'lucide-react'
 import { useState } from 'react'
-import type { EventoNuovo } from '../core/bar'
-import { GAME_NAMES } from '../core/brand'
-import { piuGiorni } from '../core/calendario'
+import { SENZA_FINE, type EventoNuovo } from '../core/bar'
+import { BRAND, GAME_NAMES } from '../core/brand'
+import { piuGiorni, prossimo, SETTIMANA } from '../core/calendario'
 import { todayKey } from '../core/daily'
 import { sfx } from '../core/fx'
 import { accessoryUrl, sfidePossibili, STRISCE, THEMED_EVENTS } from '../core/themed'
@@ -16,6 +16,7 @@ import { Guaio, useMossa } from './Bancone'
 
 type Modello = Omit<EventoNuovo, 'da' | 'a'> & { giorni: number }
 const MODELLI: Modello[] = [
+  { nome: `Venerdì ${BRAND.dei}`, icona: '🍀', giorni: 1, ogni: 5, premio: 'cilindro26', need: 3, sfide: ['briscola-medio', 'scopa-2', 'bugie-win', 'dadi-win'] },
   { nome: 'Compleanno del bar', icona: '🎁', giorni: 7, premio: 'cilindro26', need: 4, sfide: ['briscola-medio', 'scopa-2', 'tressette-win', 'dama-re', 'memory-win'] },
   { nome: 'Settimana della Briscola', icona: '🃏', giorni: 7, premio: 'cilindro26', need: 3, sfide: ['briscola-70', 'briscola-medio', 'chiamata-win', 'briscola-poteri'] },
   { nome: 'Settimana dei bugiardi', icona: '🎭', giorni: 7, premio: 'maschera27', need: 3, sfide: ['dadi-win', 'dadi-2', 'bugie-2', 'bugie-win'], striscia: 'carnevale' },
@@ -30,6 +31,7 @@ export function EventoForm({ id, evento, onClose }: { /** uno già salvato e non
   const oggi = todayKey()
   const da = (m: Modello): EventoNuovo => {
     const { giorni, ...x } = m, ci = new Set(sfidePossibili().map((c) => c.id)), sfide = x.sfide.filter((s) => ci.has(s))
+    if (x.ogni !== undefined) return { ...x, sfide, need: Math.min(x.need, sfide.length), da: prossimo(x.ogni, piuGiorni(oggi, 1)), a: SENZA_FINE }
     return { ...x, sfide, need: Math.min(x.need, sfide.length), da: piuGiorni(oggi, 7), a: piuGiorni(oggi, 6 + giorni) }
   }
   const [e, setE] = useState<EventoNuovo | null>(evento ?? null)
@@ -43,7 +45,7 @@ export function EventoForm({ id, evento, onClose }: { /** uno già salvato e non
           {[...MODELLI, { nome: '', icona: '🎉', giorni: 7, premio: THEMED_EVENTS[0].accessory.id, need: 3, sfide: [] } satisfies Modello].map((m) => (
             <button key={m.nome} onClick={() => { sfx('tap'); setE(da(m)) }} className="voce-pausa flex min-h-13 w-full items-center gap-3 rounded-xl px-3.5 py-2 text-left">
               <span className="text-2xl" aria-hidden>{m.icona}</span>
-              <span className="min-w-0 flex-1 leading-tight"><b className="block">{m.nome || 'Da zero'}</b><span className="text-xs text-muted">{m.nome ? `${m.sfide.length} sfide, ${m.giorni} giorni` : 'Nome, sfide e premio li scegli tu'}</span></span>
+              <span className="min-w-0 flex-1 leading-tight"><b className="block">{m.nome || 'Da zero'}</b><span className="text-xs text-muted">{m.nome ? `${m.sfide.length} sfide, ${m.ogni === undefined ? `${m.giorni} giorni` : `torna ogni ${SETTIMANA[m.ogni]}`}` : 'Nome, sfide e premio li scegli tu'}</span></span>
             </button>
           ))}
         </div>
@@ -78,9 +80,20 @@ export function EventoForm({ id, evento, onClose }: { /** uno già salvato e non
         <div className="flex flex-wrap gap-1.5" role="group" aria-label="Icona">
           {ICONE.map((i) => <button key={i} aria-pressed={e.icona === i} aria-label={`Icona ${i}`} onClick={() => cambia({ icona: i })} className={clsx('h-10 w-10 rounded-xl text-xl', e.icona === i ? 'bg-mio/25 ring-2 ring-mio' : 'bg-fondo-950/40')}>{i}</button>)}
         </div>
-        <div className="grid grid-cols-2 gap-2">
-          {([['Dal', 'da'], ['Al', 'a']] as const).map(([n, k]) => <label key={k} className="min-w-0 text-xs text-muted">{n}<input type="date" value={e[k]} onChange={(x) => cambia({ [k]: x.target.value })} className={`${CAMPO} mt-1 min-w-0 px-2.5! text-sm! [color-scheme:dark]`} /></label>)}
+        <div>
+          <p className="mb-1.5 text-sm">Quando</p>
+          <Seg pieno options={[[0, 'Una volta'], [1, 'Ogni settimana']] as [number, string][]} value={e.ogni === undefined ? 0 : 1} onChange={(si) => cambia(si ? { ogni: 5, da: prossimo(5, piuGiorni(oggi, 1)), a: SENZA_FINE } : { ogni: undefined, da: piuGiorni(oggi, 7), a: piuGiorni(oggi, 13) })} />
         </div>
+        {e.ogni !== undefined ? (
+          <div>
+            <div className="grid grid-cols-7 gap-1.5" role="group" aria-label="Giorno della settimana">
+              {[1, 2, 3, 4, 5, 6, 0].map((g) => <button key={g} aria-pressed={e.ogni === g} aria-label={SETTIMANA[g]} onClick={() => cambia({ ogni: g, da: prossimo(g, piuGiorni(oggi, 1)) })} className={clsx('h-10 min-w-10 rounded-xl px-2 text-sm', e.ogni === g ? 'bg-mio/25 ring-2 ring-mio' : 'bg-fondo-950/40')}>{SETTIMANA[g].slice(0, 3)}</button>)}
+            </div>
+            <p className="mt-2 text-sm text-muted">Comincia {SETTIMANA[e.ogni]} {new Date(`${e.da}T12:00:00Z`).toLocaleDateString('it-IT', { day: 'numeric', month: 'long', timeZone: 'UTC' })} e torna da solo, col suo biglietto nel menu, finché non lo spegni. Le sfide fatte restano da una volta all’altra. Se quel giorno c’è già un altro evento, si vede quello.</p>
+          </div>
+        ) : <div className="grid grid-cols-2 gap-2">
+          {([['Dal', 'da'], ['Al', 'a']] as const).map(([n, k]) => <label key={k} className="min-w-0 text-xs text-muted">{n}<input type="date" value={e[k]} onChange={(x) => cambia({ [k]: x.target.value })} className={`${CAMPO} mt-1 min-w-0 px-2.5! text-sm! [color-scheme:dark]`} /></label>)}
+        </div>}
         <section>
           <h3 className="font-display">Sfide <span className="font-cifre text-sm text-muted">{e.sfide.length} su {MAX}</span></h3>
           <p className="mb-2 text-sm text-muted">Da {MIN} a {MAX}. Ci sono quelle dei giochi che si vedono adesso.</p>

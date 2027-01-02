@@ -140,7 +140,7 @@ function Dentro() {
         {scheda === 'oggi' && <Oggi conti={conti} aperte={aperte} voci={voci} vai={vai} />}
         {scheda === 'segnalazioni' && <Segnalazioni voci={voci} onVoci={setVoci} />}
         {scheda === 'stanze' && <Stanze lista={aperte} onLista={setAperte} />}
-        {scheda === 'persone' && <Persone profili={profili} onProfilo={(p) => setProfili((l) => l?.map((x) => (x.uid === p.uid ? p : x)) ?? null)} />}
+        {scheda === 'persone' && <Persone profili={profili} onProfilo={(p) => setProfili((l) => l?.map((x) => (x.uid === p.uid ? p : x)) ?? null)} onTolto={(uid) => setProfili((l) => l?.filter((x) => x.uid !== uid) ?? null)} />}
         {scheda === 'vetrina' && <Vetrina />}
         {scheda === 'eventi' && <Eventi />}
         {scheda === 'avvisi' && <Avvisi />}

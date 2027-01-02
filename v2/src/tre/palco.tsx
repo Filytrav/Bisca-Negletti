@@ -1,3 +1,4 @@
+import { useTocca } from './tocca'
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef } from 'react'
@@ -32,15 +33,22 @@ export interface Palco {
   /** dove si contano i punti presi: in quattro sul telefono più in dentro, se no il numero copre la faccia di chi siede a destra */
   contaPrese: (mie: boolean) => V3
   s: number
+  /** telefono, in più di due: posto e misura delle carte giocate, affiancate senza coprirsi. Altrove null */
+  giocate: (posto: number) => { x: number; z: number; s: number } | null
 }
 
-const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean): V3 => [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
+/** dove cadono le carte giocate sul telefono in piedi: in tre e quattro a croce, in cinque su due file */
+const CROCE: Record<Place | 'bottom', [number, number]> = { top: [0, -1], topLeft: [-0.7, -1.3], topRight: [0.7, -1.3], left: [-1.35, -0.5], right: [1.35, -0.5], bottom: [0, 1.1] }
+const DUE_FILE: Record<Place | 'bottom', [number, number]> = { ...CROCE, left: [-1.32, 1.9], right: [1.32, 1.9], bottom: [0, 1.7] }
+
+/** in quattro in piedi il mazzetto degli altri sta verso il centro: nell'angolo finiva dentro alle carte di chi siede a destra */
+const palcoPrese = (w: number, d: number, alto: boolean, mie: boolean, n = 2): V3 => alto && !mie && n > 3 ? [w / 2 - 2, 0, -d / 2 + 0.95] : [w / 2 - (alto ? 0.85 : 1.15), 0, mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)]
 
 export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: [number, number]; largo?: [number, number]; alto?: [number, number]; senzaPersone?: boolean; su?: number; /** punti da tenere nell'inquadratura al posto del solito tavolo */ punti?: (alto: boolean, w: number, d: number) => V3[]; /** posti diversi dal solito giro (Blackjack: in cima c'è il banco) */ posti?: Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }> | ((alto: boolean, w: number, d: number) => Record<number, { at: V3; yaw: number; s: number; place: Place; aLato?: boolean }>) } = {}): Palco {
   const { w: sw, h: sh } = useVista()
   const alto = sw / sh < 0.86
   const corto = basso(sw, sh)
-  const [w, d] = alto ? (o.alto ?? [6.6, 9.4]) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
+  const [w, d] = alto ? (o.alto ?? (sw < 640 ? [5.7, 8.1] : [6.6, 9.4])) : (o.largo ?? (corto ? [14.6, 6.4] : [12.4, 7.4]))
   const K = scala(sw, sh).hud
   const mano = (o.mano ?? 0) * K
   // più in alto di così le carte sul panno si leggono meglio, ma spariscono il bancone e le facce
@@ -87,17 +95,28 @@ export function usePalco(n: number, viewer: number, o: { mano?: number; gradi?: 
       },
       mazzo: [-w / 2 + (alto ? 0.95 : 1.35), 0, alto ? d * 0.21 : 0.6],
       scrittaPrese: (mie) => {
-        const stretto = alto && !mie && n > 3
-        return [w / 2 - (alto ? 0.85 : 1.15) - (stretto ? 1.15 : 0), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + (stretto ? 0.6 : 0.86)]
+        if (alto && !mie && n > 3) return [w / 2 - 2, 0.1, -d / 2 + 1.7]
+        return [w / 2 - (alto ? 0.85 : 1.15), 0.1, (mie ? d / 2 - (alto ? 1.15 : 1.25) : -d / 2 + (alto ? 1.15 : 1.25)) + 0.86]
       },
       contaPrese: (mie) => {
-        const [x, y, z] = palcoPrese(w, d, alto, mie)
-        return alto && !mie && n > 3 ? [x - 0.9, -0.9, z + 1.2] : [x, y, z]
+        const [x, y, z] = palcoPrese(w, d, alto, mie, n)
+        return alto && !mie && n > 3 ? [x - 0.1, -0.9, z + 1.2] : [x, y, z]
       },
-      prese: (mie) => palcoPrese(w, d, alto, mie),
+      prese: (mie) => palcoPrese(w, d, alto, mie, n),
+      giocate: (p) => {
+        // girato di lato c'è larghezza e poca altezza: tutte in fila, nell'ordine in cui si sta seduti
+        if (corto && !alto && n > 3) {
+          const fila: (Place | 'bottom')[] = n > 4 ? ['left', 'topLeft', 'bottom', 'topRight', 'right'] : ['left', 'top', 'bottom', 'right']
+          const i = fila.indexOf(posto(p).place)
+          return { x: (i - (n - 1) / 2) * 1.62, z: -0.45, s: 1.45 }
+        }
+        if (!alto || w > 6 || n < 3) return null
+        const [x, z] = (n > 4 ? DUE_FILE : CROCE)[posto(p).place]
+        return { x, z, s: 1.25 }
+      },
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [w, d, alto, viewer, n])
+  }, [w, d, alto, corto, viewer, n])
   useEffect(() => {
     useSala.setState({ modo: 'tavolo' })
     return () => {
@@ -153,6 +172,12 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
     visto.current = n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n])
+  // finché tocca agli altri si può giocherellare col bar (tocca.tsx)
+  const libero = current !== viewer && !over
+  useEffect(() => {
+    useTocca.setState({ libero })
+    return () => useTocca.setState({ libero: false })
+  }, [libero])
   const cx = current === viewer ? 0 : Math.sign(palco.posto(current).at[0])
   return (
     <div className="hud fixed inset-0 z-10 overflow-hidden">

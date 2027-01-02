@@ -1,3 +1,4 @@
+import { conPena, penitenze, PRONTI, qualePena, useMiaPena } from '../core/penitenza'
 import { lasciaBiglietti, miSiedo } from '../online/abbandoni'
 import { nellApp } from '../core/aggiornaApp'
 import { detailOf } from '../core/faceoff'
@@ -24,7 +25,7 @@ import { scriviRisultato } from '../discord/canale'
 import { inDiscord } from '../discord/dove'
 import { useStatoDiscord } from '../discord/stato'
 import { segnaStanza } from '../online/pulizia'
-import { askSeatBack, benched, rifaiUltimo, segnaFinita, tornaInStanza, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
+import { askSeatBack, benched, rifaiUltimo, segnaFinita, tornaInStanza, cambiaSquadre, proposeGame, LIVE_EVERY_MS, publishLive, publishRoom, setCanale, setNoWatch, setChiVede, chiVede, chiediAttimo, riprendiPartita, watchersOf, type ChiVede, unpublishRoom, claimHost, deleteRoom, effectiveHost, joinRoom, seatsToGiveBack, leaveSeat, rematchRoom, voteRematch, addTally, saveTourResult, saveAvatars, saveListBet, saveListResult, setReady, showListBoard, startListMatch, restartList, setSeat, shareLink, showTourBoard, startRoom, startTourMatch, savePicks, subscribeRoom, trackPresence, riprovaRete, watchConnection, type Room as RoomT } from '../online/rooms'
 import { normalizeResult, toResult, type TourResult } from '../core/tournament'
 import { useBar } from '../core/bar'
 import { contaPartita } from '../online/bar'
@@ -44,7 +45,7 @@ import { RoomChat } from '../play/ReactionDock'
 import { useOnlineEnd, useTourCtx } from '../play/common'
 import { RematchWait } from '../play/Rematch'
 import { AttimoSulTavolo } from '../play/Attimo'
-import { baseOpts } from '../core/gameOptions'
+import { regoleStanza, segnaRegole } from '../core/gameOptions'
 import { tombolaOpen } from '../core/themed'
 import { standings } from '../core/tournament'
 import { lineupFor, listStandings, type ListResult } from '../core/playlist'
@@ -70,6 +71,7 @@ import { cleanOpts, saveLast } from '../core/lastMatch'
 const BOT_REPLACE_MS = 60_000
 
 /** come si chiama la stanza negli inviti e in Home: il torneo, la serata o il gioco, se è già scelto */
+const VOTO = 'colpo:'
 const nomeStanza = (r: RoomT) => (r.tour ? `Torneo ${BRAND.dei}` : r.playlist ? r.playlist.name : r.daScegliere ? 'Gioco da scegliere' : `${GAME_NAMES[r.game].classic}${r.opts?.poteri ? ' coi poteri' : ''}`)
 
 export default function Room() {
@@ -540,6 +542,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   useEffect(() => {
     // per "Rigioca" in Home: una stanza nuova con lo stesso gioco e le stesse regole (non per tornei e serate)
     if (!guest && !room.tour && !room.playlist) saveLast({ online: true, game: room.game, n: room.n, opts: cleanOpts(room.opts) })
+    if (room.host === uid && !room.tour && !room.playlist) segnaRegole(room.game, room.n, room.opts)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [room.seed])
   // finché sono al tavolo il risultato lo conto io, alla fine
@@ -649,7 +652,20 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
     // vittorie della stanza: le conta l'host
     if (scrivo && !tour && !playlist && result.winners.length)
       (room.host === uid ? Promise.resolve() : claimHost(room.code)).then(() => addTally(room.code, room.seats.flatMap((_, i) => (result.winners.includes(teamOfIn(room.game, i, room.n)) ? [i] : [])))).catch(console.error)
-    const visti = lineup.flatMap((ri) => { const s = room.seats[ri]; return s?.kind === 'human' && s.uid && s.uid !== uid ? [{ uid: s.uid, name: s.name, avatar: s.avatar }] : [] })
+    // chi perde si mette il cappello, chi vince se lo toglie
+    if (PRONTI.length) {
+      const { dentro, fuori } = penitenze(room.game, result, lineup.map((ri) => ri >= 0 && room.seats[ri]?.kind === 'human'))
+      const mio = lineup.findIndex((ri) => ri >= 0 && room.seats[ri]?.uid === uid)
+      if (dentro.includes(mio)) useMiaPena.setState({ pena: qualePena(room.seed, mio) })
+      else if (fuori.includes(mio)) useMiaPena.setState({ pena: null })
+      const nuovi = Object.fromEntries([...dentro, ...fuori].flatMap((i) => {
+        const a = room.seats[lineup[i]]?.avatar
+        const b = a && conPena(a, dentro.includes(i) ? qualePena(room.seed, i) : null)
+        return b && b !== a ? [[lineup[i], b]] : []
+      }))
+      if (scrivo && Object.keys(nuovi).length) (room.host === uid ? Promise.resolve() : claimHost(room.code)).then(() => saveAvatars(room.code, nuovi)).catch(console.error)
+    }
+    const visti = lineup.flatMap((ri) => { const s = room.seats[ri]; return s?.kind === 'human' && s.uid && s.uid !== uid ? [{ uid: s.uid, name: s.name, avatar: s.avatar && conPena(s.avatar, null) }] : [] })
     if (visti.length) useStats.getState().segnaVisti(visti, room.game)
     const n = lineup.length
     const opponents = lineup
@@ -748,7 +764,7 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
               now: nextGame,
               powers: (g) => keepPowers(room.opts, g, room.n),
               pick: (g) => {
-                const opts = { ...baseOpts(g), ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
+                const opts = { ...regoleStanza(g).opts, ...(keepPowers(room.opts, g, room.n) ? { poteri: true } : {}) }
                 proposeGame(live.current.room, g === room.game ? null : { game: g, opts }).catch(console.error)
               },
             }
@@ -930,6 +946,11 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
   }
 
   if (playlist && playlist.phase === 'board') {
+    // il voto sul colpo della serata sta dove ognuno scrive già il suo "pronto"
+    const votoDi = (u: string) => {
+      const v = room.rematchVotes?.[u] as unknown
+      return typeof v === 'string' && v.startsWith(VOTO) ? v.slice(VOTO.length) : undefined
+    }
     const next = listResults.filter(Boolean).length
     return (
       <>
@@ -942,6 +963,13 @@ function OnlineMatch({ room, uid, mySeat, recall }: { room: RoomT; uid: string; 
           viewer={mySeat}
           onNext={isHost && next < playlist.seq.length ? () => startListMatch(room, next, { ...playlist.seq[next], opts: playlist.seq[next].opts ?? {} }) : undefined}
           extra={playlist.seq[next]?.opts?.poteri && lineupFor(playlist.seq[next].game, room.n, next).includes(mySeat) ? picksCard(playlist.seq[next].game) : undefined}
+          voto={room.seats.filter((s) => s?.kind === 'human').length > 1 ? {
+            id: `serata:${room.code}:${room.startedAt ?? room.seed}`,
+            voti: room.seats.flatMap((s) => (s?.uid ? votoDi(s.uid) ?? [] : [])),
+            mio: votoDi(uid),
+            vota: (k) => setReady(room.code, k === votoDi(uid) ? '' : VOTO + k).catch(console.error),
+            io: mySeat,
+          } : undefined}
           onRestart={isHost ? () => restartList(room.code, playlist) : undefined}
         />
         <RoomChat code={room.code} room={room} uid={uid} />

@@ -8,6 +8,12 @@
   }
 }
 /* menu su due colonne: computer, e telefono girato di lato */
+/* telefono in piedi e basso */
+@custom-variant bassa {
+  @media (max-width: 479.9px) and (max-height: 700px) {
+    @slot;
+  }
+}
 @custom-variant largo {
   @media (min-width: 1024px) { @slot; }
   @media (min-width: 640px) and (max-width: 1023.9px) and (max-height: 520px) { @slot; }

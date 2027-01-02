@@ -5,7 +5,7 @@ import { deleteApp, initializeApp } from 'firebase/app'
 import { connectAuthEmulator, getAuth, signInAnonymously, signInWithEmailAndPassword } from 'firebase/auth'
 import { connectDatabaseEmulator, get, getDatabase, increment, push, ref, remove, runTransaction, serverTimestamp, set, update } from 'firebase/database'
 import { readFileSync } from 'node:fs'
-import { collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, query, setDoc, setLogLevel, updateDoc, where } from 'firebase/firestore'
+import { collection, connectFirestoreEmulator, deleteDoc, deleteField, doc, getDoc, getDocs, getFirestore, query, setDoc, setLogLevel, updateDoc, where, writeBatch } from 'firebase/firestore'
 
 setLogLevel('silent')
 console.warn = () => {}
@@ -213,7 +213,18 @@ await si('Ada cancella i tornei', Promise.all([deleteDoc(ada.d('events', E)), de
   await si('Il capo ne dà un’altra', updateDoc(capo.d('users', ada.uid), { 'progress.devices.zbanco.unlocked.prof': 2 }))
   await no('Il capo tocca i progressi di Ada', updateDoc(capo.d('users', ada.uid), { 'progress.devices.tel.streak': 9 }))
   await no('Il capo cambia nome ad Ada', updateDoc(capo.d('users', ada.uid), { name: 'X', ...banco }))
-  await no('Il capo cancella Ada', deleteDoc(capo.d('users', ada.uid)))
+  await no('Bea cancella Ada', deleteDoc(bea.d('users', ada.uid)))
+  await no('Bea cancella la cronologia di Ada', deleteDoc(bea.d('users', ada.uid, 'privato', 'cronologia')))
+  await setDoc(capo.d('users', CAPO), { name: 'Capo' })
+  {
+    const prova = await persona('Prova')
+    await setDoc(prova.d('users', prova.uid), { name: 'Prova' })
+    await setDoc(prova.d('users', prova.uid, 'privato', 'cronologia'), { x: 1 })
+    const via = writeBatch(capo.d('users', CAPO).firestore)
+    for (const d of [['privato', 'diario'], ['privato', 'cronologia'], []]) via.delete(capo.d('users', prova.uid, ...d))
+    await si('Il capo cancella un profilo intero, anche senza diario', via.commit())
+    await si('Non c’è più', getDoc(ada.d('users', prova.uid)).then((d) => { if (d.exists()) throw new Error('c’è ancora') }))
+  }
   await no('Bea dà una medaglia ad Ada', updateDoc(bea.d('users', ada.uid), banco))
   const riga = { at: Date.now(), uid: ada.uid, medaglia: 'cappotto', che: 'data' }, R = 'r' + Date.now()
   await si('Il capo scrive nel registro', setDoc(capo.d('registro', R), riga))
@@ -246,6 +257,13 @@ await si('Ada cancella i tornei', Promise.all([deleteDoc(ada.d('events', E)), de
   await si('Bea legge le segnalazioni di Ada', getDoc(bea.d('users', ada.uid, 'privato', 'diario')))
   await si('Bea legge il registro', getDocs(bea.c('registro')))
   await si('Bea dà una medaglia', updateDoc(bea.d('users', ada.uid), { 'progress.devices.zbanco.unlocked.prof': 3 }))
+  await no('Il primo cancella chi ha le chiavi', deleteDoc(capo.d('users', bea.uid)))
+  await no('Chi ha le chiavi cancella il primo', deleteDoc(bea.d('users', CAPO)))
+  {
+    const prova = await persona('Prova2')
+    await setDoc(prova.d('users', prova.uid), { name: 'Prova2' })
+    await si('Chi ha le chiavi cancella un profilo', deleteDoc(bea.d('users', prova.uid)))
+  }
   await no('Bea dà le chiavi a Ciro', set(bea.r(`capi/${ciro.uid}`), { nome: 'Ciro', da: 1 }))
   await no('Bea dà le chiavi a Ciro nell’altro', setDoc(bea.d('capi', ciro.uid), { da: 1 }))
   await no('Bea toglie il primo', set(bea.r(`capi/${CAPO}`), { spento: true }))

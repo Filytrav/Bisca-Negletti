@@ -16,6 +16,8 @@ service cloud.firestore {
       allow create, update: if capo() && uid != ilPrimo() && !exists(/databases/$(database)/documents/capi/$(uid)) && request.resource.data.keys().hasOnly(['at']) && request.resource.data.at is int;
     }
 
+    function siButta(uid) { return uid != ilPrimo() && uid != io() && !exists(/databases/$(database)/documents/capi/$(uid)); }
+
     // le chiavi del bancone le dà e le toglie solo il primo; ognuno può vedere se le ha
     match /capi/{uid} {
       allow get: if dentro() && io() == uid;
@@ -26,6 +28,8 @@ service cloud.firestore {
     match /users/{uid} {
       allow read: if dentro();
       allow write: if dentro() && io() == uid;
+      // il capo butta i profili che non servono: mai il primo, chi ha le chiavi o il proprio (per quello c'è "Cancella tutto")
+      allow delete: if capo() && siButta(uid);
       // il capo dà e toglie medaglie: tocca solo la sua voce tra i dispositivi, mai quelle del giocatore
       allow update: if capo() && (soloBanco() || soloNome());
       // un nick brutto: cambia il nome e nient'altro
@@ -44,6 +48,7 @@ service cloud.firestore {
       match /privato/{doc} {
         allow read, write: if dentro() && io() == uid;
         allow read: if capo() && doc == 'diario';
+        allow delete: if capo() && siButta(uid);
       }
     }
 

@@ -168,7 +168,7 @@ export default function DamaView({ cfg, remoteMoves, remoteTimes, startedAt, onR
   const [voglio, setVoglio] = useState<'resa' | 'patta' | null>(null)
   const io = (cfg.mode === 'local' ? m.current : viewer) as 0 | 1
   const pattaOra = !m.over && puoPatta(s, io)
-  const gesti = !m.over && !cfg.spectator && cfg.mode !== 'replay' && !cfg.opts?.daily && !cfg.opts?.guida && !voglio
+  const gesti = !m.over && !cfg.spectator && cfg.mode !== 'replay' && !cfg.opts?.daily && !cfg.opts?.batti && !cfg.opts?.guida && !voglio
   useEffect(() => setVoglio(null), [cfg.seed, m.over])
   useEffect(() => {
     if (!gesti) return

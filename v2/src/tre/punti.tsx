@@ -43,7 +43,7 @@ function Uno({ v }: { v: Volo }) {
   }, [v])
   return (
     <Ancora at={[v.at[0], v.at[1] + 1.1, v.at[2]]} className="pointer-events-none z-40">
-      <motion.span className={clsx('conta block font-display')} style={{ color: `var(--${VOCE[v.tono]})`, fontSize: `${Math.min(3.4, 1.7 + v.n / 14)}rem` }} initial={{ scale: 0, y: 20 }} animate={{ scale: [0, 1.35, 1], y: 0 }} exit={{ opacity: 0, y: -40, scale: 0.7 }} transition={{ duration: 0.35 }}>
+      <motion.span className={clsx('conta block font-display')} style={{ color: `var(--${VOCE[v.tono]})`, fontSize: `min(${Math.min(3.4, 1.7 + v.n / 14)}rem, 11vw)` }} initial={{ scale: 0, y: 20 }} animate={{ scale: [0, 1.35, 1], y: 0 }} exit={{ opacity: 0, y: -40, scale: 0.7 }} transition={{ duration: 0.35 }}>
         <motion.span key={k} className="inline-block" initial={{ scale: 1.4 }} animate={{ scale: 1 }} transition={{ duration: 0.12 }}>
           {v.prima}{k}{v.dopo}
         </motion.span>

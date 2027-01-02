@@ -25,6 +25,8 @@ const MedalToast = lazy(() => import('./screens/MedalToast'))
 const WeeklyToast = lazy(() => import('./screens/WeeklyToast'))
 const NataleGate = lazy(() => import('./screens/NataleGate'))
 const GameSetup = lazy(() => import('./screens/GameSetup'))
+const MesePagina = lazy(() => import('./screens/Mese'))
+const Batti = lazy(() => import('./screens/Batti'))
 const Play = lazy(() => import('./screens/Play'))
 const Room = lazy(() => import('./screens/Room'))
 const Segnala = lazy(() => import('./ui/Segnala'))
@@ -111,6 +113,8 @@ export default function App() {
               <Route path="/gioco/:gameId" element={<GameSetup />} />
               <Route path="/poteri/:gameId" element={<GameSetup powers />} />
               <Route path="/partita" element={<Play />} />
+              <Route path="/batti/:codice" element={<Batti />} />
+              <Route path="/mese" element={<MesePagina />} />
               <Route path="/stanza/:code" element={<Room />} />
               <Route path="/classifiche" element={<Leaderboard />} />
               <Route path="/profilo" element={<Profile />} />

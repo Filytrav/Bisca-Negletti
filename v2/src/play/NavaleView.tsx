@@ -425,7 +425,7 @@ export default function NavaleView({ cfg, remoteMoves, onRematch, elo, onOver, o
         </Ancora>
       ))}
       <div className="pointer-events-none fixed inset-0 z-30">
-        <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color === 'blue' ? 'blue' : stamp?.color === 'pink' ? 'pink' : 'gold'} at="top" />
+        <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color === 'blue' ? 'blue' : stamp?.color === 'pink' ? 'pink' : 'gold'} at="top" accanto={viewer} />
       </div>
       <div className="absolute inset-x-0 bottom-0 z-30 flex flex-col items-center gap-2 px-2 pb-2">
         {moving && mv?.cells && <Button size="sm" onClick={() => { m.submit({ t: 'move', ship: mv.ship, cells: mv.cells! }); setPower(null) }}>Sposta qui</Button>}

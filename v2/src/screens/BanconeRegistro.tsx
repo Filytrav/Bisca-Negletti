@@ -1,9 +1,8 @@
 import { Download, Undo2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { MAZZI } from '../core/mazzi'
-import { todayKey } from '../core/daily'
 import { achievementOf } from '../core/stats'
-import { annulla, copia, MAZZO, modifiche, pulisciModifiche, registro, type Modifica, type Riga } from '../online/bancone'
+import { annulla, MAZZO, modifiche, pulisciModifiche, registro, type Modifica, type Riga } from '../online/bancone'
 import type { Profile } from '../online/profiles'
 import { Medal } from '../play/common'
 import { Button } from '../ui/Button'
@@ -11,6 +10,7 @@ import { Modal } from '../ui/Modal'
 import { Panel } from '../ui/Screen'
 import { Attesa, Guaio, useMossa } from './Bancone'
 import { FaccePiccole } from './BanconePersone'
+import { scaricaCopia } from './scaricaCopia'
 
 const quando = (t: number) => new Date(t).toLocaleString('it-IT', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' })
 const mazzoDelRegistro = (id: string) => (id.startsWith(MAZZO) ? MAZZI.find((m) => MAZZO + m.id === id) : undefined)
@@ -76,12 +76,7 @@ function Copia() {
   const [fatta, setFatta] = useState('')
   const { occupato, guaio, fai } = useMossa()
   const scarica = () => fai(async () => {
-    const dati = await copia()
-    const url = URL.createObjectURL(new Blob([JSON.stringify(dati)], { type: 'application/json' }))
-    const nome = `copia-gioco-${todayKey()}.json`
-    Object.assign(document.createElement('a'), { href: url, download: nome }).click()
-    setTimeout(() => URL.revokeObjectURL(url), 60_000)
-    setFatta(`Fatta: ${Object.keys(dati.firestore.users).length} giocatori, nel file ${nome}.`)
+    setFatta(await scaricaCopia())
   })
   return (
     <Panel>
