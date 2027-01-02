@@ -22,7 +22,7 @@ import { Avatar, useMyAvatar } from '../ui/Avatar'
 import { Cerimonia, conPremi, type InGara } from '../play/Premiazione'
 import { Button } from '../ui/Button'
 import { Panel, Screen, SfondoPagina, StickyBar, StickySpacer } from '../ui/Screen'
-import { EveningMoments } from './EveningMoments'
+import { EveningMoments, type Voto } from './EveningMoments'
 import { Seg } from '../ui/Controlli'
 
 const POWER_CHIP = 'flex items-center gap-2 rounded-xl border border-oro/60 bg-oro/10 py-1 pl-1 pr-3 text-xs font-semibold text-oro transition hover:border-oro'
@@ -185,7 +185,7 @@ export interface ListPlayer {
 }
 
 /** Tra un gioco e l'altro: la lista con i vincitori, le vittorie di ognuno e il prossimo gioco. Alla fine, chi ne ha vinti di più. */
-export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNext, onRestart, extra }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; bets?: ListBets | null; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void; /** scelta dei poteri del prossimo gioco */ extra?: React.ReactNode }) {
+export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNext, onRestart, extra, voto }: { name: string; seq: ListMatch[]; results: (ListResult | null)[]; bets?: ListBets | null; players: ListPlayer[]; viewer: number; onNext?: () => void; onRestart?: () => void; /** scelta dei poteri del prossimo gioco */ extra?: React.ReactNode; /** il voto sul colpo della serata */ voto?: Voto }) {
   const navigate = useNavigate()
   const played = results.filter(Boolean).length
   const done = played >= seq.length
@@ -265,7 +265,7 @@ export function PlaylistBoard({ name, seq, results, bets, players, viewer, onNex
 
       {done && anyBet && richest > 100 && <p className="mt-3 text-center text-sm text-oro">Re delle scommesse: {kings.map(who).join(' e ')}, con {richest} fiches</p>}
 
-      {done && <EveningMoments title={name} headline={st.leaders.length === 1 ? `Vince ${names[st.leaders[0]]}` : st.leaders.length ? `Pari in testa: ${st.leaders.map((i) => names[i]).join(', ')}` : 'Nessun vincitore'} moments={best} names={names} wins={st.wins} />}
+      {done && <EveningMoments title={name} headline={st.leaders.length === 1 ? `Vince ${names[st.leaders[0]]}` : st.leaders.length ? `Pari in testa: ${st.leaders.map((i) => names[i]).join(', ')}` : 'Nessun vincitore'} moments={best} names={names} wins={st.wins} voto={voto} />}
 
       <ul className="mt-6 space-y-2">
         {seq.map((m, i) => {

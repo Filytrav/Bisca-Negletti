@@ -1,5 +1,6 @@
 import { GAME_IDS } from './engine'
 import { progressOf, type StatsSnapshot } from './stats'
+import { PENE } from './penitenza'
 import { tolto } from './vetrina'
 import { THEMED_EVENTS, type Accessory } from './themed'
 
@@ -36,4 +37,4 @@ export const premiVinti = (t: StatsSnapshot) => PREMI_ANNO.filter((p) => p.need(
 export const premioAnno = (id: string) => PREMI_ANNO.find((p) => p.accessory.id === id)
 
 /** tutti gli accessori che si possono vedere addosso a qualcuno */
-export const ACCESSORIES: Record<string, Accessory> = Object.fromEntries([...THEMED_EVENTS, ...PREMI_ANNO].map((e) => [e.accessory.id, e.accessory]))
+export const ACCESSORIES: Record<string, Accessory> = { ...Object.fromEntries([...THEMED_EVENTS, ...PREMI_ANNO].map((e) => [e.accessory.id, e.accessory])), ...PENE }

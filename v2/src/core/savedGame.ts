@@ -1,5 +1,6 @@
 import type { MatchConfig } from '../play/useMatch'
 import { RULES, withRules } from './replays'
+import { segnaTentativo } from './batti'
 import { buttaTorneo } from './torneoSospeso'
 
 /**
@@ -27,6 +28,7 @@ const MAX_AGE = 7 * 86_400_000
 export function postoDi({ game, mode, opts, torneo }: Pick<MatchConfig, 'game' | 'mode' | 'opts' | 'torneo'>) {
   if (torneo) return 'torneo'
   if (opts?.daily) return 'sfida'
+  if (opts?.batti) return 'batti'
   return [game, mode, opts?.poteri ? 'poteri' : '', opts?.guida ? 'guida' : ''].filter(Boolean).join(':')
 }
 
@@ -71,6 +73,8 @@ export function saveGame(g: Omit<SavedGame, 't'>) {
   // la serie la scrive GameView, le mosse useMatch: si tengono insieme
   const series = g.series ?? serie.get(g.cfg.seed) ?? (prev?.cfg.seed === g.cfg.seed ? prev.series : undefined)
   scrivi({ ...tutte, [posto]: { ...g, series, t: Date.now(), rules: RULES } })
+  // la mano di un amico si prova una volta sola
+  if (g.cfg.opts?.batti) segnaTentativo(String(g.cfg.opts.batti), { iniziata: true })
   // sfida del giorno: da qui in poi il tentativo è iniziato davvero
   const daily = g.cfg.opts?.daily
   if (!daily) return

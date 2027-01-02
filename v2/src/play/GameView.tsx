@@ -111,7 +111,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
   const resuming = !!props.cfg.resume || props.cfg.mode === 'replay' || !!props.cfg.guest
   const [vs, setVs] = useState<'chiuse' | 'aperte' | null>(props.nextLabel === undefined && !resuming ? 'chiuse' : null)
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
-  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
+  const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily && !props.cfg.opts?.batti
   const [tossing, setTossing] = useState(canToss)
   // in tre o più chi comincia lo dice la bottiglia: solo la prima partita che si fa insieme
   const [gira, setGira] = useState(() => props.nextLabel === undefined && !resuming && !props.remoteMoves?.length && conBottiglia(props.cfg))

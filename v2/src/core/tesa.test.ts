@@ -23,7 +23,6 @@ describe('musica del finale', () => {
         }
         if (si) accese++
       }
-      if (process.env.CONTA) process.stderr.write([g, 'partite', accese, '/', N, 'mosse', Math.round((tese / mosse) * 100) + '%'].join(' ') + '\n')
       expect(prima).toBe(0)
       expect(tese / mosse).toBeLessThan(0.5)
     })

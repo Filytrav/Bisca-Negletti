@@ -75,7 +75,7 @@ export default function GameSetup({ powers: daiPoteri = false }: { /** si arriva
   const [raddoppio, setRaddoppio] = useState(() => prima('raddoppio', true, [true, false]))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<string | null>(null)
-  const sospesa = useSospese().lista.find((x) => x.a === '/partita' && x.game === gameId && !!(x.state as MatchConfig).opts?.poteri === powers && !(x.state as MatchConfig).opts?.daily)
+  const sospesa = useSospese().lista.find((x) => x.a === '/partita' && x.game === gameId && !!(x.state as MatchConfig).opts?.poteri === powers && !(x.state as MatchConfig).opts?.daily && !(x.state as MatchConfig).opts?.batti)
   // la prima volta a un gioco si propone la partita guidata, e poi mai più
   const giocate = useStats((s) => s.games[gameId as GameId]?.played ?? 0)
   const [proponi, setProponi] = useState(() => !daiPoteri && !sfida && haLezioni(gameId as GameId) && eLaPrimaVolta(gameId as GameId, giocate))

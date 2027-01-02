@@ -55,6 +55,8 @@ interface Ricordi {
   viste: string[]
   scatta: (r: Replay[]) => void
   stacca: (id: string) => void
+  /** una foto scelta da tutti (il colpo della serata): se c'è già, quella nuova la sostituisce */
+  appendi: (r: Ricordo) => void
 }
 export const useRicordi = create<Ricordi>()(
   persist(
@@ -67,6 +69,7 @@ export const useRicordi = create<Ricordi>()(
         const foto = nuove.flatMap((x) => fotoDi(x) ?? [])
         set((s) => ({ l: daAppendere([...s.l, ...foto], QUANTE), viste: [...nuove.map((x) => x.id), ...s.viste].slice(0, 60) }))
       },
+      appendi: (r) => set((s) => ({ l: daAppendere([...s.l.filter((x) => x.id !== r.id), r], QUANTE) })),
       stacca: (id) => set((s) => ({ l: s.l.filter((x) => x.id !== id) })),
     }),
     { name: 'bisca-negletti:ricordi', version: 1 },

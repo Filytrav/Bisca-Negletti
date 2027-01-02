@@ -20,7 +20,7 @@ const SENZA = new Set<GameId>(['settemezzo', 'blackjack', 'tombola', 'intesa'])
 const DI_FILA_MS = 20 * 60_000
 let ultimo = { chi: '', fino: 0 }
 const chiGioca = (cfg: MatchConfig) => cfg.seats.map((x) => x.uid ?? x.name).sort().join('|')
-export const conBottiglia = (cfg: MatchConfig) => cfg.seats.length > 2 && !SENZA.has(cfg.game) && conMomenti() && !cfg.opts?.daily && !cfg.opts?.guida && !(ultimo.chi === chiGioca(cfg) && Date.now() < ultimo.fino)
+export const conBottiglia = (cfg: MatchConfig) => cfg.seats.length > 2 && !SENZA.has(cfg.game) && conMomenti() && !cfg.opts?.daily && !cfg.opts?.batti && !cfg.opts?.guida && !(ultimo.chi === chiGioca(cfg) && Date.now() < ultimo.fino)
 /** la partita è andata avanti o è finita: la serata continua */
 export const segnaTavolo = (cfg: MatchConfig) => void (ultimo = { chi: chiGioca(cfg), fino: Date.now() + DI_FILA_MS })
 

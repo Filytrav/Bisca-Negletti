@@ -32,8 +32,8 @@ const BASE = import.meta.env.BASE_URL
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7)
 
 export function bustoDi(seat: Pick<Seat, 'name' | 'avatar' | 'kind' | 'level'>) {
-  const [a, cornice, hat] = (seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : '')).split('~')
-  return { id: a in MISURE ? a : avatarId(hash(seat.name)), cornice: cornice || null, hat: hat || null }
+  const [a, cornice, suo, pena] = (seat.avatar ?? (seat.kind === 'bot' && seat.level ? `bot-${seat.level}` : '')).split('~')
+  return { id: a in MISURE ? a : avatarId(hash(seat.name)), cornice: cornice || null, hat: pena || suo || null }
 }
 
 /** gesti: il gioco dice "questo posto ha appena giocato" e il personaggio si sporge */
@@ -78,6 +78,9 @@ const CALZA: Record<string, { w: number; x: number; y: number; r: number; suOcch
   visiera: { w: 0.3, x: 0, y: 0.115, r: 0 },
   corona: { w: 0.27, x: 0, y: 0.225, r: 0 },
   occhiali: { w: 0.25, x: 0, y: -0.005, r: 0, suOcchi: true },
+  giornale: { w: 0.4, x: 0, y: 0.2, r: -5 },
+  scolapasta: { w: 0.4, x: 0, y: 0.2, r: 4 },
+  asino: { w: 0.34, x: 0, y: 0.28, r: 5 },
   maschera27: { w: 0.28, x: 0, y: 0.014, r: 0, suOcchi: true },
 }
 /** occhi trovati da strumenti/occhi.py: per ogni figura (sinistro e destro) centro, mezza larghezza e mezza altezza */

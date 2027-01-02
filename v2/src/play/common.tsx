@@ -1,7 +1,9 @@
+import { siSfida } from '../core/batti'
+import { ConfrontoAmico, sfidaAmico } from './Batti'
 import { ORO } from '../core/tinta'
 import clsx from 'clsx'
 import { AnimatePresence, motion } from 'motion/react'
-import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy } from 'lucide-react'
+import { ArrowRight, Clapperboard, Crown, Eye, Flame, Play, Zap, GraduationCap, Home, Pause, RotateCcw, Share2, Shield, SlidersHorizontal, Smartphone, Star, Trophy , Swords } from 'lucide-react'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
@@ -527,6 +529,15 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
     return r && scenaDi(r) ? r : null
   }, [fine, end, tour.spectator])
   const [condivido, setCondivido] = useState<Replay | null>(null)
+  // "Batti la mia mano": la stessa partita, con le stesse carte, da mandare a un amico. Solo coi bot, che si può ripetere uguale
+  const mano = useMemo(() => {
+    const r = fine && !tour.active && !tour.spectator && info && !info.summary.online ? loadReplays().find((x) => x.seed === end.seed && x.game === end.game) : null
+    return r && !r.online ? r : null
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [fine, end, tour.spectator, tour.active])
+  const amico = mano?.opts?.batti
+  const [sfidato, setSfidato] = useState<'mandato' | 'copiato' | null>(null)
+  const sfida = async () => setSfidato(await sfidaAmico(mano!, end.seats, { scores: info!.result.teamScores, winners: info!.result.winners, team: info!.viewerTeam }).catch(() => null))
   const sola = fine && !!colpo && colpo.peso >= COLPACCIO && gira === 'no'
   const inMoviola = fine && !!colpo && (sola || gira === 'gira')
   useEffect(() => {
@@ -815,6 +826,7 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
             {tour.active && tour.kind !== 'lista' && (
               <TourPoints game={info.summary.game} result={info.result} viewerTeam={info.viewerTeam} />
             )}
+            {!!amico && <ConfrontoAmico k={String(amico)} mio={{ scores: info.result.teamScores, winners: info.result.winners, team: info.viewerTeam }} />}
             {end.guida && <p className="mt-4 text-xs text-muted">Questa era per imparare: non conta per medaglie e statistiche.</p>}
             {packed && (
               <MedalPack
@@ -886,6 +898,11 @@ export function EndModal({ open: wanted, info, onRematch, rematchLabel, series, 
                 {scatto && (
                   <button onClick={() => setCondivido(scatto)} className="inline-flex items-center gap-1.5 py-1 text-xs text-oro">
                     <Share2 size={13} /> Condividi
+                  </button>
+                )}
+                {mano && !amico && siSfida(mano.game, mano.opts, end.seats) && (
+                  <button onClick={() => void sfida()} className="inline-flex items-center gap-1.5 py-1 text-xs text-oro">
+                    <Swords size={13} /> {sfidato === 'copiato' ? 'Link copiato' : 'Sfida un amico'}
                   </button>
                 )}
                 <button onClick={() => navigate('/replay')} className="inline-flex items-center gap-1.5 py-1 text-xs text-mio">

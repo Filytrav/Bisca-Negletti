@@ -39,13 +39,14 @@ function diPartita(s: SavedGame): Sospesa {
   return {
     chiave: String(seed),
     t: s.t,
-    sopra: oggi ? 'Sfida del giorno' : opts?.guida ? 'Partita guidata' : 'In sospeso',
+    sopra: oggi ? 'Sfida del giorno' : opts?.guida ? 'Partita guidata' : opts?.batti ? 'La mano di un amico' : 'In sospeso',
     titolo: `${GAME_NAMES[game].classic}${opts?.poteri ? ' coi poteri' : ''}`,
     sotto: `${chi} · ${quando(s.t)}`,
     game,
     a: '/partita',
     state: { ...s.cfg, resume: s.moves },
-    ...(oggi ? {} : { butta: () => clearSaved(seed) }),
+    // la mano di un amico si prova una volta sola: non si butta da qui
+    ...(oggi || opts?.batti ? {} : { butta: () => clearSaved(seed) }),
   }
 }
 

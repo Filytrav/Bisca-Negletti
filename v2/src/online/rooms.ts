@@ -4,9 +4,10 @@ import { controllaAperto, controllaBlocco } from '../core/bar'
 import { BRAND } from '../tema'
 import { inDiscord } from '../discord/dove'
 import type { Attimi } from './attimo'
+import { avatarAlTavolo } from '../core/penitenza'
 import { TEMPO_BASE } from './tempo'
 import { inCalma } from './calma'
-import { SOLO } from './config'
+import { linkA } from '../core/link'
 import type { Bet } from '../core/bets'
 import { allMyPicks, botPicks, cleanPicks, picksCode } from '../core/picks'
 import { RULES } from '../core/replays'
@@ -115,6 +116,7 @@ export const LAST_ROOM = 'bisca-negletti:lastRoom'
 
 export async function createRoom(game: GameId, n: number, name: string, opts?: Record<string, unknown>, avatar?: string, extra?: Record<string, unknown>, /** codice già deciso: se nel frattempo la stanza c'è, si torna quella */ codice?: string) {
   controllaAperto()
+  avatar = avatarAlTavolo(avatar)
   const user = await ensureUser()
   // pulizia: la stanza creata l'ultima volta non serve più
   const prev = localStorage.getItem(LAST_ROOM)
@@ -139,6 +141,7 @@ export async function createRoom(game: GameId, n: number, name: string, opts?: R
 
 export async function joinRoom(code: string, name: string, avatar?: string): Promise<number> {
   controllaBlocco()
+  avatar = avatarAlTavolo(avatar)
   const user = await ensureUser()
   const snap = await get(roomRef(code))
   if (!snap.exists()) throw new Error('Stanza non trovata')
@@ -341,6 +344,8 @@ export async function setReady(code: string, key: string) {
 }
 
 export const addTally = (code: string, seats: number[]) => update(roomRef(code), Object.fromEntries(seats.map((i) => [`tally/${i}`, increment(1)])))
+/** Il cappello di chi ha perso (core/penitenza.ts): lo scrive chi ospita, così lo vedono tutti */
+export const saveAvatars = (code: string, avatar: Record<number, string>) => update(roomRef(code), Object.fromEntries(Object.entries(avatar).map(([i, a]) => [`seats/${i}/avatar`, a])))
 /** Torneo: l'host salva il risultato della partita appena finita. */
 export const saveTourResult = (code: string, idx: number, r: TourResult) => set(roomRef(code, `/tour/results/${idx}`), r)
 /** Torneo: torna al tabellone (tutti lo vedono). */
@@ -455,9 +460,7 @@ export function effectiveHost(room: Room): string | null {
   return next?.uid ?? null
 }
 
-/** Link da mandare agli amici. Dall'app Windows e da Discord l'indirizzo della pagina non si apre altrove: lì vale quello del sito, o della pagina di prova finché entrano solo gli invitati. */
-export const linkStanza = (code: string, dove: Pick<Location, 'protocol' | 'origin' | 'pathname'>, esterno: boolean) =>
-  `${esterno || !dove.protocol.startsWith('http') ? `${BRAND.sito}${SOLO ? 'prova/' : ''}` : `${dove.origin}${dove.pathname}`}#/stanza/${code}`
+export const linkStanza = (code: string, dove: Pick<Location, 'protocol' | 'origin' | 'pathname'>, esterno: boolean) => linkA(`stanza/${code}`, dove, esterno)
 export const shareLink = (code: string) => linkStanza(code, location, inDiscord)
 
 /* ---------------- stanze aperte ---------------- */

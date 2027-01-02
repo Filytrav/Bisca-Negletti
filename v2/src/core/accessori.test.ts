@@ -14,7 +14,7 @@ beforeEach(() => useStats.setState(useStats.getInitialState(), true))
 
 describe('accessori dell’anno', () => {
   it('nessun id doppio con quelli degli eventi', () => {
-    expect(Object.keys(ACCESSORIES)).toHaveLength(8)
+    expect(Object.keys(ACCESSORIES)).toHaveLength(11)
   })
   it('corona: 7 di fila, e resta anche dopo una sconfitta', () => {
     for (let i = 0; i < 6; i++) gioca({})
