@@ -13,13 +13,17 @@ export function memoryBot(s: MemoryState, level: BotLevel, rand = Math.random, m
   const free = s.cards.flatMap((_, i) => (covered(s, i) ? [i] : []))
   // cosa ricorda il bot: ogni carta vista la ricorda con probabilità RECALL (stabile per carta e mossa)
   const spied = (i: number) => !!s.peeks?.some((p) => p.by === s.turn && p.i === i)
-  const remembers = (i: number) => (s.seen[i] || spied(i)) && (RECALL[level] >= 1 || pseudo(i, s.moveCount >> 1) < RECALL[level])
+  // la carta appena guardata col Lampo non se la scorda nessuno
+  const fresh = (i: number) => s.lastPower?.t === 'peek' && s.lastPower.by === s.turn && s.lastPower.at === s.moveCount && s.lastPower.cells.includes(i)
+  const remembers = (i: number) => fresh(i) || ((s.seen[i] || spied(i)) && (RECALL[level] >= 1 || pseudo(i, s.moveCount >> 1) < RECALL[level]))
   const known = free.filter(remembers)
   const unknown = free.filter((i) => !s.seen[i] && !spied(i))
   const usesPowers = !!s.powers && !(level === 'facile' && rand() < 0.6)
   const can = (t: MemoryPower) => usesPowers && s.energy![s.turn] >= MEMORY_COST[t] && canUse('memory', s, s.turn, t)
   const anyUnknown = () => (unknown.length ? unknown : free)[Math.floor(rand() * (unknown.length ? unknown.length : free.length))]
 
+  // con Bis o Terza carta pronti si cerca la coppia sul serio: il carattere aspetta
+  if (s.bis || s.third) mood = undefined
   const w = MOOD_WEIGHT[level]
 
   if (s.open !== null) {

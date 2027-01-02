@@ -1,6 +1,6 @@
 import type { BotLevel } from '../../core/brand'
 import type { BotMood } from '../../core/moods'
-import { blackjack, cardPoints, rankOf, totalOf, type BJMove, type BlackjackState } from './engine'
+import { blackjack, cardPoints, rankOf, START_CHIPS, totalOf, type BJMove, type BlackjackState } from './engine'
 
 /** Bot del Blackjack: la "strategia base" semplificata (il facile sbaglia ogni tanto). */
 export function blackjackBot(s: BlackjackState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): BJMove {
@@ -24,11 +24,46 @@ export function blackjackBot(s: BlackjackState, level: BotLevel, rand: () => num
   return base
 }
 
+/** come finisce una mano in media: quante volte la puntata si vince o si perde, con blackjack e raddoppi */
+const OUTCOMES: [number, number][] = [[0.045, 1.5], [0.05, 2], [0.335, 1], [0.085, 0], [0.04, -2], [0.445, -1]]
+const outcome = (rand: () => number) => {
+  let r = rand()
+  for (const [p, v] of OUTCOMES) if ((r -= p) < 0) return v
+  return -1
+}
+
+/**
+ * Il difficile punta guardando le fiches degli altri: davanti va piano, dietro nelle ultime mani alza.
+ * Prova ogni puntata in tante mani possibili e tiene quella che lo lascia più spesso davanti a tutti alla fine.
+ */
+function smartBet(s: BlackjackState, all: { t: 'bet'; a: number }[], rand: () => number): BJMove {
+  const me = s.turn
+  const left = s.hands - s.hand - 1
+  // tutto sul tavolo solo all'ultima mano: prima sarebbe un azzardo, e si resterebbe a guardare
+  const most = s.chips[me] * (left >= 3 ? 0.25 : left ? 0.5 : 1)
+  const opts = all.filter((m, i) => !i || m.a <= most)
+  const swing = 11 * Math.sqrt(left)
+  const wins = opts.map(() => 0)
+  for (let i = 0; i < 400; i++) {
+    const mine = outcome(rand)
+    // da solo il traguardo è finire sopra le fiches di partenza
+    const rivals = s.n === 1 ? [START_CHIPS] : s.chips.flatMap((c, p) => (p === me ? [] : [c + outcome(rand) * (s.seats[p]?.[0]?.bet ?? Math.round(c / 10))]))
+    const noise = swing * (rand() + rand() + rand() - 1.5) * 2
+    opts.forEach((m, k) => {
+      const end = Math.max(0, s.chips[me] + m.a * (mine > 1.5 && m.a * 2 > s.chips[me] ? 1 : Math.max(mine, -s.chips[me] / m.a)))
+      const gap = (end ? end + noise : -1) - Math.max(...rivals)
+      wins[k] += gap > 0 ? 1 : gap === 0 ? 0.4 : 0
+    })
+  }
+  return opts[wins.indexOf(Math.max(...wins))]
+}
+
 function levelMove(s: BlackjackState, level: BotLevel, rand: () => number): BJMove {
   const moves = blackjack.legalMoves(s)
   const has = (t: BJMove['t']) => moves.some((m) => m.t === t)
   if (s.phase === 'bet') {
     const opts = moves.filter((m): m is { t: 'bet'; a: number } => m.t === 'bet')
+    if (level === 'difficile') return smartBet(s, opts, rand)
     // punta circa un decimo delle fiches
     const want = Math.max(5, Math.round(s.chips[s.turn] / 10))
     const pick = opts.reduce((best, m) => (Math.abs(m.a - want) < Math.abs(best.a - want) ? m : best), opts[0])

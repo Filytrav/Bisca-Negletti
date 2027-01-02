@@ -1,8 +1,9 @@
 import type { BotLevel } from '../../core/brand'
 import { MOOD_WEIGHT, type BotMood } from '../../core/moods'
-import { rankOf, suitOf, type CardId, type Suit } from '../../core/cards'
+import { fullDeck, rankOf, suitOf, type CardId, type Suit } from '../../core/cards'
+import { shuffle } from '../../core/rng'
 import { POINTS, STRENGTH, trickWinner } from '../briscola/engine'
-import { CALL_ORDER, chiamata, type ChiamataMove, type ChiamataState } from './engine'
+import { CALL_ORDER, chiamata, team, teamPoints, type ChiamataMove, type ChiamataState } from './engine'
 
 const SUITS: Suit[] = ['C', 'D', 'S', 'B']
 
@@ -15,6 +16,39 @@ function handValue(hand: CardId[], suit: Suit) {
     else v += p * 0.7 + (rankOf(c) === 1 ? 4 : 0)
   }
   return v
+}
+
+/**
+ * Il difficile prova ogni carta in tante partite possibili: le carte che non vede si rimescolano tra gli altri (il compagno
+ * segreto è chi si ritrova la carta chiamata) e gli altri giocano da medio.
+ */
+function monteCarlo(s: ChiamataState, cards: CardId[], rand: () => number, samples = 24): Map<CardId, number> {
+  const me = s.turn
+  const gone = new Set<CardId>([...s.taken.flat(), ...s.table.map((x) => x.card), ...s.hands[me]])
+  const hidden = fullDeck().filter((c) => !gone.has(c))
+  const out = new Map<CardId, number>(cards.map((c) => [c, 0]))
+  for (let i = 0; i < samples; i++) {
+    const pool = shuffle(hidden, rand)
+    // il chiamante non ha la carta chiamata, se non è uscita e non ce l'ho io (chiamarsi da solo è raro)
+    const at = pool.indexOf(s.called!)
+    const callerAt = s.caller! === me ? -1 : s.hands.reduce((t, h, p) => (p < s.caller! && p !== me ? t + h.length : t), 0)
+    if (at >= 0 && callerAt >= 0 && at >= callerAt && at < callerAt + s.hands[s.caller!].length && pool.length > s.hands[s.caller!].length) {
+      const free = pool.map((_, k) => k).filter((k) => k < callerAt || k >= callerAt + s.hands[s.caller!].length)
+      const to = free[Math.floor(rand() * free.length)]
+      ;[pool[at], pool[to]] = [pool[to], pool[at]]
+    }
+    const hands = s.hands.map((h, p) => (p === me ? h : pool.splice(0, h.length)))
+    const holder = hands.findIndex((h) => h.includes(s.called!))
+    const world: ChiamataState = { ...s, hands, partner: holder >= 0 ? holder : s.partner }
+    for (const c of cards) {
+      let w = chiamata.apply(world, { t: 'play', card: c })
+      while (w.phase !== 'over') w = chiamata.apply(w, chiamataBot(w, 'medio', rand))
+      const pts = teamPoints(w)
+      const mine = team(w, me)
+      out.set(c, out.get(c)! + ((mine === 0 ? pts[0] >= 61 : pts[0] < 61) ? 1 : 0) / samples + (pts[mine] - pts[1 - mine]) / 300 / samples)
+    }
+  }
+  return out
 }
 
 export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): ChiamataMove {
@@ -56,6 +90,22 @@ export function chiamataBot(s: ChiamataState, level: BotLevel, rand: () => numbe
   // gioco della carta
   const cards = legal.map((m) => (m as { card: CardId }).card)
   if (level === 'facile' && rand() < 0.35) return { t: 'play', card: cards[Math.floor(rand() * cards.length)] }
+  if (level === 'difficile' && cards.length > 1) {
+    const rate = monteCarlo(s, cards, rand)
+    const best = cards.reduce((a, b) => (rate.get(b)! > rate.get(a)! ? b : a))
+    if (!mood) return { t: 'play', card: best }
+    // segue il carattere solo se costa poco
+    const like = playCard(s, 'medio', rand, mood, cards)
+    return { t: 'play', card: rate.get(best)! - rate.get((like as { card: CardId }).card)! <= 0.08 ? (like as { card: CardId }).card : best }
+  }
+  return playCard(s, level, rand, mood, cards)
+}
+
+/** la carta "a occhio": con chi sto, chi sta prendendo, quanti punti ci sono in tavola */
+function playCard(s: ChiamataState, level: BotLevel, rand: () => number, mood: BotMood | undefined, cards: CardId[]): ChiamataMove {
+  const me = s.turn
+  const hand = s.hands[me]
+  const w = MOOD_WEIGHT[level]
   const trump = s.trump!
   const iAmCaller = me === s.caller
   const iAmPartner = hand.includes(s.called!) || s.partner === me

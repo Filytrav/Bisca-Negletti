@@ -76,6 +76,10 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
   const pTrue = chance(s, me, s.bid.q, s.bid.v, bonus)
   const best = raises.sort((a, b) => b.p - a.p)[0]
 
+  // ha appena tolto i jolly per smascherare la puntata: adesso va a vedere
+  const justUsed = s.lastPower?.by === me && s.lastPower.at === s.moveCount ? s.lastPower.t : null
+  if (justUsed === 'nojoker') return { t: 'call' }
+
   // poteri: quando ogni scelta è rischiosa
   if (s.powers && !(level === 'facile' && rand() < 0.6)) {
     const e = s.energy![me]
@@ -86,7 +90,7 @@ export function dadiBot(s: DadiState, level: BotLevel, rand: () => number = Math
     if (safe < 0.62 && can('chute') && !s.chute![me]) return { t: 'chute' }
     if (safe < 0.55 && can('extra') && !s.extra?.[me] && !s.chute![me]) return { t: 'extra' }
     if (safe < 0.55 && can('reroll') && myDice.length >= 3 && !s.chute![me]) return { t: 'reroll' }
-    if (safe < 0.6 && can('peek') && e < DADI_COST.reroll && total - myDice.length > (s.peeks ?? []).filter((k) => k.by === me).length) return { t: 'peek' }
+    if (safe < 0.6 && can('peek') && total - myDice.length > (s.peeks ?? []).filter((k) => k.by === me).length) return { t: 'peek' }
   }
 
   const doubt = mood ? DOUBT[mood] * weight : 0

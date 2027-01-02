@@ -25,7 +25,8 @@ export function heuristicMove(s: BriscolaState): CardId {
 
   if (s.table.length === 0) return cheapest(hand, trump)
 
-  const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
+  // se l'altro ha raddoppiato, la presa vale il doppio: conviene di più tagliarla
+  const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0) * (s.double != null && teamOf(s.double, s.n) !== teamOf(me, s.n) ? 2 : 1)
   const currentWinner = trickWinner(s.table, trump)
   const partnerWinning = s.n === 4 && teamOf(currentWinner, 4) === teamOf(me, 4)
   const lastToPlay = s.table.length === s.n - 1
@@ -135,7 +136,30 @@ function monteCarlo(s: BriscolaState, samples: number, rand: () => number, mood?
   return (score.get(best)! - score.get(want)!) / samples <= 5 ? want : best
 }
 
-/** poteri: raddoppio quando sta per prendere un carico, cambio se la briscola scoperta è un asso o un tre */
+/** le carte che prendono di sicuro (da solo o col compagno): chi gioca dopo non ha modo di batterle */
+function sureCards(s: BriscolaState): CardId[] {
+  const me = s.turn
+  const after = s.table.length < s.n - 1 ? unknownCards(s, me) : []
+  return s.hands[me].filter((c) => {
+    const table = [...s.table, { player: me, card: c }]
+    return teamOf(trickWinner(table, s.trump), s.n) === teamOf(me, s.n) && after.every((x) => trickWinner([...table, { player: -1, card: x }], s.trump) !== -1)
+  })
+}
+
+/** la carta da giocare col Raddoppio: prende di sicuro e porta più punti, senza buttare asso e tre di briscola finché c'è mazzo */
+function doubleCard(s: BriscolaState): CardId | undefined {
+  const worth = (c: CardId) => pts(c) - (suitOf(c) === s.trump ? 2 + str(c) * 0.3 + (pts(c) >= 10 && s.deck.length ? 12 : 0) : 0)
+  return sureCards(s).sort((a, b) => worth(b) - worth(a))[0]
+}
+
+/** il potere appena usato dice che carta giocare: se no il Raddoppio finisce su una presa persa */
+function afterPower(s: BriscolaState): CardId | undefined {
+  if (s.double === s.turn) return doubleCard(s)
+  if (s.insured?.includes(s.turn)) return heuristicMove(s)
+  return undefined
+}
+
+/** poteri: raddoppio solo su una presa ricca che è già sua, cambio se la briscola scoperta è un asso o un tre */
 function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): BriscolaMove | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
   const me = s.turn
@@ -145,10 +169,11 @@ function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): Brisc
     const give = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
     if (give.length) return { t: 'swap', card: give[0] }
   }
-  if (can('double') && s.double == null && s.table.length) {
-    const tablePts = s.table.reduce((t, x) => t + pts(x.card), 0)
-    const win = hand.filter((c) => trickWinner([...s.table, { player: me, card: c }], s.trump) === me)
-    if (win.length && tablePts + Math.max(...win.map(pts)) >= 10) return { t: 'double' }
+  if (can('double') && s.double == null) {
+    const card = doubleCard(s)
+    const won = card ? s.table.reduce((t, x) => t + pts(x.card), pts(card)) : 0
+    // nelle ultime due mani l'energia non serve più ad altro
+    if (won >= (!s.deck.length && hand.length <= 2 ? 3 : 10)) return { t: 'double' }
   }
   // assicurazione: sta per lasciare un carico agli altri
   if (can('insure') && !s.insured?.includes(me)) {
@@ -160,14 +185,16 @@ function powerMove(s: BriscolaState, level: BotLevel, rand: () => number): Brisc
   if (can('redraw') && s.deck.length > 4) {
     const junk = hand.filter((c) => suitOf(c) !== s.trump && pts(c) === 0)
     const load = hand.filter((c) => suitOf(c) !== s.trump && pts(c) >= 10)
-    // in mano solo carichi scoperti, oppure niente di buono
-    if (load.length >= 2) return { t: 'redraw', card: load[0] }
+    // in mano solo carichi scoperti (e nessuno che prenda adesso), oppure niente di buono
+    if (load.length >= 2 && !(s.table.length && sureCards(s).some((c) => load.includes(c)))) return { t: 'redraw', card: load[0] }
     if (junk.length === hand.length) return { t: 'redraw', card: junk[0] }
   }
   return null
 }
 
 export function briscolaBot(s: BriscolaState, level: BotLevel, rand: () => number = Math.random, mood?: BotMood): BriscolaMove {
+  const due = afterPower(s)
+  if (due) return due
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   // segnali: il bot avvisa il compagno quando ha una briscola che conta

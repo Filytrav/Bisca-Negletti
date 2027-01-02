@@ -23,12 +23,17 @@ function evaluate(b: number[], me: number, style: Style): number {
   const win = (cells: number[]) => {
     let m = 0
     let o = 0
+    let jolly = 0
     for (const x of cells) {
       if (b[x] === WALL) return 0
       if (b[x] === me) m++
       else if (b[x] === op) o++
+      else if (b[x] === JOLLY) jolly++
     }
     if (m && o) return 0
+    // il jolly vale per tutti e due
+    if (m) m += jolly
+    else if (o) o += jolly
     if (m === 3) return 6 * attack
     if (m === 2) return 2 * attack
     if (o === 3) return -7 * guard
@@ -52,7 +57,7 @@ interface Ctx {
   style: Style
 }
 
-function negamax(b: number[], who: number, depth: number, alpha: number, beta: number, ctx: Ctx, filled: number): number {
+function negamax(b: number[], who: number, depth: number, alpha: number, beta: number, ctx: Ctx, filled: number, banned = -1): number {
   if ((++ctx.nodes & 1023) === 0 && performance.now() > ctx.deadline) ctx.aborted = true
   if (ctx.aborted) return 0
   if (filled === COLS * ROWS) return 0
@@ -60,7 +65,7 @@ function negamax(b: number[], who: number, depth: number, alpha: number, beta: n
   let best = -Infinity
   for (const c of ORDER) {
     const r = dropRow(b, c)
-    if (r < 0) continue
+    if (r < 0 || c === banned) continue
     b[at(r, c)] = who
     const v = lineThrough(b, r, c) ? 10000 + depth : -negamax(b, 3 - who, depth - 1, -beta, -alpha, ctx, filled + 1)
     b[at(r, c)] = 0
@@ -68,7 +73,8 @@ function negamax(b: number[], who: number, depth: number, alpha: number, beta: n
     if (best > alpha) alpha = best
     if (alpha >= beta) break
   }
-  return best
+  // colonna bloccata, ma è l'unica aperta: il blocco non vale
+  return best === -Infinity ? negamax(b, who, depth, alpha, beta, ctx, filled) : best
 }
 
 const cols = (s: Forza4State) => forza4.legalMoves(s).filter((m): m is number => typeof m === 'number')
@@ -81,6 +87,8 @@ function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => nu
   // un po' di varietà: a parità di valore vince la colonna che viene prima, e l'ordine viene mescolato appena
   // (niente rumore sul punteggio: con l'alfa-beta falserebbe i limiti e il bot non vedrebbe le minacce)
   const ordered = ORDER.filter((c) => moves.includes(c))
+  // la colonna che ho appena bloccato: nella prossima mossa l'altro non la può usare
+  const banned = s.blocked && s.blocked.for !== s.turn ? s.blocked.col : -1
   for (let i = 0; i + 1 < ordered.length; i++) if (rand() < 0.3) [ordered[i], ordered[i + 1]] = [ordered[i + 1], ordered[i]]
   let bestMove = ordered[0]
   for (let depth = 1; depth <= maxDepth; depth++) {
@@ -89,7 +97,7 @@ function search(s: Forza4State, maxDepth: number, timeMs: number, rand: () => nu
     for (const c of ordered) {
       const r = dropRow(b, c)
       b[at(r, c)] = me
-      const v = (lineThrough(b, r, c) ? 10000 + depth : -negamax(b, 3 - me, depth - 1, -Infinity, -iterScore, ctx, s.moveCount + 1))
+      const v = (lineThrough(b, r, c) ? 10000 + depth : -negamax(b, 3 - me, depth - 1, -Infinity, -iterScore, ctx, s.moveCount + 1, banned))
       b[at(r, c)] = 0
       if (ctx.aborted) break
       if (v > iterScore) {
@@ -130,7 +138,27 @@ function threats(b: number[], who: number) {
   return out
 }
 
-/** poteri: jolly che vince, blocco contro una minaccia, bomba contro la doppia minaccia */
+/** colonna da bloccare perché, giocando bene subito dopo, l'altro non possa vincere (`attack`: e io vinca al turno dopo) */
+function blockCol(s: Forza4State, attack: boolean): number {
+  const me = s.turn + 1
+  const b = s.board.slice()
+  for (let col = 0; col < COLS; col++) {
+    if (b[at(0, col)]) continue
+    for (const c of cols(s)) {
+      const r = dropRow(b, c)
+      b[at(r, c)] = me
+      const good = threats(b, 3 - me).every((t) => t === col) && (!attack || threats(b, me).includes(col))
+      b[at(r, c)] = 0
+      if (good) return col
+    }
+  }
+  return -1
+}
+
+/** quanto spesso vede il blocco che fa vincere: l'altro non può più chiudere la mia fila da tre */
+const SEES_BLOCK: Record<BotLevel, number> = { facile: 0, medio: 0.3, difficile: 1 }
+
+/** poteri: jolly, bomba e dal basso se vincono o tolgono tutte le minacce, blocco se poi non si perde */
 function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4Move | null {
   if (!s.powers || (level === 'facile' && rand() < 0.6)) return null
   const can = (t: Forza4Power) => s.energy![s.turn] >= f4Cost(s)[t] && hasPower('forza4', s, s.turn, t)
@@ -155,25 +183,21 @@ function powerMove(s: Forza4State, level: BotLevel, rand: () => number): Forza4M
       const next = forza4.apply(s, { t: 'under', col: c })
       if (next.winner === s.turn || (th.length >= 2 && next.winner === null && !threats(next.board.slice(), op).length)) return { t: 'under', col: c }
     }
-  if (th.length >= 2 && can('bomb')) {
-    // il gettone avversario che, tolto, lascia meno minacce
+  if (can('bomb')) {
+    // il gettone avversario che, tolto, mi fa vincere o non lascia minacce (una rimasta basterebbe per perdere)
     let best = -1
-    let bestN = th.length
     s.board.forEach((v, cell) => {
       if (v !== op) return
-      const t = s.board.slice()
-      const col = cell % COLS
-      for (let r = Math.floor(cell / COLS); r > 0; r--) t[at(r, col)] = t[at(r - 1, col)]
-      t[at(0, col)] = 0
-      const n = threats(t, op).length
-      if (n < bestN) {
-        bestN = n
-        best = cell
-      }
+      const next = forza4.apply(s, { t: 'bomb', cell })
+      if (next.winner === s.turn) best = cell
+      else if (best < 0 && th.length >= 2 && next.winner === null && !threats(next.board.slice(), op).length) best = cell
     })
     if (best >= 0) return { t: 'bomb', cell: best }
   }
-  if (th.length >= 2 && can('block') && !s.blocked) return { t: 'block', col: th[0] }
+  if (can('block') && !s.blocked) {
+    const col = th.length >= 2 ? blockCol(s, false) : rand() < SEES_BLOCK[level] ? blockCol(s, true) : -1
+    if (col >= 0) return { t: 'block', col }
+  }
   return null
 }
 
@@ -181,6 +205,8 @@ export function forza4Bot(s: Forza4State, level: BotLevel, rand: () => number = 
   const pm = powerMove(s, level, rand)
   if (pm) return pm
   const moves = cols(s)
+  // dopo il blocco si gioca la mossa per cui è stato usato, a tutti i livelli
+  if (s.blocked && s.blocked.for !== s.turn && level === 'facile') return search(s, 3, 300, rand, { me: s.turn + 1, attack: 1, guard: 1 })
   if (level === 'facile') {
     // Zio Lag vede le quaterne solo ogni tanto
     const win = winningMove(s, s.turn + 1)
