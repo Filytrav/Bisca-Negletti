@@ -48,6 +48,8 @@ const F = {
   martello: (b: Banco) => { nota(b, 330, 0, 0.13, 0.7, 'triangle', 170); nota(b, 910, 0, 0.05, 0.3, 'square', 500); soffio(b, 900, 300, 0, 0.09, 0.6, 0.8, 0.002) },
   vetro: (b: Banco) => [2637, 4186, 6100].forEach((f, i) => nota(b, f, i * 0.004, 0.6 - i * 0.12, 0.16 / (i + 1))),
   scivola: (b: Banco) => soffio(b, 2600, 1300, 0, 1.15, 0.2, 1.6, 0.12),
+  vapore: (b: Banco) => { soffio(b, 4200, 6500, 0, 1.5, 0.22, 0.7, 0.08); soffio(b, 1500, 900, 1.1, 0.5, 0.1, 1, 0.05) },
+  clic: (b: Banco) => { soffio(b, 2600, 1600, 0, 0.03, 0.5, 1, 0.002); nota(b, 900, 0, 0.03, 0.12, 'square', 500) },
   sabbia: (b: Banco) => soffio(b, 5200, 4600, 0, 0.5, 0.05, 1.2, 0.2),
   gatto: (b: Banco) => { nota(b, 620, 0, 0.18, 0.1, 'sawtooth', 860); nota(b, 860, 0.17, 0.4, 0.12, 'sawtooth', 430) },
   scatto: (b: Banco) => { soffio(b, 3200, 2200, 0, 0.04, 0.5, 0.8, 0.002); soffio(b, 2400, 1500, 0.09, 0.05, 0.4, 0.8, 0.002) },

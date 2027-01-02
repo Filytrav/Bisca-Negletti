@@ -1,3 +1,4 @@
+import { useTocca } from './tocca'
 import clsx from 'clsx'
 import { motion } from 'motion/react'
 import { useEffect, useMemo, useRef } from 'react'
@@ -171,6 +172,12 @@ export function Partita({ game, palco, seats, viewer, current, over, offline, vi
     visto.current = n
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [n])
+  // finché tocca agli altri si può giocherellare col bar (tocca.tsx)
+  const libero = current !== viewer && !over
+  useEffect(() => {
+    useTocca.setState({ libero })
+    return () => useTocca.setState({ libero: false })
+  }, [libero])
   const cx = current === viewer ? 0 : Math.sign(palco.posto(current).at[0])
   return (
     <div className="hud fixed inset-0 z-10 overflow-hidden">

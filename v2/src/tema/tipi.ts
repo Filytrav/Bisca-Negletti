@@ -16,6 +16,9 @@ export interface Dialogo {
 }
 export type Conto = { sopra: string[]; sotto: string[]; pari: string[] }
 
+/** come cala la carta (tre/modi.ts) */
+export type Modo = 'scatti' | 'piano' | 'gira' | 'sbatte' | 'esita' | 'lancia' | 'rimbalza'
+
 /* ---------------- personaggi animati ---------------- */
 export type P2 = [number, number]
 export interface Vivo {

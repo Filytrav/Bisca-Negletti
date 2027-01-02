@@ -2,6 +2,7 @@
 import { _roots } from '@react-three/fiber'
 import * as THREE from 'three'
 import { useBotTalk } from './play/BotTalk'
+import { campanello } from './tre/momenti/tavolo'
 
 const w = window as unknown as Record<string, unknown>
 const q = new THREE.Vector3()
@@ -34,3 +35,5 @@ w.__pezzi = () => {
   return out
 }
 w.__parla = (seat: number, text: string) => useBotTalk.setState({ seat, text, key: `p${seat}${Math.random()}` } as never)
+/** momenti rari, da far partire a mano */
+w.__campanello = campanello

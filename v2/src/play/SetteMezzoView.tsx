@@ -12,6 +12,8 @@ import { Carte, GIRATA, useMano } from '../tre/carte'
 import { disponi } from '../tre/disponi'
 import { PilaFiches, VoloFiches } from '../tre/gettoni'
 import { Comandi, ConVoce, Partita, usePalco } from '../tre/palco'
+import { campanello, rastrello } from '../tre/momenti/tavolo'
+import { conMomenti } from './pausa'
 import { basso, riquadro, useVista, type V3 } from '../tre/scena'
 import { Button } from '../ui/Button'
 import { EndModal, HandoffCover, PlayerTag, ScoreChip, Stamp, TurnBanner, useDealIntro, useHandoff, cheer, isMe } from './common'
@@ -35,6 +37,10 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
   const [introHand, setIntroHand] = useState(0)
   const deal = useDealIntro(`${cfg.seed}-${introHand}`, m.hold)
   const handsSeen = useRef(0)
+  /** chi ha già visto andar via la sua puntata, e in quale mano */
+  const [tirate, setTirate] = useState<{ mano: number; chi: number[] }>({ mano: -1, chi: [] })
+  const tirata = (p: number, mano: number) => tirate.mano === mano && tirate.chi.includes(p)
+  const campoRef = useRef<{ puntata: (p: number) => V3; mano: (p: number) => V3; suona: (p: number) => V3; s: number } | null>(null)
   const zonaRef = useRef<(p: number) => V3>(() => [0, 0, 0])
   useEffect(() => {
     const done = s.hand
@@ -44,6 +50,12 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     setReveal(lh)
     lh.delta.forEach((x, p) => (x > 0 ? cheer(cfg.seats[p]) : lh.bust[p] ? cheer(cfg.seats[p], 'bad') : null))
     const d = lh.delta[viewer]
+    // ha sballato l'ultimo che doveva giocare e la mano è finita lì: il rastrello tira via anche la sua
+    const u = m.history[m.history.length - 1]?.player, c = campoRef.current
+    if (c && u !== undefined && u !== lh.banco && lh.bust[u] && lh.delta[u] < 0 && !tirata(u, done - 1) && conMomenti()) {
+      setTirate((x) => ({ mano: done - 1, chi: x.mano === done - 1 ? [...x.chi, u] : [u] }))
+      rastrello(c.mano(lh.banco), c.puntata(u), c.puntata(lh.banco), -lh.delta[u], c.s, false)
+    }
     if (lh.reale.some((r, p) => r && !lh.bust[p])) {
       const chi = lh.reale.findIndex((r, p) => r && !lh.bust[p])
       clutch('SETTE E MEZZO REALE!', lh.reale[viewer] ? 'gold' : 'pink', chi === viewer || lh.reale[viewer] ? [] : riquadro([zonaRef.current(chi)], 1.6, 1.3))
@@ -93,11 +105,26 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     const cards = s.cards[p] ?? []
     const sc = cards.length ? scoreOf(cards) : 0
     if (s.hand > handsSeen.current || s.over) return // fine mano: parla il riepilogo
-    if (last.move.t === 'card' && sc > 7.5) setStamp({ text: 'SBALLATO!', color: 'pink' })
-    else if (last.move.t === 'card' && sc === 7.5) setStamp({ text: '7½!', color: 'gold' })
-    else return
+    const c = campoRef.current
+    let rastrella: ReturnType<typeof setTimeout> | undefined
+    if (last.move.t === 'card' && sc > 7.5) {
+      setStamp({ text: 'SBALLATO!', color: 'pink' })
+      // il banco si riprende la puntata subito, senza aspettare la fine della mano. Gli altri intanto vanno avanti
+      if (c && p !== s.banco && s.bets[p] > 0 && conMomenti())
+        rastrella = setTimeout(() => {
+          setTirate((x) => ({ mano: s.hand, chi: x.mano === s.hand ? [...x.chi, p] : [p] }))
+          rastrello(c.mano(s.banco), c.puntata(p), c.puntata(s.banco), s.bets[p], c.s, p === viewer)
+        }, 350 * speedFactor())
+    } else if (last.move.t === 'card' && sc === 7.5) {
+      setStamp({ text: '7½!', color: 'gold' })
+      // con due carte è quello reale: ha la sua scena a fine mano
+      if (c && cards.length > 2) campanello(c.suona(p), c.s)
+    } else return
     const t = setTimeout(() => setStamp(null), 1100)
-    return () => clearTimeout(t)
+    return () => {
+      clearTimeout(t)
+      clearTimeout(rastrella)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [histLen])
 
@@ -156,6 +183,13 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     // sul telefono in piedi, più a destra, la copriva la targhetta di chi siede a destra
     return [z[0] * 0.62 + (z[0] ? 0 : palco.alto && n > 3 ? 1.05 : 1.6), 0, z[2] + (z[0] ? 0.9 : palco.alto ? (n > 3 ? 1.75 : 1.05) : 0.2)]
   }
+  campoRef.current = {
+    puntata,
+    // il manico arriva alla mano di chi tiene il banco
+    mano: (p) => (p === viewer ? [0, 0.95, palco.d / 2 + 0.6] : [palco.posto(p).at[0], 0.95, palco.posto(p).at[2] + 0.5]),
+    suona: (p) => { const [x, , z] = puntata(p); return p === viewer ? [-x, 0, z] : [x + (palco.alto ? 0 : 1.5), 0, z + (palco.alto ? 0.9 : 0.5)] },
+    s: palco.alto ? 0.5 : 0.62,
+  }
   if (hiding) T.mescola(fullDeck())
   else {
     if (!shown) T.mazzo(s.deck, mz)
@@ -170,7 +204,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
     T.mia(myCards, mano, (_, i) => ({ su: !cfg.spectator || !!shown || i > 0, da: mz, luce: shown && shown.delta[viewer] > 0 ? ORO : myScore === 7.5 && !cfg.spectator ? ORO : null, spenta: statusOf(viewer) === 'bust', q: cfg.spectator && !shown && i === 0 ? mano.posto(0).q.clone().multiply(GIRATA) : mano.posto(i).q }))
   }
   const voli = reveal
-    ? reveal.delta.flatMap((d, p) => (p === reveal.banco || !d ? [] : [{ id: `${s.hand}-${p}`, da: puntata(d > 0 ? reveal.banco : p), a: puntata(d > 0 ? p : reveal.banco), n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }]))
+    ? reveal.delta.flatMap((d, p) => (p === reveal.banco || !d || tirata(p, s.hand - 1) ? [] : [{ id: `${s.hand}-${p}`, da: puntata(d > 0 ? reveal.banco : p), a: puntata(d > 0 ? p : reveal.banco), n: Math.max(2, Math.round(Math.abs(d) / 5)), v: 25 }]))
     : []
   useEffect(() => {
     if (!voli.length) return
@@ -214,7 +248,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
       scena={
         <>
           {!hiding && cfg.seats.map((_, p) => {
-            const v = shown ? 0 : s.bets[p]
+            const v = shown || tirata(p, s.hand) ? 0 : s.bets[p]
             return v > 0 && <PilaFiches key={`${p}-${v}-${s.hand}`} at={puntata(p)} v={v} />
           })}
           <VoloFiches voli={voli} />
@@ -231,7 +265,7 @@ export default function SetteMezzoView({ cfg, remoteMoves, onRematch, elo, onOve
         if (n === 2 && !palco.alto) return <Ancora key={p} at={[z[0] - 2.4, 0, z[2]]} className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
         return <Ancora key={p} at={[z[0], 0, z[2] + (palco.alto ? (n > 3 ? 0.92 : 1.05) : 1.15) * 0.84]} verso="giu" className="pointer-events-none"><ScorePill value={v} partial={!shown} bust={statusOf(p) === 'bust'} delta={shown?.delta[p]} /></Ancora>
       })}
-      {!hiding && !shown && cfg.seats.map((_, p) => s.bets[p] > 0 && <Ancora key={p} at={[puntata(p)[0] + 0.5, 0.5, puntata(p)[2]]} className="pointer-events-none"><span className="mazzetto mazzetto-oro">{s.bets[p]}</span></Ancora>)}
+      {!hiding && !shown && cfg.seats.map((_, p) => s.bets[p] > 0 && !tirata(p, s.hand) && <Ancora key={p} at={[puntata(p)[0] + 0.5, 0.5, puntata(p)[2]]} className="pointer-events-none"><span className="mazzetto mazzetto-oro">{s.bets[p]}</span></Ancora>)}
       <TurnBanner show={myTurn && betting} text="Punta!" />
       <Stamp show={!!stamp} text={stamp?.text ?? ''} color={stamp?.color ?? 'pink'} />
       <Comandi mano={mano.alta - 12}>

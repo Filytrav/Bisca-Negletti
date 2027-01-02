@@ -27,6 +27,8 @@ export interface Presa {
   vista: number
   partite: number
   durata: number
+  /** chi è: ognuno cala la carta a modo suo (modi.ts) */
+  chi?: string
 }
 export interface Tenuta {
   posto: number

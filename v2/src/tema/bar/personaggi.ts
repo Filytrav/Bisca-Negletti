@@ -1,4 +1,4 @@
-import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, PUGNO, SOSPETTOSO, type Finale, type Indole, type Tic, type Vivo } from '../tipi'
+import { CALMO, CHIUSI, DELUSO, DISPERATO, ESULTA, FELICE, PUGNO, SOSPETTOSO, type Finale, type Indole, type Modo, type Tic, type Vivo } from '../tipi'
 
 /**
  * Chi c'è nel locale. I disegni stanno in public/v2/personaggi e public/avatars, coi nomi usati qui;
@@ -201,4 +201,11 @@ export const TIC: Record<string, Tic> = {
   'bot-prudente': 'stringe',
   'bot-bugiardo': 'sorride',
   'bot-spericolato': 'dondola',
+}
+
+/** come cala la carta ognuno: la connessione a scatti, la nonna che la posa, chi la sbatte sul tavolo */
+export const MODO_DI: Record<string, Modo> = {
+  'bot-facile': 'scatti', 'bot-medio': 'piano', 'bot-difficile': 'gira', 'bot-bugiardo': 'sbatte', 'bot-prudente': 'esita', 'bot-spericolato': 'lancia',
+  a1: 'lancia', a2: 'rimbalza', a3: 'sbatte', a4: 'gira', a5: 'scatti', a6: 'sbatte', a7: 'lancia', a8: 'piano',
+  a9: 'gira', a10: 'rimbalza', a11: 'esita', a12: 'lancia', a13: 'piano', a14: 'esita', a15: 'rimbalza', a16: 'sbatte',
 }

@@ -1,5 +1,5 @@
 import type { CardId } from '../core/cards'
-import { inPausa as fermata, conMomenti, DUELLO_MS, useFermo, usePausa } from './pausa'
+import { inPausa as fermata, conMomenti, DUELLO_MS, MODO_MS, useFermo, usePausa } from './pausa'
 import { getLiveMatch, setLiveMatch } from '../core/liveMatch'
 import { create } from 'zustand'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -76,6 +76,8 @@ export interface MatchConfig {
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 export const ENGINES: Record<GameId, Engine<any, any>> = { briscola, scopa, tressette, settemezzo, blackjack, tombola, dama, forza4, dadi, bugie, rubamazzo, chiamata, navale, memory, intesa }
 
+/** chi non sono io cala la carta a modo suo, e il gesto dura un po' di più: la presa aspetta che sia arrivata */
+const conGesto = (cfg: MatchConfig, player: number, ms: number) => ms + ((ms === 1150 || ms === 950) && cfg.mode !== 'local' && player !== (cfg.mySeat ?? 0) && conMomenti() ? MODO_MS : 0)
 /** Pausa PRIMA di applicare la mossa: la carta resta visibile sul tavolo. */
 function stageMs(game: GameId, state: unknown, move: unknown) {
   if (game === 'tressette') {
@@ -345,7 +347,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
         return
       }
       setState(next)
-      scenaRef.current = stageMs(cfg.game, before, move) + postMs(cfg.game, before, move)
+      scenaRef.current = conGesto(cfg, player, stageMs(cfg.game, before, move)) + postMs(cfg.game, before, move)
       appliedRef.current++
       setHistory((h) => [...h, { player, move }])
       talkAfterMove(cfg, player, move, appliedRef.current)
@@ -355,7 +357,7 @@ export function useMatch<S, M>(cfg: MatchConfig, remoteMoves?: string[], halted 
         later(() => setLocked(false), post)
       }
     }
-    const stage = stageMs(cfg.game, before, move) * f
+    const stage = conGesto(cfg, player, stageMs(cfg.game, before, move)) * f
     if (stage > 0) {
       setPending({ move, player })
       later(() => {

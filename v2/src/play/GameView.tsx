@@ -11,7 +11,9 @@ import { AnimatePresence, motion } from 'motion/react'
 import { VsIntro } from './VsIntro'
 import { ClutchLayer } from './Clutch'
 import { BotTalk } from './BotTalk'
+import { LanciAiBot } from './Throws'
 import { Guida } from './guide'
+import { Bottiglia, conBottiglia, segnaTavolo, TavoloPronto } from './Bottiglia'
 import { CoinToss } from './CoinToss'
 import { VoliDiPunti } from '../tre/punti'
 import { preparaPersonaggio } from '../tre/giocatori'
@@ -111,7 +113,15 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
   // lancio della moneta per decidere chi inizia: solo partite a due, non nel torneo, solo la prima partita
   const canToss = props.nextLabel === undefined && props.cfg.seats.length === 2 && props.cfg.game !== 'settemezzo' && props.cfg.game !== 'blackjack' && props.cfg.game !== 'tombola' && props.cfg.game !== 'intesa' && !resuming && !props.cfg.opts?.daily
   const [tossing, setTossing] = useState(canToss)
-  const inGioco = !vs && !tossing
+  // in tre o più chi comincia lo dice la bottiglia: solo la prima partita che si fa insieme
+  const [gira, setGira] = useState(() => props.nextLabel === undefined && !resuming && !props.remoteMoves?.length && conBottiglia(props.cfg))
+  const [girata] = useState(gira)
+  useEffect(() => {
+    if (!gira && !resuming) segnaTavolo(props.cfg)
+    return () => { if (!resuming) segnaTavolo(props.cfg) }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [gira, props.cfg.seed])
+  const inGioco = !vs && !tossing && !gira
   useEffect(() => onInGioco(inGioco), [inGioco, onInGioco])
   const [toss, setToss] = useState<{ seed: number; first: number } | null>(null)
   // poteri scelti prima della partita: online arrivano dalla stanza, qui si leggono all'inizio di ogni partita
@@ -188,10 +198,17 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
         />
       </>
     )
+  if (gira)
+    return (
+      <>
+        {porte}
+        <Bottiglia cfg={viewCfg} onDone={() => setGira(false)} />
+      </>
+    )
   return (
     <>
     {porte}
-    <Suspense fallback={<div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-filo/30 border-t-suo" /></div>}>
+    <Suspense fallback={girata ? <TavoloPronto cfg={viewCfg} /> : <div className="relative z-10 flex min-h-dvh items-center justify-center"><div className="h-10 w-10 animate-spin rounded-full border-4 border-filo/30 border-t-suo" /></div>}>
       <VoliDiPunti />
       <>
         {/* key: alla rivincita il tavolo riparte da zero. Senza, restava il conto delle mani già viste e i riepiloghi venivano saltati */}
@@ -199,6 +216,7 @@ function AlTavolo({ onInGioco, ...props }: GameViewProps & { /** le carte sono i
       </>
       <ClutchLayer />
       <BotTalk />
+      {props.cfg.mode === 'bot' && props.cfg.opts?.guida !== true && <LanciAiBot seats={props.cfg.seats} />}
       <Momenti />
       {props.cfg.opts?.guida === true && props.cfg.mode === 'bot' && <Guida key={props.cfg.seed} cfg={props.cfg} />}
       {props.cfg.opts?.poteri && props.cfg.mode !== 'replay' && !props.cfg.guest ? <PowersIntro game={props.cfg.game} picks={(viewCfg.opts?.picks as string[][] | undefined)?.[props.cfg.mySeat ?? 0]} /> : null}

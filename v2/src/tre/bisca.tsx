@@ -7,6 +7,7 @@ import { useSettings } from '../core/settings'
 import { SALA, TAVOLI, TAVOLO, type Sala } from '../tema'
 import { isXmas } from '../core/natale'
 import { Barista } from './bancone'
+import { BarDaToccare } from './tocca'
 import { Ambiente, Stanza } from './sala'
 import { PAVIMENTO, fedele, formaTonda, texAlone, useTex, type Fedele } from './risorse'
 import type { Qualita } from './scena'
@@ -45,6 +46,7 @@ export function Bisca({ q }: { q: Qualita }) {
       <Stanza q={q} />
       <Insegna t={t} />
       <Barista />
+      <BarDaToccare />
       <Lampadario t={t} />
       {isXmas() && <Lucine q={q} />}
     </>

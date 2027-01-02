@@ -4,6 +4,7 @@
  */
 export * from './bar/nomi'
 export * from './bar/frasi'
+export * from './bar/consigli'
 export * from './bar/personaggi'
 export * from './bar/aspetto'
 export * from './bar/crediti'

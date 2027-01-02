@@ -17,9 +17,9 @@ import { suono } from './suoni'
 const OTTONE = <meshStandardMaterial color="#b98225" metalness={0.6} roughness={0.32} />
 
 /* ================= Blackjack: il rastrello del banco ================= */
-/** Don Fiches spinge la vincita fino a chi ha vinto. `don` è la sua mano */
-export function rastrello(don: V3, da: V3, a: V3, quanto: number, s: number) {
-  return momento({ ms: 2750, nodo: <Rastrello don={don} da={da} a={a} quanto={quanto} s={s} /> })
+/** Don Fiches spinge la vincita fino a chi ha vinto. `don` è la sua mano. Nel Sette e mezzo è il banco che tira via la puntata di chi sballa */
+export function rastrello(don: V3, da: V3, a: V3, quanto: number, s: number, ferma = true) {
+  return momento({ ms: 2750, ferma, nodo: <Rastrello don={don} da={da} a={a} quanto={quanto} s={s} /> })
 }
 /** quando le fiches cominciano a muoversi e quanto ci mettono (secondi) */
 const SPINGE = [0.72, 1.15]
@@ -93,6 +93,34 @@ function Rastrello({ don, da, a, quanto, s }: { don: V3; da: V3; a: V3; quanto: 
         <mesh position-z={-0.5} rotation-x={Math.PI / 2} castShadow><cylinderGeometry args={[0.045 * s, 0.062 * s, 1, 12]} /><meshStandardMaterial color="#8a6340" roughness={0.5} /></mesh>
       </group>
     </>
+  )
+}
+
+/* ================= Sette e mezzo: il campanello del bancone ================= */
+/** due colpi sul campanello per il sette e mezzo normale; quello reale ha già la sua scena */
+export function campanello(at: V3, s: number) {
+  return momento({ ms: 2700, ferma: false, nodo: <Campanello at={at} s={s} /> })
+}
+const RINTOCCHI = [0.6, 0.95]
+function Campanello({ at, s }: { at: V3; s: number }) {
+  const g = useRef<THREE.Group>(null), b = useRef<THREE.Mesh>(null)
+  usePassi(RINTOCCHI.map((c) => c * 1000), () => {
+    suono('campanello')
+    onda([at[0], 0, at[2]], '#ffc765', 3.2 * s)
+    scintille([at[0], 0.9 * s, at[2]], '#ffc765', 18, 0.8)
+  })
+  useTempo((t) => {
+    if (!g.current || !b.current) return
+    g.current.scale.setScalar(Math.max(0.001, s * liscia(t / 0.25) * (1 - liscia((t - 2.3) / 0.3))))
+    b.current.position.y = 0.98 - Math.max(0, ...RINTOCCHI.map((c) => 1 - Math.abs(t - c) / 0.1)) * 0.13
+    g.current.rotation.z = Math.sin(t * 40) * 0.05 * (t > RINTOCCHI[0] ? Math.exp(-Math.max(0, t - RINTOCCHI[1]) * 3) : 0)
+  })
+  return (
+    <group ref={g} position={at} scale={0.001}>
+      <mesh position-y={0.1} castShadow><cylinderGeometry args={[0.85, 0.95, 0.2, 36]} /><meshStandardMaterial color="#3a2114" roughness={0.5} /></mesh>
+      <mesh position-y={0.22} castShadow><sphereGeometry args={[0.72, 36, 18, 0, Math.PI * 2, 0, Math.PI / 2]} />{OTTONE}</mesh>
+      <mesh ref={b} position-y={0.98}><cylinderGeometry args={[0.11, 0.11, 0.16, 18]} />{OTTONE}</mesh>
+    </group>
   )
 }
 

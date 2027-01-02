@@ -16,6 +16,8 @@ export const inPausa = (p = usePausa.getState()) => p.aperta || p.avviso
 export const conMomenti = () => !useSettings.getState().lite && !useReplayRun.getState().active && typeof window !== 'undefined' && !window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 /** quanto durano gli sguardi prima dell'ultima carta (tre/momenti/carte) */
 export const DUELLO_MS = 2950
+/** quanto dura in più il volo di una carta calata a modo suo (tre/modi) */
+export const MODO_MS = 420
 
 /** un momento forte è in scena (tre/momenti): le mosse nuove, anche quelle che arrivano da internet, aspettano la fine */
 export const useFermo = create<{ fermo: boolean }>(() => ({ fermo: false }))

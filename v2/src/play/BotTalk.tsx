@@ -9,6 +9,7 @@ import { MOODS, moodOf, talkAt, talkKind, type BotMood, type TalkKind } from '..
 import type { BotLevel } from '../core/brand'
 import { chiSiede, rivale, useConti } from '../core/conti'
 import { dialogoAt, fraseConto } from '../core/dialoghi'
+import { COMINCIO, RISPOSTE } from '../tema'
 import { chiCommenta, commentoAt, voceAt } from '../core/voci'
 import { facce, useEndOpen } from './common'
 import { useFermo, inPausa } from './pausa'
@@ -18,7 +19,7 @@ import type { MatchConfig, Seat } from './useMatch'
 export const useBotTalk = create<{ seat: number; text: string; key: string; /** a chi lo dice, se parla con un altro bot */ a?: number } | { key: null }>(() => ({ key: null }))
 
 /** con che voce parla chi sta in quel posto: quella della faccia che ha */
-function voceDi(cfg: MatchConfig, seat: number): { level: BotLevel; mood?: BotMood } | null {
+function voceDi(cfg: Pick<MatchConfig, 'seats' | 'game'>, seat: number): { level: BotLevel; mood?: BotMood } | null {
   const x = cfg.seats[seat], chi = chiSiede(cfg.game, x)
   if (!chi || (x.mood && !moodOf(cfg.game, x.mood))) return null
   return chi in MOODS ? { level: x.level!, mood: chi as BotMood } : { level: chi as BotLevel }
@@ -75,6 +76,23 @@ export function commenta(cfg: MatchConfig, at: number, bene: (p: number) => bool
   const text = v && commentoAt(v, bene(p), cfg.seed, at)
   // un attimo dopo, quando i punti sono arrivati
   if (text) setTimeout(() => dice(p, text, `${cfg.seed}-c${at}`), 700)
+}
+
+/** si è preso un pomodoro, una ciabatta o una rosa: risponde a modo suo, una frase alla volta. Le persone rispondono da sole */
+const giro: Record<string, number> = {}
+export function rispondeAlLancio(game: GameId, seats: Seat[], seat: number, kind: keyof (typeof RISPOSTE)['facile']) {
+  const v = seats[seat] && voceDi({ game, seats }, seat)
+  if (!v || useEndOpen.getState().open) return
+  const l = RISPOSTE[v.mood ?? v.level][kind]
+  const k = `${v.mood ?? v.level}-${kind}`
+  zitti()
+  dice(seat, l[(giro[k] = (giro[k] ?? -1) + 1) % l.length], `lancio-${Date.now()}`)
+}
+
+/** la bottiglia si è fermata davanti a un bot */
+export function diceChiComincia(cfg: MatchConfig, seat: number) {
+  const v = voceDi(cfg, seat)
+  if (v) dice(seat, COMINCIO[v.mood ?? v.level], `${cfg.seed}-bottiglia`)
 }
 
 /** dopo una mossa: il bot che l'ha fatta ogni tanto dice qualcosa (uguale per tutti online) */

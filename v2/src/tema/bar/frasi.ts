@@ -147,3 +147,23 @@ export const TAGLIA = '3 birre'
 
 /** fine partita: nel locale chi perde paga il giro. `tu` = ha perso chi guarda */
 export const PAGA = { tu: 'Paghi tu da bere', uno: (n: string) => `${n} paga da bere`, tanti: 'Gli altri pagano da bere' }
+
+/** cosa risponde chi si prende qualcosa addosso (play/Throws.tsx) */
+export const RISPOSTE: Record<Chi, Record<'pomodoro' | 'ciabatta' | 'rosa', string[]>> = {
+  facile: { pomodoro: ['Ma sei serio? Ero in lag!', 'Lo schivo… ah, è già arrivato.'], ciabatta: ['Ahia! L’ho sentita adesso.', 'Questa mi ha scollegato.'], rosa: ['Per me? Sta ancora caricando.', 'Bella. Arriva anche il vaso?'] },
+  medio: { pomodoro: ['Quello era per il sugo!', 'Adesso pulisci tu, tesoro.'], ciabatta: ['Quella ciabatta la conosco. È mia.', 'Te la riporto io. Di corsa.'], rosa: ['Che caro. Ma hai mangiato?', 'La metto vicino ai centrini.'] },
+  difficile: { pomodoro: ['Traiettoria pessima. Voto: quattro.', 'Il camice era pulito.'], ciabatta: ['Numero di piede: 43. Ti ho scoperto.', 'Questo non è un metodo scientifico.'], rosa: ['Corruzione del docente. Accettata.', 'Grazie. Il voto non cambia.'] },
+  prudente: { pomodoro: ['Lo sapevo che dovevo portare l’ombrello.', 'E se era acerbo? Mi facevi male!'], ciabatta: ['Piano! Qui qualcuno si fa male.', 'E adesso cammini scalzo? Ti raffreddi.'], rosa: ['Ha le spine? Meglio i guanti.', 'Che pensiero. Dov’è la fregatura?'] },
+  spericolato: { pomodoro: ['Ancora! Tirane due!', 'Mancato! Cioè, quasi.'], ciabatta: ['Tienila, io punto l’altra!', 'Bel tiro. Doppio o niente?'], rosa: ['Una sola? Io ne volevo cento.', 'La punto tutta!'] },
+  bugiardo: { pomodoro: ['Non mi hai preso. Giuro.', 'È il mio colore, grazie.'], ciabatta: ['Stavo giusto cercando la seconda.', 'Non ho sentito niente. Ahi.'], rosa: ['Per me? Che gentile. Non cambia niente.', 'Me ne regalano tutti i giorni.'] },
+}
+
+/** cosa dice chi esce con la bottiglia (play/Bottiglia.tsx) */
+export const COMINCIO: Record<Chi, string> = {
+  facile: 'Tocca a me? Da quanto?',
+  medio: 'Comincia la nonna, zitti tutti.',
+  difficile: 'Lo avevo previsto.',
+  prudente: 'Proprio io? Oddio.',
+  spericolato: 'Si parte fortissimo!',
+  bugiardo: 'Giuro che non l’ho spinta.',
+}

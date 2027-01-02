@@ -6,7 +6,8 @@ import { LayoutGroup, motion } from 'motion/react'
 import { useEffect, useState } from 'react'
 import { LayoutGrid } from 'lucide-react'
 import { Link, useParams } from 'react-router-dom'
-import { BRAND, GAME_NAMES } from '../core/brand'
+import { GAME_NAMES } from '../core/brand'
+import { CONSIGLI } from '../tema'
 import type { CardId } from '../core/cards'
 import { GAME_IDS, type GameId } from '../core/engine'
 import { acceso, giochiAperti } from '../core/vetrina'
@@ -70,6 +71,9 @@ export function RegoleDi({ game }: { game: GameId }) {
       {game === 'navale' && <NavaleRules />}
       {game === 'memory' && <MemoryRules />}
       {game === 'intesa' && <IntesaRules />}
+      <Section title="Consigli da bar">
+        <List items={CONSIGLI[game]} />
+      </Section>
       {acceso('poteri') && POWER_GAMES.includes(game) && <PowerRules game={game} />}
     </>
   )
@@ -192,9 +196,6 @@ function BriscolaRules() {
             ))}
           />
         </Panel>
-      </Section>
-      <Section title="Consigli da bar">
-        <List items={['I “carichi” sono Assi e Tre: non buttarli a caso.', 'Le carte senza punti (“lisci”) servono per non regalare niente.', 'Tieni qualche briscola per prendere i carichi dell’avversario.']} />
       </Section>
     </>
   )
@@ -321,16 +322,6 @@ function TressetteRules() {
           <p className="mt-3 text-xs text-muted">Qui si gioca senza accusi (napoletana e buongioco) e senza segnali al compagno.</p>
         </Panel>
       </Section>
-      <Section title="Consigli da bar">
-        <List
-          items={[
-            'Il Tre è la carta più forte: usalo per catturare gli Assi degli altri.',
-            'Esci con una carta che vince di sicuro solo se nel seme c’è ancora un Asso da prendere.',
-            'Quando non hai il seme, scarta carte che non valgono niente. Se prende il compagno, regalagli l’Asso.',
-            'In 2 guarda le carte pescate dall’avversario: sai cosa ha in mano.',
-          ]}
-        />
-      </Section>
     </>
   )
 }
@@ -454,15 +445,6 @@ function SetteMezzoRules() {
             </Panel>
           }
           demo={<Storyboard frames={MATTA_FRAMES} />}
-        />
-      </Section>
-      <Section title="Consigli da bar">
-        <List
-          items={[
-            'Con 5 chiedere carta è testa o croce: metà delle carte ti fa sballare. Da 6 in su sono più della metà.',
-            'Il pari va al banco: per battere un banco prudente serve stare alto.',
-            'Se la carta coperta è un 7, una figura o la matta, punta forte.',
-          ]}
         />
       </Section>
     </>
@@ -605,7 +587,6 @@ function Forza4Rules() {
                 'Vince chi mette per primo 4 gettoni in fila: orizzontale, verticale o diagonale.',
                 'Se la griglia si riempie senza quaterne è patta.',
                 'Il primo gettone della partita non può andare nella colonna centrale: chi inizia sarebbe troppo avvantaggiato. Dal secondo si può.',
-                `Consiglio ${BRAND.daUno}: la colonna centrale vale oro, e occhio alle minacce doppie.`,
               ]}
             />
           }
@@ -682,9 +663,6 @@ function DadiRules() {
           }
           demo={<DadiDemo />}
         />
-      </Section>
-      <Section title={`Consigli ${BRAND.daUno}`}>
-        <List items={['In media un dado su tre vale per la puntata (il valore o il jolly).', 'Chi cambia valore di solito ne ha qualcuno sotto il bicchiere.', 'Con pochi dadi in gioco, le puntate alte sono quasi sempre bugie.', 'I gesti dei bot arrivano a caso: chi guarda di lato può mentire come dire il vero.']} />
       </Section>
     </>
   )
@@ -895,9 +873,6 @@ function ChiamataRules() {
           }
         />
       </Section>
-      <Section title={`Consigli ${BRAND.daUno}`}>
-        <List items={['Più scendi con la chiamata, più devi essere sicuro della tua mano.', 'Se sei il compagno segreto, aiuta il chiamante senza farti scoprire troppo presto.']} />
-      </Section>
     </>
   )
 }
@@ -957,7 +932,6 @@ function NavaleRules() {
           'Prima schieri le navi: trascinale dove vuoi e tocca una nave due volte per ruotarla, oppure rimescolale a caso.',
           'Poi si spara un colpo a testa, a turno, nelle acque nemiche: “Acqua”, “Colpito” o “Affondato”.',
           'Vince chi affonda per primo tutta la flotta avversaria.',
-          'Consiglio: quando colpisci, prova le caselle accanto; le navi sono dritte, in orizzontale o in verticale.',
         ]}
       />
         }

@@ -1,12 +1,14 @@
 import { ORO } from '../core/tinta'
 import { motion } from 'motion/react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
+import { rispondeAlLancio } from './BotTalk'
 import { cheer, useEndSeats } from './common'
 import { sfx, vibrate } from '../core/fx'
 import { useSettings } from '../core/settings'
+import type { Seat } from './useMatch'
 
-/** Tiro al Negletto: cosa si può lanciare agli altri nelle stanze online */
+/** Tiro al Negletto: cosa si può lanciare agli altri, online e coi bot */
 export const THROWS = { pomodoro: 'Pomodoro', rosa: 'Rosa', ciabatta: 'Ciabatta' } as const
 export type ThrowKind = keyof typeof THROWS
 export interface Throw {
@@ -72,13 +74,21 @@ export function FlyingThrow({ t }: { t: Throw }) {
   useEffect(() => {
     if (!path) return
     sfx('whoosh')
+    // il tempo di togliersi il pomodoro dagli occhi, poi risponde
+    const r = setTimeout(() => {
+      const { game, seats } = useEndSeats.getState()
+      if (game) rispondeAlLancio(game, seats, t.seat, t.kind)
+    }, FLY * 1000 + 500)
     const h = setTimeout(() => {
       sfx(t.kind === 'pomodoro' ? 'splat' : t.kind === 'rosa' ? 'rose' : 'slap')
       vibrate(t.kind === 'rosa' ? 15 : 40)
       const seat = useEndSeats.getState().seats[t.seat]
       cheer(seat, t.kind === 'rosa' ? 'good' : 'bad')
     }, FLY * 1000)
-    return () => clearTimeout(h)
+    return () => {
+      clearTimeout(h)
+      clearTimeout(r)
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
   if (!path) return null
@@ -124,18 +134,19 @@ export function FlyingThrow({ t }: { t: Throw }) {
 }
 
 /** si tocca l'avatar di un altro giocatore e si sceglie cosa lanciargli */
-export function ThrowPicker({ uid, onThrow }: { uid: string | null; onThrow: (code: string) => void }) {
+export function ThrowPicker({ uid, onThrow, a }: { uid: string | null; onThrow: (code: string) => void; /** a chi si può tirare; senza, a tutti tranne me */ a?: (seat: number) => boolean }) {
   const [target, setTarget] = useState<{ seat: number; x: number; y: number } | null>(null)
   const [wait, setWait] = useState(false)
   useEffect(() => {
     const click = (e: MouseEvent) => {
       const tag = (e.target as HTMLElement).closest?.('[data-player-tag]') as HTMLElement | null
-      if (!tag || (uid && tag.dataset.uid === uid)) return setTarget(null)
+      if (!tag || (uid && tag.dataset.uid === uid) || (a && !a(Number(tag.dataset.seat)))) return setTarget(null)
       const r = tag.firstElementChild!.getBoundingClientRect()
       setTarget({ seat: Number(tag.dataset.seat), x: r.left + r.width / 2, y: r.bottom })
     }
     document.addEventListener('click', click)
     return () => document.removeEventListener('click', click)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uid])
   if (!target || target.seat < 0) return null
   const W = 186
@@ -166,5 +177,25 @@ export function ThrowPicker({ uid, onThrow }: { uid: string | null; onThrow: (co
       ))}
     </motion.div>,
     document.body,
+  )
+}
+
+/** contro i bot non c'è la stanza: i lanci restano su questo schermo. Online ci pensa RoomChat */
+export function LanciAiBot({ seats }: { seats: Seat[] }) {
+  const [l, setL] = useState<Throw[]>([])
+  const key = useRef(0)
+  return (
+    <>
+      {l.map((t) => <FlyingThrow key={t.key} t={t} />)}
+      <ThrowPicker
+        uid={null}
+        a={(p) => seats[p]?.kind === 'bot'}
+        onThrow={(c) => {
+          const k = ++key.current
+          setL((x) => [...x.slice(-3), { key: k, ...parseThrow(c)!, from: null }])
+          setTimeout(() => setL((x) => x.filter((y) => y.key !== k)), 3200)
+        }}
+      />
+    </>
   )
 }

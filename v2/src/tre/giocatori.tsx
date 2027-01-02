@@ -388,9 +388,10 @@ export function Personaggio({ inPiedi, vicino, vizio: mestiere, lontano, prova, 
   const me = useMemo(nuovoMestiere, [])
   useEffect(() => {
     if (!vivo || posto === undefined) return
+    presa.chi = b.id
     prese.set(posto, presa)
     return () => void (prese.get(posto) === presa && prese.delete(posto))
-  }, [vivo, posto, presa])
+  }, [vivo, posto, presa, b.id])
   useEffect(() => {
     const f = (chi: Seat, tipo: 'good' | 'bad') => {
       if (chi !== seat && !(chi.uid && chi.uid === seat.uid) && !(chi.name === seat.name && chi.kind === seat.kind)) return
