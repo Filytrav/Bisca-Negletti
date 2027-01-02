@@ -276,11 +276,13 @@ export function setteMezzoText(s: SetteMezzoState, played: SMove, best: SMove): 
 
 /** da quante fiches di differenza: un quinto di quello che c'è in gioco, e mai spiccioli */
 function judgeSetteMezzo(s: SetteMezzoState, move: SMove, samples: number, rand: () => number) {
-  const { moves, runs } = rateSetteMezzo(s, samples, rand)
+  const { moves, runs, partita } = rateSetteMezzo(s, samples, rand)
   const played = moves.findIndex((m) => same(m, move))
   if (played < 0) return null
   const avg = runs.map(mean)
   const best = avg.reduce((b, v, i) => (v > avg[b] ? i : b), 0)
+  // qualche fiche in meno per difendere il vantaggio (o rischiare quando si è sotto alla fine) non è un errore
+  if (partita[played] >= partita[best]) return null
   const stake = move.t === 'bet' ? 15 : s.turn === s.banco ? s.bets.reduce((t, x) => t + x, 0) : s.bets[s.turn]
   return { best: moves[best], least: Math.max(1, stake * 0.18), ...gap(runs, best, played, 1) }
 }

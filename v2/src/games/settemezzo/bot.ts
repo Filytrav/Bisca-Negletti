@@ -61,8 +61,7 @@ function standing(s: SetteMezzoState, me: number) {
   return left ? 1 / (1 + Math.exp(-gap / (9 * Math.sqrt(left)))) : gap > 0 ? 1 : gap === 0 ? 0.5 : 0
 }
 
-/** fiches vinte/perse a fine mano, giocando il resto con la politica "media" */
-const playout = (s: SetteMezzoState, m: SMove, me: number, rand: () => number) => toHandEnd(s, m, rand).lastHand!.delta[me]
+/** si gioca `m` e poi il resto della mano con la politica "media" */
 function toHandEnd(s: SetteMezzoState, m: SMove, rand: () => number) {
   const hand = s.hand
   let w = settemezzo.apply(s, m)
@@ -146,19 +145,21 @@ function levelMove(s: SetteMezzoState, level: BotLevel, rand: () => number): SMo
 }
 
 /**
- * Per l'allenatore: quanto rende ogni mossa nella mano, in tanti mondi possibili (gli stessi per tutte), in fiches.
- * Per le puntate basta provarne una: la resa è proporzionale a quanto si mette.
+ * Per l'allenatore, in tanti mondi possibili (gli stessi per tutte): quanto rende ogni mossa nella mano, in fiches,
+ * e quanto lascia messi bene per vincere la partita (vedi standing).
  */
-export function rateSetteMezzo(s: SetteMezzoState, samples: number, rand: () => number): { moves: SMove[]; runs: number[][] } {
+export function rateSetteMezzo(s: SetteMezzoState, samples: number, rand: () => number): { moves: SMove[]; runs: number[][]; partita: number[] } {
   const me = s.turn
   const moves = settemezzo.legalMoves(s)
   const runs: number[][] = moves.map(() => [])
+  const partita = moves.map(() => 0)
   for (let i = 0; i < samples; i++) {
     const mondo = determinize(s, me, rand)
-    if (moves[0].t === 'bet') {
-      const uno = playout(mondo, moves[0], me, rand) / moves[0].a
-      moves.forEach((m, k) => runs[k].push(uno * (m as { a: number }).a))
-    } else moves.forEach((m, k) => runs[k].push(playout(mondo, m, me, rand)))
+    moves.forEach((m, k) => {
+      const w = toHandEnd(mondo, m, rand)
+      runs[k].push(w.lastHand!.delta[me])
+      partita[k] += standing(w, me) / samples
+    })
   }
-  return { moves, runs }
+  return { moves, runs, partita }
 }

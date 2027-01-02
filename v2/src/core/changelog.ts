@@ -1,6 +1,16 @@
 /** Pagina "Novità": cosa è cambiato, versione per versione (la più nuova in cima). */
 export const CHANGELOG: { v: number | string; date: string; items: string[] }[] = [
   {
+    v: '2.18',
+    date: '02/01/2027',
+    items: [
+      'I bot usano i poteri solo quando servono: niente più raddoppi su una mano persa',
+      'Il livello difficile adesso si sente in tutti i giochi, e ogni carattere gioca a modo suo',
+      'Online: se qualcuno esce proprio al suo turno, il bot che prende il suo posto gioca subito',
+      'L’allenatore del Sette e mezzo non chiama errore una giocata prudente fatta per restare davanti',
+    ],
+  },
+  {
     v: '2.17',
     date: '02/01/2027',
     items: [
