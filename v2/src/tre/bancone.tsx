@@ -7,6 +7,7 @@ import { useEndSeats } from '../play/common'
 import { useSala } from './bisca'
 import { GattoInScena } from './gatto'
 import { bustoDi, Personaggio } from './giocatori'
+import { prese } from './mani'
 import { Boccale } from './momenti/oggetti'
 import { suono } from './momenti/suoni'
 import { PAVIMENTO } from './risorse'
@@ -37,6 +38,19 @@ export function postiLiberi([cx, , cz]: V3, aspect: number, fov: number): number
 }
 /** durante la partita sta di lato: in mezzo spunterebbe dietro a chi gioca */
 const DI_LATO = [-9, -7.4, 7.4, 9]
+const P = new THREE.Vector3()
+/** i punti del bancone che non finiscono dietro alla testa di chi gioca: un boccale fermo lì sembrerebbe appoggiato sulla testa */
+export function senzaTeste(punti: number[], z: number, [cx, , cz]: V3, teste: { x: number; z: number; s: number }[], largo: number) {
+  return punti.filter((a) => teste.every((t) => {
+    const k = (cz - z) / (cz - t.z)
+    return Math.abs(a - (cx + (t.x - cx) * k)) > 0.55 * t.s * k + largo
+  }))
+}
+const teste = () => [...prese.values()].map((p) => ({ x: P.setFromMatrixPosition(p.m).x, z: P.z, s: p.s }))
+const unLato = () => {
+  const ok = senzaTeste(DI_LATO, DIETRO, useVista.getState().pos, teste(), 0.5), l = ok.length ? ok : DI_LATO
+  return l[Math.floor(Math.random() * l.length)]
+}
 /** al Blackjack e alla Tombola Don Fiches è al tavolo: al bancone ci va qualcun altro */
 const COL_DON = new Set(['blackjack', 'tombola'])
 
@@ -77,9 +91,12 @@ export function Barista() {
       if (Math.random() < 0.45) {
         // un boccale scivola sul legno fino a chi l'ha ordinato
         const v = c.x < 0 ? 1 : -1
-        Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: c.x + v * (5.5 + Math.random() * 3) })
+        const arrivi = Array.from({ length: 15 }, (_, i) => c.x + v * (3 + i * 0.5 + Math.random() * 0.4))
+        const ok = tavolo ? senzaTeste(arrivi, DAVANTI, useVista.getState().pos, teste(), 0.6) : arrivi.slice(5, 11)
+        if (!ok.length) return
+        Object.assign(c, { lancio: c.t, da: c.x + v * 1.1, a: ok[Math.floor(Math.random() * ok.length)] })
         if (useSala.getState().modo === 'menu') suono('scivola')
-      } else c.meta = tavolo ? DI_LATO[Math.floor(Math.random() * 4)] : (liberi.current[Math.floor(Math.random() * liberi.current.length)] ?? 0) + (Math.random() - 0.5) * 0.7
+      } else c.meta = tavolo ? unLato() : (liberi.current[Math.floor(Math.random() * liberi.current.length)] ?? 0) + (Math.random() - 0.5) * 0.7
     }
     const d = c.meta - c.x
     const v = Math.sign(d) * Math.min(Math.abs(d) * 1.8, 1.7)
