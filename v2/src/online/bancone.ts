@@ -1,5 +1,6 @@
 import { set, update } from 'firebase/database'
 import { collection, deleteDoc, doc, getDoc, getDocs, limit, orderBy, query, runTransaction, setDoc, updateDoc, writeBatch } from 'firebase/firestore'
+import { sfideScritte } from '../core/bar'
 import type { DateEvento, EventoNuovo, Scelta, StatoBar } from '../core/bar'
 import { todayKey } from '../core/daily'
 import { TUTTI_I_GIOCHI, type GameId } from '../core/engine'
@@ -28,7 +29,7 @@ export const togliAvviso = () => scrivi('bar/stato/avviso', null, 'Avviso tolto'
 export const chiudiBar = (si: boolean) => scrivi('bar/stato/chiuso', si ? Date.now() : null, si ? 'Bar chiuso' : 'Bar riaperto')
 export const cambiaEvento = (id: string, d: DateEvento | null, nome: string) => scrivi(`bar/stato/eventi/${id}`, d, d?.spento ? `Evento spento: ${nome}` : d ? `Date di ${nome}: dal ${d.da} al ${d.a}` : `Date di partenza per ${nome}`)
 /** un evento nuovo, o uno fatto da qui e non ancora cominciato. null = si butta */
-export const salvaEvento = (id: string, e: EventoNuovo | null, nome: string) => scrivi(`bar/stato/nuovi/${id}`, e && { ...e, sfide: e.sfide.join(',') }, e ? `Evento «${nome}» salvato` : `Evento «${nome}» buttato`)
+export const salvaEvento = (id: string, e: EventoNuovo | null, nome: string) => scrivi(`bar/stato/nuovi/${id}`, e && (({ ogni: _o, ...x }) => ({ ...x, sfide: sfideScritte(e) }))(e), e ? `Evento «${nome}» salvato` : `Evento «${nome}» buttato`)
 
 /* ---------------- la vetrina (core/vetrina.ts) ---------------- */
 const SCAFFALI: Record<Scaffale, string> = { giochi: 'gioco', dorsi: 'dorso', tavoli: 'tavolo', set: 'set', accessori: 'accessorio', personaggi: 'personaggio', reazioni: 'reazione', funzioni: 'funzione' }

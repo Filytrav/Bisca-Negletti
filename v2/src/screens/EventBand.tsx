@@ -29,12 +29,20 @@ export function EventBand() {
   const n = xmasCount(t)
   const won = themed ? themedCount(t, themed) : 0
   const regalo = giftWaiting(t)
+  // l'evento che torna ogni settimana si appende da solo il suo biglietto, se il muro è libero
+  const visto = useBar((s) => s.visto)
+  const fisso = themed?.ogni !== undefined && !avviso && !chiuso && visto !== `${themed.id}-${themed.from}` ? themed : null
   return (
     <div data-event-band className="fascia-eventi">
       {(avviso || chiuso) && (
         <Biglietto className={(avviso?.testo.length ?? 0) > 50 || (avviso && chiuso) ? 'biglietto-lungo' : undefined} onChiudi={avviso ? () => useBar.setState({ visto: avviso.id }) : undefined}>
           {avviso && <p className="[overflow-wrap:anywhere]">{avviso.testo}</p>}
           {chiuso && <p className="biglietto-chiuso">Torniamo tra poco: niente stanze nuove, coi bot si gioca</p>}
+        </Biglietto>
+      )}
+      {fisso && (
+        <Biglietto className="biglietto-lungo" onChiudi={() => useBar.setState({ visto: `${fisso.id}-${fisso.from}` })}>
+          <p className="[overflow-wrap:anywhere]">{fisso.name}: {won >= fisso.need ? 'solo per oggi, ci vediamo al tavolo' : `solo per oggi, ${fisso.challenges.length} sfide e in palio ${fisso.accessory.name}`}</p>
         </Biglietto>
       )}
       <div className="eventi-tondi">
@@ -44,7 +52,7 @@ export function EventBand() {
           </Medaglione>
         )}
         {themed && (
-          <Medaglione nome={themed.name} corto={themed.name.split(' ')[0]} sotto={giorni(eventDaysLeft(themed))} dettaglio={`${won} sfide su ${themed.challenges.length}, ${ancora(eventDaysLeft(themed))}`} quanto={won / themed.challenges.length} onClick={() => navigate('/sfide?evento')}>
+          <Medaglione nome={themed.name} corto={themed.name.split(' ')[0]} sotto={themed.ogni === undefined ? giorni(eventDaysLeft(themed)) : 'solo oggi'} dettaglio={`${won} sfide su ${themed.challenges.length}, ${themed.ogni === undefined ? ancora(eventDaysLeft(themed)) : 'solo oggi'}`} quanto={won / themed.challenges.length} onClick={() => navigate('/sfide?evento')}>
             {themed.accessory.art ? <img src={accessoryUrl(themed.accessory.id)} alt="" /> : <span className="text-2xl" aria-hidden>{themed.icon}</span>}
           </Medaglione>
         )}

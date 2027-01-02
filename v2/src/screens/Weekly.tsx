@@ -1,3 +1,4 @@
+import { SETTIMANA } from '../core/calendario'
 import clsx from 'clsx'
 import { Check, Play } from 'lucide-react'
 import { motion } from 'motion/react'
@@ -74,7 +75,7 @@ export function ThemedCard() {
           <img src={`${import.meta.env.BASE_URL}art/eventi/${e.striscia}.webp`} alt="" className="absolute inset-0 h-full w-full object-cover object-[50%_40%]" />
           <div className="absolute inset-y-0 left-3 flex w-[38%] flex-col justify-center drop-shadow-[0_1px_3px_rgb(0_0_0/0.9)] sm:left-5">
             <h3 className="font-display text-base leading-tight sm:text-xl">{e.name}</h3>
-            <p className="mt-1 text-xs font-semibold text-oro">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</p>
+            <p className="mt-1 text-xs font-semibold text-oro">{e.ogni !== undefined ? `Ogni ${SETTIMANA[e.ogni]}` : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</p>
           </div>
         </div>
       )}
@@ -86,7 +87,7 @@ export function ThemedCard() {
           {!e.striscia && <h3 className="font-display text-base leading-tight sm:text-lg">{e.name}</h3>}
           <p className={clsx('text-muted', e.striscia ? 'text-sm' : 'text-[11px]')}>{won ? `Hai vinto: ${e.accessory.name}. Lo trovi nel Profilo` : `Vinci ${e.need} sfide su ${e.challenges.length}: ${e.accessory.name}`}</p>
         </div>
-        {!e.striscia && <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-suo">{left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>}
+        {!e.striscia && <span className="shrink-0 font-cifre text-[11px] uppercase tracking-widest text-suo">{e.ogni !== undefined ? `Ogni ${SETTIMANA[e.ogni]}` : left === 1 ? 'Ultimo giorno' : `Ancora ${left} giorni`}</span>}
       </div>
       <ul className="space-y-1.5">
         {e.challenges.map((c) => {

@@ -57,7 +57,13 @@ export interface EventoNuovo {
   /** id delle sfide della settimana */
   sfide: string[]
   striscia?: string
+  /** si ripete ogni settimana in quel giorno (0 = domenica, 5 = venerdì), dal giorno `da` in poi */
+  ogni?: number
 }
+/** dove sta scritta la ripetizione: in coda alle sfide, che le regole del database accettano già */
+export const sfideScritte = (e: Pick<EventoNuovo, 'sfide' | 'ogni'>) => [...e.sfide, ...(e.ogni === undefined ? [] : [`ogni${e.ogni}`])].join(',')
+/** un evento che si ripete non ha una fine: si spegne dal bancone */
+export const SENZA_FINE = '2099-12-31'
 export const AVVISO_MAX = 120
 export const VUOTO: StatoBar = { avviso: null, chiuso: null, eventi: {}, via: {}, mazzi: {}, inizio: null, nickOgni: null, partenze: {}, nuovi: {} }
 
@@ -105,9 +111,10 @@ export function leggiStato(v: unknown): StatoBar {
   for (const [g, v] of Object.entries((x.partenze ?? {}) as Record<string, any>)) if (v && typeof v === 'object') partenze[g] = Object.fromEntries(Object.entries(v as Record<string, unknown>).filter(([, s]) => ['string', 'number', 'boolean'].includes(typeof s))) as Record<string, Scelta>
   const nuovi: StatoBar['nuovi'] = {}
   for (const [id, e] of Object.entries((x.nuovi ?? {}) as Record<string, any>)) {
-    const sfide = typeof e?.sfide === 'string' ? e.sfide.split(',').filter(Boolean) : []
+    const scritte: string[] = typeof e?.sfide === 'string' ? e.sfide.split(',').filter(Boolean) : []
+    const ripete = scritte.find((s) => /^ogni[0-6]$/.test(s)), sfide = scritte.filter((s) => s !== ripete)
     if (!sfide.length || typeof e.nome !== 'string' || typeof e.premio !== 'string' || !GIORNO.test(e.da) || !GIORNO.test(e.a) || e.da > e.a) continue
-    nuovi[id] = { nome: e.nome, icona: typeof e.icona === 'string' ? e.icona : '🎉', da: e.da, a: e.a, premio: e.premio, sfide, need: Math.min(sfide.length, Math.max(1, Number(e.need) || sfide.length)), ...(typeof e.striscia === 'string' ? { striscia: e.striscia } : {}) }
+    nuovi[id] = { nome: e.nome, icona: typeof e.icona === 'string' ? e.icona : '🎉', da: e.da, a: e.a, premio: e.premio, sfide, need: Math.min(sfide.length, Math.max(1, Number(e.need) || sfide.length)), ...(typeof e.striscia === 'string' ? { striscia: e.striscia } : {}), ...(ripete ? { ogni: Number(ripete[4]) } : {}) }
   }
   const inizio = typeof x.inizio === 'string' ? (x.inizio.split(',').filter(Boolean) as GameId[]) : []
   return {
